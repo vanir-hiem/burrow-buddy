@@ -82,6 +82,9 @@ async function setRow(row, cells) {
 async function addRow(tableId, cells) {
   return call(`/blocks/${tableId}/children`, { method: 'PATCH', body: { children: [{ object: 'block', type: 'table_row', table_row: { cells: cells.map(c => rich(c)) } }] } });
 }
+async function appendAfter(parentId, afterId, block) {
+  return call(`/blocks/${parentId}/children`, { method: 'PATCH', body: { children: [{ object: 'block', ...block }], ...(afterId ? { after: afterId } : {}) } });
+}
 async function removeBlock(id) { return call(`/blocks/${id}`, { method: 'DELETE' }); }
 // Paragraph or list item. keepPrefix keeps a leading bold label such as "Promotions (decided ...):".
 async function setText(node, text, { keepPrefix = false } = {}) {
@@ -107,4 +110,4 @@ async function queryDb(dbId) {
 }
 async function setPageProps(pageId, properties) { return call(`/pages/${pageId}`, { method: 'PATCH', body: { properties } }); }
 
-module.exports = { call, readPage, setRow, addRow, removeBlock, setText, setCode, pageEdited, queryDb, setPageProps, plain, rich };
+module.exports = { call, readPage, setRow, addRow, appendAfter, removeBlock, setText, setCode, pageEdited, queryDb, setPageProps, plain, rich };

@@ -4,9 +4,14 @@ A sleepy pixel-art Bidoof who lives in your Windows system tray, cheers you on (
 and keeps an eye on The Burrow: Jellyfin and friends, the Discord server, the clan and your streams.
 
 ## Install it
-Run **Bidoof-Buddy-Setup-0.6.0.exe** (no admin needed). It adds a desktop and Start menu shortcut and keeps your settings and keys from the start.bat version.
+Run **Bidoof-Buddy-Setup-0.6.1.exe** (no admin needed). It adds a desktop and Start menu shortcut and keeps your settings and keys from the start.bat version.
 First run asks if you run the server or are a clanmate. Clanmates get the lite edition (clan events, ironman timers, pep talks, and a single "is The Burrow up?" light).
 Uninstall from Windows Settings → Apps. start.bat still works too.
+
+## New in 0.6.1
+
+- **Rules are editable, in Notion and in Discord.** Your 7 rules messages were posted by you, and Discord only lets the sender edit, so Rules & mod has a one-time "Let Bidoof edit the rules post" card. Add a webhook for #rules-and-access in Settings, check the posts, press Repost: Bidoof copies them exactly (text, code blocks, pictures) through the webhook, with pings switched off. Then it lists what's left for you: move the Carl-bot homies reaction role to the new access message, react to it, and delete the old messages (Bidoof never deletes).
+- After that, the 📝 Edit button on The rules saves to your Notion hub and queues the change for Discord. Preview shows the exact lines, Update Discord edits the post in place.
 
 ## New in 0.6
 

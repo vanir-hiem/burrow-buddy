@@ -216,8 +216,18 @@
     </div>
 
     <div class="csub" id="csub-mod">
+      <div class="card hidden" id="c-rulesmove" data-owner><h3>💬 Let Bidoof edit the rules post <small>one time</small></h3>
+        <p class="why" style="margin-top:0">You posted the rules yourself, and Discord only lets the sender edit a message. Bidoof can repost them once, exactly as they are (text, code blocks and pictures), through a webhook in #rules-and-access. After that, rule edits here update Discord in place.</p>
+        <ol class="steps" id="rm-steps"><li>Server Settings → Integrations → Webhooks → New Webhook. Name it (burrow butler is fine), set the channel to <b>#rules-and-access</b>, Copy Webhook URL.</li>
+          <li>Paste it in <a class="lnk" data-tab-go="settings">Settings</a> as "#rules-and-access webhook URL".</li><li>Check the posts below, then press Repost.</li></ol>
+        <div class="row"><button class="small ghost" id="rm-scan">Check the current posts</button><button class="small" id="rm-go" disabled>Repost them through the webhook</button></div>
+        <div class="muted" id="rm-hint"></div><div id="rm-out"></div></div>
+      <div class="card hidden" id="c-rulesdiscord" data-owner><h3>💬 Discord rules need updating <small>#rules-and-access</small></h3>
+        <div id="rd-summary"></div>
+        <div class="row"><button class="small ghost" id="rd-preview">Preview the change</button><button class="small" id="rd-send">Update Discord</button><button class="small ghost" id="rd-discard">Forget these</button></div>
+        <div id="rd-out"></div></div>
       <div class="cards2">
-        <div class="card"><h3><img class="hico" src="../assets/clan/icons/flag.png" alt=""> The 7 rules <small>#rules-and-access</small></h3><ol class="steps" id="c-rules"></ol></div>
+        <div class="card"><h3><img class="hico" src="../assets/clan/icons/flag.png" alt=""> The rules <small>#rules-and-access</small></h3><ol class="steps" id="c-rules"></ol></div>
         <div class="card"><h3><img class="hico" src="../assets/clan/icons/slayer-master.png" alt=""> Something happened?</h3><p class="muted" style="margin-top:0">Pick what you're seeing.</p><div id="c-modhelp"></div></div>
       </div>
       <div class="card"><h3><img class="hico" src="../assets/clan/icons/robot.png" alt=""> Auto-moderation <small>Carl-bot</small></h3>
@@ -328,6 +338,7 @@
         <li><b>Discord bot:</b> discord.com/developers → New Application → Bot → Reset Token. Turn on all 3 Privileged Gateway Intents. Invite it with: <code id="invite-hint">https://discord.com/oauth2/authorize?client_id=YOUR_APP_ID&amp;scope=bot&amp;permissions=66560</code> (view channels + read history only).</li>
         <li><b>Notion (Discord Hub sync):</b> notion.so/profile/integrations → New integration (Internal) → copy the secret. Then open your Discord Hub page → ••• → Connections → add that integration. Bidoof reads the hub every minute and writes your Clan edits back to it.</li>
         <li><b>burrow butler webhook:</b> Discord → Server Settings → Integrations → Webhooks → burrow butler → Copy Webhook URL. Its channel must be #get-roles. Bidoof only uses it when you press Update Discord.</li>
+        <li><b>#rules-and-access webhook:</b> Server Settings → Integrations → Webhooks → New Webhook, channel #rules-and-access, Copy Webhook URL. Used once to repost your rules so Bidoof can edit them, then for rule edits when you press Update Discord.</li>
         <li><b>Twitch:</b> dev.twitch.tv/console → Register Your Application → Client ID + New Secret.</li></ul></details>
     </div>
     <div class="cards2">

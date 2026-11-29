@@ -186,7 +186,7 @@ ipcMain.on('buddy:ready', () => {
   if (p.length) toBuddy('mood', { mood: 'hurt', message: `${p[0].title}: ${p[0].message}`, actions: p[0].actions });
 });
 
-const SECRET_FIELDS = ['ntfy', 'uptimerobot', 'jellyfin', 'jellyseerr', 'sonarr', 'radarr', 'prowlarr', 'bazarr', 'qbittorrent', 'discord', 'twitchClientId', 'twitchSecret', 'notion', 'butlerWebhook'];
+const SECRET_FIELDS = ['ntfy', 'uptimerobot', 'jellyfin', 'jellyseerr', 'sonarr', 'radarr', 'prowlarr', 'bazarr', 'qbittorrent', 'discord', 'twitchClientId', 'twitchSecret', 'notion', 'butlerWebhook', 'rulesWebhook'];
 ipcMain.handle('panel:invoke', async (_e, ch, arg) => {
   switch (ch) {
     case 'config': { const wr = wardrobe(); return { config: config.get(), secretsSet: config.secretNames(), secretFields: SECRET_FIELDS, hats: wr.hats, locked: wr.locked, glasses: GLASSES, mode: config.get().mode }; }
@@ -206,6 +206,12 @@ ipcMain.handle('panel:invoke', async (_e, ch, arg) => {
         if (a.op === 'preview') return await hub.preview();
         if (a.op === 'apply') return await hub.apply();
         if (a.op === 'discard') return hub.discardPending();
+        if (a.op === 'rulesScan') return await hub.rulesScan();
+        if (a.op === 'rulesRepost') return await hub.rulesRepost();
+        if (a.op === 'rulesPreview') return await hub.rulesPreview();
+        if (a.op === 'rulesApply') return await hub.rulesApply();
+        if (a.op === 'rulesDiscard') return hub.rulesDiscard();
+        if (a.op === 'rulesFinished') return hub.rulesFinished();
         return hub.view();
       } catch (e) { return { ok: false, msg: e.message }; }
     }

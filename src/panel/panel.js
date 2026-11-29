@@ -186,7 +186,7 @@ $('#d-copy').addEventListener('click', () => { if ($('#d-out').textContent) api.
 $('#d-open').addEventListener('click', () => api.invoke('openUrl', 'https://discohook.app/'));
 
 // ---------- settings ----------
-const LABELS = { ntfy: 'ntfy topic (phone alerts)', uptimerobot: 'UptimeRobot API key (optional)', jellyfin: 'Jellyfin API key', jellyseerr: 'Jellyseerr API key', sonarr: 'Sonarr API key', radarr: 'Radarr API key', prowlarr: 'Prowlarr API key', bazarr: 'Bazarr API key', qbittorrent: 'qBittorrent Web UI password', discord: 'Discord bot token', twitchClientId: 'Twitch client ID', twitchSecret: 'Twitch client secret', notion: 'Notion integration key (Discord Hub sync)', butlerWebhook: 'burrow butler webhook URL (edits the Ranking System post)' };
+const LABELS = { ntfy: 'ntfy topic (phone alerts)', uptimerobot: 'UptimeRobot API key (optional)', jellyfin: 'Jellyfin API key', jellyseerr: 'Jellyseerr API key', sonarr: 'Sonarr API key', radarr: 'Radarr API key', prowlarr: 'Prowlarr API key', bazarr: 'Bazarr API key', qbittorrent: 'qBittorrent Web UI password', discord: 'Discord bot token', twitchClientId: 'Twitch client ID', twitchSecret: 'Twitch client secret', notion: 'Notion integration key (Discord Hub sync)', rulesWebhook: '#rules-and-access webhook URL (rules repost and edits)', butlerWebhook: 'burrow butler webhook URL (edits the Ranking System post)' };
 let cfg = null;
 async function loadSettings() {
   const r = await api.invoke('config'); cfg = r.config; data.cfgSecrets = r.secretsSet;
@@ -367,7 +367,7 @@ const CLAN_ICON = (name) => {
       const desc = purpose ? purpose.replace(/\.?$/, '.') + (/tbd/i.test(held) ? ' Nobody yet.' : held && !/^bots$/i.test(held) ? ` Held by ${held}.` : '') : d;
       return [i, n, desc, purpose ?? d, held];
     });
-    if (c?.rules?.length) g.rules = c.rules;
+    if (c?.rules?.length) g.rules = c.rules; else if (o.rules) g.rules = o.rules;
     if (c?.roles) for (const k of Object.keys(g.emoji)) { const r = c.roles[norm(k)] || c.roles[norm(k).split(' (')[0]]; if (r?.emojiId) g.emoji[k] = r.emojiId; }
     return g;
   }
@@ -443,7 +443,7 @@ const CLAN_ICON = (name) => {
   $('#c-hubrefresh').addEventListener('click', async (e) => { e.target.textContent = 'Reading…'; await api.invoke('hub', { op: 'refresh' }); e.target.textContent = 'Refresh'; });
 
   // ---------- edit buttons ----------
-  const SECTIONS = { basics: ['#c-facts', 'The basics'], newpeople: ['#c-onboard', 'What new people see'], ranks: ['#c-ranks', 'Gem ranks'], promotions: ['#c-promo', 'How promotions work'], specialty: ['#c-specialty', 'Specialty ranks'], chain: ['#c-chain', 'Chain of command'] };
+  const SECTIONS = { basics: ['#c-facts', 'The basics'], newpeople: ['#c-onboard', 'What new people see'], ranks: ['#c-ranks', 'Gem ranks'], promotions: ['#c-promo', 'How promotions work'], specialty: ['#c-specialty', 'Specialty ranks'], chain: ['#c-chain', 'Chain of command'], rules: ['#c-rules', 'The rules'] };
   for (const [k, [sel]] of Object.entries(SECTIONS)) {
     const h = $(sel)?.closest('.card')?.querySelector('h3'); if (!h) continue;
     h.insertAdjacentHTML('beforeend', `<button class="small ghost cedit-btn" data-cedit="${k}" data-owner>📝 Edit</button>`);
@@ -457,6 +457,7 @@ const CLAN_ICON = (name) => {
     if (sec === 'promotions') return `<label>The rule <small class="muted">(your Notion hub)</small></label>${field('rule', G.promoRule, 'e.g. The months are a minimum, activity decides', true)}
       <label>Steps</label><div id="ce-rows">${G.promoRules.map(s => `<div class="row ce-row">${field('s', s)}<button class="small ghost" data-ce-del>✕</button></div>`).join('')}</div><button class="small ghost" data-ce-add>+ Add a step</button>`;
     if (sec === 'specialty') return G.specialty.map(s => `<div class="ce-row" data-name="${esc(s.name)}" data-was="${esc(s.how)}"><b>${esc(s.name)}</b>${field('how', s.how, 'Requirement (shows in Discord)')}</div>`).join('');
+    if (sec === 'rules') return `<div id="ce-rows">${G.rules.map((t, i) => `<div class="row ce-row" data-idx="${hubView?.clan?.rules?.length ? i : ''}" data-was="${esc(t)}"><textarea data-f="s" rows="2">${esc(t)}</textarea><button class="small ghost" data-ce-del>✕</button></div>`).join('')}</div><button class="small ghost" data-ce-add>+ Add a rule</button>`;
     if (sec === 'chain') return G.chain.map(([, n, , p, h]) => `<div class="ce-row" data-name="${esc(n)}" data-was="${esc(p)}"><b>${esc(n)}</b><div class="row">${field('purpose', p, 'What they do (shows in Discord)')}${field('held', h, 'Held by')}</div></div>`).join('');
   }
   function collect(sec, box) {
@@ -466,16 +467,17 @@ const CLAN_ICON = (name) => {
     if (sec === 'ranks') return { ranks: rows.map(r => ({ id: r.dataset.id, name: r.dataset.name, was: r.dataset.was, what: f(r, 'what'), how: f(r, 'how') })) };
     if (sec === 'promotions') return { rule: f(box, 'rule'), steps: rows.map(r => f(r, 's')) };
     if (sec === 'specialty') return { specialty: rows.map(r => ({ name: r.dataset.name, was: r.dataset.was, how: f(r, 'how') })) };
+    if (sec === 'rules') return { rules: rows.map(r => ({ idx: r.dataset.idx === '' || r.dataset.idx == null ? null : +r.dataset.idx, was: r.dataset.was || '', text: f(r, 's') })) };
     if (sec === 'chain') return { chain: rows.map(r => ({ name: r.dataset.name, was: r.dataset.was, purpose: f(r, 'purpose'), heldBy: f(r, 'held') })) };
   }
   const DISCORD_NOTE = { ranks: 'Changes to "what it is" go to the Ranking System post in #get-roles.', specialty: 'Requirements go to the Ranking System post in #get-roles.', chain: '"What they do" goes to the Ranking System post in #get-roles.',
-    newpeople: 'Carl-bot and Discord Onboarding can\'t be changed by a bot, so after saving Bidoof gives you copy buttons.', basics: 'Saved to the Overview table in your Notion hub.', promotions: 'The rule goes to your Notion hub. Steps stay in Bidoof.' };
+    newpeople: 'Carl-bot and Discord Onboarding can\'t be changed by a bot, so after saving Bidoof gives you copy buttons.', basics: 'Saved to the Overview table in your Notion hub.', rules: 'Saved to the Rules list in your Notion hub. Once Bidoof has reposted the rules, changes wait for you to press Update Discord on Rules & mod.', promotions: 'The rule goes to your Notion hub. Steps stay in Bidoof.' };
   let editing = null;
   document.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-cedit]');
     if (b) { editing = b.dataset.cedit; $('#ce-title').textContent = 'Edit: ' + SECTIONS[editing][1]; $('#ce-note').textContent = DISCORD_NOTE[editing] || ''; $('#ce-body').className = ['newpeople', 'promotions'].includes(editing) ? 'form' : ''; $('#ce-body').innerHTML = form(editing); $('#ce-out').innerHTML = ''; $('#cedit').classList.remove('hidden'); return; }
-    if (e.target.closest('[data-ce-del]')) { e.target.closest('.ce-row').remove(); return; }
-    if (e.target.closest('[data-ce-add]')) { const rows = $('#ce-rows'); rows.insertAdjacentHTML('beforeend', editing === 'basics' ? `<div class="row ce-row">${field('k', '', 'Label')}${field('v', '', 'Value')}<button class="small ghost" data-ce-del>✕</button></div>` : `<div class="row ce-row">${field('s', '')}<button class="small ghost" data-ce-del>✕</button></div>`); return; }
+    if (e.target.closest('[data-ce-del]')) { const row = e.target.closest('.ce-row'); if (row.dataset.was) { row.querySelector('[data-f]').value = ''; row.classList.add('hidden'); } else row.remove(); return; }
+    if (e.target.closest('[data-ce-add]')) { const rows = $('#ce-rows'); rows.insertAdjacentHTML('beforeend', editing === 'basics' ? `<div class="row ce-row">${field('k', '', 'Label')}${field('v', '', 'Value')}<button class="small ghost" data-ce-del>✕</button></div>` : `<div class="row ce-row">${field('s', '', '', editing === 'rules')}<button class="small ghost" data-ce-del>✕</button></div>`); return; }
     if (e.target.id === 'ce-cancel' || e.target.id === 'cedit') { $('#cedit').classList.add('hidden'); editing = null; }
   });
   $('#ce-save').addEventListener('click', async () => {
@@ -483,7 +485,9 @@ const CLAN_ICON = (name) => {
     const r = await api.invoke('hub', { op: 'edit', section: sec, data }); $('#ce-save').disabled = false;
     const where = { saved: 'Saved to Bidoof and your Notion hub ✓', partly: 'Saved to Bidoof. Notion only took part of it:', offline: 'Saved to Bidoof. Notion couldn\'t be reached, so try Refresh on Bots & setup later.', nokey: 'Saved to Bidoof. Add a Notion key in Settings and edits go to your hub too.' }[r?.notion] || (r?.msg ? '⚠️ ' + r.msg : 'Saved.');
     let html = `<div>${esc(where)}</div>${(r?.notes || []).map(n => `<div class="muted">${esc(n)}</div>`).join('')}`;
+    if (r?.rules) html += `<div class="note">${hubView?.rulesPosts?.state === 'done' ? 'Rule changes are waiting in the card at the top of Rules &amp; mod. Press Update Discord there.' : 'Discord still has your original rules post. Use "Let Bidoof edit the rules post" on Rules &amp; mod once, then these changes can go to Discord.'}</div>`;
     if (r?.discord) html += `<div class="note">${r.discord} change${r.discord > 1 ? 's' : ''} ready for Discord. Check them in the card at the top of Ranks &amp; roles, then press Update Discord.</div>`;
+    if (sec === 'rules') { /* nothing extra */ }
     if (sec === 'newpeople') html += `<div class="row"><button class="small" data-copytext="${esc(data.greeting)}">Copy welcome message</button><button class="small ghost" data-url="https://carl.gg/dashboard/000000000000000001/welcome">Open Carl-bot welcome</button>
       <button class="small ghost" data-url="https://discord.com/channels/000000000000000001/customize-community">Open Discord Onboarding</button></div><div class="muted">In Carl-bot: Welcome → paste into the join message → Save. Onboarding lives in Server Settings → Onboarding.</div>`;
     $('#ce-out').innerHTML = html;
@@ -524,7 +528,56 @@ const CLAN_ICON = (name) => {
   document.addEventListener('click', (e) => { const t = e.target.closest('[data-banner]'); if (t) { const [op, kind] = t.dataset.banner.split('|'); banners(op, kind); } });
   banners();
 
-  R.hub = (v) => { hubView = v; G = compose(v); paint(); };
+  // ---------- Rules: one-time repost, then in-place edits ----------
+  function paintRules() {
+    const p = hubView?.rulesPosts, done = p?.state === 'done', pend = hubView?.rulesPending || [];
+    $('#c-rulesmove').classList.toggle('hidden', !hubView || !!(done && p.finished));
+    $('#rm-steps').classList.toggle('hidden', done); $('#c-rulesmove .why').classList.toggle('hidden', done); $('#rm-scan').classList.toggle('hidden', done); $('#rm-go').classList.toggle('hidden', done);
+    if (done && !p.finished && !$('#rm-out').dataset.after) { $('#rm-out').dataset.after = '1'; $('#rm-out').innerHTML = afterSteps({ count: p.items.length, access: p.access, old: p.items.map(x => x.from), accessLink: p.access ? `https://discord.com/channels/000000000000000001/000000000000000002/${p.access}` : null }); }
+    $('#rm-hint').innerHTML = hubView?.hasRulesHook ? (p?.state === 'partial' ? `Stopped part way last time (${p.items.length} posted). Repost carries on from there.` : '') : 'No #rules-and-access webhook in Settings yet.';
+    $('#c-rulesdiscord').classList.toggle('hidden', !(done && pend.length));
+    $('#rd-summary').textContent = pend.length ? `${pend.length} rule change${pend.length > 1 ? 's' : ''} waiting.` : '';
+  }
+  let scanned = null;
+  $('#rm-scan').addEventListener('click', async () => {
+    $('#rm-out').textContent = 'Reading #rules-and-access…'; const r = await api.invoke('hub', { op: 'rulesScan' });
+    if (!r?.ok) { $('#rm-out').textContent = '⚠️ ' + (r?.msg || 'Could not read the channel.'); return; }
+    scanned = r.messages || [];
+    $('#rm-out').innerHTML = `<div class="muted">${scanned.length} message${scanned.length === 1 ? '' : 's'} from you, oldest first. These get reposted in this order.</div>` + scanned.map((m, i) =>
+      `<div class="dline">${i + 1}. ${m.images.length ? `🖼️ ${esc(m.images.join(', '))} ` : ''}${esc((m.content || '').slice(0, 160))}${(m.content || '').length > 160 ? '…' : ''}${m.reactions.length ? ` <span class="muted">· reactions: ${m.reactions.map(x => readable(x.emoji) + ' ' + x.count).join(' ')}</span>` : ''}</div>`).join('');
+    $('#rm-go').disabled = !scanned.length || !r.hasHook;
+  });
+  let rmArmed = 0;
+  $('#rm-go').addEventListener('click', async (e) => {
+    if (Date.now() - rmArmed > 6000) { rmArmed = Date.now(); e.target.textContent = `Sure? Click again to post ${scanned?.length || ''} messages`; return; }
+    rmArmed = 0; e.target.disabled = true; e.target.textContent = 'Posting…';
+    const r = await api.invoke('hub', { op: 'rulesRepost' }); e.target.textContent = 'Repost them through the webhook'; e.target.disabled = false;
+    if (!r?.ok) { $('#rm-out').innerHTML = `<div>⚠️ ${esc(r?.msg || 'Failed.')}</div>`; return; }
+    $('#rm-out').dataset.after = '1'; $('#rm-out').innerHTML = afterSteps(r);
+  });
+  function afterSteps(r) {
+    return `<div>✅ Reposted ${r.count} messages. Three things left, all yours:</div><ol class="steps">
+      <li>Carl-bot reaction role: carl.gg → Reaction roles → add the clan emoji → <b>homies</b> on the new access message${r.access ? ` (ID <code>${esc(r.access)}</code> <button class="small ghost" data-copytext="${esc(r.access)}">Copy ID</button>)` : ''}. Remove the old one.</li>
+      <li>React to the new access message with the clan emoji so people have something to click.</li>
+      <li>Delete your ${r.old.length} old messages in #rules-and-access (Bidoof never deletes). People keep the homies role they already have.</li></ol>
+      <div class="row">${r.accessLink ? `<button class="small" data-url="${esc(r.accessLink)}">Open the new access message</button>` : ''}<button class="small ghost" data-url="https://carl.gg/dashboard/000000000000000001/reactionroles">Open Carl-bot reaction roles</button><button class="small ghost" id="rm-finished">I've done these</button></div>`;
+  }
+  document.addEventListener('click', (e) => { if (e.target.id === 'rm-finished') api.invoke('hub', { op: 'rulesFinished' }); });
+  $('#rd-preview').addEventListener('click', async () => {
+    $('#rd-out').textContent = 'Fetching the live post…'; const r = await api.invoke('hub', { op: 'rulesPreview' });
+    if (!r?.ok) { $('#rd-out').textContent = '⚠️ ' + (r?.msg || 'Could not build the preview.'); return; }
+    $('#rd-out').innerHTML = (r.changed.length ? r.changed.map(c => `${c.before ? `<div class="dline old">− ${readable(c.before)}</div>` : ''}${c.after ? `<div class="dline new">+ ${readable(c.after)}</div>` : ''}`).join('') : '<div>Already matches.</div>')
+      + (r.missing.length ? `<div class="note">Couldn't find these in the post, so they won't change: ${r.missing.map(esc).join(' · ')}</div>` : '');
+  });
+  let rdArmed = 0;
+  $('#rd-send').addEventListener('click', async (e) => {
+    if (Date.now() - rdArmed > 5000) { rdArmed = Date.now(); e.target.textContent = 'Sure? Click again to edit the post'; return; }
+    rdArmed = 0; e.target.textContent = 'Updating…'; const r = await api.invoke('hub', { op: 'rulesApply' });
+    e.target.textContent = 'Update Discord'; $('#rd-out').textContent = r?.ok ? '✅ ' + r.msg : '⚠️ ' + (r?.msg || 'Failed.');
+  });
+  $('#rd-discard').addEventListener('click', async () => { await api.invoke('hub', { op: 'rulesDiscard' }); $('#rd-out').textContent = ''; });
+
+  R.hub = (v) => { hubView = v; G = compose(v); paint(); paintRules(); };
   paint();
 })();
 
