@@ -4,11 +4,23 @@ A sleepy pixel-art Bidoof who lives in your Windows system tray, cheers you on (
 and keeps an eye on The Burrow: Jellyfin and friends, the Discord server, the clan and your streams.
 
 ## Install it
-Run **Bidoof-Buddy-Setup-0.4.1.exe** (no admin needed). It adds a desktop and Start menu shortcut and keeps your settings and keys from the start.bat version.
+Run **Bidoof-Buddy-Setup-0.5.0.exe** (no admin needed). It adds a desktop and Start menu shortcut and keeps your settings and keys from the start.bat version.
 First run asks if you run the server or are a clanmate. Clanmates get the lite edition (clan events, ironman timers, pep talks, and a single "is The Burrow up?" light).
 Uninstall from Windows Settings → Apps. start.bat still works too.
 
+## New in 0.5
+
+- **Home is compact now.** One health line ("All 14 services fine" or what's down, with restart buttons). The full grid of lights folds away under "Show every service". System and internet details fold too.
+- **Adventurer card on Home**: total, EHP, EHB, time to max, max cape %, your next goal and this week's gains. Click it to open the Ironman tab.
+- **Discord quick view**: online, members, joins this week, the next event with a countdown, and tickets or mod-log hits from the last 2 days.
+- **Jellyfin quick view**: who's watching (of 2 streams), requests waiting, live TV on or off air, and the newest additions.
+- **Ironman tab rebuilt** with sub-tabs: Overview, Goals, Skills, Bosses, Collection log, Quests and diaries, Gains, Farm and chores.
+  - Data comes from the official ironman hiscores (ranks, boss KC, clues, clog slots), Wise Old Man (EHP, EHB, time to max, day/week/month gains) and WikiSync (quests, diaries, combat achievements). Refreshes every 20 minutes; "Update WOM" asks Wise Old Man to re-read your hiscores.
+  - **Editable goals**: skill levels, boss KC, clog slots, total level, quests, diary tiers or anything else. Change targets, reorder, remove. Bidoof celebrates when one completes. With no goals set, he suggests your closest 99.
+  - Collection log hunting list now takes up to 12 items. RSN and account type (ironman, hardcore, ultimate) are editable on the Goals tab.
+
 ## New in 0.4.1
+
 
 - The friend-site and request-site checks now go straight to Caddy on this PC instead of looping out through the router. The loop-back was failing from Homebase even when friends could get in, which caused the false "Friends may not be able to connect" alerts.
 

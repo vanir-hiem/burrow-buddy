@@ -54,7 +54,7 @@ function chore(kind, id, done) {
 }
 function clog(arg) {
   const goals = [...(config.get().iron.clogGoals || [])];
-  if (arg.set) { config.save({ iron: { clogGoals: arg.set.filter(Boolean).slice(0, 3).map(n => ({ name: String(n).slice(0, 60), got: false })) } }); }
+  if (arg.set) { const old = Object.fromEntries(goals.map(g => [g.name.toLowerCase(), g])); config.save({ iron: { clogGoals: arg.set.map(n => String(n).trim()).filter(Boolean).slice(0, 12).map(n => old[n.toLowerCase()] || { name: n.slice(0, 60), got: false }) } }); }
   if (arg.got != null && goals[arg.got]) {
     goals[arg.got] = { ...goals[arg.got], got: true, at: Date.now() };
     config.save({ iron: { clogGoals: goals } });

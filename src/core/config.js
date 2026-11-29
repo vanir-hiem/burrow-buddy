@@ -66,7 +66,7 @@ const DEFAULTS = {
   twitch: { login: '' },
   wellness: { breakMinutes: 60, waterMinutes: 90, fangameApps: ['GameMaker.exe', 'Unity.exe'], bedtimeHour: 1 },
   clan: { birthdays: [], shoutoutHour: 10 },
-  iron: { choresReminderHour: 19, clogGoals: [] }
+  iron: { choresReminderHour: 19, clogGoals: [], goals: [] }
 };
 
 let file, secretFile, cfg, secrets = {};

@@ -19,14 +19,19 @@
 </aside>
 <main>
   <section id="tab-home" class="tab on">
-    <header><h1>Server health</h1><button class="ghost" id="refresh">Check now</button></header>
+    <header><h1>Home</h1><button class="ghost small" id="refresh">Check now</button></header>
+    <div class="healthbar" id="healthbar"><span class="dot unknown"></span><b>Checking services…</b></div>
     <div id="problems"></div>
-    <div class="grid" id="lights"></div>
-    <div class="cards2">
-      <div class="card" data-owner><h3>System</h3><div id="sysinfo"></div></div>
-      <div class="card"><h3>Recent</h3><ul class="feed" id="feed"></ul></div>
+    <details class="lights-wrap" id="lights-wrap"><summary>Show every service</summary><div class="grid compact" id="lights"></div></details>
+    <div class="quick">
+      <div class="card qcard click" id="q-iron" title="Open the Ironman tab"><div id="q-iron-body"><p class="muted">Loading Adventurer…</p></div></div>
+      <div class="card qcard" data-owner><h3><img class="hico" src="../assets/clan/icons/clan-hub.png" alt=""> Discord <small id="q-dc-sub"></small></h3><div id="q-dc"><p class="muted">Connecting…</p></div></div>
+      <div class="card qcard" data-owner><h3>🎬 Jellyfin <small id="q-jf-sub"></small></h3><div id="q-jf"><p class="muted">Checking…</p></div></div>
     </div>
-    <div class="card" data-owner><h3>🌐 Internet <small>is it the house, or The Burrow?</small></h3><div id="netinfo"><p class="muted">Checking…</p></div></div>
+    <div class="cards2">
+      <div class="card"><h3>Recent</h3><ul class="feed short" id="feed"></ul></div>
+      <div class="card" data-owner><details><summary><b>System and internet</b> <span class="muted" id="sys-sum"></span></summary><div id="sysinfo"></div><div id="netinfo"><p class="muted">Checking…</p></div></details></div>
+    </div>
   </section>
 
   <section id="tab-burrow" class="tab">
@@ -252,14 +257,42 @@
   </section>
 
   <section id="tab-iron" class="tab">
-    <header><h1><img class="hico" src="../assets/clan/skills/defence.png" alt=""> Ironman</h1><span class="muted">No GE. No trades. All you.</span></header>
-    <div class="card"><h3><img class="hico" src="../assets/clan/skills/farming.png" alt=""> Farm timers <small>Bidoof taps his foot when they're ready</small></h3><div class="timers" id="timers"></div></div>
-    <div class="cards2">
-      <div class="card"><h3><img class="hico" src="../assets/clan/icons/diary.png" alt=""> Daily chores <small>reset 6 PM Central</small></h3><div id="daily"></div></div>
-      <div class="card"><h3><img class="hico" src="../assets/clan/icons/event.png" alt=""> Weekly <small>reset Tuesday 6 PM Central</small></h3><div id="weekly-iron"></div>
-        <h3 style="margin-top:14px"><img class="hico" src="../assets/clan/icons/clog.png" alt=""> Collection log goals <small>pick up to 3</small></h3><div id="clog"></div></div>
+    <header><h1><img class="hico" src="../assets/clan/skills/defence.png" alt=""> <span id="ir-name">Ironman</span></h1>
+      <div class="row" style="margin:0"><button class="small ghost" id="ir-update" title="Ask Wise Old Man to re-read your hiscores">Update WOM</button><button class="small ghost" id="ir-refresh">Refresh</button></div></header>
+    <div class="muted" id="ir-sub" style="margin:-8px 0 12px">No GE. No trades. All you.</div>
+    <div class="subnav" id="iron-nav">
+      <button data-isub="overview" class="on">🏡 Overview</button>
+      <button data-isub="goals">🎯 Goals</button>
+      <button data-isub="skills">📈 Skills</button>
+      <button data-isub="bosses">💀 Bosses</button>
+      <button data-isub="clog">🟣 Collection log</button>
+      <button data-isub="account">📜 Quests and diaries</button>
+      <button data-isub="gains">📊 Gains</button>
+      <button data-isub="farm">🌱 Farm and chores</button>
     </div>
-    <div class="card"><h3>Ironman corner <small id="iron-sub"></small></h3><div id="iron"></div></div>
+    <div class="isub on" id="isub-overview"><div id="ir-overview"><p class="muted">Loading your account…</p></div></div>
+    <div class="isub" id="isub-goals">
+      <div class="card"><h3>🎯 Your goals <small>Bidoof cheers when one is done. Reorder with the arrows. Change a target and it saves.</small></h3><div id="ir-goals"></div></div>
+      <div class="card"><h3>Add a goal</h3><div class="row" id="ir-addgoal"></div><p class="muted" id="ir-goal-note"></p></div>
+      <div class="card"><h3>Account <small>change these if you rename or de-iron (never!)</small></h3><div class="row"><input id="ir-rsn" placeholder="RSN"><select id="ir-type"><option value="ironman">Ironman</option><option value="hardcore">Hardcore ironman</option><option value="ultimate">Ultimate ironman</option><option value="regular">Regular account</option></select><button class="small" id="ir-who">Save</button></div></div>
+    </div>
+    <div class="isub" id="isub-skills"><div class="card"><h3>Skills <small id="ir-skills-sub"></small></h3><div class="row" style="margin-top:0"><select id="ir-sort"><option value="game">Game order</option><option value="level">Lowest level first</option><option value="to99">Closest to 99</option><option value="xp">Most XP</option><option value="rank">Best rank</option></select></div><div id="ir-skills"></div></div></div>
+    <div class="isub" id="isub-bosses"><div class="cards2"><div class="card"><h3>Boss kill counts <small id="ir-boss-sub"></small></h3><div id="ir-bosses"></div></div><div class="card"><h3>Clue scrolls</h3><div id="ir-clues"></div></div></div></div>
+    <div class="isub" id="isub-clog">
+      <div class="card"><h3><img class="hico" src="../assets/clan/icons/clog.png" alt=""> Collection log</h3><div id="ir-clog"></div></div>
+      <div class="card"><h3>Hunting for <small>Bidoof does the purple dance when you get one</small></h3><div id="clog"></div></div>
+    </div>
+    <div class="isub" id="isub-account"><div class="cards2"><div class="card"><h3>📜 Quests</h3><div id="ir-quests"></div></div><div class="card"><h3><img class="hico" src="../assets/clan/icons/diary.png" alt=""> Achievement diaries</h3><div id="ir-diaries"></div></div></div>
+      <div class="card"><h3><img class="hico" src="../assets/clan/icons/gm-ca.png" alt=""> Combat achievements</h3><div id="ir-ca"></div></div></div>
+    <div class="isub" id="isub-gains"><div class="card"><h3>Gains <small>from Wise Old Man</small></h3><div class="subnav" id="gain-nav" style="margin-bottom:8px"><button data-gp="day">Today</button><button data-gp="week" class="on">This week</button><button data-gp="month">This month</button></div><div id="ir-gains"></div></div></div>
+    <div class="isub" id="isub-farm">
+      <div class="card"><h3><img class="hico" src="../assets/clan/skills/farming.png" alt=""> Farm timers <small>Bidoof taps his foot when they're ready</small></h3><div class="timers" id="timers"></div></div>
+      <div class="cards2">
+        <div class="card"><h3><img class="hico" src="../assets/clan/icons/diary.png" alt=""> Daily chores <small>reset 6 PM Central</small></h3><div id="daily"></div></div>
+        <div class="card"><h3><img class="hico" src="../assets/clan/icons/event.png" alt=""> Weekly <small>reset Tuesday 6 PM Central</small></h3><div id="weekly-iron"></div></div>
+      </div>
+      <div class="card"><h3>Bidoof's ironman advice <small id="iron-sub"></small></h3><div id="iron"></div></div>
+    </div>
   </section>
 
   <section id="tab-settings" class="tab">

@@ -5,7 +5,14 @@ const notify = require('../core/notify');
 const store = require('../core/store');
 
 let client = null, ready = false, guild = null;
-const view = { connected: false, error: null, lastGeneral: null, botsOffline: [], events: [], memberCount: null };
+const view = { connected: false, error: null, lastGeneral: null, botsOffline: [], events: [], memberCount: null, online: null, joinsWeek: [], modQueue: [] };
+// Things a mod should look at: ticket activity and mod-log hits from the last 2 days.
+function modItem(kind, text, url, key) { view.modQueue = [{ kind, key, text: String(text).replace(/\s+/g, ' ').slice(0, 140), url, t: Date.now() }, ...view.modQueue.filter(x => Date.now() - x.t < 2 * 864e5 && (!key || x.key !== key))].slice(0, 8); store.set('dc.modQueue', view.modQueue); }
+function stats() {
+  if (guild) view.online = guild.members.cache.filter(m => !m.user.bot && m.presence && m.presence.status !== 'offline').size;
+  view.joinsWeek = store.readLog(Date.now() - 7 * 864e5).filter(e => e.type === 'dc.join').map(e => ({ who: e.who, t: e.t }));
+  view.modQueue = (view.modQueue.length ? view.modQueue : store.get('dc.modQueue', [])).filter(x => Date.now() - x.t < 2 * 864e5);
+}
 let onView = () => {};
 const offlineSince = new Map();
 
@@ -36,7 +43,7 @@ async function start(cb) {
       if (last) { view.lastGeneral = last.createdTimestamp; store.set('dc.lastGeneral', last.createdTimestamp); }
     } catch {}
     await refreshEvents();
-    onView(view);
+    stats(); onView(view);
   });
   client.on(Events.GuildMemberAdd, (m) => {
     if (m.guild.id !== c().guildId) return;
@@ -63,10 +70,12 @@ async function start(cb) {
       notify.say('event', `${msg.author.username} mentioned you in #${ch}`, (msg.content || '').replace(/<@!?\d+>/g, '@you').slice(0, 140) || '(no text)', { category: 'discord' });
     }
     if (ch === c().ticketsChannelName || (msg.channel.isThread?.() && msg.channel.parent?.name === c().ticketsChannelName)) {
+      if (!msg.author.bot || msg.embeds.length) modItem('ticket', `#${ch}: ${msg.content || msg.embeds[0]?.title || ''}`, msg.url, msg.channel.id);
       if (!msg.author.bot || msg.embeds.length) notify.say('event', 'New ticket activity', `#${ch}: ${(msg.content || msg.embeds[0]?.title || '').slice(0, 120)}`, { category: 'discord', key: `ticket:${msg.channel.id}`, cooldownMin: 10 });
     }
     if (ch === c().logChannelName && msg.author.bot) {
       const text = [msg.content, ...msg.embeds.map(e => `${e.title || ''} ${e.description || ''}`)].join(' ');
+      if (/automod|deleted|banned|kicked|muted|timed out|warn/i.test(text)) modItem('modlog', text, msg.url);
       if (/automod|deleted|banned|kicked|muted|timed out|warn/i.test(text)) notify.say('info', 'Moderation log', text.replace(/\s+/g, ' ').slice(0, 160), { category: 'discord', key: 'modlog', cooldownMin: 2 });
     }
     if (ch === c().streamAlertsChannelName && /pingcord/i.test(msg.author.username)) store.set('dc.lastPingcord', Date.now());
@@ -101,6 +110,7 @@ async function checks() {
   // bots offline > 5 minutes
   for (const [name, since] of offlineSince) if (Date.now() - since > 5 * 60e3) notify.problem(`bot:${name}`, `${name} is offline`, 'That Discord bot has been offline for a few minutes.', []);
   view.botsOffline = [...offlineSince.keys()];
+  stats(); onView(view);
   // event reminders (BOTW/SOTW etc.)
   await refreshEvents();
   const reminded = store.get('dc.reminded', {});

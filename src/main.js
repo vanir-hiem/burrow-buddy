@@ -26,6 +26,7 @@ const network = require('./watchers/network');
 const iron = require('./watchers/iron');
 const clan = require('./watchers/clan');
 const friend = require('./watchers/friend');
+const account = require('./watchers/account');
 const isFriend = () => config.get().mode === 'friend';
 
 const WIN_W = 300, WIN_H = 380;
@@ -116,6 +117,7 @@ function peek() {
   else if (!isFriend()) lines.push('Nobody is watching right now.');
   const probs = notify.getProblems(); if (probs.length) lines.push(`⚠ ${probs.length} problem${probs.length > 1 ? 's' : ''}: ${probs[0].title}`);
   const ready = iron.view().timers.filter(t => t.endAt && t.endAt <= Date.now()); if (ready.length) lines.push(`🌱 Ready: ${ready.map(t => t.name).join(', ')}`);
+  const nextGoal = account.get().goals?.next; if (nextGoal) lines.push(`⛏ ${nextGoal.text}`);
   const live = (wom.view().competitions || []).filter(c => c.ongoing && c.top[0]); if (live.length) lines.push(...live.map(c => `🏆 ${c.kind}: ${c.top[0].name} leads`));
   if (!lines.length) lines.push('All quiet in The Burrow.');
   toBuddy('peek', lines.join('\n'));
@@ -199,6 +201,13 @@ ipcMain.handle('panel:invoke', async (_e, ch, arg) => {
       if (arg.clog) return iron.clog(arg.clog);
       return iron.view();
     }
+    case 'account': {
+      if (arg?.goals) return account.editGoals(arg.goals);
+      if (arg?.updateWom) return account.updateWom();
+      if (arg?.refresh) return account.tick();
+      if (arg?.who) { config.save({ owner: { rsn: String(arg.who.rsn || '').trim().slice(0, 12), accountType: ['regular', 'ironman', 'hardcore', 'ultimate'].includes(arg.who.type) ? arg.who.type : 'ironman' } }); return account.tick(); }
+      return account.get();
+    }
     case 'clan': {
       if (arg.reroll) return clan.reroll();
       if (arg.used) { clan.usedPick(arg.used); return { ok: true }; }
@@ -220,7 +229,7 @@ ipcMain.handle('panel:invoke', async (_e, ch, arg) => {
     case 'addFriend': return recap.addFriend(arg);
     case 'monthly': return arg ? recap.tickMonthly(arg.i, arg.done) : recap.monthly();
     case 'recap': { const r = recap.weekly(); toPanel('recap', r); return { ...r, line: recap.recapLine(r) }; }
-    case 'refresh': if (!isFriend()) { services.checkAll(); system.tick(); network.tick(); media.refreshWishlist(); } wom.tick(); return { ok: true };
+    case 'refresh': if (!isFriend()) { services.checkAll(); system.tick(); network.tick(); media.refreshWishlist(); } wom.tick(); account.tick(); return { ok: true };
     case 'copy': clipboard.writeText(String(arg)); return { ok: true };
     case 'openUrl': if (/^https?:\/\//.test(arg)) shell.openExternal(arg); return { ok: true };
     case 'openPath': { const err = await shell.openPath(arg); return err ? { ok: false, msg: err } : { ok: true }; }
@@ -272,6 +281,7 @@ else {
       wom.start((s) => { toPanel('wom', s); toPanel('wardrobe', wardrobe()); }, (tips) => { latest.tips = tips; toBuddy('tips', tips); });
       wellness.start((s) => toPanel('wellness', s));
       iron.start((s) => toPanel('iron', s));
+      account.start((s) => toPanel('account', s));
       clan.start((s) => toPanel('clan', s));
       if (process.argv.includes('--panel')) openPanel(process.argv.includes('--tab') ? process.argv[process.argv.indexOf('--tab') + 1] : undefined);
       toPanel('monthly', recap.monthly());

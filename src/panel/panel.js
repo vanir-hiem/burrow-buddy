@@ -1,8 +1,24 @@
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ago = (t) => { if (!t) return 'never'; const m = Math.round((Date.now() - (typeof t === 'number' ? t : Date.parse(t))) / 60000); if (m < 1) return 'just now'; if (m < 60) return `${m} min ago`; const h = Math.round(m / 60); if (h < 48) return `${h} h ago`; return `${Math.round(h / 24)} days ago`; };
+const until = (t) => { const m = Math.round((t - Date.now()) / 60000); if (m < 60) return `in ${m} min`; const h = Math.round(m / 60); if (h < 48) return `in ${h} h`; return `in ${Math.round(h / 24)} days`; };
 const when = (t) => new Date(t).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 const data = {};
+function liveTvLine() {
+  const e = (data.services || []).find(s => /ersatz/i.test(s.id));
+  return e ? `<div class="qline" id="q-livetv">📺 Live TV (24/7 Throwbacks): ${e.state === 'up' ? '<b>on air</b>' : e.state === 'down' ? '<b style="color:var(--bad)">off air</b> <button class="small" data-restart="' + e.id + '">Restart</button>' : 'checking…'}</div>` : '';
+}
+function healthbar() {
+  if (data.media && $('#q-livetv')) $('#q-livetv').outerHTML = liveTvLine();
+  const down = data.down || [], probs = data.problemsList || [], svc = data.services || [];
+  const known = svc.filter(s => s.state !== 'unknown').length;
+  const bad = down.length + probs.filter(p => !down.some(d => p.key === `svc:${d.id}`)).length;
+  const restartable = down.filter(d => d.restartable);
+  $('#healthbar').className = `healthbar ${!known ? '' : bad ? 'bad' : 'good'}`;
+  $('#healthbar').innerHTML = !known ? '<span class="dot unknown"></span><b>Checking services…</b>'
+    : bad ? `<span class="dot down"></span><b>${bad} thing${bad > 1 ? 's' : ''} need${bad > 1 ? '' : 's'} a look</b><span class="muted">${down.length ? `Down: ${esc(down.slice(0, 4).map(d => d.name).join(', '))}${down.length > 4 ? ` +${down.length - 4} more` : ''}` : ''}</span>${down.length > 4 ? '<button class="small ghost" data-act="open-panel:burrow">Fix a problem guide</button>' : restartable.slice(0, 3).map(d => `<button class="small" data-restart="${d.id}">Restart ${esc(d.name)}</button>`).join('')}`
+    : `<span class="dot up"></span><b>All ${known} services fine</b><span class="muted">Bidoof is napping on the job.</span>`;
+}
 
 // tabs
 function showTab(t) {
@@ -17,16 +33,18 @@ api.onTab(showTab);
 // ---------- renderers ----------
 const R = {
   services(list) {
-    $('#lights').innerHTML = list.map(s => `<div class="light"><div class="top"><span class="dot ${s.state}"></span>${esc(s.name)}</div>
+    $('#lights').innerHTML = list.map(s => `<div class="light ${s.state}"><div class="top"><span class="dot ${s.state}"></span>${esc(s.name)}</div>
       <div class="detail">${esc(s.detail || '')}${s.checkedAt ? ` · ${ago(s.checkedAt)}` : ''}</div>
       <div class="btns">${s.restartable ? `<button class="small" data-restart="${s.id}">Restart</button>` : ''}${s.web ? `<button class="small ghost" data-open="${s.id}">Open</button>` : ''}</div></div>`).join('');
-    const up = list.filter(s => s.state === 'up').length, known = list.filter(s => s.state !== 'unknown').length;
+    const up = list.filter(s => s.state === 'up').length, known = list.filter(s => s.state !== 'unknown').length, down = list.filter(s => s.state === 'down');
     $('#foot').textContent = `${up}/${known} services up`;
+    data.down = down; healthbar();
   },
   problems(list) {
-    $('#problems').innerHTML = list.length ? list.map(p => `<div class="problem"><div><b>${esc(p.title)}</b><div class="muted">${esc(p.message)} · since ${ago(p.since)}</div></div>
-      <div>${(p.actions || []).filter(a => a.id !== 'open-panel').map(a => `<button class="small" data-act="${esc(a.id)}">${esc(a.label)}</button>`).join(' ')}</div></div>`).join('')
-      : `<div class="allgood">✅ All green. Bidoof is napping on the job.</div>`;
+    data.problemsList = list;
+    $('#problems').innerHTML = list.map(p => `<div class="problem"><div><b>${esc(p.title)}</b><div class="muted">${esc(p.message)} · since ${ago(p.since)}</div></div>
+      <div>${(p.actions || []).filter(a => a.id !== 'open-panel').map(a => `<button class="small" data-act="${esc(a.id)}">${esc(a.label)}</button>`).join(' ')}</div></div>`).join('');
+    healthbar();
   },
   feed(list) {
     const li = (f) => `<li class="${f.level}"><small>${ago(f.t)}</small><b>${esc(f.title)}</b> ${esc(f.message)}</li>`;
@@ -37,9 +55,17 @@ const R = {
     const b = s.backup ? (s.backup.error ? esc(s.backup.error) : `${esc(s.backup.file)} (${ago(s.backup.at)})`) : 'checking…';
     const dns = s.dns ? (s.dns.publicIp ? `${s.dns.resolved.join(', ') || '?'} ${s.dns.resolved.includes(s.dns.publicIp) ? '✅ matches' : `⚠️ your IP is ${s.dns.publicIp}`}` : 'could not read public IP') : 'checking…';
     const cert = s.cert ? (s.cert.ok ? `✅ valid, ${s.cert.days} days left · HTTP ${s.cert.status}` : `⚠️ ${esc(s.cert.err || s.cert.status)}`) : 'checking…';
+    const dd = (s.disks || []).find(d => d.name === 'D') || (s.disks || [])[0];
+    $('#sys-sum').textContent = [dd ? `${dd.name}: ${Math.round(dd.freeGB)} GB free` : '', s.backup?.at ? `backup ${ago(s.backup.at)}` : '', s.cert?.days != null ? `cert ${s.cert.days} days` : ''].filter(Boolean).join(' · ');
     $('#sysinfo').innerHTML = `${disks}<p><b>Last backup:</b> ${b}</p><p><b>DuckDNS:</b> ${dns}</p><p><b>Friend URL:</b> ${cert}</p>`;
   },
   media(m) {
+    const np = m.nowPlaying || [], pend = m.pending || [], rec = m.recent || [];
+    $('#q-jf-sub').textContent = `${np.length}/2 streams`;
+    $('#q-jf').innerHTML = `${np.length ? np.slice(0, 3).map(p => `<div class="qline">▶ <b>${esc(p.user)}</b> ${esc(p.title)}<span class="muted">${p.paused ? ' · paused' : ''}${p.transcoding ? ' · transcoding' : ''}</span></div>`).join('') : '<div class="qline muted">Nobody is watching right now.</div>'}
+      <div class="qline">${pend.length ? `🙋 <b>${pend.length} request${pend.length > 1 ? 's' : ''} waiting</b> <button class="small" data-gotab="burrow">Review</button>` : '<span class="muted">🙋 No requests waiting.</span>'}</div>
+      ${liveTvLine()}
+      ${rec.length ? `<div class="qhead">New on The Burrow</div>${rec.slice(0, 5).map(r => `<div class="qline small">${r.type === 'Movie' ? '🎬' : '📺'} ${esc(r.series || r.name)}${r.series ? ` <span class="muted">${esc(r.se || '')} ${esc(r.name)}</span>` : ''} <span class="muted">· ${ago(r.at)}</span></div>`).join('')}` : ''}`;
     $('#nowplaying').innerHTML = m.nowPlaying?.length ? `<table>${m.nowPlaying.map(p => `<tr><td><b>${esc(p.user)}</b></td><td>${esc(p.title)}</td><td class="muted">${esc(p.client)}${p.paused ? ' · paused' : ''}${p.transcoding ? ' · transcoding' : ''}</td></tr>`).join('')}</table>`
       : `<p class="muted">${m.lastError?.['jellyfin-sessions'] ? esc(m.lastError['jellyfin-sessions']) : 'Nobody is watching right now.'}</p>`;
     $('#pending').innerHTML = m.pending?.length ? `<table>${m.pending.map(r => `<tr><td><b>${esc(r.who)}</b></td><td>${esc(r.title)}${r.seasons?.length ? ` <span class="muted">S${r.seasons.join(', S')}</span>` : ''}</td><td><button class="small" data-approve="${r.id}">Approve</button></td></tr>`).join('')}</table>`
@@ -48,6 +74,12 @@ const R = {
     $('#wishlist').innerHTML = w.length ? w.map(i => `<span class="chip ${i.found ? 'yes' : ''}" title="${esc(i.match || i.note || '')}">${i.found ? '✓ ' : ''}${esc(i.title)}</span>`).join('') + `<p class="muted" style="width:100%">${w.filter(i => i.found).length} of ${w.length} on the server${data.cfgSecrets && !data.cfgSecrets.includes('jellyfin') ? ' · add the Jellyfin key to check' : ''}</p>` : '<p class="muted">Loading…</p>';
   },
   discord(d) {
+    const nextEv = (d.events || []).find(e => (e.end || e.start) > Date.now());
+    $('#q-dc-sub').textContent = d.error ? '' : d.connected ? 'connected' : 'offline';
+    $('#q-dc').innerHTML = d.error ? `<p class="muted">${esc(d.error)}</p>` : `<div class="minis"><div><b>${d.online ?? '?'}</b><span>online</span></div><div><b>${d.memberCount ?? '?'}</b><span>members</span></div><div><b>${(d.joinsWeek || []).length}</b><span>joined this week</span></div></div>
+      ${nextEv ? `<div class="qline">📅 <b>${esc(nextEv.name)}</b> <span class="muted">${nextEv.start > Date.now() ? `starts ${until(nextEv.start)}` : `ends ${until(nextEv.end)}`}</span></div>` : '<div class="qline muted">No events scheduled. BOTW/SOTW next?</div>'}
+      ${(d.modQueue || []).length ? d.modQueue.slice(0, 3).map(m => `<div class="qline warn">${m.kind === 'ticket' ? '🎫' : '🛡️'} ${esc(m.text)} <span class="muted">${ago(m.t)}</span></div>`).join('') : '<div class="qline muted">🛡️ Nothing needs a mod.</div>'}
+      ${(d.botsOffline || []).length ? `<div class="qline warn">🤖 Offline: ${esc(d.botsOffline.join(', '))}</div>` : ''}`;
     const last = d.lastGeneral ? ago(d.lastGeneral) : 'unknown';
     $('#dcinfo').innerHTML = d.error ? `<p class="muted">${esc(d.error)}</p>` :
       `<p>${d.connected ? '🟢 Connected' : '🔴 Disconnected'}${d.memberCount ? ` · ${d.memberCount} members` : ''}</p><p><b>Last #general message:</b> ${last}</p>${d.botsOffline?.length ? `<p>⚠️ Offline bots: ${esc(d.botsOffline.join(', '))}</p>` : '<p class="muted">All watched bots online.</p>'}`
@@ -63,10 +95,8 @@ const R = {
     $('#members').innerHTML = mem.length ? `<table><tr><th>Member</th><th>In clan</th><th>Eligible for</th></tr>${mem.map(m => `<tr><td>${esc(m.name)} <span class="muted">${esc(m.type || '')}</span></td><td>${m.days} days</td><td>${m.suggested === 'opal' ? '<span class="muted">opal</span>' : `<b>${esc(m.suggested)}</b>`}</td></tr>`).join('')}</table>` : `<p class="muted">${esc(w.error || 'Loading…')}</p>`;
     $('#achievements').innerHTML = (w.achievements || []).length ? w.achievements.map(a => `<li class="cheer"><small>${ago(a.at)}</small><b>${esc(a.who)}</b> ${esc(a.name)}</li>`).join('') : '<li class="muted">None yet.</li>';
     const p = w.player;
-    $('#iron-sub').textContent = p ? `${p.name} · ${p.type || ''} · total ${p.total ?? '?'} · combat ${p.combat ?? '?'}` : '';
-    $('#iron').innerHTML = p ? `<div class="cards2"><div><h3>Lowest skills</h3><table>${p.lowest.map(s => `<tr><td>${esc(s.skill)}</td><td>${s.level}</td></tr>`).join('')}</table></div>
-      <div><h3>Top bosses</h3><table>${(p.topBosses || []).map(b => `<tr><td>${esc(b.boss)}</td><td>${b.kills}</td></tr>`).join('') || '<tr><td class="muted">No boss kills tracked yet</td></tr>'}</table></div></div>
-      <h3>Bidoof's ironman advice</h3><ul>${(w.tips || []).map(t => `<li>${esc(t)}</li>`).join('')}</ul><p class="muted">WOM last updated ${ago(p.updated)}.</p>` : `<p class="muted">${esc(w.error || 'Loading your Wise Old Man stats…')}</p>`;
+    $('#iron-sub').textContent = p ? `from your lowest skills` : '';
+    $('#iron').innerHTML = (w.tips || []).length ? `<ul>${w.tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : `<p class="muted">${esc(w.error || 'Loading…')}</p>`;
   },
   stream(s) {
     $('#preflight').innerHTML = (s.preflight || []).map(p => `<div class="pf">${p.auto ? (p.ok ? '✅' : '⬜') : `<input type="checkbox" data-pf="${p.id}" ${localStorage.getItem('pf.' + p.id) === '1' ? 'checked' : ''}>`} ${esc(p.label)}<span class="note">${esc(p.note || '')}</span></div>`).join('');
@@ -419,9 +449,9 @@ R.iron = (v) => {
   $('#daily').innerHTML = chores(v.daily, 'daily') + `<p class="muted">${v.daily.filter(c => c.done).length}/${v.daily.length} done today</p>`;
   $('#weekly-iron').innerHTML = chores(v.weekly, 'weekly');
   const goals = v.clog || [];
-  $('#clog').innerHTML = (goals.length ? goals.map((g, i) => `<div class="irow"><span>${g.got ? '🟣' : '⬜'}</span><div class="grow"><b>${esc(g.name)}</b>${g.got ? `<div class="muted">Got it ${ago(g.at)}! GZ</div>` : ''}</div>${g.got ? '' : `<button class="small" data-cloggot="${i}">Got it!</button>`}</div>`).join('') : '<p class="muted">No goals yet. What are you hunting?</p>')
-    + `<details><summary>${goals.length ? 'Change goals' : 'Set goals'}</summary><div class="row"><input id="clog1" placeholder="e.g. Dragon warhammer" value="${esc(goals[0]?.name || '')}"><input id="clog2" placeholder="e.g. Tanzanite fang" value="${esc(goals[1]?.name || '')}"><input id="clog3" placeholder="e.g. Pet rock" value="${esc(goals[2]?.name || '')}"></div><button class="small" id="clog-save">Save goals</button></details>`;
-  $('#clog-save')?.addEventListener('click', async () => R.iron(await api.invoke('iron', { clog: { set: [$('#clog1').value, $('#clog2').value, $('#clog3').value] } })));
+  $('#clog').innerHTML = (goals.length ? goals.map((g, i) => `<div class="irow"><span>${g.got ? '🟣' : '⬜'}</span><div class="grow"><b><a class="lnk" data-url="${wikiUrl(g.name)}">${esc(g.name)}</a></b>${g.got ? `<div class="muted">Got it ${ago(g.at)}! GZ</div>` : ''}</div>${g.got ? '' : `<button class="small" data-cloggot="${i}">Got it!</button>`}</div>`).join('') : '<p class="muted">No items yet. What are you hunting?</p>')
+    + `<details><summary>${goals.length ? 'Edit the list' : 'Add items'}</summary><p class="muted">One item per line, up to 12. Items you already got stay ticked.</p><textarea id="clog-list" rows="6" placeholder="Dragon warhammer&#10;Tanzanite fang&#10;Pet rock">${esc(goals.map(g => g.name).join('\n'))}</textarea><button class="small" id="clog-save">Save list</button></details>`;
+  $('#clog-save')?.addEventListener('click', async () => R.iron(await api.invoke('iron', { clog: { set: $('#clog-list').value.split('\n') } })));
 };
 setInterval(() => { if (data.iron && $('#tab-iron').classList.contains('on')) R.iron(data.iron); }, 30e3);
 document.addEventListener('click', async (e) => {
@@ -486,3 +516,144 @@ $('#bingo-text').addEventListener('click', (e) => {
   const rows = []; for (let i = 0; i < 25; i += 5) rows.push(data.bingo.slice(i, i + 5).map(c => c[2]).join(' | '));
   api.invoke('copy', `**Your Clan Bingo**\n${rows.map((r, i) => `${'BINGO'[i]}: ${r}`).join('\n')}`); e.target.textContent = 'Copied ✓';
 });
+
+
+// ---------- account: Home card + Ironman tab ----------
+const wikiUrl = (n) => `https://oldschool.runescape.wiki/?search=${encodeURIComponent(n)}`;
+const num = (n) => n == null ? '?' : Math.round(n).toLocaleString();
+const short = (n) => n == null ? '?' : n >= 1e6 ? `${(n / 1e6).toFixed(n >= 1e8 ? 0 : 1)}M` : n >= 1e4 ? `${Math.round(n / 1e3)}k` : Math.round(n).toLocaleString();
+const hrs = (h) => h == null ? '?' : `${Math.round(h).toLocaleString()} h`;
+const ICONS = '../assets/clan/';
+const skillIcon = (k) => `<img class="sico" src="${ICONS}skills/${k}.png" alt="">`;
+const bar = (pct, cls = '') => `<div class="bar ${cls}"><i style="width:${Math.max(0, Math.min(100, pct)).toFixed(1)}%"></i></div>`;
+let gainPeriod = 'week';
+function goalRow(g, edit) {
+  return `<div class="goal ${g.done ? 'done' : ''}">${g.icon ? `<img class="sico" src="${ICONS}${g.icon}" alt="">` : `<span class="gico">${g.done ? '✅' : '🎯'}</span>`}
+    <div class="grow"><div><b>${esc(g.text)}</b>${g.suggested ? ' <span class="muted">(suggested)</span>' : ''}</div>${bar(g.pct, g.done ? 'ok' : '')}</div>
+    ${edit ? `<div class="row" style="margin:0">${g.kind === 'custom' ? `<button class="small ghost" data-gtoggle="${g.id}">${g.done ? 'Undo' : 'Done'}</button>` : ''}${g.need != null && g.kind !== 'quest' && g.kind !== 'diary' ? `<input class="tiny" data-gtarget="${g.id}" value="${g.need}" title="Target">` : ''}<button class="small ghost" data-gmove="${g.id}|-1" title="Up">↑</button><button class="small ghost" data-gmove="${g.id}|1" title="Down">↓</button><button class="small ghost" data-gdel="${g.id}" title="Remove">✕</button></div>` : ''}</div>`;
+}
+R.account = (v) => {
+  data.account = v;
+  const errs = Object.entries(v.errors || {}).map(([k, e]) => `${k}: ${e}`);
+  // Home card
+  if (!v.ready) {
+    $('#q-iron-body').innerHTML = `<h3>${skillIcon('defence')} ${esc(v.rsn || 'Your ironman')}</h3><p class="muted">${esc(errs.join(' · ') || 'Loading…')}</p>`;
+    $('#ir-overview').innerHTML = `<div class="card"><p class="muted">${esc(errs.join(' · ') || 'Loading your account…')}</p></div>`;
+    return;
+  }
+  const wk = v.gains?.week, next = v.goals?.next;
+  $('#q-iron-body').innerHTML = `<h3>${skillIcon('defence')} ${esc(v.rsn)} <small>${esc(v.type)} · combat ${v.combat ?? '?'}</small></h3>
+    <div class="minis"><div><b>${v.total}</b><span>total</span></div><div><b>${num(v.ehp)}</b><span>EHP</span></div><div><b>${num(v.ehb)}</b><span>EHB</span></div><div><b>${hrs(v.ttm)}</b><span>to max</span></div></div>
+    <div class="qline"><span class="muted">Max cape</span> ${v.maxPct.toFixed(1)}% ${bar(v.maxPct)}</div>
+    ${next ? `<div class="qline">🎯 ${esc(next.text)} ${bar(next.pct)}</div>` : ''}
+    <div class="qline muted">This week: ${wk ? `+${short(wk.xp)} XP · +${(wk.ehp || 0).toFixed(1)} EHP${wk.skills[0] ? ` · mostly ${esc(wk.skills[0].name)}` : ''}` : 'no gains data yet'}</div>`;
+  $('#ir-name').textContent = v.rsn;
+  $('#ir-sub').innerHTML = `${esc(v.type)} · total ${v.total}${v.totalRank ? ` (rank ${num(v.totalRank)})` : ''} · combat ${v.combat ?? '?'} · WOM updated ${ago(v.womUpdated)}${v.syncAt ? ` · WikiSync ${ago(v.syncAt)}` : ''}
+    · <a class="lnk" data-url="${v.links.wom}">Wise Old Man</a> · <a class="lnk" data-url="${v.links.hiscores}">Hiscores</a> · <a class="lnk" data-url="${v.links.temple}">TempleOSRS</a>${errs.length ? `<div class="warnline">⚠️ ${esc(errs.join(' · '))}</div>` : ''}`;
+  // Overview
+  const top = v.skills.filter(s => s.level < 99).sort((a, b) => a.to99 - b.to99).slice(0, 3);
+  const low = [...v.skills].sort((a, b) => a.xp - b.xp).slice(0, 3);
+  $('#ir-overview').innerHTML = `<div class="card"><div class="tiles">
+      ${[['Total level', `${v.total}<small>/${v.maxTotal}</small>`], ['Combat', v.combat ?? '?'], ['Total XP', short(v.totalXp)], ['EHP', num(v.ehp) + (v.ehpRank ? `<small>#${short(v.ehpRank)}</small>` : '')], ['EHB', num(v.ehb)], ['Time to max', hrs(v.ttm)], ['99s', `${v.count99}<small>/${v.skills.length}</small>`], ['Clog slots', v.clog?.count ?? '?'], ['Quests', v.quests ? `${v.quests.done}<small>/${v.quests.total}</small>` : '?'], ['Diaries', v.diaryDone != null ? `${v.diaryDone}<small>/${v.diaryOf}</small>` : '?']].map(([l, x]) => `<div class="tile"><b>${x}</b><span>${l}</span></div>`).join('')}</div>
+      <div class="qline"><b>Max cape</b> ${v.maxPct.toFixed(2)}% · ${short(v.xpToMax)} XP to go · about ${hrs(v.ttm)} of efficient play ${bar(v.maxPct)}</div></div>
+    <div class="cards2"><div class="card"><h3>🎯 Goals <small><a class="lnk" data-isubgo="goals">edit</a></small></h3>${(v.goals?.list || []).filter(g => !g.done).slice(0, 4).map(g => goalRow(g)).join('') || (next ? goalRow(next) : '<p class="muted">No goals yet.</p>')}</div>
+      <div class="card"><h3>📊 This week</h3>${wk ? `<div class="minis"><div><b>+${short(wk.xp)}</b><span>XP</span></div><div><b>+${(wk.ehp || 0).toFixed(1)}</b><span>EHP</span></div><div><b>+${(wk.ehb || 0).toFixed(1)}</b><span>EHB</span></div><div><b>+${wk.clogs}</b><span>clogs</span></div></div>${wk.skills.slice(0, 4).map(s => `<div class="qline">${skillIcon(s.skill)} ${esc(s.name)} <span class="muted">+${short(s.xp)}${s.levels ? ` · +${s.levels} lvl` : ''}</span></div>`).join('')}` : '<p class="muted">No gains yet. Hit Update WOM after a session.</p>'}</div></div>
+    <div class="cards2"><div class="card"><h3>Closest 99s</h3>${top.map(s => `<div class="qline">${skillIcon(s.skill)} ${esc(s.name)} ${s.level} <span class="muted">${short(s.to99)} XP to 99</span>${bar(100 * s.xp / 13034431)}</div>`).join('') || '<p class="muted">You\'re maxed. Go touch grass. Then come back.</p>'}</div>
+      <div class="card"><h3>Lowest skills <small>Bidoof is judging (lovingly)</small></h3>${low.map(s => `<div class="qline">${skillIcon(s.skill)} ${esc(s.name)} ${s.level} <span class="muted">${short(s.xp)} XP</span></div>`).join('')}<h3 style="margin-top:12px">Top bosses</h3>${v.bosses.slice(0, 4).map(b => `<div class="qline">💀 ${esc(b.name)} <b>${num(b.kills)}</b></div>`).join('') || '<p class="muted">No KC yet.</p>'}</div></div>`;
+  // Goals tab
+  const gl = v.goals?.list || [];
+  $('#ir-goals').innerHTML = gl.length ? gl.map(g => goalRow(g, true)).join('') : `<p class="muted">No goals yet. Add one below${next ? `, or Bidoof will keep suggesting <b>${esc(next.text)}</b>` : ''}.</p>`;
+  if (!$('#g-kind')) renderGoalForm();
+  $('#ir-rsn').value = v.rsn; $('#ir-type').value = v.type;
+  // Skills
+  renderSkills();
+  // Bosses
+  $('#ir-boss-sub').textContent = `${v.bosses.length} bosses · ${num(v.bosses.reduce((s, b) => s + b.kills, 0))} kills · EHB ${num(v.ehb)}`;
+  $('#ir-bosses').innerHTML = v.bosses.length ? `<table><tr><th>Boss</th><th>KC</th><th>Iron rank</th><th>EHB</th></tr>${v.bosses.map(b => `<tr><td><a class="lnk" data-url="${b.wiki}">${esc(b.name)}</a></td><td><b>${num(b.kills)}</b></td><td class="muted">${b.rank ? num(b.rank) : '–'}</td><td class="muted">${b.ehb != null ? b.ehb.toFixed(1) : '–'}</td></tr>`).join('')}</table>` : '<p class="muted">No boss kills on the hiscores yet (you need 5+ KC to show).</p>';
+  $('#ir-clues').innerHTML = v.clues.length ? `<table>${v.clues.map(c => `<tr><td>${esc(c.name)}</td><td><b>${num(c.score)}</b></td><td class="muted">${c.rank ? `rank ${num(c.rank)}` : ''}</td></tr>`).join('')}</table>` : '<p class="muted">No clue data.</p>';
+  // Clog
+  $('#ir-clog').innerHTML = `<div class="minis"><div><b>${v.clog?.count ?? '?'}</b><span>slots logged</span></div>${v.clog?.rank ? `<div><b>${num(v.clog.rank)}</b><span>iron rank</span></div>` : ''}${v.gains?.month ? `<div><b>+${v.gains.month.clogs}</b><span>this month</span></div>` : ''}</div>
+    <p class="muted">Slot count comes from the hiscores (open your collection log in game once so it updates). <a class="lnk" data-url="${v.links.clog}">Full log on TempleOSRS</a> · <a class="lnk" data-url="${wikiUrl('Collection log')}">wiki</a></p>`;
+  // Quests and diaries
+  const q = v.quests;
+  $('#ir-quests').innerHTML = q ? `<div class="minis"><div><b>${q.done}</b><span>done</span></div><div><b>${q.started.length}</b><span>started</span></div><div><b>${q.notStarted.length}</b><span>not started</span></div></div>${bar(100 * q.done / Math.max(1, q.total))}
+      ${q.started.length ? `<div class="qhead">In progress</div>${q.started.map(n => `<div class="qline"><a class="lnk" data-url="${wikiUrl(n)}">${esc(n)}</a> <button class="small ghost" data-qgoal="${esc(n)}">Make it a goal</button></div>`).join('')}` : ''}
+      ${q.notStarted.length ? `<details><summary>Not started (${q.notStarted.length})</summary>${q.notStarted.map(n => `<div class="qline"><a class="lnk" data-url="${wikiUrl(n)}">${esc(n)}</a> <button class="small ghost" data-qgoal="${esc(n)}">Goal</button></div>`).join('')}</details>` : '<p>🏆 Quest cape material!</p>'}`
+    : `<p class="muted">${esc(v.errors?.wikisync || 'No WikiSync data yet.')} Log in with RuneLite (WikiSync plugin on) and open your quest list once.</p>`;
+  $('#ir-diaries').innerHTML = v.diaries ? `<table class="diary"><tr><th>Area</th>${['Easy', 'Medium', 'Hard', 'Elite'].map(t => `<th>${t}</th>`).join('')}</tr>${v.diaries.map(d => `<tr><td><a class="lnk" data-url="${wikiUrl(d.area + ' Diary')}">${esc(d.area)}</a></td>${d.tiers.map(t => `<td class="${t.done ? 'ok' : t.got ? 'part' : ''}" title="${t.got}/${t.of} tasks">${t.done ? '✅' : t.of ? `${t.got}/${t.of}` : '–'}${!t.done ? ` <a class="lnk tinyl" data-dgoal="${esc(d.area)}|${t.tier}">+</a>` : ''}</td>`).join('')}</tr>`).join('')}</table><p class="muted">${v.diaryDone}/${v.diaryOf} tiers done. Click + to make a tier a goal.</p>`
+    : `<p class="muted">${esc(v.errors?.wikisync || 'No WikiSync data yet.')}</p>`;
+  $('#ir-ca').innerHTML = v.ca ? `<div class="minis"><div><b>${v.ca.count}</b><span>tasks done</span></div></div><p class="muted">Tier and points are on the <a class="lnk" data-url="${wikiUrl('Combat Achievements')}">wiki</a>. Bidoof can't count points from WikiSync yet.</p>` : '<p class="muted">No combat achievement data from WikiSync yet.</p>';
+  renderGains();
+};
+function renderSkills() {
+  const v = data.account; if (!v?.ready) return;
+  const order = $('#ir-sort').value;
+  const list = [...v.skills].sort(order === 'level' ? (a, b) => a.xp - b.xp : order === 'to99' ? (a, b) => (a.level >= 99) - (b.level >= 99) || a.to99 - b.to99 : order === 'xp' ? (a, b) => b.xp - a.xp : order === 'rank' ? (a, b) => (a.rank || 9e9) - (b.rank || 9e9) : () => 0);
+  $('#ir-skills-sub').textContent = `${v.count99} × 99 · ${short(v.xpToMax)} XP to max`;
+  $('#ir-skills').innerHTML = `<table class="skills"><tr><th>Skill</th><th>Lvl</th><th>XP</th><th>Iron rank</th><th>To next</th><th>To 99</th><th></th></tr>${list.map(s => `<tr><td>${skillIcon(s.skill)} <a class="lnk" data-url="${s.wiki}">${esc(s.name)}</a></td><td><b>${s.level}</b></td><td>${num(s.xp)}</td><td class="muted">${s.rank ? num(s.rank) : '–'}</td><td class="muted">${s.level >= 99 ? '–' : short(s.toNext)}</td><td>${s.level >= 99 ? '🏅' : short(s.to99)}</td><td style="width:22%">${bar(100 * Math.min(s.xp, 13034431) / 13034431, s.level >= 99 ? 'ok' : '')}</td></tr>`).join('')}</table>`;
+}
+function renderGains() {
+  const v = data.account; const g = v?.gains?.[gainPeriod];
+  document.querySelectorAll('#gain-nav button').forEach(b => b.classList.toggle('on', b.dataset.gp === gainPeriod));
+  $('#ir-gains').innerHTML = !g ? '<p class="muted">No gains data yet.</p>' : `<div class="minis"><div><b>+${short(g.xp)}</b><span>XP</span></div><div><b>+${(g.ehp || 0).toFixed(2)}</b><span>EHP</span></div><div><b>+${(g.ehb || 0).toFixed(2)}</b><span>EHB</span></div><div><b>+${g.clogs}</b><span>clog slots</span></div></div>
+    <div class="cards2" style="margin:10px 0 0"><div><div class="qhead">Skills</div>${g.skills.length ? `<table>${g.skills.map(s => `<tr><td>${skillIcon(s.skill)} ${esc(s.name)}</td><td>+${num(s.xp)}</td><td class="muted">${s.levels ? `+${s.levels} lvl` : ''}</td></tr>`).join('')}</table>` : '<p class="muted">No XP gained.</p>'}</div>
+    <div><div class="qhead">Bosses</div>${g.bosses.length ? `<table>${g.bosses.map(b => `<tr><td>💀 ${esc(b.name)}</td><td>+${num(b.kills)}</td></tr>`).join('')}</table>` : '<p class="muted">No kills.</p>'}</div></div>
+    <p class="muted">Gains only count after Wise Old Man updates. Press Update WOM after you play.</p>`;
+}
+function renderGoalForm() {
+  const v = data.account || {};
+  $('#ir-addgoal').innerHTML = `<select id="g-kind"><option value="skill">Skill level</option><option value="boss">Boss kills</option><option value="clog">Collection log slots</option><option value="total">Total level</option><option value="quest">Quest</option><option value="diary">Diary tier</option><option value="custom">Anything else</option></select>
+    <span id="g-fields"></span><input id="g-label" placeholder="Note (optional)"><button class="small" id="g-add">Add goal</button>`;
+  const fields = () => {
+    const k = $('#g-kind').value, a = data.account || {};
+    const opts = (list) => list.map(([val, l]) => `<option value="${esc(val)}">${esc(l)}</option>`).join('');
+    $('#g-fields').innerHTML = k === 'skill' ? `<select id="g-key">${opts((a.skills || []).filter(s => s.level < 99).map(s => [s.skill, `${s.name} (${s.level})`]))}</select><input id="g-target" class="tiny" placeholder="Level" value="99">`
+      : k === 'boss' ? `<input id="g-key" list="g-bosses" placeholder="Boss (e.g. Zulrah)"><datalist id="g-bosses">${(a.bosses || []).map(b => `<option value="${esc(b.name)}">`).join('')}</datalist><input id="g-target" class="tiny" placeholder="Kills" value="${(a.bosses?.[0]?.kills || 0) + 100}">`
+      : k === 'clog' ? `<input id="g-target" class="tiny" placeholder="Slots" value="${(a.clog?.count || 0) + 50}">`
+      : k === 'total' ? `<input id="g-target" class="tiny" placeholder="Total" value="${Math.min(a.maxTotal || 2376, (a.total || 0) + 50)}">`
+      : k === 'quest' ? `<select id="g-key">${opts([...(a.quests?.started || []), ...(a.quests?.notStarted || [])].map(n => [n, n]))}</select>`
+      : k === 'diary' ? `<select id="g-key">${opts((a.diaries || []).flatMap(d => d.tiers.filter(t => !t.done).map(t => [`${d.area}|${t.tier}`, `${d.area} ${t.tier}`])))}</select>`
+      : `<input id="g-key" placeholder="e.g. Fire cape, Barrows gloves, 1k Tempoross">`;
+  };
+  $('#g-kind').addEventListener('change', fields); fields();
+  $('#g-add').addEventListener('click', async () => {
+    const kind = $('#g-kind').value; let key = $('#g-key')?.value || '';
+    if (kind === 'boss') { const b = (data.account?.bosses || []).find(x => x.name.toLowerCase() === key.toLowerCase()); key = b ? b.boss : key.toLowerCase().replace(/[^a-z0-9]+/g, '_'); }
+    if (kind === 'custom') { if (!key.trim()) { $('#ir-goal-note').textContent = 'Type what you are going for.'; return; } }
+    if (['skill', 'quest', 'diary', 'boss'].includes(kind) && !key) { $('#ir-goal-note').textContent = 'Pick something first.'; return; }
+    const label = kind === 'custom' ? key : $('#g-label').value;
+    R.account(await api.invoke('account', { goals: { add: { kind, key, target: $('#g-target')?.value, label } } }));
+    $('#ir-goal-note').textContent = 'Added ✓'; $('#g-label').value = '';
+  });
+}
+function showIronSub(s) {
+  document.querySelectorAll('#iron-nav button').forEach(x => x.classList.toggle('on', x.dataset.isub === s));
+  document.querySelectorAll('.isub').forEach(x => x.classList.toggle('on', x.id === `isub-${s}`));
+}
+document.querySelectorAll('#iron-nav button').forEach(b => b.addEventListener('click', () => showIronSub(b.dataset.isub)));
+document.querySelectorAll('#gain-nav button').forEach(b => b.addEventListener('click', () => { gainPeriod = b.dataset.gp; renderGains(); }));
+$('#ir-sort').addEventListener('change', renderSkills);
+$('#q-iron').addEventListener('click', (e) => { if (e.target.closest('button,a')) return; showTab('iron'); showIronSub('overview'); });
+$('#ir-refresh').addEventListener('click', async (e) => { e.target.textContent = '…'; R.account(await api.invoke('account', { refresh: true })); e.target.textContent = 'Refresh'; });
+$('#ir-update').addEventListener('click', async (e) => {
+  const b = e.target; b.disabled = true; b.textContent = 'Updating…';
+  const r = await api.invoke('account', { updateWom: true });
+  b.textContent = r.ok ? 'Updated ✓' : 'Try later'; b.title = r.msg || ''; setTimeout(() => { b.disabled = false; b.textContent = 'Update WOM'; }, 8000);
+});
+$('#ir-who').addEventListener('click', async () => { R.account(await api.invoke('account', { who: { rsn: $('#ir-rsn').value, type: $('#ir-type').value } })); });
+document.addEventListener('click', async (e) => {
+  const t = e.target.closest('[data-gdel],[data-gtoggle],[data-gmove],[data-qgoal],[data-dgoal],[data-isubgo],[data-gotab]'); if (!t) return;
+  if (t.dataset.gotab) { showTab(t.dataset.gotab); return; }
+  if (t.dataset.isubgo) { showIronSub(t.dataset.isubgo); return; }
+  let arg = null;
+  if (t.dataset.gdel) arg = { remove: t.dataset.gdel };
+  if (t.dataset.gtoggle) arg = { toggle: t.dataset.gtoggle };
+  if (t.dataset.gmove) { const [id, d] = t.dataset.gmove.split('|'); arg = { move: { id, dir: +d } }; }
+  if (t.dataset.qgoal) arg = { add: { kind: 'quest', key: t.dataset.qgoal } };
+  if (t.dataset.dgoal) arg = { add: { kind: 'diary', key: t.dataset.dgoal } };
+  if (arg) { R.account(await api.invoke('account', { goals: arg })); if (t.dataset.qgoal || t.dataset.dgoal) t.textContent = 'Added ✓'; }
+});
+document.addEventListener('change', async (e) => {
+  if (e.target.dataset.gtarget) R.account(await api.invoke('account', { goals: { update: { id: e.target.dataset.gtarget, target: e.target.value } } }));
+});
+api.invoke('account', {}).then(R.account);
