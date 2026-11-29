@@ -1,0 +1,114 @@
+// Settings live in %APPDATA%/bidoof-buddy/settings.json. Secrets (API keys, tokens, passwords) are encrypted with
+// Windows DPAPI through Electron's safeStorage and stored separately in secrets.bin, never in plain text.
+const { app, safeStorage } = require('electron');
+const fs = require('fs');
+const path = require('path');
+
+const LAN = 'http://127.0.0.1';
+const DEFAULTS = {
+  owner: { rsn: 'Adventurer', accountType: 'ironman', discordName: '' },
+  quietHours: { enabled: true, start: 23, end: 8, allowOutages: true },
+  muted: false,
+  toasts: true,
+  wear: { hat: null, glasses: null, seasonal: true },
+  pollSeconds: 60,
+  mode: null, // 'owner' runs the server watchers, 'friend' is the clanmate edition. Asked on first run.
+  autoHeal: { enabled: true, afterMinutes: 5, cooldownMinutes: 30, skip: ['qbittorrent', 'vlcstream', 'protonvpn'] },
+  publicUrl: 'https://example.duckdns.org',
+  duckdnsHost: 'example.duckdns.org',
+  requestsUrl: 'https://requests.example.duckdns.org',
+  friendTimeoutSec: 45, // the public address loops through the router from Homebase and can stall ~15 s
+  ntfy: { server: 'https://ntfy.sh', afterMinutes: 3 }, // phone alerts; the topic is stored encrypted as the 'ntfy' secret
+  streamsBackup: 'C:\\Users\\you\\Burrow Backups\\Streams',
+  paths: {
+    backups: 'D:\\Backups\\Burrow',
+    wishlist: path.join(process.env.USERPROFILE || 'C:\\Users\\you', 'Desktop', 'The Burrow', 'server stuff.txt'),
+    apps: 'D:\\Apps',
+    fangame: path.join(process.env.USERPROFILE || 'C:\\Users\\you', 'Desktop', 'Pokemon Fangame')
+  },
+  disk: { watch: ['C', 'D'], warnGB: 100 },
+  // Each service: how to tell it's up, and what the one-click restart does.
+  // restart.kind: 'api' (ask the app to restart itself), 'cmd' (run a .cmd/.bat), 'exe' (kill + relaunch a program).
+  services: [
+    { id: 'jellyfin', name: 'Jellyfin', url: `${LAN}:8096/theburrow/System/Info/Public`, web: `${LAN}:8096/theburrow/web/`,
+      restart: { kind: 'api', method: 'POST', path: `${LAN}:8096/theburrow/System/Restart`, keyHeader: 'X-Emby-Token', key: 'jellyfin',
+        fallbackExe: 'C:\\Program Files\\Jellyfin\\Server\\jellyfin-windows-tray\\Jellyfin.Windows.Tray.exe' } },
+    { id: 'jellyseerr', name: 'Jellyseerr', url: `${LAN}:5055/api/v1/status`, web: 'https://requests.example.duckdns.org', restart: { kind: 'cmd', file: 'D:\\Apps\\Restart-Web-Access.cmd' } },
+    { id: 'sonarr', name: 'Sonarr', url: `${LAN}:8989/ping`, web: `${LAN}:8989/`,
+      restart: { kind: 'api', method: 'POST', path: `${LAN}:8989/api/v3/system/restart`, keyHeader: 'X-Api-Key', key: 'sonarr' } },
+    { id: 'radarr', name: 'Radarr', url: `${LAN}:7878/ping`, web: `${LAN}:7878/`,
+      restart: { kind: 'api', method: 'POST', path: `${LAN}:7878/api/v3/system/restart`, keyHeader: 'X-Api-Key', key: 'radarr' } },
+    { id: 'prowlarr', name: 'Prowlarr', url: `${LAN}:9696/ping`, web: `${LAN}:9696/`,
+      restart: { kind: 'api', method: 'POST', path: `${LAN}:9696/api/v1/system/restart`, keyHeader: 'X-Api-Key', key: 'prowlarr' } },
+    { id: 'bazarr', name: 'Bazarr', url: `${LAN}:6767/`, web: `${LAN}:6767/`,
+      restart: { kind: 'api', method: 'POST', path: `${LAN}:6767/api/system?action=restart`, keyHeader: 'X-API-KEY', key: 'bazarr' } },
+    { id: 'flaresolverr', name: 'FlareSolverr', url: `${LAN}:8191/`, restart: { kind: 'cmd', file: 'D:\\Apps\\Start-FlareSolverr.cmd' } },
+    { id: 'ersatztv', name: 'ErsatzTV (24/7 Throwbacks)', url: `${LAN}:8409/iptv/channels.m3u`, web: `${LAN}:8409/`,
+      restart: { kind: 'cmd', file: 'D:\\Apps\\Fix-ErsatzTV-Startup.cmd' } },
+    { id: 'caddy', name: 'Caddy (HTTPS)', process: 'caddy.exe', restart: { kind: 'cmd', file: 'D:\\Apps\\Restart-Web-Access.cmd' } },
+    { id: 'boottasks', name: 'Boot tasks (Task Scheduler → Burrow)', schedTasks: { path: '\\Burrow\\', expect: 6 }, restart: { kind: 'none' } },
+    { id: 'qbittorrent', name: 'qBittorrent', process: 'qbittorrent.exe',
+      restart: { kind: 'exe', image: 'qbittorrent.exe', file: 'C:\\Program Files\\qBittorrent\\qbittorrent.exe' } },
+    { id: 'protonvpn', name: 'ProtonVPN', processMatch: 'proton.?vpn', restart: { kind: 'none' } },
+    { id: 'vlcstream', name: 'Discord stream (VLC)', process: 'vlc.exe', restart: { kind: 'cmd', file: 'D:\\Apps\\Setup-Discord-Stream.cmd' } },
+    { id: 'helper', name: 'Burrow helper (live TV resume)', cmdMatch: 'clear-live-resume', restart: { kind: 'cmd', file: 'D:\\Apps\\Restart-Burrow-Helper.cmd' } },
+    { id: 'duckdns', name: 'DuckDNS updater', logFresh: { file: path.join(process.env.USERPROFILE || 'C:\\Users\\you', 'Desktop', 'The Burrow', 'services', 'DuckDNS', 'duckdns.log'), minutes: 12, ok: '\\bOK\\s*$' }, restart: { kind: 'none' } }
+  ],
+  jellyfin: { base: `${LAN}:8096/theburrow` },
+  jellyseerr: { base: `${LAN}:5055` },
+  sonarr: { base: `${LAN}:8989` },
+  radarr: { base: `${LAN}:7878` },
+  qbittorrent: { base: '', user: 'admin' }, // optional: Web UI address, e.g. http://127.0.0.1:8080
+  discord: { guildId: '000000000000000001', generalChannel: '000000000000000048', ticketsChannelName: 'tickets',
+    logChannelName: 'log-channel', streamAlertsChannelName: 'stream-alerts', homiesRoleName: 'homies',
+    watchBots: ['burrow bot', 'Pingcord', 'Wise Old Man', 'Burrow_tv', 'Lofi Boy'], quietDays: 4 },
+  wom: { groupId: 0 },
+  twitch: { login: '' },
+  wellness: { breakMinutes: 60, waterMinutes: 90, fangameApps: ['GameMaker.exe', 'Unity.exe'], bedtimeHour: 1 },
+  clan: { birthdays: [], shoutoutHour: 10 },
+  iron: { choresReminderHour: 19, clogGoals: [] }
+};
+
+let file, secretFile, cfg, secrets = {};
+function merge(base, over) {
+  if (Array.isArray(base)) return Array.isArray(over) ? over : base;
+  if (base && typeof base === 'object') {
+    const out = { ...base };
+    for (const k of Object.keys(over || {})) out[k] = merge(base[k], over[k]);
+    return out;
+  }
+  return over === undefined ? base : over;
+}
+function init() {
+  const dir = app.getPath('userData');
+  file = path.join(dir, 'settings.json'); secretFile = path.join(dir, 'secrets.bin');
+  let saved = {};
+  try { saved = JSON.parse(fs.readFileSync(file, 'utf8')); } catch {}
+  cfg = merge(DEFAULTS, saved);
+  // Services merge by id, so new health checks reach people who already saved their settings.
+  if (Array.isArray(saved.services)) {
+    const byId = Object.fromEntries(saved.services.map(x => [x.id, x]));
+    cfg.services = [...DEFAULTS.services.map(d => byId[d.id] ? { ...d, ...byId[d.id], cmdMatch: d.cmdMatch, logFresh: d.logFresh, restart: (!byId[d.id].restart || byId[d.id].restart.kind === 'none') ? d.restart : { ...d.restart, ...byId[d.id].restart } } : d),
+      ...saved.services.filter(x => !DEFAULTS.services.some(d => d.id === x.id))];
+  }
+  try {
+    const raw = fs.readFileSync(secretFile);
+    secrets = JSON.parse(safeStorage.isEncryptionAvailable() ? safeStorage.decryptString(raw) : raw.toString('utf8'));
+  } catch { secrets = {}; }
+  return cfg;
+}
+function get() { return cfg; }
+function save(patch) {
+  cfg = merge(cfg, patch);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, JSON.stringify(cfg, null, 2));
+  return cfg;
+}
+function secret(name) { return secrets[name] || ''; }
+function setSecrets(patch) {
+  for (const [k, v] of Object.entries(patch)) { if (v === null || v === '') delete secrets[k]; else secrets[k] = String(v); }
+  const json = JSON.stringify(secrets);
+  fs.writeFileSync(secretFile, safeStorage.isEncryptionAvailable() ? safeStorage.encryptString(json) : Buffer.from(json));
+}
+function secretNames() { return Object.keys(secrets); }
+module.exports = { init, get, save, secret, setSecrets, secretNames, DEFAULTS };

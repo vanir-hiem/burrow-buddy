@@ -1,0 +1,10 @@
+node_modules/
+electron-dist/
+exe-parts/
+installer/parts/
+dist/
+windist/
+*.exe
+*.log
+secrets.bin
+settings.json

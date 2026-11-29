@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Bidoof Buddy</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'">
+<link rel="stylesheet" href="panel.css"></head>
+<body>
+<aside>
+  <div class="brand"><img src="../assets/tray/tray32.png" alt=""><div><b>Bidoof Buddy</b><small id="brand-sub">Life is good here.</small></div></div>
+  <nav>
+    <button data-tab="home" class="on">🏠 Home</button>
+    <button data-tab="burrow" data-owner>🎬 The Burrow</button>
+    <button data-tab="clan">⚔️ Clan</button>
+    <button data-tab="iron">⛏️ Ironman</button>
+    <button data-tab="stream" data-owner>🔴 Stream</button>
+    <button data-tab="recap" data-owner>📊 Recap</button>
+    <button data-tab="bidoof">🎩 Bidoof</button>
+    <button data-tab="settings">⚙️ Settings</button>
+  </nav>
+  <div class="foot" id="foot"></div>
+</aside>
+<main>
+  <section id="tab-home" class="tab on">
+    <header><h1>Server health</h1><button class="ghost" id="refresh">Check now</button></header>
+    <div id="problems"></div>
+    <div class="grid" id="lights"></div>
+    <div class="cards2">
+      <div class="card" data-owner><h3>System</h3><div id="sysinfo"></div></div>
+      <div class="card"><h3>Recent</h3><ul class="feed" id="feed"></ul></div>
+    </div>
+    <div class="card" data-owner><h3>🌐 Internet <small>is it the house, or The Burrow?</small></h3><div id="netinfo"><p class="muted">Checking…</p></div></div>
+  </section>
+
+  <section id="tab-burrow" class="tab">
+    <header><h1>The Burrow</h1><span class="muted">Your movie server, explained simply</span></header>
+    <div class="subnav" id="burrow-nav">
+      <button data-sub="overview" class="on">🏡 Overview</button>
+      <button data-sub="fix">🩹 Fix a problem</button>
+      <button data-sub="friends">👋 Friends</button>
+      <button data-sub="live">📺 Live TV</button>
+      <button data-sub="care">🧹 Upkeep</button>
+      <button data-sub="how">🧭 How it works</button>
+    </div>
+
+    <div class="sub on" id="sub-overview">
+      <div class="hero card">
+        <div><div class="muted">Your friends watch at</div><div class="big" id="b-url"></div>
+          <div class="muted" style="margin-top:8px">and request at</div><div class="big" id="b-req"></div></div>
+        <div style="display:grid;gap:6px"><div class="row" style="margin:0"><button class="small" id="b-copy-url">Copy watch address</button><button class="small ghost" id="b-open-url">Open it</button></div>
+          <div class="row" style="margin:0"><button class="small" id="b-copy-req">Copy request address</button><button class="small ghost" id="b-open-req">Open it</button></div></div>
+      </div>
+      <div class="note">🏠 At home, use <b>http://192.168.1.10:8096/theburrow</b> on TVs and phones. The public address loops through the router and can stall about 15 seconds.</div>
+      <div class="tiles" id="b-tiles"></div>
+      <div class="cards2">
+        <div class="card"><h3>Watching right now</h3><div id="nowplaying"></div></div>
+        <div class="card"><h3>Requests waiting for you</h3><div id="pending"></div></div>
+      </div>
+      <div class="card"><h3>Wishlist <small>from server stuff.txt · green means it's already on The Burrow</small></h3><div id="wishlist" class="chips"></div></div>
+    </div>
+
+    <div class="sub" id="sub-fix">
+      <p class="lead">Pick what you're seeing. Bidoof explains what's going on and gives you the button to fix it.</p>
+      <div id="fix-list"></div>
+    </div>
+
+    <div class="sub" id="sub-friends">
+      <div class="cards2">
+        <div class="card"><h3>Add a friend in 5 steps</h3><ol class="steps" id="friend-steps"></ol>
+          <div class="row"><input id="nf-user" placeholder="Username"><input id="nf-pass" placeholder="Starter password"></div>
+          <button id="nf-go">Create account</button>
+          <div id="nf-out"></div>
+        </div>
+        <div class="card"><h3>What to tell your friend</h3><ul class="steps" id="friend-help"></ul>
+          <div class="note">💡 Ask them to change their password after their first login: profile icon → Profile → Password.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sub" id="sub-live">
+      <div class="card"><h3>📺 24/7 Throwbacks</h3><p id="live-about"></p><div class="chips" id="live-networks"></div>
+        <div class="row"><button class="small" data-path="D:\Media\Streams">Open the recordings folder</button><button class="small ghost" data-restart="ersatztv">Fix the channel</button></div></div>
+      <div class="cards2">
+        <div class="card"><h3>Add a recording</h3><ol class="steps" id="live-add"></ol><div class="note" id="live-new"></div></div>
+        <div class="card"><h3>Stream it into Discord after a reboot</h3><ol class="steps" id="live-discord"></ol>
+          <div class="row"><button class="small ghost" data-restart="vlcstream">Restart the VLC stream</button></div></div>
+      </div>
+    </div>
+
+    <div class="sub" id="sub-care">
+      <div class="warnbox" id="remote-warn" style="margin:0 0 12px"></div>
+      <div class="card"><h3>📝 Not set up yet</h3><div id="b-todo"></div></div>
+      <div class="cards2">
+        <div class="card"><h3>Every week <small>about 2 minutes</small></h3><div id="weekly"></div></div>
+        <div class="card"><h3>Every month <small id="month"></small></h3><div id="monthly"></div></div>
+      </div>
+      <div class="cards2">
+        <div class="card"><h3>Changing the theme safely</h3><ol class="steps" id="theme-steps"></ol></div>
+        <div class="card"><h3>Helper scripts</h3><p class="muted">These live in D:\Apps. Each button runs one.</p><div id="scripts"></div>
+          <div class="warnbox">⚠️ Never run the old Fix-ErsatzTV-Data.cmd. It puts back outdated settings and has been retired.</div></div>
+      </div>
+    </div>
+
+    <div class="sub" id="sub-how">
+      <div class="card"><h3>How a request reaches a friend's screen <small>fully automatic</small></h3><div class="flow" id="flow"></div></div>
+      <div class="cards2">
+        <div class="card"><h3>The apps, in plain English</h3><div id="apps"></div></div>
+        <div class="card"><h3>Good to know</h3><div id="facts"></div>
+          <h3 style="margin-top:14px">Folders</h3><div id="folders"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-clan" class="tab">
+    <header><h1><img class="hico" src="../assets/clan/icons/clan-hub.png" alt=""> Your Clan clan</h1><span class="muted">Life is good here.</span></header>
+    <div class="subnav" id="clan-nav">
+      <button data-csub="overview" class="on"><img src="../assets/clan/icons/clan-hub.png" alt="">Overview</button>
+      <button data-csub="ranks"><img src="../assets/clan/ranks/dragonstone.png" alt="">Ranks &amp; roles</button>
+      <button data-csub="events"><img src="../assets/clan/icons/fire-cape.gif" alt="">BOTW &amp; SOTW</button>
+      <button data-csub="members"><img src="../assets/clan/icons/wom.png" alt="">Members</button>
+      <button data-csub="bingo"><img src="../assets/clan/icons/minigame.png" alt="">Bingo</button>
+      <button data-csub="mod" data-owner><img src="../assets/clan/icons/slayer-master.png" alt="">Rules &amp; mod</button>
+      <button data-csub="bots" data-owner><img src="../assets/clan/icons/robot.png" alt="">Bots &amp; setup</button>
+    </div>
+
+    <div class="csub on" id="csub-overview">
+      <div class="banner"><img src="../assets/clan/banners/welcome-2.png" alt="Welcome to Your Clan"></div>
+      <div class="hero card">
+        <div><div class="muted">Invite link for new people</div><div class="big" id="c-invite"></div></div>
+        <div class="row" style="margin:0"><button class="small" id="c-copy-invite">Copy invite</button><button class="small ghost" id="c-copy-recruit">Copy recruit post</button></div>
+      </div>
+      <div class="tiles" id="c-tiles"></div>
+      <div class="cards2">
+        <div class="card" data-owner><h3><img class="hico" src="../assets/clan/icons/chat.png" alt=""> Discord right now</h3><div id="dcinfo"></div></div>
+        <div class="card"><h3><img class="hico" src="../assets/clan/icons/compass.png" alt=""> The basics</h3><div id="c-facts"></div><div class="row" id="c-links"></div></div>
+      </div>
+      <div class="strip"></div>
+      <div class="card"><h3><img class="hico" src="../assets/clan/icons/member.png" alt=""> What new people see</h3><p id="c-onboard"></p>
+        <div class="quote" id="c-greeting"></div></div>
+    </div>
+
+    <div class="csub" id="csub-ranks">
+      <div class="banner"><img src="../assets/clan/banners/welcome-4.png" alt="Ranks, roles and what they mean"></div>
+      <div class="card"><h3>Gem ranks <small>lowest to highest</small></h3><div class="gems" id="c-ranks"></div></div>
+      <div class="cards2">
+        <div class="card"><h3><img class="hico" src="../assets/clan/icons/diary.png" alt=""> How promotions work</h3><ol class="steps" id="c-promo"></ol>
+          <button class="small ghost" data-csubgo="members">See who's eligible →</button></div>
+        <div class="card"><h3><img class="hico" src="../assets/clan/icons/clog.png" alt=""> Specialty ranks</h3><div id="c-specialty"></div></div>
+      </div>
+      <div class="cards2">
+        <div class="card"><h3>Chain of command</h3><div id="c-chain"></div></div>
+        <div class="card"><h3>Roles people pick for themselves <small>#get-roles</small></h3><div id="c-self"></div></div>
+      </div>
+    </div>
+
+    <div class="csub" id="csub-events">
+      <div class="banner two"><img src="../assets/clan/banners/heading-1.png" alt="Boss of the Week"><img src="../assets/clan/banners/heading-4.png" alt="Skill of the Week"></div>
+      <div class="card" data-owner><h3><img class="hico" src="../assets/clan/icons/compass.png" alt=""> Bidoof suggests for next week <small>avoids recent repeats</small></h3><div id="c-picks"></div></div>
+      <div class="card"><h3><img class="hico" src="../assets/clan/icons/hiscores.png" alt=""> This week's standings <small>live from Wise Old Man</small></h3><div id="competitions"></div></div>
+      <div class="cards2" data-owner>
+        <div class="card"><h3><img class="hico" src="../assets/clan/icons/event.png" alt=""> Running next week, step by step</h3><ol class="steps" id="c-event-steps"></ol>
+          <div class="note">👑 Crown command: <code id="c-crown"></code></div></div>
+        <div class="card"><h3>Need an idea? <small>click one to fill the form</small></h3>
+          <div class="muted" style="margin-bottom:4px">Bosses</div><div class="picks" id="c-bosses"></div>
+          <div class="muted" style="margin:10px 0 4px">Skills</div><div class="picks" id="c-skills"></div></div>
+      </div>
+      <div class="card" data-owner><h3><img class="hico" src="../assets/clan/icons/poll.png" alt=""> Make the announcement</h3>
+        <div class="row">
+          <select id="d-kind"><option>BOTW</option><option>SOTW</option></select>
+          <input id="d-n" type="number" min="1" placeholder="#" style="width:70px">
+          <input id="d-target" placeholder="Boss or skill (e.g. Vorkath)">
+          <input id="d-comp" placeholder="WOM competition ID">
+        </div>
+        <div class="row"><input id="d-start" placeholder="Start (e.g. Sun 6 Dec)"><input id="d-end" placeholder="End (e.g. Sun 13 Dec)"><input id="d-banner" placeholder="Banner image URL (optional)"></div>
+        <button id="d-go">Make Discohook JSON</button> <button class="ghost" id="d-copy">Copy</button> <button class="ghost" id="d-open">Open Discohook</button> <button class="ghost" data-url="https://wiseoldman.net/groups">WOM competitions</button>
+        <pre id="d-out" class="code"></pre>
+      </div>
+    </div>
+
+    <div class="csub" id="csub-members">
+      <div class="banner"><img src="../assets/clan/banners/welcome-5.png" alt="Wise Old Man"></div>
+      <div class="cards2">
+        <div class="card"><h3><img class="hico" src="../assets/clan/ranks/jade.png" alt=""> Promotions <small>months are a minimum; activity decides</small></h3><div id="members"></div></div>
+        <div class="card"><h3><img class="hico" src="../assets/clan/fun/loot-purple.gif" alt=""> Clan milestones</h3><ul class="feed" id="achievements"></ul></div>
+      </div>
+      <div class="card"><h3><img class="hico" src="../assets/clan/fun/party.gif" alt=""> Coming up <small>join anniversaries from Wise Old Man, plus birthdays you add</small></h3><div id="c-upcoming"></div>
+        <details data-owner><summary>Add birthdays</summary>
+          <div class="row"><input id="bd-name" placeholder="Name"><input id="bd-date" placeholder="MM-DD (e.g. 03-14)" style="max-width:170px"><button class="small" id="bd-add">Add</button></div>
+          <div id="bd-list"></div></details></div>
+      <div class="note" data-owner>💡 Promote in game (Clan settings → Members) and in Discord (right-click → Roles). Bidoof nudges you on the first Saturday of the month.</div>
+    </div>
+
+    <div class="csub" id="csub-bingo">
+      <div class="card"><h3><img class="hico" src="../assets/clan/icons/minigame.png" alt=""> Clan bingo board <small>shuffle until you like it, then save it</small></h3>
+        <div class="row"><select id="bingo-mix"><option value="mix">Mix of everything</option><option value="pvm">PVM heavy</option><option value="skill">Skilling heavy</option><option value="iron">Ironman friendly</option></select>
+          <button class="small" id="bingo-new">🎲 Shuffle</button><button class="small ghost" id="bingo-save">Save picture + copy</button><button class="small ghost" id="bingo-text">Copy as text</button></div>
+        <div id="bingo-out" class="muted"></div>
+      </div>
+      <div id="bingo-card"><div class="bingo-title"><img src="../assets/clan/icons/clan-hub.png" alt=""> Your Clan Bingo <span id="bingo-date"></span></div><div class="bingo" id="bingo"></div></div>
+    </div>
+
+    <div class="csub" id="csub-mod">
+      <div class="cards2">
+        <div class="card"><h3><img class="hico" src="../assets/clan/icons/flag.png" alt=""> The 7 rules <small>#rules-and-access</small></h3><ol class="steps" id="c-rules"></ol></div>
+        <div class="card"><h3><img class="hico" src="../assets/clan/icons/slayer-master.png" alt=""> Something happened?</h3><p class="muted" style="margin-top:0">Pick what you're seeing.</p><div id="c-modhelp"></div></div>
+      </div>
+      <div class="card"><h3><img class="hico" src="../assets/clan/icons/robot.png" alt=""> Auto-moderation <small>Carl-bot</small></h3>
+        <p class="why" id="c-automod-how"></p>
+        <details><summary>Do these first (one time)</summary><ol class="steps" id="c-automod-first"></ol></details>
+        <table class="am" id="c-automod"></table>
+        <div class="row"><button class="small" data-url="https://carl.gg/dashboard/000000000000000001/automod">Open Carl-bot automod</button></div>
+      </div>
+    </div>
+
+    <div class="csub" id="csub-bots">
+      <div class="cards2">
+        <div class="card"><h3>The bots <small>who does what</small></h3><div id="c-bots"></div></div>
+        <div class="card"><h3>Server to-dos <small>from your Discord Hub</small></h3><div id="c-todo"></div>
+          <h3 style="margin-top:14px">Quick wins <small>minutes each</small></h3><div id="c-quick"></div>
+          <h3 style="margin-top:14px">Already done 🎉</h3><div class="chips" id="c-done"></div></div>
+      </div>
+      <div class="card"><h3><img class="hico" src="../assets/clan/icons/compass.png" alt=""> Channel map</h3><div id="c-channels"></div></div>
+      <div class="fun" id="c-fun"></div>
+    </div>
+  </section>
+
+  <section id="tab-stream" class="tab">
+    <header><h1>Going live?</h1><button class="ghost" id="pf-refresh">Re-check</button></header>
+    <div class="cards2">
+      <div class="card"><h3>Pre-flight</h3><div id="preflight"></div>
+      </div>
+      <div class="card"><h3>Twitch</h3><div id="twitch"></div></div>
+    </div>
+  </section>
+
+  <section id="tab-recap" class="tab">
+    <header><h1>Weekly recap</h1><button class="ghost" id="recap-now">Build it now</button></header>
+    <div id="recap"></div>
+  </section>
+
+  <section id="tab-bidoof" class="tab">
+    <header><h1>Bidoof</h1></header>
+    <div class="cards2">
+      <div class="card"><h3>Wardrobe</h3>
+        <label>Hat</label><div id="hats" class="chips pick"></div>
+        <label>Glasses</label><div id="glasses" class="chips pick"></div>
+        <label class="check"><input type="checkbox" id="seasonal"> Seasonal hats when no hat is chosen (Santa in December!)</label>
+      </div>
+      <div class="card"><h3>Care</h3>
+        <div class="row"><button id="do-feed">🍓 Feed a berry</button><button id="pet">✋ Pet</button><button class="ghost" id="cheer">💬 Pep talk</button></div>
+        <div id="care"></div><div class="muted" id="fangame-saves" style="margin-top:6px"></div>
+      </div>
+    </div>
+    <div class="card"><h3>Milestone hats <small>earn these</small></h3><div id="locked"></div></div>
+  </section>
+
+  <section id="tab-iron" class="tab">
+    <header><h1><img class="hico" src="../assets/clan/skills/defence.png" alt=""> Ironman</h1><span class="muted">No GE. No trades. All you.</span></header>
+    <div class="card"><h3><img class="hico" src="../assets/clan/skills/farming.png" alt=""> Farm timers <small>Bidoof taps his foot when they're ready</small></h3><div class="timers" id="timers"></div></div>
+    <div class="cards2">
+      <div class="card"><h3><img class="hico" src="../assets/clan/icons/diary.png" alt=""> Daily chores <small>reset 6 PM Central</small></h3><div id="daily"></div></div>
+      <div class="card"><h3><img class="hico" src="../assets/clan/icons/event.png" alt=""> Weekly <small>reset Tuesday 6 PM Central</small></h3><div id="weekly-iron"></div>
+        <h3 style="margin-top:14px"><img class="hico" src="../assets/clan/icons/clog.png" alt=""> Collection log goals <small>pick up to 3</small></h3><div id="clog"></div></div>
+    </div>
+    <div class="card"><h3>Ironman corner <small id="iron-sub"></small></h3><div id="iron"></div></div>
+  </section>
+
+  <section id="tab-settings" class="tab">
+    <header><h1>Settings</h1></header>
+    <div class="card"><h3>Keys and tokens <small>encrypted with Windows (DPAPI); never shown again after saving</small></h3>
+      <div id="secrets" class="form"></div>
+      <button id="save-secrets">Save keys</button> <span id="secrets-note" class="muted"></span>
+      <details><summary>Where do I find these?</summary><ul class="muted">
+        <li><b>ntfy topic (phone alerts):</b> install the free ntfy app, tap + and subscribe to a long random topic name only you know (like burrow-7f3k9q2x). Paste that same name here. Bidoof pings your phone when something is down 3+ minutes and again when it's fixed. <button class="small ghost" id="ntfy-test" type="button">Send a test</button> <span id="ntfy-note" class="muted"></span></li>
+        <li><b>UptimeRobot (optional):</b> free account at uptimerobot.com → add an HTTPS monitor for https://example.duckdns.org → My Settings → API Settings → Read-only API key. Lets Bidoof see what friends see from outside.</li>
+        <li><b>Jellyfin:</b> Dashboard → API Keys → +.</li>
+        <li><b>Jellyseerr:</b> Settings → General → API Key.</li>
+        <li><b>Sonarr / Radarr / Prowlarr / Bazarr:</b> Settings → General → API Key.</li>
+        <li><b>qBittorrent:</b> your Web UI password (and set the Web UI address below).</li>
+        <li><b>Discord bot:</b> discord.com/developers → New Application → Bot → Reset Token. Turn on all 3 Privileged Gateway Intents. Invite it with: <code id="invite-hint">https://discord.com/oauth2/authorize?client_id=YOUR_APP_ID&amp;scope=bot&amp;permissions=66560</code> (view channels + read history only).</li>
+        <li><b>Twitch:</b> dev.twitch.tv/console → Register Your Application → Client ID + New Secret.</li></ul></details>
+    </div>
+    <div class="cards2">
+      <div class="card"><h3>General</h3><div class="form" id="general"></div></div>
+      <div class="card"><h3>Quiet hours</h3><div class="form" id="quiet"></div>
+        <h3 style="margin-top:14px">Auto-heal</h3><div class="form" id="autoheal"></div></div>
+    </div>
+    <div class="card" data-owner><h3>Restart buttons</h3><p class="muted">What each one-click restart runs. Change a path if yours lives somewhere else.</p><div id="restarts" class="form"></div></div>
+    <button id="save-config">Save settings</button> <span id="config-note" class="muted"></span>
+  </section>
+</main>
+<script src="burrow-guide.js"></script>
+<script src="clan-guide.js"></script>
+<script src="panel.js"></script>
+</body></html>

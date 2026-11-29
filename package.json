@@ -1,0 +1,33 @@
+{
+  "name": "bidoof-buddy",
+  "version": "0.4.1",
+  "description": "Bidoof, a sleepy pixel-art desktop buddy for The Burrow",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "33.4.11"
+  },
+  "dependencies": {
+    "discord.js": "^14.16.3"
+  },
+  "build": {
+    "appId": "burrow.bidoof.buddy",
+    "productName": "Bidoof Buddy",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "win": {
+      "icon": "icon.ico",
+      "signAndEditExecutable": false
+    },
+    "electronVersion": "33.4.11",
+    "electronDist": "windist",
+    "npmRebuild": false
+  }
+}

@@ -1,0 +1,64 @@
+# Bidoof Buddy
+
+A sleepy pixel-art Bidoof who lives in your Windows system tray, cheers you on (with a lot of ironman advice),
+and keeps an eye on The Burrow: Jellyfin and friends, the Discord server, the clan and your streams.
+
+## Install it
+Run **Bidoof-Buddy-Setup-0.4.1.exe** (no admin needed). It adds a desktop and Start menu shortcut and keeps your settings and keys from the start.bat version.
+First run asks if you run the server or are a clanmate. Clanmates get the lite edition (clan events, ironman timers, pep talks, and a single "is The Burrow up?" light).
+Uninstall from Windows Settings → Apps. start.bat still works too.
+
+## New in 0.4.1
+
+- The friend-site and request-site checks now go straight to Caddy on this PC instead of looping out through the router. The loop-back was failing from Homebase even when friends could get in, which caused the false "Friends may not be able to connect" alerts.
+
+## New in 0.4 (master reference, Nov 29)
+- The request site (https://requests.example.duckdns.org) is watched and shown everywhere friends get addresses.
+- Phone alerts through ntfy: add your topic in Settings. Down 3+ minutes = ping, fixed = ping.
+- The friend link check waits 45 seconds (router loopback), and new lights: Boot tasks and DuckDNS updater (reads its log).
+- Caddy and Jellyseerr restart through Restart-Web-Access.cmd, the boot-task way.
+- Live TV backup check: every recording in D:\Media\Streams should be in Burrow Backups\Streams.
+- New fixes: friend link false alarms, slow home TVs, the 2-stream limit, apps dying after a remote session.
+
+## New in 0.3
+- **Internet vs server:** Bidoof tells you when it's the ISP or router, not The Burrow, and logs every outage (Home → Internet, with "Copy log for your ISP").
+- **Outside check (optional):** a free UptimeRobot key shows what friends see from the internet.
+- **Auto-heal:** something down 5+ minutes gets one automatic restart (only while your internet is up). Settings → Auto-heal.
+- **Hover peek:** rest the mouse on Bidoof to see who's watching, problems, ready farm runs and BOTW leaders.
+- **Ironman tab:** farm timers (also on the right-click menu), daily and weekly chores with an evening reminder, collection log goals with a purple loot dance.
+- **Clan:** next-week BOTW/SOTW suggestions, Sunday 8 PM wrap-up nudge, join anniversaries and birthdays with copy-ready shoutouts, and a bingo board generator (saves a picture to the Desktop and copies it for Discord).
+- **Bidoof:** sleepy late at night, bouncy on weekends, a 1 AM bedtime nudge, fangame save streak, and three milestone hats to unlock (Graceful hood, Slayer helm, Blue partyhat).
+
+## Run it from source
+Double-click **start.bat**. The first run installs what it needs (about a minute).
+
+- **Click** Bidoof for a pep talk. **Double-click** opens the control panel. **Right-click** for berries, pets, hats and glasses.
+- **Drag** him anywhere. He remembers the spot.
+- **Tray icon:** left-click opens the panel. Right-click shows mute, notifications, start with Windows, the stream pre-flight and test alerts.
+
+## Plug in your servers (control panel → Settings)
+Paste whichever keys you want. Each one turns on more features, and keys are encrypted with Windows (DPAPI).
+
+| Key | Turns on |
+| --- | --- |
+| Jellyfin API key (Dashboard → API Keys) | who's watching, new movies/episodes, failed logins, wishlist tracker, weekly watch stats, add-a-friend, restart button |
+| Jellyseerr API key | new requests with an Approve button |
+| Sonarr / Radarr API keys | health warnings, stuck or failed downloads, imports, restart buttons |
+| Prowlarr / Bazarr API keys | restart buttons |
+| qBittorrent Web UI password + address | "stuck at 0 MB/s" alert |
+| Discord bot token | joins/leaves, new homies, @mentions of you, tickets, mod log, bots offline, event reminders, quiet server nudge |
+| Twitch client ID + secret | live status, viewer milestones, "Pingcord didn't post" check |
+
+Wise Old Man (ironman tips from Adventurer's stats, promotions, milestones, BOTW/SOTW standings) needs no key.
+
+### Making the Discord bot (5 minutes)
+1. Go to discord.com/developers/applications, click **New Application**, and name it "Bidoof".
+2. Under **Bot**, click **Reset Token** and copy the token into Bidoof's Settings.
+3. On the same page, turn on all three **Privileged Gateway Intents**: Presence, Server Members and Message Content.
+4. Invite it: `https://discord.com/oauth2/authorize?client_id=YOUR_APPLICATION_ID&scope=bot&permissions=66560`
+   (it only views channels and reads message history; it can't post or moderate).
+5. Quit Bidoof from the tray and run start.bat again.
+
+## Files
+- Settings, state and the encrypted keys live in `%APPDATA%\bidoof-buddy`.
+- If something breaks, check `bidoof-error.log` and `bidoof-run.log` in this folder.
