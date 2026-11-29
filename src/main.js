@@ -212,6 +212,7 @@ ipcMain.handle('panel:invoke', async (_e, ch, arg) => {
         if (a.op === 'rulesApply') return await hub.rulesApply();
         if (a.op === 'rulesDiscard') return hub.rulesDiscard();
         if (a.op === 'rulesFinished') return hub.rulesFinished();
+        if (a.op === 'rulesReset') return hub.rulesReset();
         return hub.view();
       } catch (e) { return { ok: false, msg: e.message }; }
     }

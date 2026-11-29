@@ -254,11 +254,26 @@ async function originals() {
   const msgs = await dc().readChannel(RULES_CH(), 50);
   return msgs.filter(m => !m.bot && !m.webhookId);
 }
+// A webhook only ever posts in its own channel, so check that before anything is sent.
+async function hookChannel() {
+  if (!config.secret('rulesWebhook')) return { ok: false, msg: 'No #rules-and-access webhook in Settings yet.' };
+  const w = await dfetch(rulesHook());
+  if (w?.channel_id !== RULES_CH()) return { ok: false, msg: `That webhook ("${w?.name || 'webhook'}") posts in a different channel, not #rules-and-access. In Server Settings → Integrations → Webhooks, open it and set its channel to #rules-and-access (the URL stays the same), or make a new one and paste its URL in Settings.` };
+  return { ok: true, name: w.name };
+}
 async function rulesScan() {
   const posts = rulesPosts();
   if (posts?.state === 'done') return { ok: true, done: true, posts, hasHook: !!config.secret('rulesWebhook') };
   const list = await originals();
-  return { ok: true, done: false, partial: posts?.state === 'partial' ? posts.items.length : 0, messages: list.map(brief), hasHook: !!config.secret('rulesWebhook') };
+  let hook = { ok: false, msg: 'No #rules-and-access webhook in Settings yet.' };
+  try { hook = await hookChannel(); } catch (e) { hook = { ok: false, msg: e.message }; }
+  return { ok: true, done: false, partial: posts?.state === 'partial' ? posts.items.length : 0, messages: list.map(brief), hasHook: hook.ok, hookMsg: hook.ok ? '' : hook.msg };
+}
+// Forget a repost (for example one that went to the wrong channel) so it can be done again. Deletes nothing.
+function rulesReset() {
+  const p = rulesPosts();
+  config.save({ clan: { posts: { rules: { state: 'none', items: [], main: null, access: null, finished: false, previous: p?.items?.map(x => x.id) || [] } } } });
+  push({}); return { ok: true, previous: p?.items?.length || 0 };
 }
 async function dpost(url, form) {
   for (let i = 0; i < 3; i++) {
@@ -273,7 +288,9 @@ async function dpost(url, form) {
 async function rulesRepost() {
   let posts = rulesPosts();
   if (posts?.state === 'done') return { ok: false, msg: 'The rules were already reposted.' };
-  const url = rulesHook(), list = await originals();
+  const url = rulesHook(), check = await hookChannel();
+  if (!check.ok) return { ok: false, msg: check.msg };
+  const list = await originals();
   if (!list.length) return { ok: false, msg: 'No rules messages from you found in #rules-and-access.' };
   posts = posts?.state === 'partial' ? posts : { state: 'partial', items: [], at: Date.now() };
   for (const m of list) {
@@ -357,4 +374,4 @@ async function todo(id, done) {
   await tick(); return { ok: true };
 }
 
-module.exports = { start, tick, edit, preview, apply, discardPending, todo, rulesScan, rulesRepost, rulesPreview, rulesApply, rulesDiscard, rulesFinished, _patchRules: patchRules, view: () => view, _patchLines: patchLines, _derive: (ns) => { nodes = ns; return derive(); } };
+module.exports = { start, tick, edit, preview, apply, discardPending, todo, rulesScan, rulesRepost, rulesPreview, rulesApply, rulesDiscard, rulesFinished, rulesReset, _patchRules: patchRules, view: () => view, _patchLines: patchLines, _derive: (ns) => { nodes = ns; return derive(); } };

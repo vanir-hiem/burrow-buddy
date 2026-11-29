@@ -536,6 +536,7 @@ const CLAN_ICON = (name) => {
     if (done && !p.finished && !$('#rm-out').dataset.after) { $('#rm-out').dataset.after = '1'; $('#rm-out').innerHTML = afterSteps({ count: p.items.length, access: p.access, old: p.items.map(x => x.from), accessLink: p.access ? `https://discord.com/channels/000000000000000001/000000000000000002/${p.access}` : null }); }
     $('#rm-hint').innerHTML = hubView?.hasRulesHook ? (p?.state === 'partial' ? `Stopped part way last time (${p.items.length} posted). Repost carries on from there.` : '') : 'No #rules-and-access webhook in Settings yet.';
     $('#c-rulesdiscord').classList.toggle('hidden', !(done && pend.length));
+    $('#c-rulesstate').innerHTML = done && p.finished ? `Bidoof manages the rules post now. <button class="small ghost" data-rmreset>Start over</button>` : '';
     $('#rd-summary').textContent = pend.length ? `${pend.length} rule change${pend.length > 1 ? 's' : ''} waiting.` : '';
   }
   let scanned = null;
@@ -546,6 +547,7 @@ const CLAN_ICON = (name) => {
     $('#rm-out').innerHTML = `<div class="muted">${scanned.length} message${scanned.length === 1 ? '' : 's'} from you, oldest first. These get reposted in this order.</div>` + scanned.map((m, i) =>
       `<div class="dline">${i + 1}. ${m.images.length ? `🖼️ ${esc(m.images.join(', '))} ` : ''}${esc((m.content || '').slice(0, 160))}${(m.content || '').length > 160 ? '…' : ''}${m.reactions.length ? ` <span class="muted">· reactions: ${m.reactions.map(x => readable(x.emoji) + ' ' + x.count).join(' ')}</span>` : ''}</div>`).join('');
     $('#rm-go').disabled = !scanned.length || !r.hasHook;
+    if (r.hookMsg) $('#rm-out').insertAdjacentHTML('afterbegin', `<div class="note">⚠️ ${esc(r.hookMsg)}</div>`);
   });
   let rmArmed = 0;
   $('#rm-go').addEventListener('click', async (e) => {
@@ -560,9 +562,18 @@ const CLAN_ICON = (name) => {
       <li>Carl-bot reaction role: carl.gg → Reaction roles → add the clan emoji → <b>homies</b> on the new access message${r.access ? ` (ID <code>${esc(r.access)}</code> <button class="small ghost" data-copytext="${esc(r.access)}">Copy ID</button>)` : ''}. Remove the old one.</li>
       <li>React to the new access message with the clan emoji so people have something to click.</li>
       <li>Delete your ${r.old.length} old messages in #rules-and-access (Bidoof never deletes). People keep the homies role they already have.</li></ol>
-      <div class="row">${r.accessLink ? `<button class="small" data-url="${esc(r.accessLink)}">Open the new access message</button>` : ''}<button class="small ghost" data-url="https://carl.gg/dashboard/000000000000000001/reactionroles">Open Carl-bot reaction roles</button><button class="small ghost" id="rm-finished">I've done these</button></div>`;
+      <div class="row">${r.accessLink ? `<button class="small" data-url="${esc(r.accessLink)}">Open the new access message</button>` : ''}<button class="small ghost" data-url="https://carl.gg/dashboard/000000000000000001/reactionroles">Open Carl-bot reaction roles</button><button class="small ghost" id="rm-finished">I've done these</button></div>
+      <details style="margin-top:8px"><summary class="muted">Posted in the wrong place?</summary><p class="muted">Delete the copies Bidoof posted there, fix the webhook's channel (Server Settings → Integrations → Webhooks → set it to #rules-and-access), then start over. Your original messages are still in #rules-and-access, so Bidoof copies those again.</p>
+        <button class="small ghost" id="rm-reset">Start over</button></details>`;
   }
-  document.addEventListener('click', (e) => { if (e.target.id === 'rm-finished') api.invoke('hub', { op: 'rulesFinished' }); });
+  let resetArmed = 0;
+  document.addEventListener('click', async (e) => {
+    if (e.target.id === 'rm-finished') api.invoke('hub', { op: 'rulesFinished' });
+    if (e.target.id === 'rm-reset' || e.target.matches('[data-rmreset]')) {
+      if (Date.now() - resetArmed > 5000) { resetArmed = Date.now(); e.target.textContent = 'Sure? Click again'; return; }
+      await api.invoke('hub', { op: 'rulesReset' }); delete $('#rm-out').dataset.after; $('#rm-out').innerHTML = '<div class="muted">Reset. Fix the webhook\'s channel if needed, then Check the current posts and Repost.</div>'; scanned = null; $('#rm-go').disabled = true;
+    }
+  });
   $('#rd-preview').addEventListener('click', async () => {
     $('#rd-out').textContent = 'Fetching the live post…'; const r = await api.invoke('hub', { op: 'rulesPreview' });
     if (!r?.ok) { $('#rd-out').textContent = '⚠️ ' + (r?.msg || 'Could not build the preview.'); return; }

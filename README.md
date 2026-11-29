@@ -4,9 +4,13 @@ A sleepy pixel-art Bidoof who lives in your Windows system tray, cheers you on (
 and keeps an eye on The Burrow: Jellyfin and friends, the Discord server, the clan and your streams.
 
 ## Install it
-Run **Bidoof-Buddy-Setup-0.6.1.exe** (no admin needed). It adds a desktop and Start menu shortcut and keeps your settings and keys from the start.bat version.
+Run **Bidoof-Buddy-Setup-0.6.2.exe** (no admin needed). It adds a desktop and Start menu shortcut and keeps your settings and keys from the start.bat version.
 First run asks if you run the server or are a clanmate. Clanmates get the lite edition (clan events, ironman timers, pep talks, and a single "is The Burrow up?" light).
 Uninstall from Windows Settings → Apps. start.bat still works too.
+
+## New in 0.6.2
+
+- Rules repost: Bidoof now checks the webhook really posts in #rules-and-access before sending anything, and there's a **Start over** button (on the repost card, or under The rules) for a repost that went to the wrong place. Start over deletes nothing; remove the stray copies by hand.
 
 ## New in 0.6.1
 
