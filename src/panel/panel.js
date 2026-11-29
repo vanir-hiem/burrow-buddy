@@ -29,6 +29,7 @@ function showTab(t) {
 }
 document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
 api.onTab(showTab);
+document.addEventListener('click', (e) => { const t = e.target.closest('[data-tab-go]'); if (t) showTab(t.dataset.tabGo); });
 
 // ---------- renderers ----------
 const R = {
@@ -66,7 +67,9 @@ const R = {
       <div class="qline">${pend.length ? `🙋 <b>${pend.length} request${pend.length > 1 ? 's' : ''} waiting</b> <button class="small" data-gotab="burrow">Review</button>` : '<span class="muted">🙋 No requests waiting.</span>'}</div>
       ${liveTvLine()}
       ${rec.length ? `<div class="qhead">New on The Burrow</div>${rec.slice(0, 5).map(r => `<div class="qline small">${r.type === 'Movie' ? '🎬' : '📺'} ${esc(r.series || r.name)}${r.series ? ` <span class="muted">${esc(r.se || '')} ${esc(r.name)}</span>` : ''} <span class="muted">· ${ago(r.at)}</span></div>`).join('')}` : ''}`;
-    $('#nowplaying').innerHTML = m.nowPlaying?.length ? `<table>${m.nowPlaying.map(p => `<tr><td><b>${esc(p.user)}</b></td><td>${esc(p.title)}</td><td class="muted">${esc(p.client)}${p.paused ? ' · paused' : ''}${p.transcoding ? ' · transcoding' : ''}</td></tr>`).join('')}</table>`
+    if (!document.activeElement?.closest?.('#nowplaying')) $('#nowplaying').innerHTML = m.nowPlaying?.length ? `<table>${m.nowPlaying.map(p => `<tr><td><b>${esc(p.user)}</b></td><td>${esc(p.title)}</td><td class="muted">${esc(p.client)}${p.paused ? ' · paused' : ''}${p.transcoding ? ' · transcoding' : ''}</td><td style="text-align:right">${p.id ? `<button class="small ghost" data-jfmsg="${esc(p.id)}" title="${p.canMessage ? 'Pops up on their screen' : 'This app may not show messages'}">💬 Message</button>` : ''}</td></tr>
+      <tr class="jfmsg-row" id="jfm-${esc(p.id)}" hidden><td colspan="4"><div class="row" style="margin:0"><input data-jftext="${esc(p.id)}" maxlength="300" placeholder="Message to ${esc(p.user)}'s screen, e.g. Movie night in 10!"><button class="small" data-jfsend="${esc(p.id)}">Send</button><span class="muted" data-jfnote="${esc(p.id)}"></span></div>
+        <div class="chips" style="margin-top:6px">${['Movie night starts in 10!', 'Server restarting in 5 minutes, sorry!', 'Enjoy the show 🍿', 'Goodnight from Bidoof'].map(q => `<span class="chip click" data-jfquick="${esc(p.id)}|${esc(q)}">${esc(q)}</span>`).join('')}</div></td></tr>`).join('')}</table>`
       : `<p class="muted">${m.lastError?.['jellyfin-sessions'] ? esc(m.lastError['jellyfin-sessions']) : 'Nobody is watching right now.'}</p>`;
     $('#pending').innerHTML = m.pending?.length ? `<table>${m.pending.map(r => `<tr><td><b>${esc(r.who)}</b></td><td>${esc(r.title)}${r.seasons?.length ? ` <span class="muted">S${r.seasons.join(', S')}</span>` : ''}</td><td><button class="small" data-approve="${r.id}">Approve</button></td></tr>`).join('')}</table>`
       : `<p class="muted">${m.lastError?.jellyseerr ? esc(m.lastError.jellyseerr) : 'No requests waiting.'}</p>`;
@@ -183,7 +186,7 @@ $('#d-copy').addEventListener('click', () => { if ($('#d-out').textContent) api.
 $('#d-open').addEventListener('click', () => api.invoke('openUrl', 'https://discohook.app/'));
 
 // ---------- settings ----------
-const LABELS = { ntfy: 'ntfy topic (phone alerts)', uptimerobot: 'UptimeRobot API key (optional)', jellyfin: 'Jellyfin API key', jellyseerr: 'Jellyseerr API key', sonarr: 'Sonarr API key', radarr: 'Radarr API key', prowlarr: 'Prowlarr API key', bazarr: 'Bazarr API key', qbittorrent: 'qBittorrent Web UI password', discord: 'Discord bot token', twitchClientId: 'Twitch client ID', twitchSecret: 'Twitch client secret' };
+const LABELS = { ntfy: 'ntfy topic (phone alerts)', uptimerobot: 'UptimeRobot API key (optional)', jellyfin: 'Jellyfin API key', jellyseerr: 'Jellyseerr API key', sonarr: 'Sonarr API key', radarr: 'Radarr API key', prowlarr: 'Prowlarr API key', bazarr: 'Bazarr API key', qbittorrent: 'qBittorrent Web UI password', discord: 'Discord bot token', twitchClientId: 'Twitch client ID', twitchSecret: 'Twitch client secret', notion: 'Notion integration key (Discord Hub sync)', butlerWebhook: 'burrow butler webhook URL (edits the Ranking System post)' };
 let cfg = null;
 async function loadSettings() {
   const r = await api.invoke('config'); cfg = r.config; data.cfgSecrets = r.secretsSet;
@@ -245,38 +248,41 @@ api.invoke('config').then(r => { HATS = r.hats; GLASSES = r.glasses; data.cfgSec
     document.querySelectorAll('#burrow-nav button').forEach(x => x.classList.toggle('on', x.dataset.sub === s));
     document.querySelectorAll('#tab-burrow .sub').forEach(x => x.classList.toggle('on', x.id === `sub-${s}`));
   };
-  $('#b-url').textContent = G.friendUrl;
+  function paint() {
+    $('#b-url').innerHTML = esc(G.friendUrl).replace(/\./g, '.<wbr>').replace('//', '//<wbr>');
+    $('#b-req').innerHTML = esc(G.requestsUrl).replace(/\./g, '.<wbr>').replace('//', '//<wbr>');
+    $('#remote-warn').textContent = '⚠️ ' + G.remoteWarning;
+    $('#b-todo').innerHTML = G.todo.map(t => `<div class="listrow" style="align-items:flex-start"><div><b>${esc(t.title)}</b><ol class="steps">${t.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>${t.url ? `<button class="small ghost" data-url="${esc(t.url)}">Open</button>` : ''}</div>`).join('');
+    // fix a problem
+    $('#fix-list').innerHTML = G.problems.map(p => `<details class="fix"><summary><span>${p.icon}</span>${esc(p.title)}</summary><div class="body">
+      <p class="why"><b>Why:</b> ${esc(p.why)}</p><ol class="steps">${p.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
+      ${p.warn ? `<div class="warnbox">⚠️ ${esc(p.warn)}</div>` : ''}${p.buttons ? `<div class="row">${p.buttons.map(btn).join('')}</div>` : ''}</div></details>`).join('');
+    // friends
+    $('#friend-steps').innerHTML = G.friendSteps.map(s => `<li>${esc(s)}</li>`).join('');
+    $('#friend-help').innerHTML = G.friendHelp.map(s => `<li>${esc(s)}</li>`).join('') + `<li>Watch: <b>${esc(G.friendUrl)}</b></li><li>Request: <b>${esc(G.requestsUrl)}</b></li>`;
+    // live tv
+    $('#live-about').textContent = G.live.about;
+    $('#live-networks').innerHTML = G.live.networks.map(n => `<span class="chip yes">${esc(n)}</span>`).join('');
+    $('#live-add').innerHTML = G.live.addSteps.map(s => `<li>${esc(s)}</li>`).join('');
+    $('#live-new').textContent = '💡 ' + G.live.newNetwork;
+    $('#live-discord').innerHTML = G.live.discordSteps.map(s => `<li>${esc(s)}</li>`).join('');
+    // upkeep
+    const wk = (() => { const d = new Date(); d.setDate(d.getDate() - d.getDay()); return d.toLocaleDateString('en-CA'); })(); window.__wk = wk;
+    $('#weekly').innerHTML = G.weekly.map(([t, s], i) => `<label class="check"><input type="checkbox" data-weekly="${i}" ${localStorage.getItem(`wk.${wk}.${i}`) === '1' ? 'checked' : ''}> <span><b>${esc(t)}</b><br><span class="muted">${esc(s)}</span></span></label>`).join('');
+    $('#theme-steps').innerHTML = G.theme.map(s => `<li>${esc(s)}</li>`).join('');
+    $('#scripts').innerHTML = G.scripts.map(([f, d]) => `<div class="listrow"><div><b>${esc(f.replace('.cmd', ''))}</b><div class="muted">${esc(d)}</div></div><button class="small ghost" data-script="${esc(f)}">Run</button></div>`).join('');
+    // how it works
+    $('#flow').innerHTML = G.flow.map((s, i) => `<div class="step"><div class="ic">${s.icon}</div><b>${i + 1}. ${esc(s.name)}</b><span>${esc(s.text)}</span></div>`).join('');
+    $('#apps').innerHTML = G.apps.map(([n, d, u]) => `<div class="listrow"><div><b>${esc(n)}</b><div class="muted">${esc(d)}</div></div>${u ? `<button class="small ghost" data-url="${esc(u)}">Open</button>` : ''}</div>`).join('');
+    $('#facts').innerHTML = `<div class="kv">${G.facts.map(([k, v]) => `<div>${esc(k)}</div><div>${esc(v)}</div>`).join('')}</div>`;
+    $('#folders').innerHTML = G.folders.map(([n, p]) => `<div class="listrow"><div><b>${esc(n)}</b><div class="muted">${esc(p)}</div></div><button class="small ghost" data-path="${esc(p)}">Open</button></div>`).join('');
+  }
+  window.paintBurrow = paint; paint();
   $('#b-copy-url').addEventListener('click', (e) => { api.invoke('copy', G.friendUrl); e.target.textContent = 'Copied ✓'; });
   $('#b-open-url').addEventListener('click', () => api.invoke('openUrl', G.friendUrl));
-  $('#b-req').textContent = G.requestsUrl;
   $('#b-copy-req').addEventListener('click', (e) => { api.invoke('copy', G.requestsUrl); e.target.textContent = 'Copied ✓'; });
   $('#b-open-req').addEventListener('click', () => api.invoke('openUrl', G.requestsUrl));
-  $('#remote-warn').textContent = '⚠️ ' + G.remoteWarning;
-  $('#b-todo').innerHTML = G.todo.map(t => `<div class="listrow" style="align-items:flex-start"><div><b>${esc(t.title)}</b><ol class="steps">${t.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>${t.url ? `<button class="small ghost" data-url="${esc(t.url)}">Open</button>` : ''}</div>`).join('');
-  // fix a problem
-  $('#fix-list').innerHTML = G.problems.map(p => `<details class="fix"><summary><span>${p.icon}</span>${esc(p.title)}</summary><div class="body">
-    <p class="why"><b>Why:</b> ${esc(p.why)}</p><ol class="steps">${p.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
-    ${p.warn ? `<div class="warnbox">⚠️ ${esc(p.warn)}</div>` : ''}${p.buttons ? `<div class="row">${p.buttons.map(btn).join('')}</div>` : ''}</div></details>`).join('');
-  // friends
-  $('#friend-steps').innerHTML = G.friendSteps.map(s => `<li>${esc(s)}</li>`).join('');
-  $('#friend-help').innerHTML = G.friendHelp.map(s => `<li>${esc(s)}</li>`).join('') + `<li>Watch: <b>${esc(G.friendUrl)}</b></li><li>Request: <b>${esc(G.requestsUrl)}</b></li>`;
-  // live tv
-  $('#live-about').textContent = G.live.about;
-  $('#live-networks').innerHTML = G.live.networks.map(n => `<span class="chip yes">${esc(n)}</span>`).join('');
-  $('#live-add').innerHTML = G.live.addSteps.map(s => `<li>${esc(s)}</li>`).join('');
-  $('#live-new').textContent = '💡 ' + G.live.newNetwork;
-  $('#live-discord').innerHTML = G.live.discordSteps.map(s => `<li>${esc(s)}</li>`).join('');
-  // upkeep
-  const wk = (() => { const d = new Date(); d.setDate(d.getDate() - d.getDay()); return d.toLocaleDateString('en-CA'); })();
-  $('#weekly').innerHTML = G.weekly.map(([t, s], i) => `<label class="check"><input type="checkbox" data-weekly="${i}" ${localStorage.getItem(`wk.${wk}.${i}`) === '1' ? 'checked' : ''}> <span><b>${esc(t)}</b><br><span class="muted">${esc(s)}</span></span></label>`).join('');
-  $('#theme-steps').innerHTML = G.theme.map(s => `<li>${esc(s)}</li>`).join('');
-  $('#scripts').innerHTML = G.scripts.map(([f, d]) => `<div class="listrow"><div><b>${esc(f.replace('.cmd', ''))}</b><div class="muted">${esc(d)}</div></div><button class="small ghost" data-script="${esc(f)}">Run</button></div>`).join('');
-  document.addEventListener('change', (e) => { if (e.target.dataset.weekly) localStorage.setItem(`wk.${wk}.${e.target.dataset.weekly}`, e.target.checked ? '1' : '0'); });
-  // how it works
-  $('#flow').innerHTML = G.flow.map((s, i) => `<div class="step"><div class="ic">${s.icon}</div><b>${i + 1}. ${esc(s.name)}</b><span>${esc(s.text)}</span></div>`).join('');
-  $('#apps').innerHTML = G.apps.map(([n, d, u]) => `<div class="listrow"><div><b>${esc(n)}</b><div class="muted">${esc(d)}</div></div>${u ? `<button class="small ghost" data-url="${esc(u)}">Open</button>` : ''}</div>`).join('');
-  $('#facts').innerHTML = `<div class="kv">${G.facts.map(([k, v]) => `<div>${esc(k)}</div><div>${esc(v)}</div>`).join('')}</div>`;
-  $('#folders').innerHTML = G.folders.map(([n, p]) => `<div class="listrow"><div><b>${esc(n)}</b><div class="muted">${esc(p)}</div></div><button class="small ghost" data-path="${esc(p)}">Open</button></div>`).join('');
+  document.addEventListener('change', (e) => { if (e.target.dataset.weekly) localStorage.setItem(`wk.${window.__wk}.${e.target.dataset.weekly}`, e.target.checked ? '1' : '0'); });
   // buttons used across the guide
   document.addEventListener('click', async (e) => {
     const t = e.target.closest('[data-url],[data-path],[data-script],[data-refresh]'); if (!t) return;
@@ -330,60 +336,196 @@ const CLAN_ICON = (name) => {
   return '';
 };
 (function clanGuide() {
-  const G = window.CLAN; if (!G) return;
+  if (!window.CLAN) return;
+  const BASE = JSON.parse(JSON.stringify(window.CLAN));
+  let G = window.CLAN, hubView = null;
   const img = (p, cls = 'ico') => `<img class="${cls}" src="${G.art}${p}" alt="">`;
+  const dimg = (key, p, cls = 'ico') => discordEmoji(G.emoji?.[key], G.art + p, cls);
   const nice = (id) => id.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+  const norm = (s) => String(s || '').toLowerCase().replace(/-/g, ' ').trim();
   window.showClanSub = (s) => {
     document.querySelectorAll('#clan-nav button').forEach(x => x.classList.toggle('on', x.dataset.csub === s));
     document.querySelectorAll('#tab-clan .csub').forEach(x => x.classList.toggle('on', x.id === `csub-${s}`));
   };
   document.querySelectorAll('#clan-nav button').forEach(b => b.addEventListener('click', () => showClanSub(b.dataset.csub)));
   document.addEventListener('click', (e) => { const t = e.target.closest('[data-csubgo]'); if (t) showClanSub(t.dataset.csubgo); });
-  // overview
-  $('#c-invite').textContent = G.invite.replace('https://', '');
+
+  // Built-in guide, then your Bidoof edits, then the Notion hub (the source of truth) on top.
+  function compose(v) {
+    const g = JSON.parse(JSON.stringify(BASE)), o = v?.overrides || {}, c = v?.clan;
+    if (c?.facts?.length) g.facts = c.facts; else if (o.facts) g.facts = o.facts;
+    g.greeting = c?.greeting || o.greeting || g.greeting;
+    g.leave = c?.leave || o.leave || 'Sorry to see you go {user}';
+    g.onboarding = o.onboarding || g.onboarding;
+    g.ranks = g.ranks.map(r => { const n = c?.ranks?.find(x => norm(x.name) === norm(r.id)), ov = o.ranks?.[r.id] || {}; return { ...r, what: n?.what ?? ov.what ?? r.what, how: ov.how ?? r.how }; });
+    g.promoRule = c?.promo || o.promoRule || '';
+    g.promoRules = o.promoSteps || g.promoRules;
+    g.specialty = g.specialty.map(s => ({ ...s, how: c?.specialty?.find(x => norm(x.name) === norm(s.name))?.how ?? o.specialty?.[s.name] ?? s.how }));
+    g.chain = g.chain.map(([i, n, d]) => {
+      const nc = c?.chain?.find(x => norm(x.name) === norm(n)), ov = o.chain?.[n] || {};
+      const purpose = nc?.purpose ?? ov.purpose, held = nc?.heldBy ?? ov.heldBy ?? '';
+      const desc = purpose ? purpose.replace(/\.?$/, '.') + (/tbd/i.test(held) ? ' Nobody yet.' : held && !/^bots$/i.test(held) ? ` Held by ${held}.` : '') : d;
+      return [i, n, desc, purpose ?? d, held];
+    });
+    if (c?.rules?.length) g.rules = c.rules;
+    if (c?.roles) for (const k of Object.keys(g.emoji)) { const r = c.roles[norm(k)] || c.roles[norm(k).split(' (')[0]]; if (r?.emojiId) g.emoji[k] = r.emojiId; }
+    return g;
+  }
+
+  // Listeners that only need setting once.
   $('#c-copy-invite').addEventListener('click', (e) => { api.invoke('copy', G.invite); e.target.textContent = 'Copied ✓'; });
   $('#c-copy-recruit').addEventListener('click', (e) => {
     api.invoke('copy', `🐾 **Your Clan** is recruiting!\nA small, cozy OSRS clan. No requirements, all account types welcome (ironmen get extra respect).\nCC: Your Clan · Home world 322\nWeekly Boss of the Week + Skill of the Week, socials and bingo.\n*Life is good here.*\n${G.invite}`);
     e.target.textContent = 'Copied ✓';
   });
-  $('#c-facts').innerHTML = `<div class="kv">${G.facts.map(([k, v]) => `<div>${esc(k)}</div><div>${esc(v)}</div>`).join('')}</div>`;
-  $('#c-links').innerHTML = G.links.map(([l, u, i]) => `<button class="small ghost" data-url="${esc(u)}">${img(i, 'hico')} ${esc(l)}</button>`).join('');
-  $('#c-onboard').textContent = G.onboarding;
-  $('#c-greeting').textContent = '“' + G.greeting + '”';
-  // ranks
-  $('#c-ranks').innerHTML = G.ranks.map(r => `<div class="gem">${img(`ranks/${r.id}.png`)}<div><b>${esc(r.name)}</b><div class="what">${esc(r.what)}</div><div class="how">${esc(r.how)}</div></div></div>`).join('');
-  $('#c-promo').innerHTML = G.promoRules.map(s => `<li>${esc(s)}</li>`).join('');
-  $('#c-specialty').innerHTML = G.specialty.map(s => `<div class="irow">${img(s.icon)}<div class="grow"><b>${esc(s.name)}</b><div class="muted">${esc(s.how)}</div></div></div>`).join('')
-    + `<div class="note">Champion roles are timed. Use <code>${esc(G.crown)}</code> (or SOTW Champion) so Carl-bot takes them off after a week.</div>`;
-  $('#c-chain').innerHTML = G.chain.map(([i, n, d]) => `<div class="irow">${img(i.includes('/') ? `${i}.png` : `ranks/${i}.png`)}<div class="grow"><b>${esc(n)}</b><div class="muted">${esc(d)}</div></div></div>`).join('');
-  $('#c-self').innerHTML = G.selfRoles.map(([grp, roles]) => `<div class="muted" style="margin-top:8px">${esc(grp)}</div>` + roles.map(([n, i]) => `<div class="irow">${img(i)}<div class="grow">${esc(n)}</div></div>`).join('')).join('');
-  // events
-  $('#c-event-steps').innerHTML = G.eventSteps.map(s => `<li>${esc(s)}</li>`).join('');
-  $('#c-crown').textContent = G.crown;
-  const pick = (kind, id) => `<button data-pick="${kind}|${esc(nice(id))}">${img(`${kind === 'BOTW' ? 'bosses' : 'skills'}/${id}.png`)}${esc(nice(id))}</button>`;
-  $('#c-bosses').innerHTML = G.bossIdeas.map(b => pick('BOTW', b)).join('');
-  $('#c-skills').innerHTML = G.skillIdeas.map(s => pick('SOTW', s)).join('');
   document.addEventListener('click', (e) => {
     const t = e.target.closest('[data-pick]'); if (!t) return;
     const [k, v] = t.dataset.pick.split('|'); $('#d-kind').value = k; $('#d-target').value = v; $('#d-target').focus();
   });
-  // rules & mod
-  $('#c-rules').innerHTML = G.rules.map(r => `<li>${esc(r)}</li>`).join('');
-  $('#c-modhelp').innerHTML = G.modHelp.map(p => `<details class="fix"><summary><span>${p.icon}</span>${esc(p.title)}</summary><div class="body">
-    <ol class="steps">${p.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>${p.tip ? `<div class="note">💡 ${esc(p.tip)}</div>` : ''}</div></details>`).join('');
-  $('#c-automod-how').textContent = G.automodHow;
-  $('#c-automod-first').innerHTML = G.automodFirst.map(s => `<li>${esc(s)}</li>`).join('');
-  $('#c-automod').innerHTML = `<tr class="muted"><td>Rule</td><td>Now</td><td>Set it to</td><td>Then</td><td>Why</td></tr>` + G.automod.map(([n, at, then, st, why]) =>
-    `<tr><td><b>${esc(n)}</b></td><td><span class="pill ${st}">${st === 'on' ? 'Working' : 'Not set'}</span></td><td>${esc(at)}</td><td>${esc(then)}</td><td class="muted">${esc(why)}</td></tr>`).join('');
-  // bots & setup
-  $('#c-bots').innerHTML = G.bots.map(b => `<div class="irow">${img(b.icon)}<div class="grow"><b>${esc(b.name)}</b><div class="muted">${esc(b.job)}</div></div>${b.url ? `<button class="small ghost" data-url="${esc(b.url)}">Open</button>` : ''}</div>`).join('');
-  const todoRow = (key) => ([t, d], i) => `<label class="check" style="align-items:flex-start"><input type="checkbox" data-clantodo="${key}${i}" ${localStorage.getItem(`ct.${key}${i}`) === '1' ? 'checked' : ''}> <span><b>${esc(t)}</b><br><span class="muted">${esc(d)}</span></span></label>`;
-  $('#c-todo').innerHTML = G.todo.map(todoRow('t')).join('');
-  $('#c-quick').innerHTML = G.quick.map(todoRow('q')).join('');
   document.addEventListener('change', (e) => { if (e.target.dataset.clantodo) localStorage.setItem('ct.' + e.target.dataset.clantodo, e.target.checked ? '1' : '0'); });
-  $('#c-done').innerHTML = G.done.map(d => `<span class="chip yes">✓ ${esc(d)}</span>`).join('');
-  $('#c-channels').innerHTML = `<div class="kv">${G.channels.map(([k, v]) => `<div>${esc(k)}</div><div>${esc(v)}</div>`).join('')}</div>`;
-  $('#c-fun').innerHTML = ['capybara-walk', 'crab-dance', 'bob-cat', 'smooth-dance', 'rat'].map(f => img(`fun/${f}.gif`, '')).join('');
+
+  function paint() {
+    window.CLAN = G;
+    $('#c-invite').textContent = G.invite.replace('https://', '');
+    $('#c-facts').innerHTML = `<div class="kv">${G.facts.map(([k, v]) => `<div>${esc(k)}</div><div>${esc(v)}</div>`).join('')}</div>`;
+    $('#c-links').innerHTML = G.links.map(([l, u, i]) => `<button class="small ghost" data-url="${esc(u)}">${img(i, 'hico')} ${esc(l)}</button>`).join('');
+    $('#c-onboard').textContent = G.onboarding;
+    $('#c-greeting').textContent = '“' + G.greeting + '”';
+    $('#c-ranks').innerHTML = G.ranks.map(r => `<div class="gem">${dimg(r.id, `ranks/${r.id}.png`)}<div><b>${esc(r.name)}</b><div class="what">${esc(r.what)}</div><div class="how">${esc(r.how)}</div></div></div>`).join('');
+    $('#c-promo').innerHTML = (G.promoRule ? `<p class="why" style="margin-top:0">${esc(G.promoRule)}</p>` : '') + G.promoRules.map(s => `<li>${esc(s)}</li>`).join('');
+    $('#c-specialty').innerHTML = G.specialty.map(s => `<div class="irow">${dimg(s.name, s.icon)}<div class="grow"><b>${esc(s.name)}</b><div class="muted">${esc(s.how)}</div></div></div>`).join('')
+      + `<div class="note">Champion roles are timed. Use <code>${esc(G.crown)}</code> (or SOTW Champion) so Carl-bot takes them off after a week.</div>`;
+    $('#c-chain').innerHTML = G.chain.map(([i, n, d]) => `<div class="irow">${dimg(n, i.includes('/') ? `${i}.png` : `ranks/${i}.png`)}<div class="grow"><b>${esc(n)}</b><div class="muted">${esc(d)}</div></div></div>`).join('');
+    $('#c-self').innerHTML = G.selfRoles.map(([grp, roles]) => `<div class="muted" style="margin-top:8px">${esc(grp)}</div>` + roles.map(([n, i]) => `<div class="irow">${dimg(n, i)}<div class="grow">${esc(n)}</div></div>`).join('')).join('');
+    $('#c-event-steps').innerHTML = G.eventSteps.map(s => `<li>${esc(s)}</li>`).join('');
+    $('#c-crown').textContent = G.crown;
+    const pick = (kind, id) => `<button data-pick="${kind}|${esc(nice(id))}">${img(`${kind === 'BOTW' ? 'bosses' : 'skills'}/${id}.png`)}${esc(nice(id))}</button>`;
+    $('#c-bosses').innerHTML = G.bossIdeas.map(b => pick('BOTW', b)).join('');
+    $('#c-skills').innerHTML = G.skillIdeas.map(s => pick('SOTW', s)).join('');
+    $('#c-rules').innerHTML = G.rules.map(r => `<li>${esc(r)}</li>`).join('');
+    $('#c-modhelp').innerHTML = G.modHelp.map(p => `<details class="fix"><summary><span>${p.icon}</span>${esc(p.title)}</summary><div class="body">
+      <ol class="steps">${p.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>${p.tip ? `<div class="note">💡 ${esc(p.tip)}</div>` : ''}</div></details>`).join('');
+    $('#c-automod-how').textContent = G.automodHow;
+    $('#c-automod-first').innerHTML = G.automodFirst.map(s => `<li>${esc(s)}</li>`).join('');
+    $('#c-automod').innerHTML = `<tr class="muted"><td>Rule</td><td>Now</td><td>Set it to</td><td>Then</td><td>Why</td></tr>` + G.automod.map(([n, at, then, st, why]) =>
+      `<tr><td><b>${esc(n)}</b></td><td><span class="pill ${st}">${st === 'on' ? 'Working' : 'Not set'}</span></td><td>${esc(at)}</td><td>${esc(then)}</td><td class="muted">${esc(why)}</td></tr>`).join('');
+    $('#c-bots').innerHTML = G.bots.map(b => `<div class="irow">${img(b.icon)}<div class="grow"><b>${esc(b.name)}</b><div class="muted">${esc(b.job)}</div></div>${b.url ? `<button class="small ghost" data-url="${esc(b.url)}">Open</button>` : ''}</div>`).join('');
+    paintTodos();
+    $('#c-channels').innerHTML = `<div class="kv">${G.channels.map(([k, v]) => `<div>${esc(k)}</div><div>${esc(v)}</div>`).join('')}</div>`;
+    $('#c-fun').innerHTML = ['capybara-walk', 'crab-dance', 'bob-cat', 'smooth-dance', 'rat'].map(f => img(`fun/${f}.gif`, '')).join('');
+    paintDiscord();
+    if (typeof clanTiles === 'function') clanTiles();
+  }
+
+  // ---------- server to-dos, live from the Notion database ----------
+  const todoRow = (key) => ([t, d], i) => `<label class="check" style="align-items:flex-start"><input type="checkbox" data-clantodo="${key}${i}" ${localStorage.getItem(`ct.${key}${i}`) === '1' ? 'checked' : ''}> <span><b>${esc(t)}</b><br><span class="muted">${esc(d)}</span></span></label>`;
+  function paintTodos() {
+    const v = hubView, live = v?.todos?.length && v.hasKey;
+    $('#c-hubline').innerHTML = !v?.hasKey ? `Showing Bidoof's built-in list. <a class="lnk" data-tab-go="settings">Add a Notion key</a> to sync with your hub.`
+      : v.error && v.error !== 'nokey' ? `⚠️ ${esc(v.error)}` : v.at ? `🟢 Synced with Notion ${esc(ago(v.at))}` : 'Reading your hub…';
+    if (!live) { $('#c-todo').innerHTML = G.todo.map(todoRow('t')).join(''); $('#c-done').innerHTML = G.done.map(d => `<span class="chip yes">✓ ${esc(d)}</span>`).join(''); }
+    else {
+      const open = v.todos.filter(t => t.status !== 'Done'), done = v.todos.filter(t => t.status === 'Done').slice(0, 10);
+      $('#c-todo').innerHTML = open.length ? open.map(t => `<label class="check" style="align-items:flex-start"><input type="checkbox" data-hubtodo="${esc(t.id)}"> <span><b>${esc(t.title)}</b>
+        <span class="chip">${esc(t.status || 'Not started')}</span>${t.type ? ` <span class="chip">${esc(t.type)}</span>` : ''}${t.area.map(a => ` <span class="chip">${esc(a)}</span>`).join('')}
+        ${t.notes ? `<br><span class="muted">${esc(t.notes)}</span>` : ''}</span></label>`).join('') : '<div class="muted">Nothing open. The Burrow is tidy. 🎉</div>';
+      $('#c-done').innerHTML = done.map(t => `<span class="chip yes click" data-hubundo="${esc(t.id)}" title="Click to reopen">✓ ${esc(t.title)}</span>`).join('');
+    }
+    $('#c-quick').innerHTML = G.quick.map(todoRow('q')).join('');
+  }
+  const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : `${Math.round(m / 60)} h ago`; };
+  document.addEventListener('change', async (e) => {
+    const id = e.target.dataset?.hubtodo; if (!id) return;
+    e.target.disabled = true; const r = await api.invoke('hub', { op: 'todo', id, done: e.target.checked });
+    if (r && r.ok === false) { e.target.checked = !e.target.checked; e.target.disabled = false; $('#c-hubline').textContent = '⚠️ ' + r.msg; }
+  });
+  document.addEventListener('click', async (e) => { const t = e.target.closest('[data-hubundo]'); if (t) { t.textContent = '…'; await api.invoke('hub', { op: 'todo', id: t.dataset.hubundo, done: false }); } });
+  $('#c-hubrefresh').addEventListener('click', async (e) => { e.target.textContent = 'Reading…'; await api.invoke('hub', { op: 'refresh' }); e.target.textContent = 'Refresh'; });
+
+  // ---------- edit buttons ----------
+  const SECTIONS = { basics: ['#c-facts', 'The basics'], newpeople: ['#c-onboard', 'What new people see'], ranks: ['#c-ranks', 'Gem ranks'], promotions: ['#c-promo', 'How promotions work'], specialty: ['#c-specialty', 'Specialty ranks'], chain: ['#c-chain', 'Chain of command'] };
+  for (const [k, [sel]] of Object.entries(SECTIONS)) {
+    const h = $(sel)?.closest('.card')?.querySelector('h3'); if (!h) continue;
+    h.insertAdjacentHTML('beforeend', `<button class="small ghost cedit-btn" data-cedit="${k}" data-owner>📝 Edit</button>`);
+  }
+  const field = (name, value, ph = '', big = false) => big ? `<textarea data-f="${name}" rows="4" placeholder="${esc(ph)}">${esc(value)}</textarea>` : `<input data-f="${name}" value="${esc(value)}" placeholder="${esc(ph)}">`;
+  function form(sec) {
+    if (sec === 'basics') return `<div id="ce-rows">${G.facts.map(([k, v]) => `<div class="row ce-row">${field('k', k, 'Label')}${field('v', v, 'Value')}<button class="small ghost" data-ce-del>✕</button></div>`).join('')}</div><button class="small ghost" data-ce-add>+ Add a line</button>`;
+    if (sec === 'newpeople') return `<label>Carl-bot welcome message <small class="muted">({user} becomes their name)</small></label>${field('greeting', G.greeting, '', true)}
+      <label>Goodbye message</label>${field('leave', G.leave)}<label>What onboarding asks (your notes, shown in Bidoof)</label>${field('onboarding', G.onboarding, '', true)}`;
+    if (sec === 'ranks') return G.ranks.map(r => `<div class="ce-row" data-id="${r.id}" data-was="${esc(r.what)}" data-name="${esc(r.name)}"><b>${dimg(r.id, `ranks/${r.id}.png`)} ${esc(r.name)}</b><div class="row">${field('what', r.what, 'What it is (shows in Discord)')}${field('how', r.how, 'How to earn it')}</div></div>`).join('');
+    if (sec === 'promotions') return `<label>The rule <small class="muted">(your Notion hub)</small></label>${field('rule', G.promoRule, 'e.g. The months are a minimum, activity decides', true)}
+      <label>Steps</label><div id="ce-rows">${G.promoRules.map(s => `<div class="row ce-row">${field('s', s)}<button class="small ghost" data-ce-del>✕</button></div>`).join('')}</div><button class="small ghost" data-ce-add>+ Add a step</button>`;
+    if (sec === 'specialty') return G.specialty.map(s => `<div class="ce-row" data-name="${esc(s.name)}" data-was="${esc(s.how)}"><b>${esc(s.name)}</b>${field('how', s.how, 'Requirement (shows in Discord)')}</div>`).join('');
+    if (sec === 'chain') return G.chain.map(([, n, , p, h]) => `<div class="ce-row" data-name="${esc(n)}" data-was="${esc(p)}"><b>${esc(n)}</b><div class="row">${field('purpose', p, 'What they do (shows in Discord)')}${field('held', h, 'Held by')}</div></div>`).join('');
+  }
+  function collect(sec, box) {
+    const rows = [...box.querySelectorAll('.ce-row')], f = (el, n) => el.querySelector(`[data-f="${n}"]`)?.value ?? '';
+    if (sec === 'basics') return { facts: rows.map(r => [f(r, 'k'), f(r, 'v')]) };
+    if (sec === 'newpeople') return { greeting: f(box, 'greeting'), leave: f(box, 'leave'), onboarding: f(box, 'onboarding') };
+    if (sec === 'ranks') return { ranks: rows.map(r => ({ id: r.dataset.id, name: r.dataset.name, was: r.dataset.was, what: f(r, 'what'), how: f(r, 'how') })) };
+    if (sec === 'promotions') return { rule: f(box, 'rule'), steps: rows.map(r => f(r, 's')) };
+    if (sec === 'specialty') return { specialty: rows.map(r => ({ name: r.dataset.name, was: r.dataset.was, how: f(r, 'how') })) };
+    if (sec === 'chain') return { chain: rows.map(r => ({ name: r.dataset.name, was: r.dataset.was, purpose: f(r, 'purpose'), heldBy: f(r, 'held') })) };
+  }
+  const DISCORD_NOTE = { ranks: 'Changes to "what it is" go to the Ranking System post in #get-roles.', specialty: 'Requirements go to the Ranking System post in #get-roles.', chain: '"What they do" goes to the Ranking System post in #get-roles.',
+    newpeople: 'Carl-bot and Discord Onboarding can\'t be changed by a bot, so after saving Bidoof gives you copy buttons.', basics: 'Saved to the Overview table in your Notion hub.', promotions: 'The rule goes to your Notion hub. Steps stay in Bidoof.' };
+  let editing = null;
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-cedit]');
+    if (b) { editing = b.dataset.cedit; $('#ce-title').textContent = 'Edit: ' + SECTIONS[editing][1]; $('#ce-note').textContent = DISCORD_NOTE[editing] || ''; $('#ce-body').className = ['newpeople', 'promotions'].includes(editing) ? 'form' : ''; $('#ce-body').innerHTML = form(editing); $('#ce-out').innerHTML = ''; $('#cedit').classList.remove('hidden'); return; }
+    if (e.target.closest('[data-ce-del]')) { e.target.closest('.ce-row').remove(); return; }
+    if (e.target.closest('[data-ce-add]')) { const rows = $('#ce-rows'); rows.insertAdjacentHTML('beforeend', editing === 'basics' ? `<div class="row ce-row">${field('k', '', 'Label')}${field('v', '', 'Value')}<button class="small ghost" data-ce-del>✕</button></div>` : `<div class="row ce-row">${field('s', '')}<button class="small ghost" data-ce-del>✕</button></div>`); return; }
+    if (e.target.id === 'ce-cancel' || e.target.id === 'cedit') { $('#cedit').classList.add('hidden'); editing = null; }
+  });
+  $('#ce-save').addEventListener('click', async () => {
+    const sec = editing, data = collect(sec, $('#ce-body')); $('#ce-save').disabled = true; $('#ce-out').textContent = 'Saving…';
+    const r = await api.invoke('hub', { op: 'edit', section: sec, data }); $('#ce-save').disabled = false;
+    const where = { saved: 'Saved to Bidoof and your Notion hub ✓', partly: 'Saved to Bidoof. Notion only took part of it:', offline: 'Saved to Bidoof. Notion couldn\'t be reached, so try Refresh on Bots & setup later.', nokey: 'Saved to Bidoof. Add a Notion key in Settings and edits go to your hub too.' }[r?.notion] || (r?.msg ? '⚠️ ' + r.msg : 'Saved.');
+    let html = `<div>${esc(where)}</div>${(r?.notes || []).map(n => `<div class="muted">${esc(n)}</div>`).join('')}`;
+    if (r?.discord) html += `<div class="note">${r.discord} change${r.discord > 1 ? 's' : ''} ready for Discord. Check them in the card at the top of Ranks &amp; roles, then press Update Discord.</div>`;
+    if (sec === 'newpeople') html += `<div class="row"><button class="small" data-copytext="${esc(data.greeting)}">Copy welcome message</button><button class="small ghost" data-url="https://carl.gg/dashboard/000000000000000001/welcome">Open Carl-bot welcome</button>
+      <button class="small ghost" data-url="https://discord.com/channels/000000000000000001/customize-community">Open Discord Onboarding</button></div><div class="muted">In Carl-bot: Welcome → paste into the join message → Save. Onboarding lives in Server Settings → Onboarding.</div>`;
+    $('#ce-out').innerHTML = html;
+  });
+  document.addEventListener('click', (e) => { const t = e.target.closest('[data-copytext]'); if (t) { api.invoke('copy', t.dataset.copytext); t.textContent = 'Copied ✓'; } });
+
+  // ---------- Discord: Ranking System post ----------
+  const roleName = (id) => { for (const [n, r] of Object.entries(hubView?.clan?.roles || {})) if (r.roleId === id) return n; return 'role'; };
+  const readable = (s) => esc(s || '').replace(/&lt;:(\w+):(\d+)&gt;/g, (m, n, id) => discordEmoji(id, '', 'ico')).replace(/&lt;@&amp;(\d+)&gt;/g, (m, id) => `<b>@${esc(roleName(id))}</b>`);
+  function paintDiscord() {
+    const p = hubView?.pending || {}, n = Object.keys(p).length, box = $('#c-discord'); if (!box) return;
+    box.classList.toggle('hidden', !n);
+    $('#cd-summary').textContent = n ? `${n} change${n > 1 ? 's' : ''} waiting: ${Object.values(p).map(x => x.name).join(', ')}.` : '';
+    $('#cd-send').disabled = !hubView?.hasWebhook;
+    $('#cd-hint').innerHTML = hubView?.hasWebhook ? '' : 'Add the burrow butler webhook URL in <a class="lnk" data-tab-go="settings">Settings</a> to send. Preview works without it.';
+  }
+  $('#cd-preview').addEventListener('click', async () => {
+    $('#cd-out').textContent = 'Fetching the live post…'; const r = await api.invoke('hub', { op: 'preview' });
+    if (!r?.ok) { $('#cd-out').textContent = '⚠️ ' + (r?.msg || 'Could not build the preview.'); return; }
+    $('#cd-out').innerHTML = `<div class="muted">From ${r.source === 'discord' ? 'the live post in #get-roles' : 'the copy in your Notion hub'}: <b>${esc(r.title)}</b></div>` +
+      (r.changed.length ? r.changed.map(c => `<div class="dline old">− ${readable(c.before)}</div><div class="dline new">+ ${readable(c.after)}</div>`).join('') : '<div>Already matches. Nothing to send.</div>');
+  });
+  let armed = 0;
+  $('#cd-send').addEventListener('click', async (e) => {
+    if (Date.now() - armed > 5000) { armed = Date.now(); e.target.textContent = 'Sure? Click again to edit the post'; return; }
+    armed = 0; e.target.textContent = 'Updating…'; const r = await api.invoke('hub', { op: 'apply' });
+    e.target.textContent = 'Update Discord'; $('#cd-out').textContent = r?.ok ? '✅ ' + r.msg : '⚠️ ' + (r?.msg || 'Failed.');
+  });
+  $('#cd-discard').addEventListener('click', async () => { await api.invoke('hub', { op: 'discard' }); $('#cd-out').textContent = ''; });
+
+  // ---------- BOTW / SOTW banners ----------
+  const ORIG = { botw: '../assets/clan/banners/heading-1.png', sotw: '../assets/clan/banners/heading-4.png' };
+  async function banners(op, kind) {
+    const r = await api.invoke('banner', { op, kind }); const imgs = document.querySelectorAll('#csub-events .banner img');
+    imgs[0].src = r?.banners?.botw || ORIG.botw; imgs[1].src = r?.banners?.sotw || ORIG.sotw;
+    $('#bn-note').textContent = op === 'copy' ? (r?.ok ? 'Copied. Paste it into Discohook or Discord.' : r?.msg || '') : op === 'pick' && r?.ok !== false ? 'New banner saved ✓' : '';
+  }
+  document.addEventListener('click', (e) => { const t = e.target.closest('[data-banner]'); if (t) { const [op, kind] = t.dataset.banner.split('|'); banners(op, kind); } });
+  banners();
+
+  R.hub = (v) => { hubView = v; G = compose(v); paint(); };
+  paint();
 })();
 
 // Clan overview tiles, from the live Discord + Wise Old Man data.
@@ -657,3 +799,81 @@ document.addEventListener('change', async (e) => {
   if (e.target.dataset.gtarget) R.account(await api.invoke('account', { goals: { update: { id: e.target.dataset.gtarget, target: e.target.value } } }));
 });
 api.invoke('account', {}).then(R.account);
+
+// ---------- Jellyfin screen messages ----------
+document.addEventListener('click', async (e) => {
+  const t = e.target.closest('[data-jfmsg],[data-jfsend],[data-jfquick]'); if (!t) return;
+  if (t.dataset.jfmsg) { const r = document.getElementById(`jfm-${t.dataset.jfmsg}`); r.hidden = !r.hidden; if (!r.hidden) r.querySelector('input').focus(); return; }
+  if (t.dataset.jfquick) { const [id, q] = t.dataset.jfquick.split('|'); const i = document.querySelector(`[data-jftext="${CSS.escape(id)}"]`); i.value = q; i.focus(); return; }
+  const id = t.dataset.jfsend, input = document.querySelector(`[data-jftext="${CSS.escape(id)}"]`), note = document.querySelector(`[data-jfnote="${CSS.escape(id)}"]`);
+  t.disabled = true; const r = await api.invoke('jfMessage', { id, text: input.value }); t.disabled = false;
+  note.textContent = r.msg; if (r.ok) { input.value = ''; input.blur(); }
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.dataset?.jftext) document.querySelector(`[data-jfsend="${CSS.escape(e.target.dataset.jftext)}"]`)?.click(); });
+
+// ---------- 3D character on the Home card ----------
+api.invoke('charModel').then((buf) => { if (buf && window.mountCharacter) { try { window.mountCharacter($('#char3d'), buf, { speed: 0.4 }); } catch (e) { $('#char3d').classList.add('failed'); } } else $('#char3d').classList.add('failed'); });
+
+// ---------- live Server Master Reference (Word file) ----------
+(function serverDoc() {
+  const G = window.BURROW; if (!G) return;
+  const words = (s) => new Set(String(s).toLowerCase().match(/[a-z0-9]{3,}/g) || []);
+  const sim = (a, b) => { const A = words(a), B = words(b); let n = 0; for (const w of A) if (B.has(w)) n++; return n / Math.max(1, Math.min(A.size, B.size)); };
+  const sec = (doc, re) => doc.sections.find(s => re.test(s.title));
+  const table = (s) => s?.blocks.find(b => b.type === 'table');
+  const items = (s) => (s?.blocks || []).filter(b => b.type === 'item').map(b => b.text);
+  const paras = (s) => (s?.blocks || []).filter(b => b.type === 'p').map(b => b.text);
+  const sentences = (t) => String(t).split(/(?<=[.!?])\s+(?=[A-Z"(])/).map(x => x.trim()).filter(Boolean);
+  const orig = JSON.parse(JSON.stringify({ problems: G.problems, apps: G.apps }));
+  function apply(doc) {
+    const all = doc.sections.flatMap(s => s.blocks.flatMap(b => b.type === 'table' ? [b.head, ...b.rows].flat() : [b.text])).join('\n');
+    const f = all.match(/https:\/\/(?!requests\.)[a-z0-9-]+\.duckdns\.org/i), r = all.match(/https:\/\/requests\.[a-z0-9.-]+/i), l = all.match(/http:\/\/192\.168\.\d+\.\d+:8096\/\w+/);
+    if (f) G.friendUrl = f[0]; if (r) G.requestsUrl = r[0].replace(/[.,)]+$/, ''); if (l) G.lanUrl = l[0];
+    const ov = sec(doc, /^overview/i), net = sec(doc, /network/i);
+    const facts = items(ov).map(t => { const i = t.indexOf(':'); return i > 0 && i < 40 ? [t.slice(0, i), t.slice(i + 1).trim()] : ['Note', t]; }).filter(([k]) => !/^not in this doc/i.test(k));
+    for (const row of table(net)?.rows || []) if (row[0]) facts.push([row[0], row.slice(1).join(' · ')]);
+    if (facts.length) G.facts = facts;
+    const at = table(sec(doc, /apps and ports/i));
+    if (at) {
+      const lan = (G.lanUrl.match(/http:\/\/[\d.]+/) || ['http://192.168.1.10'])[0];
+      G.apps = at.rows.filter(r => r[0]).map(([app, port, job, notes]) => { const old = orig.apps.find(a => sim(a[0], app) >= 0.5); const p = String(port || '').match(/^\d{2,5}$/);
+        return [app, [job, notes].filter(Boolean).join(' · '), old?.[2] || (p ? `${lan}:${p[0]}/` : null)]; }).concat(orig.apps.filter(a => /bidoof/i.test(a[0])));
+    }
+    const tt = table(sec(doc, /troubleshoot/i));
+    if (tt) G.problems = tt.rows.filter(r => r[0]).map(([symptom, cause, fix]) => {
+      const old = orig.problems.map(p => [p, sim(p.title, symptom)]).sort((a, b) => b[1] - a[1])[0];
+      const base = old && old[1] >= 0.45 ? old[0] : { icon: '🔧' };
+      return { ...base, title: symptom, why: cause || base.why || '', steps: sentences(fix || '').length ? sentences(fix) : base.steps || [] };
+    });
+    const mt = table(sec(doc, /maintenance/i));
+    if (mt) G.weekly = mt.rows.filter(r => r[1] || r[0]).map(([often, check, good]) => [`${check || often}${often && check ? ` (${often.toLowerCase()})` : ''}`, good || '']);
+    const fs = items(sec(doc, /add a friend/i)); if (fs.length) G.friendSteps = fs;
+    const live = sec(doc, /live tv/i);
+    if (live) { const p = paras(live)[0]; if (p) G.live.about = p; const c = items(live).find(t => /^content:/i.test(t)); const m = c && c.match(/\(([^)]+)\)/); if (m) G.live.networks = m[1].split(/,\s*/); }
+    const ds = items(sec(doc, /discord stream/i)); if (ds.length) G.live.discordSteps = ds;
+    const rw = doc.sections.flatMap(s => paras(s)).find(t => /remote session/i.test(t)); if (rw) G.remoteWarning = rw;
+    G.automations = table(sec(doc, /automations/i)) || null;
+  }
+  function renderDoc(v) {
+    const q = ($('#doc-search').value || '').trim().toLowerCase();
+    const hit = (t) => !q || String(t).toLowerCase().includes(q);
+    const mark = (t) => { const e = esc(t); return q ? e.replace(new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), (m) => `<mark>${m}</mark>`) : e; };
+    const changed = new Set((v.lastChange && Date.now() - v.lastChange.at < 3 * 864e5) ? v.lastChange.changed : []);
+    $('#doc-body').innerHTML = v.sections.filter(s => !q || hit(s.title) || s.blocks.some(b => b.type === 'table' ? [b.head, ...b.rows].flat().some(hit) : hit(b.text))).map(s => `<div class="card docsec${changed.has(s.title) ? ' changed' : ''}"><h3>${mark(s.title || 'Top')}${changed.has(s.title) ? ' <span class="chip yes">changed ' + ago(v.lastChange.at) + '</span>' : ''}</h3>
+      ${s.blocks.map(b => b.type === 'table' ? `<table class="doctable"><tr>${b.head.map(h => `<th>${mark(h)}</th>`).join('')}</tr>${b.rows.filter(r => !q || r.some(hit) || hit(s.title)).map(r => `<tr>${r.map(c => `<td>${mark(c).replace(/\n/g, '<br>')}</td>`).join('')}</tr>`).join('')}</table>`
+        : b.type === 'item' ? (hit(b.text) || hit(s.title) ? `<div class="docitem">• ${mark(b.text)}</div>` : '') : b.type === 'heading' ? `<h4>${mark(b.text)}</h4>` : (hit(b.text) || hit(s.title) ? `<p>${mark(b.text)}</p>` : '')).join('')}</div>`).join('') || '<p class="muted">Nothing matches.</p>';
+  }
+  R.serverdoc = (v) => {
+    data.serverdoc = v;
+    if (!v.ok) { $('#doc-meta').textContent = v.error || ''; $('#b-docline').textContent = v.error ? `⚠️ ${v.error}` : 'Your movie server, explained simply'; return; }
+    try { apply(v); window.paintBurrow?.(); } catch (e) { console.warn('serverdoc apply', e); }
+    if (G.automations) { $('#automations-card').hidden = false; $('#automations').innerHTML = `<table class="doctable"><tr>${G.automations.head.map(h => `<th>${esc(h)}</th>`).join('')}</tr>${G.automations.rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table>`; }
+    $('#b-docline').textContent = `In step with your Master Reference${v.updatedLine ? ` (${v.updatedLine.replace(/\s*·.*$/, '')})` : ''} · read ${ago(v.readAt)}`;
+    $('#doc-meta').textContent = `${v.file} · saved ${ago(v.mtime)}${v.lastChange ? ` · last change ${ago(v.lastChange.at)}: ${v.lastChange.changed.join(', ')}` : ''}`;
+    renderDoc(v);
+  };
+  $('#doc-search').addEventListener('input', () => data.serverdoc?.ok && renderDoc(data.serverdoc));
+  $('#doc-refresh').addEventListener('click', async () => R.serverdoc(await api.invoke('serverdoc', { refresh: true })));
+  $('#doc-open').addEventListener('click', () => data.serverdoc?.file && api.invoke('openPath', data.serverdoc.file));
+  api.invoke('serverdoc', {}).then(v => v && R.serverdoc(v));
+})();

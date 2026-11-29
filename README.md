@@ -4,9 +4,23 @@ A sleepy pixel-art Bidoof who lives in your Windows system tray, cheers you on (
 and keeps an eye on The Burrow: Jellyfin and friends, the Discord server, the clan and your streams.
 
 ## Install it
-Run **Bidoof-Buddy-Setup-0.5.0.exe** (no admin needed). It adds a desktop and Start menu shortcut and keeps your settings and keys from the start.bat version.
+Run **Bidoof-Buddy-Setup-0.6.0.exe** (no admin needed). It adds a desktop and Start menu shortcut and keeps your settings and keys from the start.bat version.
 First run asks if you run the server or are a clanmate. Clanmates get the lite edition (clan events, ironman timers, pep talks, and a single "is The Burrow up?" light).
 Uninstall from Windows Settings → Apps. start.bat still works too.
+
+## New in 0.6
+
+- **Icons**: Feather icons across the app, and your own Discord server emojis for everything RuneScape. Gem ranks, chain of command, specialty and self-roles load the exact emojis from Discord (with the local copy as a fallback).
+- **Adventurer in 3D** on the Home card, slowly spinning with an aura.
+- **Message Jellyfin screens** from "Watching right now" (type a note or pick a quick one, it pops up on their TV).
+- **The Burrow tab follows "The Burrow Server Master Reference.docx"**. Save the doc in Word and within a few seconds the tab updates (apps, fixes, upkeep, friend steps, automations). The new "Full reference" sub-tab shows the whole doc with search, and Bidoof tells you which sections changed. Pick a different file in Settings (paths.serverDoc).
+- **Clan tab is editable and synced with your Notion Discord Hub** (needs a Notion key in Settings):
+  - Edit The basics, What new people see, Gem ranks, How promotions work, Specialty ranks and Chain of command. Saves go to your Notion hub, and anything changed in Notion shows up in Bidoof within a minute.
+  - Changes that appear in the Ranking System post (#get-roles) wait in a "Discord needs updating" card. Preview shows the exact lines, and Update Discord edits the post in place through the burrow butler webhook (reactions stay). The Discohook JSON in Notion is updated to match.
+  - Carl-bot's welcome and Discord Onboarding can't be changed by a bot, so Bidoof gives you copy buttons and links.
+  - Server to-dos come live from the hub's Mod Log & To-dos database. Tick one and it's marked Done in Notion; click a done one to reopen it.
+  - BOTW / SOTW banners: pick your own pictures, copy them for Discord, or go back to the originals.
+- The request-site address wraps inside its box.
 
 ## New in 0.5
 

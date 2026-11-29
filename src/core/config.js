@@ -24,7 +24,8 @@ const DEFAULTS = {
     backups: 'D:\\Backups\\Burrow',
     wishlist: path.join(process.env.USERPROFILE || 'C:\\Users\\you', 'Desktop', 'The Burrow', 'server stuff.txt'),
     apps: 'D:\\Apps',
-    fangame: path.join(process.env.USERPROFILE || 'C:\\Users\\you', 'Desktop', 'Pokemon Fangame')
+    fangame: path.join(process.env.USERPROFILE || 'C:\\Users\\you', 'Desktop', 'Pokemon Fangame'),
+    serverDoc: path.join(process.env.USERPROFILE || 'C:\\Users\\you', 'Desktop', 'The Burrow', 'Bidoof Buddy', 'The Burrow Server Master Reference.docx')
   },
   disk: { watch: ['C', 'D'], warnGB: 100 },
   // Each service: how to tell it's up, and what the one-click restart does.
@@ -65,7 +66,7 @@ const DEFAULTS = {
   wom: { groupId: 0 },
   twitch: { login: '' },
   wellness: { breakMinutes: 60, waterMinutes: 90, fangameApps: ['GameMaker.exe', 'Unity.exe'], bedtimeHour: 1 },
-  clan: { birthdays: [], shoutoutHour: 10 },
+  clan: { birthdays: [], shoutoutHour: 10, overrides: {}, banners: {} }, // notion: { hubPage, todosDb } and posts: { ranking } can override the built-in IDs
   iron: { choresReminderHour: 19, clogGoals: [], goals: [] }
 };
 

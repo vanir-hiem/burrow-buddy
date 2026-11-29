@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Bidoof Buddy</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://cdn.discordapp.com; style-src 'self' 'unsafe-inline'">
 <link rel="stylesheet" href="panel.css"></head>
 <body>
 <aside>
@@ -24,7 +24,7 @@
     <div id="problems"></div>
     <details class="lights-wrap" id="lights-wrap"><summary>Show every service</summary><div class="grid compact" id="lights"></div></details>
     <div class="quick">
-      <div class="card qcard click" id="q-iron" title="Open the Ironman tab"><div id="q-iron-body"><p class="muted">Loading Adventurer…</p></div></div>
+      <div class="card qcard click" id="q-iron" title="Open the Ironman tab"><div class="char3d" id="char3d" title="Adventurer"><div class="aura"></div></div><div id="q-iron-body"><p class="muted">Loading Adventurer…</p></div></div>
       <div class="card qcard" data-owner><h3><img class="hico" src="../assets/clan/icons/clan-hub.png" alt=""> Discord <small id="q-dc-sub"></small></h3><div id="q-dc"><p class="muted">Connecting…</p></div></div>
       <div class="card qcard" data-owner><h3>🎬 Jellyfin <small id="q-jf-sub"></small></h3><div id="q-jf"><p class="muted">Checking…</p></div></div>
     </div>
@@ -35,7 +35,7 @@
   </section>
 
   <section id="tab-burrow" class="tab">
-    <header><h1>The Burrow</h1><span class="muted">Your movie server, explained simply</span></header>
+    <header><h1>The Burrow</h1><span class="muted" id="b-docline">Your movie server, explained simply</span></header>
     <div class="subnav" id="burrow-nav">
       <button data-sub="overview" class="on">🏡 Overview</button>
       <button data-sub="fix">🩹 Fix a problem</button>
@@ -43,6 +43,7 @@
       <button data-sub="live">📺 Live TV</button>
       <button data-sub="care">🧹 Upkeep</button>
       <button data-sub="how">🧭 How it works</button>
+      <button data-sub="doc">📄 Full reference</button>
     </div>
 
     <div class="sub on" id="sub-overview">
@@ -110,6 +111,11 @@
         <div class="card"><h3>Good to know</h3><div id="facts"></div>
           <h3 style="margin-top:14px">Folders</h3><div id="folders"></div></div>
       </div>
+      <div class="card" id="automations-card" hidden><h3>What runs by itself <small>from your Master Reference</small></h3><div id="automations"></div></div>
+    </div>
+    <div class="sub" id="sub-doc">
+      <div class="card"><div class="row" style="margin-top:0"><input id="doc-search" placeholder="Search the Master Reference (e.g. port, VPN, backup)"><button class="small ghost" id="doc-refresh">Re-read</button><button class="small ghost" id="doc-open">Open in Word</button></div><div class="muted" id="doc-meta"></div></div>
+      <div id="doc-body"><p class="muted">Reading your Master Reference…</p></div>
     </div>
   </section>
 
@@ -143,6 +149,10 @@
 
     <div class="csub" id="csub-ranks">
       <div class="banner"><img src="../assets/clan/banners/welcome-4.png" alt="Ranks, roles and what they mean"></div>
+      <div class="card hidden" id="c-discord" data-owner><h3>💬 Discord needs updating <small>Ranking System post, #get-roles</small></h3>
+        <div id="cd-summary"></div>
+        <div class="row"><button class="small ghost" id="cd-preview">Preview the change</button><button class="small" id="cd-send">Update Discord</button><button class="small ghost" id="cd-discard">Forget these</button></div>
+        <div class="muted" id="cd-hint"></div><div id="cd-out"></div></div>
       <div class="card"><h3>Gem ranks <small>lowest to highest</small></h3><div class="gems" id="c-ranks"></div></div>
       <div class="cards2">
         <div class="card"><h3><img class="hico" src="../assets/clan/icons/diary.png" alt=""> How promotions work</h3><ol class="steps" id="c-promo"></ol>
@@ -157,6 +167,10 @@
 
     <div class="csub" id="csub-events">
       <div class="banner two"><img src="../assets/clan/banners/heading-1.png" alt="Boss of the Week"><img src="../assets/clan/banners/heading-4.png" alt="Skill of the Week"></div>
+      <details class="banner-edit" data-owner><summary>📝 Change the banners</summary>
+        <div class="row"><b style="min-width:60px">BOTW</b><button class="small" data-banner="pick|botw">Choose picture</button><button class="small ghost" data-banner="copy|botw">Copy for Discord</button><button class="small ghost" data-banner="open|botw">Show file</button><button class="small ghost" data-banner="reset|botw">Use the original</button></div>
+        <div class="row"><b style="min-width:60px">SOTW</b><button class="small" data-banner="pick|sotw">Choose picture</button><button class="small ghost" data-banner="copy|sotw">Copy for Discord</button><button class="small ghost" data-banner="open|sotw">Show file</button><button class="small ghost" data-banner="reset|sotw">Use the original</button></div>
+        <div class="muted" id="bn-note"></div></details>
       <div class="card" data-owner><h3><img class="hico" src="../assets/clan/icons/compass.png" alt=""> Bidoof suggests for next week <small>avoids recent repeats</small></h3><div id="c-picks"></div></div>
       <div class="card"><h3><img class="hico" src="../assets/clan/icons/hiscores.png" alt=""> This week's standings <small>live from Wise Old Man</small></h3><div id="competitions"></div></div>
       <div class="cards2" data-owner>
@@ -217,7 +231,7 @@
     <div class="csub" id="csub-bots">
       <div class="cards2">
         <div class="card"><h3>The bots <small>who does what</small></h3><div id="c-bots"></div></div>
-        <div class="card"><h3>Server to-dos <small>from your Discord Hub</small></h3><div id="c-todo"></div>
+        <div class="card"><h3>Server to-dos <small>from your Discord Hub</small> <button class="small ghost" id="c-hubrefresh" data-owner>Refresh</button></h3><div class="muted" id="c-hubline" style="margin-bottom:6px"></div><div id="c-todo"></div>
           <h3 style="margin-top:14px">Quick wins <small>minutes each</small></h3><div id="c-quick"></div>
           <h3 style="margin-top:14px">Already done 🎉</h3><div class="chips" id="c-done"></div></div>
       </div>
@@ -225,6 +239,10 @@
       <div class="fun" id="c-fun"></div>
     </div>
   </section>
+
+  <div id="cedit" class="modal hidden"><div class="card"><h3 id="ce-title"></h3><div class="muted" id="ce-note"></div>
+    <div id="ce-body" class="form"></div>
+    <div class="row"><button id="ce-save">Save</button><button class="ghost" id="ce-cancel">Close</button></div><div id="ce-out"></div></div></div>
 
   <section id="tab-stream" class="tab">
     <header><h1>Going live?</h1><button class="ghost" id="pf-refresh">Re-check</button></header>
@@ -308,6 +326,8 @@
         <li><b>Sonarr / Radarr / Prowlarr / Bazarr:</b> Settings → General → API Key.</li>
         <li><b>qBittorrent:</b> your Web UI password (and set the Web UI address below).</li>
         <li><b>Discord bot:</b> discord.com/developers → New Application → Bot → Reset Token. Turn on all 3 Privileged Gateway Intents. Invite it with: <code id="invite-hint">https://discord.com/oauth2/authorize?client_id=YOUR_APP_ID&amp;scope=bot&amp;permissions=66560</code> (view channels + read history only).</li>
+        <li><b>Notion (Discord Hub sync):</b> notion.so/profile/integrations → New integration (Internal) → copy the secret. Then open your Discord Hub page → ••• → Connections → add that integration. Bidoof reads the hub every minute and writes your Clan edits back to it.</li>
+        <li><b>burrow butler webhook:</b> Discord → Server Settings → Integrations → Webhooks → burrow butler → Copy Webhook URL. Its channel must be #get-roles. Bidoof only uses it when you press Update Discord.</li>
         <li><b>Twitch:</b> dev.twitch.tv/console → Register Your Application → Client ID + New Secret.</li></ul></details>
     </div>
     <div class="cards2">
@@ -321,5 +341,7 @@
 </main>
 <script src="burrow-guide.js"></script>
 <script src="clan-guide.js"></script>
+<script src="vendor/char3d.js"></script>
+<script src="icons.js"></script>
 <script src="panel.js"></script>
 </body></html>

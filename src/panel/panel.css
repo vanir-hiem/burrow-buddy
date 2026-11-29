@@ -70,7 +70,7 @@ code{background:#16110e;padding:1px 5px;border-radius:4px;font-size:12px;word-br
 .sub{display:none}.sub.on{display:block}
 .lead{font-size:15px;margin:0 0 12px}
 .hero{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:linear-gradient(135deg,#3a2430,#2c221d)}
-.big{font-size:20px;font-weight:700;color:var(--ink);word-break:break-all}
+.big{font-size:20px;font-weight:700;color:var(--ink);overflow-wrap:anywhere}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px}
 .tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
 .tile .label{color:var(--muted);font-size:12px}
@@ -179,3 +179,42 @@ table.diary td.ok{background:#20331f}table.diary td.part{color:var(--warn)}
 .warnline{color:#ffd0a0;margin-top:4px}
 table.skills td{padding:4px 6px}
 textarea{width:100%;background:#1e1714;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:13px "Segoe UI",sans-serif;margin:6px 0}
+
+/* 0.6 icons */
+.fi{display:inline-block;width:1.05em;height:1.05em;vertical-align:-.16em;background:currentColor;-webkit-mask:var(--fi) center/contain no-repeat;mask:var(--fi) center/contain no-repeat;flex:none}
+.fi.ok{color:var(--ok)}.fi.warn{color:var(--warn)}.fi.gold{color:#f2c94c}.fi.silver{color:#c9ced6}.fi.bronze{color:#cd8a4b}
+nav button .fi,nav button .rsi{margin-right:6px}
+.rsi{width:1.25em;height:1.25em;object-fit:contain;vertical-align:-.28em;image-rendering:pixelated;flex:none}
+.sdot{display:inline-block;width:.7em;height:.7em;border-radius:50%;vertical-align:.02em;margin-right:2px}
+.sdot.ok{background:var(--ok)}.sdot.bad{background:var(--bad)}.sdot.idle{background:#8a7d70}
+.card,.listrow,.irow{overflow-wrap:anywhere;min-width:0}
+.listrow>div,.irow .grow{min-width:0}
+code,.url{overflow-wrap:anywhere;word-break:break-all}
+.hero>div:first-child{flex:1 1 240px;min-width:0}.hero .big{font-size:18px}
+.chip.click{cursor:pointer}.chip.click:hover{border-color:var(--accent);color:var(--ink)}
+
+#q-iron{display:grid;grid-template-columns:112px 1fr;gap:12px;align-items:center}
+.char3d{position:relative;width:112px;height:190px;border-radius:12px;overflow:hidden;background:radial-gradient(ellipse at 50% 75%,#3b2a1c 0%,#241b17 70%)}
+.char3d canvas{position:relative;z-index:1;display:block}
+.char3d .aura{position:absolute;inset:18% 10% 4%;border-radius:50%;background:radial-gradient(circle,rgba(224,163,90,.55) 0%,rgba(209,51,143,.18) 45%,transparent 70%);filter:blur(8px);animation:aura 4.5s ease-in-out infinite;z-index:0}
+.char3d::after{content:"";position:absolute;left:18%;right:18%;bottom:6%;height:10px;border-radius:50%;background:rgba(0,0,0,.45);filter:blur(3px)}
+.char3d.failed{display:none}#q-iron:has(.char3d.failed){grid-template-columns:1fr}
+@keyframes aura{0%,100%{opacity:.65;transform:scale(.94)}50%{opacity:1;transform:scale(1.06)}}
+@media (min-width:1050px){.quick{grid-template-columns:1.55fr 1fr 1fr}}
+#q-iron{grid-template-columns:130px 1fr}.char3d{width:130px;height:210px}
+.docsec h4{margin:10px 0 4px;font-size:13px}.docsec p{margin:6px 0}.docitem{padding:2px 0 2px 6px;font-size:13px}
+.docsec.changed{border-color:var(--accent)}
+table.doctable{margin:8px 0}table.doctable td{vertical-align:top;font-size:12.5px}
+mark{background:#e0a35a55;color:inherit;border-radius:3px;padding:0 2px}
+/* 0.6: clan editing, Discord preview, banners */
+.hidden{display:none!important}
+.modal{position:fixed;inset:0;background:rgba(10,6,4,.72);z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto}
+.modal>.card{width:min(760px,100%);max-height:none}
+.modal textarea,.modal input{width:100%;box-sizing:border-box}
+.modal .ce-row{margin:8px 0}.modal .ce-row .row{flex-wrap:nowrap;gap:8px;margin:4px 0}
+.modal .row.ce-row input{flex:1}
+.cedit-btn{float:right;margin-left:8px}
+.dline{font-family:ui-monospace,Consolas,monospace;font-size:12px;padding:3px 6px;border-radius:4px;margin-top:4px;overflow-wrap:anywhere}
+.dline.old{background:#3a1f1f;color:#f2c0c0}.dline.new{background:#1f3a22;color:#c0f2c6}
+.dline .ico{width:16px;height:16px;vertical-align:-3px}
+.banner-edit{margin:6px 0 12px}.banner-edit summary{cursor:pointer;color:var(--muted);font-size:13px}

@@ -27,6 +27,8 @@ const iron = require('./watchers/iron');
 const clan = require('./watchers/clan');
 const friend = require('./watchers/friend');
 const account = require('./watchers/account');
+const serverdoc = require('./watchers/serverdoc');
+const hub = require('./watchers/hub');
 const isFriend = () => config.get().mode === 'friend';
 
 const WIN_W = 300, WIN_H = 380;
@@ -184,7 +186,7 @@ ipcMain.on('buddy:ready', () => {
   if (p.length) toBuddy('mood', { mood: 'hurt', message: `${p[0].title}: ${p[0].message}`, actions: p[0].actions });
 });
 
-const SECRET_FIELDS = ['ntfy', 'uptimerobot', 'jellyfin', 'jellyseerr', 'sonarr', 'radarr', 'prowlarr', 'bazarr', 'qbittorrent', 'discord', 'twitchClientId', 'twitchSecret'];
+const SECRET_FIELDS = ['ntfy', 'uptimerobot', 'jellyfin', 'jellyseerr', 'sonarr', 'radarr', 'prowlarr', 'bazarr', 'qbittorrent', 'discord', 'twitchClientId', 'twitchSecret', 'notion', 'butlerWebhook'];
 ipcMain.handle('panel:invoke', async (_e, ch, arg) => {
   switch (ch) {
     case 'config': { const wr = wardrobe(); return { config: config.get(), secretsSet: config.secretNames(), secretFields: SECRET_FIELDS, hats: wr.hats, locked: wr.locked, glasses: GLASSES, mode: config.get().mode }; }
@@ -193,6 +195,39 @@ ipcMain.handle('panel:invoke', async (_e, ch, arg) => {
     case 'action': return doAction(arg);
     case 'restart': return services.restart(arg);
     case 'approve': return media.approve(arg);
+    case 'serverdoc': return arg?.refresh ? serverdoc.refresh() : serverdoc.view();
+    case 'hub': {
+      // Clan edits: Notion always, Discord only when you press Update Discord.
+      const a = arg || {};
+      try {
+        if (a.op === 'refresh') { await hub.tick(true); return hub.view(); }
+        if (a.op === 'edit') return await hub.edit(a.section, a.data);
+        if (a.op === 'todo') return await hub.todo(a.id, a.done);
+        if (a.op === 'preview') return await hub.preview();
+        if (a.op === 'apply') return await hub.apply();
+        if (a.op === 'discard') return hub.discardPending();
+        return hub.view();
+      } catch (e) { return { ok: false, msg: e.message }; }
+    }
+    case 'banner': {
+      // BOTW / SOTW banner art. Pick a picture, Bidoof keeps a copy; "reset" goes back to the built-in one.
+      const kind = arg?.kind === 'sotw' ? 'sotw' : 'botw', banners = { ...(config.get().clan.banners || {}) };
+      if (arg?.op === 'pick') {
+        const r = await dialog.showOpenDialog(panel, { title: `Pick the ${kind.toUpperCase()} banner`, properties: ['openFile'], filters: [{ name: 'Pictures', extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp'] }] });
+        if (r.canceled || !r.filePaths[0]) return { ok: false };
+        const dir = path.join(app.getPath('userData'), 'banners'); fs.mkdirSync(dir, { recursive: true });
+        const dest = path.join(dir, kind + path.extname(r.filePaths[0]).toLowerCase()); fs.copyFileSync(r.filePaths[0], dest);
+        banners[kind] = dest; config.save({ clan: { banners } });
+      }
+      if (arg?.op === 'reset') { banners[kind] = null; config.save({ clan: { banners } }); }
+      if (arg?.op === 'copy') { const f = banners[kind]; if (!f) return { ok: false, msg: 'Using the built-in banner.' }; clipboard.writeImage(nativeImage.createFromPath(f)); return { ok: true }; }
+      if (arg?.op === 'open') { const f = banners[kind]; if (f) shell.showItemInFolder(f); return { ok: true }; }
+      const out = {};
+      for (const k of ['botw', 'sotw']) { const f = (config.get().clan.banners || {})[k]; if (f) try { const ext = path.extname(f).slice(1).replace('jpg', 'jpeg'); out[k] = `data:image/${ext};base64,${fs.readFileSync(f).toString('base64')}`; } catch {} }
+      return { ok: true, banners: out };
+    }
+    case 'charModel': { const f = config.get().iron.characterModel || path.join(__dirname, 'assets', 'adventurer.glb'); try { return fs.readFileSync(f); } catch { return null; } }
+    case 'jfMessage': return media.message(arg.id, arg.text, arg.from);
     case 'wear': setWear(arg); return { ok: true };
     case 'do': toBuddy('do', arg); if (arg === 'feed' || arg === 'pet') { careCount(); wellness.care(arg); } return { ok: true };
     case 'iron': {
@@ -277,6 +312,8 @@ else {
         discord.start((s) => toPanel('discord', s));
         stream.start((s) => toPanel('stream', s));
         recap.schedule();
+        serverdoc.start((s) => toPanel('serverdoc', s));
+        hub.start((h) => toPanel('hub', h));
       }
       wom.start((s) => { toPanel('wom', s); toPanel('wardrobe', wardrobe()); }, (tips) => { latest.tips = tips; toBuddy('tips', tips); });
       wellness.start((s) => toPanel('wellness', s));
