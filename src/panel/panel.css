@@ -218,3 +218,48 @@ mark{background:#e0a35a55;color:inherit;border-radius:3px;padding:0 2px}
 .dline.old{background:#3a1f1f;color:#f2c0c0}.dline.new{background:#1f3a22;color:#c0f2c6}
 .dline .ico{width:16px;height:16px;vertical-align:-3px}
 .banner-edit{margin:6px 0 12px}.banner-edit summary{cursor:pointer;color:var(--muted);font-size:13px}
+/* ---------- 0.7 UX shell (U1) ---------- */
+:root{--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--r:12px;--sel:#3a2c24}
+aside{width:216px;padding:var(--s4) var(--s3);gap:var(--s4)}
+.brand{all:unset;cursor:pointer;display:flex;gap:10px;align-items:center;padding:4px 6px;border-radius:10px}
+.brand:hover{background:#2f241f}
+.brand img{width:34px;height:34px;border-radius:9px;background:var(--card)}
+.brand b{font-size:15px}
+nav button{display:flex;align-items:center;gap:10px;padding:8px 10px;width:100%;box-sizing:border-box}
+nav button .nico .fi,nav button .nico img{margin:0}
+nav button .nlabel{flex:1}
+nav button.on{box-shadow:inset 3px 0 0 var(--accent)}
+.ncount{background:var(--accent);color:#1c1512;font-size:11px;font-weight:700;border-radius:9px;padding:0 7px;line-height:18px}
+nav .sdot{width:8px;height:8px;margin:0}
+.healthpill{margin-top:auto;display:flex;align-items:center;gap:8px;background:rgba(255,107,107,.12);border:1px solid rgba(255,107,107,.35);color:var(--bad);border-radius:8px;padding:8px 10px;font-size:13px;text-align:left}
+.healthpill span:nth-child(2){flex:1}.healthpill small{color:var(--muted);font-weight:400}
+.healthpill .sdot{width:8px;height:8px;margin:0}
+.sidefoot{display:flex;gap:6px;align-items:center}
+.healthpill.hidden+.sidefoot{margin-top:auto}
+.navfoot{flex:1}
+.bell{position:relative;background:transparent;border:1px solid var(--line);color:var(--ink);width:38px;height:38px;padding:0;display:flex;align-items:center;justify-content:center;flex:none}
+.bell .ncount{position:absolute;top:-5px;right:-5px;font-size:10px;padding:0 5px;line-height:16px}
+.foot{margin-top:0;padding:0 6px;font-size:11px}
+main{padding:var(--s5) var(--s6) var(--s6);min-width:0}
+.subnav{overflow:hidden}
+header.pagehead{align-items:flex-end;gap:var(--s4);margin-bottom:var(--s4)}
+header.pagehead>div:first-child{display:flex;flex-direction:column;gap:2px;min-width:0}
+header.pagehead h1{font-size:24px}
+.eyebrow{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em}
+.eyebrow:empty{display:none}
+/* underline sub-tabs with a More menu */
+.subnav{flex-wrap:nowrap;gap:var(--s5);border-bottom:1px solid var(--line);margin-bottom:var(--s4);position:relative}
+.subnav button{border:0;border-radius:0;background:transparent;color:var(--muted);padding:8px 0;margin-bottom:-1px;border-bottom:2px solid transparent;font-weight:500;white-space:nowrap;flex:none}
+.subnav button:hover{color:var(--ink);filter:none}
+.subnav button.on{background:transparent;color:var(--ink);border-color:var(--accent);font-weight:600}
+.subnav button.fit-out{display:none!important}
+.subnav .more{margin-left:auto}
+.subnav .more.on{color:var(--ink);border-color:var(--accent)}
+.moremenu{position:fixed;z-index:40;background:var(--side);border:1px solid var(--line);border-radius:10px;padding:4px;display:flex;flex-direction:column;min-width:190px;box-shadow:0 12px 32px rgba(0,0,0,.45)}
+.moremenu button{all:unset;cursor:pointer;padding:8px 12px;border-radius:7px;color:var(--ink);font-size:13px}
+.moremenu button:hover,.moremenu button:focus-visible{background:var(--sel)}
+.moremenu button.on{color:var(--accent);font-weight:600}
+/* focus and motion */
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+nav button:focus-visible,.brand:focus-visible{outline-offset:-2px}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

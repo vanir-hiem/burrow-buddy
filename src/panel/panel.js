@@ -18,14 +18,32 @@ function healthbar() {
   $('#healthbar').innerHTML = !known ? '<span class="dot unknown"></span><b>Checking services…</b>'
     : bad ? `<span class="dot down"></span><b>${bad} thing${bad > 1 ? 's' : ''} need${bad > 1 ? '' : 's'} a look</b><span class="muted">${down.length ? `Down: ${esc(down.slice(0, 4).map(d => d.name).join(', '))}${down.length > 4 ? ` +${down.length - 4} more` : ''}` : ''}</span>${down.length > 4 ? '<button class="small ghost" data-act="open-panel:burrow">Fix a problem guide</button>' : restartable.slice(0, 3).map(d => `<button class="small" data-restart="${d.id}">Restart ${esc(d.name)}</button>`).join('')}`
     : `<span class="dot up"></span><b>All ${known} services fine</b><span class="muted">Bidoof is napping on the job.</span>`;
+  shellStatus(known, bad, down);
 }
+// Sidebar and Today header reflect the same health numbers.
+function shellStatus(known, bad, down) {
+  const pill = $('#nav-health'), dot = $('#nav-bdot'), cnt = $('#nav-count');
+  pill.classList.toggle('hidden', !down.length);
+  $('#nav-health-text').textContent = `${down.length} app${down.length === 1 ? '' : 's'} down`;
+  dot.classList.toggle('hidden', !known); dot.className = `sdot ${bad ? 'bad' : 'ok'}${known ? '' : ' hidden'}`;
+  cnt.textContent = bad; cnt.classList.toggle('hidden', !bad);
+  $('#today-line').textContent = !known ? 'Checking everything…' : bad ? `${bad} thing${bad > 1 ? 's' : ''} need${bad > 1 ? '' : 's'} you. Everything else is fine.` : 'Nothing needs you. Rare. Enjoy it.';
+}
+function todayHeader() {
+  const d = new Date(), h = d.getHours();
+  $('#today-date').textContent = d.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
+  $('#today-hello').textContent = h < 5 ? 'Up late' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+}
+todayHeader(); setInterval(todayHeader, 60000);
 
 // tabs
+// Old tab names still work (tray menu, --tab, links): Stream lives under The Burrow now.
+const TAB_ALIAS = { stream: ['burrow', 'golive'], ironman: ['iron'], today: ['home'], activity: ['recap'] };
 function showTab(t) {
+  const al = TAB_ALIAS[t]; if (al) { t = al[0]; if (al[1]) setTimeout(() => window.showSub?.(al[1])); }
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
   document.querySelectorAll('.tab').forEach(s => s.classList.toggle('on', s.id === `tab-${t}`));
   if (t === 'settings') loadSettings();
-  if (t === 'stream') api.invoke('preflight').then(() => {});
 }
 document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
 api.onTab(showTab);
@@ -247,6 +265,8 @@ api.invoke('config').then(r => { HATS = r.hats; GLASSES = r.glasses; data.cfgSec
   window.showSub = (s) => {
     document.querySelectorAll('#burrow-nav button').forEach(x => x.classList.toggle('on', x.dataset.sub === s));
     document.querySelectorAll('#tab-burrow .sub').forEach(x => x.classList.toggle('on', x.id === `sub-${s}`));
+    if (s === 'golive') api.invoke('preflight').then(() => {});
+    fitSubnav($('#burrow-nav'));
   };
   function paint() {
     $('#b-url').innerHTML = esc(G.friendUrl).replace(/\./g, '.<wbr>').replace('//', '//<wbr>');
@@ -346,6 +366,7 @@ const CLAN_ICON = (name) => {
   window.showClanSub = (s) => {
     document.querySelectorAll('#clan-nav button').forEach(x => x.classList.toggle('on', x.dataset.csub === s));
     document.querySelectorAll('#tab-clan .csub').forEach(x => x.classList.toggle('on', x.id === `csub-${s}`));
+    fitSubnav($('#clan-nav'));
   };
   document.querySelectorAll('#clan-nav button').forEach(b => b.addEventListener('click', () => showClanSub(b.dataset.csub)));
   document.addEventListener('click', (e) => { const t = e.target.closest('[data-csubgo]'); if (t) showClanSub(t.dataset.csubgo); });
@@ -753,7 +774,7 @@ R.account = (v) => {
     <div class="qline"><span class="muted">Max cape</span> ${v.maxPct.toFixed(1)}% ${bar(v.maxPct)}</div>
     ${next ? `<div class="qline">🎯 ${esc(next.text)} ${bar(next.pct)}</div>` : ''}
     <div class="qline muted">This week: ${wk ? `+${short(wk.xp)} XP · +${(wk.ehp || 0).toFixed(1)} EHP${wk.skills[0] ? ` · mostly ${esc(wk.skills[0].name)}` : ''}` : 'no gains data yet'}</div>`;
-  $('#ir-name').textContent = v.rsn;
+  $('#ir-name').textContent = v.rsn; $('#nav-iron').textContent = v.rsn;
   $('#ir-sub').innerHTML = `${esc(v.type)} · total ${v.total}${v.totalRank ? ` (rank ${num(v.totalRank)})` : ''} · combat ${v.combat ?? '?'} · WOM updated ${ago(v.womUpdated)}${v.syncAt ? ` · WikiSync ${ago(v.syncAt)}` : ''}
     · <a class="lnk" data-url="${v.links.wom}">Wise Old Man</a> · <a class="lnk" data-url="${v.links.hiscores}">Hiscores</a> · <a class="lnk" data-url="${v.links.temple}">TempleOSRS</a>${errs.length ? `<div class="warnline">⚠️ ${esc(errs.join(' · '))}</div>` : ''}`;
   // Overview
@@ -835,6 +856,7 @@ function renderGoalForm() {
 function showIronSub(s) {
   document.querySelectorAll('#iron-nav button').forEach(x => x.classList.toggle('on', x.dataset.isub === s));
   document.querySelectorAll('.isub').forEach(x => x.classList.toggle('on', x.id === `isub-${s}`));
+  fitSubnav($('#iron-nav'));
 }
 document.querySelectorAll('#iron-nav button').forEach(b => b.addEventListener('click', () => showIronSub(b.dataset.isub)));
 document.querySelectorAll('#gain-nav button').forEach(b => b.addEventListener('click', () => { gainPeriod = b.dataset.gp; renderGains(); }));
@@ -941,3 +963,52 @@ api.invoke('charModel').then((buf) => { if (buf && window.mountCharacter) { try 
   $('#doc-open').addEventListener('click', () => data.serverdoc?.file && api.invoke('openPath', data.serverdoc.file));
   api.invoke('serverdoc', {}).then(v => v && R.serverdoc(v));
 })();
+
+
+// ---------- U1 shell: sidebar shortcuts and sub-tabs that fold into "More" ----------
+$('#brand').addEventListener('click', () => showTab('bidoof'));
+$('#nav-bell').addEventListener('click', () => showTab('recap'));
+$('#nav-health').addEventListener('click', () => { showTab('burrow'); window.showSub?.('fix'); });
+function fitSubnav(nav) {
+  if (!nav) return;
+  let more = nav.querySelector(':scope > .more');
+  if (!more) {
+    more = document.createElement('button'); more.type = 'button'; more.className = 'more'; more.setAttribute('aria-haspopup', 'menu');
+    more.addEventListener('click', (e) => { e.stopPropagation(); toggleMore(nav); });
+    nav.appendChild(more);
+  }
+  const tabs = [...nav.querySelectorAll(':scope > button:not(.more)')].filter(b => getComputedStyle(b).display !== 'none' || b.classList.contains('fit-out'));
+  if (document.querySelector('.moremenu')?._nav === nav) closeMore();
+  tabs.forEach(b => b.classList.remove('fit-out')); more.classList.add('hidden');
+  if (!nav.clientWidth) return;
+  const gap = parseFloat(getComputedStyle(nav).columnGap) || 24;
+  const overflows = () => nav.scrollWidth > nav.clientWidth + 1;
+  if (!overflows()) { closeMore(); return; }
+  more.classList.remove('hidden');
+  const active = tabs.find(b => b.classList.contains('on'));
+  for (let i = tabs.length - 1; i >= 0 && overflows(); i--) if (tabs[i] !== active) tabs[i].classList.add('fit-out');
+  const hidden = tabs.filter(b => b.classList.contains('fit-out'));
+  more.textContent = `More (${hidden.length}) ▾`;
+  more.classList.toggle('on', false);
+  nav._hidden = hidden;
+}
+function closeMore() { document.querySelectorAll('.moremenu').forEach(m => m.remove()); }
+function toggleMore(nav) {
+  const open = document.querySelector('.moremenu'); closeMore(); if (open && open._nav === nav) return;
+  const m = document.createElement('div'); m.className = 'moremenu'; m._nav = nav; m.setAttribute('role', 'menu');
+  for (const b of nav._hidden || []) {
+    const it = document.createElement('button'); it.type = 'button'; it.setAttribute('role', 'menuitem'); it.textContent = b.textContent;
+    it.addEventListener('click', (e) => { e.stopPropagation(); closeMore(); b.click(); });
+    m.appendChild(it);
+  }
+  const r = nav.querySelector(':scope > .more').getBoundingClientRect();
+  m.style.top = `${r.bottom + 4}px`; m.style.right = `${Math.max(8, innerWidth - r.right)}px`;
+  document.body.appendChild(m); m.querySelector('button')?.focus();
+}
+document.addEventListener('click', (e) => { if (!e.target.closest('.moremenu')) closeMore(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMore(); });
+const fitAll = () => ['#burrow-nav', '#clan-nav', '#iron-nav'].forEach(id => fitSubnav($(id)));
+window.addEventListener('resize', fitAll);
+document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => setTimeout(fitAll)));
+new MutationObserver(() => setTimeout(fitAll)).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+setTimeout(fitAll, 50);

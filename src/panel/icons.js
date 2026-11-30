@@ -4,7 +4,7 @@
   const F = '../assets/feather/', E = '../assets/emoji/';
   // Feather names for everyday UI.
   const FEATHER = {
-    '🏠': 'home', '🏡': 'home', '🎬': 'film', '📊': 'bar-chart-2', '📺': 'tv', '💡': 'zap', '🎯': 'target', '📜': 'file-text',
+    '🏠': 'home', '🔔': 'bell', '🏡': 'home', '🎬': 'film', '📊': 'bar-chart-2', '📺': 'tv', '💡': 'zap', '🎯': 'target', '📜': 'file-text',
     '🎩': 'smile', '⚙️': 'settings', '🩹': 'life-buoy', '👋': 'users', '🧹': 'tool', '🧭': 'compass', '📝': 'edit-3',
     '⚠️': 'alert-triangle', '👑': 'award', '🎲': 'shuffle', '🎉': 'gift', '🍓': 'heart', '✋': 'thumbs-up', '💬': 'message-circle',
     '📈': 'trending-up', '✓': 'check', '✅': 'check-circle', '⬜': 'square', '🙋': 'inbox', '🛡️': 'shield', '📅': 'calendar',
