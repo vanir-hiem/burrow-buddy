@@ -11,7 +11,7 @@ const DEFAULTS = {
   muted: false,
   toasts: true,
   wear: { hat: null, glasses: null, seasonal: true },
-  ui: { banners: true, calm: false, textSize: 'normal' }, // Settings → Appearance
+  ui: { banners: true, calm: false, textSize: 'normal', trayPopover: true }, // Settings → Appearance
   pollSeconds: 60,
   mode: null, // 'owner' runs the server watchers, 'friend' is the clanmate edition. Asked on first run.
   autoHeal: { enabled: true, afterMinutes: 5, cooldownMinutes: 30, skip: ['qbittorrent', 'vlcstream', 'protonvpn'] },

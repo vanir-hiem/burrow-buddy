@@ -5,6 +5,7 @@
 <body>
 <aside>
   <button class="brand" id="brand" type="button" title="Visit Bidoof (wardrobe and care)"><img src="../assets/tray/tray32.png" alt=""><div><b>Bidoof Buddy</b><small id="brand-sub">Life is good here.</small></div></button>
+  <button class="searchbtn" id="nav-search" type="button" aria-label="Search or run a command">🔍<span>Search or run…</span><kbd>Ctrl K</kbd></button>
   <nav aria-label="Main">
     <button data-tab="home" class="on"><span class="nico">🏠</span><span class="nlabel">Today</span><span class="ncount hidden" id="nav-count"></span></button>
     <button data-tab="burrow" data-owner><span class="nico">🎬</span><span class="nlabel">The Burrow</span><span class="sdot hidden" id="nav-bdot"></span></button>
@@ -20,7 +21,7 @@
 </aside>
 <main>
   <section id="tab-home" class="tab on">
-    <header class="pagehead"><div><span class="eyebrow" id="today-date"></span><h1 id="today-hello">Today</h1><span class="muted" id="today-line"></span></div><button class="ghost small" id="refresh">Check now</button></header>
+    <header class="pagehead"><div><span class="eyebrow" id="today-date"></span><h1 id="today-hello">Today</h1><span class="muted" id="today-line"></span></div><div class="row"><button class="small hidden" id="pop-open">Open full panel</button><button class="ghost small" id="refresh">Check now</button></div></header>
     <div class="healthbar hidden" id="healthbar"></div>
     <div id="problems" class="hidden"></div>
     <section class="card needs" aria-label="Needs you"><div class="needs-head"><h3>Needs you</h3><span class="muted" id="needs-sub">Most urgent first</span></div><div id="needs"><div class="need-empty muted">Checking everything…</div></div></section>
@@ -350,6 +351,7 @@
           <label>Clan banners</label><label class="check" style="margin:0"><input type="checkbox" id="ui-banners"> Show the picture strips on Clan pages</label>
           <label>Reduce motion</label><label class="check" style="margin:0"><input type="checkbox" id="ui-calm"> Stop the 3D spin, aura and dances in the panel</label>
           <label>Text size</label><select id="ui-text"><option value="small">Smaller</option><option value="normal">Normal</option><option value="large">Larger</option></select>
+          <label>Tray icon</label><label class="check" style="margin:0"><input type="checkbox" id="ui-popover"> Left-click shows a small Needs you window (off opens the full panel)</label>
           <label>Window</label><div class="muted">Bidoof remembers where you put the panel and how big it was.</div>
         </div></div></div>
         <div class="setsec" id="set-about"><div class="card"><h3>About Bidoof Buddy</h3><div class="kv" id="about"></div></div></div>

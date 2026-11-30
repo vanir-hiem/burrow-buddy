@@ -67,7 +67,27 @@ function openPanel(tab) {
   panel.on('closed', () => { panel = null; });
 }
 function toBuddy(kind, payload) { if (win && !win.isDestroyed()) win.webContents.send(`buddy:${kind}`, payload); }
-function toPanel(topic, payload) { latest[topic] = payload; if (panel && !panel.isDestroyed()) panel.webContents.send('panel:data', topic, payload); }
+function toPanel(topic, payload) {
+  latest[topic] = payload;
+  for (const w of [panel, popover]) if (w && !w.isDestroyed()) w.webContents.send('panel:data', topic, payload);
+}
+// Tray popover: Needs you plus the glance cards in a small window by the tray. The full panel is one click away.
+let popover = null;
+function togglePopover() {
+  if (popover && !popover.isDestroyed()) { if (popover.isVisible()) { popover.hide(); return; } placePopover(); popover.show(); popover.focus(); return; }
+  popover = new BrowserWindow({ width: 420, height: 560, show: false, frame: false, resizable: false, skipTaskbar: true, alwaysOnTop: true, backgroundColor: '#1c1512', title: 'Bidoof Buddy popover',
+    webPreferences: { preload: path.join(__dirname, 'panel', 'preload.js'), contextIsolation: true, nodeIntegration: false } });
+  popover.loadFile(path.join(__dirname, 'panel', 'panel.html'), { query: { popover: '1' } });
+  popover.webContents.once('did-finish-load', () => { for (const [k, v] of Object.entries(latest)) popover.webContents.send('panel:data', k, v); placePopover(); popover.show(); popover.focus(); });
+  popover.on('blur', () => { if (popover && !popover.webContents.isDevToolsOpened()) popover.hide(); });
+  popover.on('closed', () => { popover = null; });
+}
+function placePopover() {
+  const tb = tray.getBounds(), d = screen.getDisplayNearestPoint({ x: tb.x, y: tb.y }).workArea, [w, h] = popover.getSize();
+  const x = Math.min(Math.max(d.x + 8, Math.round(tb.x + tb.width / 2 - w / 2)), d.x + d.width - w - 8);
+  const y = tb.y > d.y + d.height / 2 ? d.y + d.height - h - 8 : d.y + 8;
+  popover.setPosition(x, y);
+}
 
 // ---------- wardrobe ----------
 function currentWear() {
@@ -170,7 +190,7 @@ function trayMenu() {
 function buildTray() {
   tray = new Tray(nativeImage.createFromPath(path.join(__dirname, 'assets', 'tray', 'tray16.png')));
   tray.setToolTip('Bidoof Buddy');
-  tray.on('click', () => openPanel());
+  tray.on('click', () => (config.get().ui?.trayPopover === false ? openPanel() : togglePopover()));
   tray.on('right-click', () => tray.popUpContextMenu(trayMenu()));
 }
 function careCount() { store.set('care.count', store.get('care.count', 0) + 1); }
@@ -262,6 +282,7 @@ ipcMain.handle('panel:invoke', async (_e, ch, arg) => {
     }
     case 'wardrobe': return wardrobe();
     case 'ntfyTest': return notify.ntfyTest();
+    case 'popover': if (arg === 'open-panel') { popover?.hide(); openPanel(); } else if (arg?.startsWith?.('tab:')) { popover?.hide(); openPanel(arg.slice(4)); } else popover?.hide(); return { ok: true };
     case 'connTest': return require('./core/conntest').test(arg);
     case 'connTestAll': return require('./core/conntest').testAll(arg);
     case 'connStatus': return require('./core/conntest').all();
@@ -325,7 +346,16 @@ else {
         system.start((s) => toPanel('system', s));
         media.start((s) => toPanel('media', s));
         discord.start((s) => toPanel('discord', s));
-        stream.start((s) => toPanel('stream', s));
+        let obsWas = null;
+        stream.start((s) => {
+          toPanel('stream', s);
+          const obs = !!(s.preflight || []).find(x => x.id === 'obs')?.ok;
+          if (obsWas === false && obs) {
+            if (panel && !panel.isDestroyed() && panel.isVisible()) openPanel('stream');
+            else notify.say('info', 'OBS is open', 'Going live? Bidoof has your pre-flight check ready.', { category: 'stream', actions: [{ label: 'Pre-flight', id: 'open-panel:stream' }] });
+          }
+          obsWas = obs;
+        });
         recap.schedule();
         serverdoc.start((s) => toPanel('serverdoc', s));
         hub.start((h) => toPanel('hub', h));

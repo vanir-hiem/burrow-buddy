@@ -93,7 +93,8 @@ const R = {
   discord(d) {
     const nextEv = (d.events || []).find(e => (e.end || e.start) > Date.now());
     $('#q-dc-sub').textContent = d.error ? '' : d.connected ? 'connected' : 'offline';
-    $('#q-dc').innerHTML = d.error ? `<p class="muted">${esc(d.error)}</p>` : `<div class="minis"><div><b>${d.online ?? '?'}</b><span>online</span></div><div><b>${d.memberCount ?? '?'}</b><span>members</span></div><div><b>${(d.joinsWeek || []).length}</b><span>joined this week</span></div></div>
+    $('#q-dc').closest('.card').classList.toggle('slim', !!d.error && !d.connected);
+    $('#q-dc').innerHTML = d.error ? (d.connected ? `<p class="muted">${esc(d.error)}</p>` : `<p class="muted" style="margin:0">Not connected yet. <a class="lnk" data-tab-go="settings">Connect</a></p>`) : `<div class="minis"><div><b>${d.online ?? '?'}</b><span>online</span></div><div><b>${d.memberCount ?? '?'}</b><span>members</span></div><div><b>${(d.joinsWeek || []).length}</b><span>joined this week</span></div></div>
       ${nextEv ? `<div class="qline">📅 <b>${esc(nextEv.name)}</b> <span class="muted">${nextEv.start > Date.now() ? `starts ${until(nextEv.start)}` : `ends ${until(nextEv.end)}`}</span></div>` : '<div class="qline muted">No events scheduled. BOTW/SOTW next?</div>'}
       ${(d.modQueue || []).length ? d.modQueue.slice(0, 3).map(m => `<div class="qline warn">${m.kind === 'ticket' ? '🎫' : '🛡️'} ${esc(m.text)} <span class="muted">${ago(m.t)}</span></div>`).join('') : '<div class="qline muted">🛡️ Nothing needs a mod.</div>'}
       ${(d.botsOffline || []).length ? `<div class="qline warn">🤖 Offline: ${esc(d.botsOffline.join(', '))}</div>` : ''}`;
@@ -205,7 +206,7 @@ let cfg = null;
 async function loadSettings() {
   const r = await api.invoke('config'); cfg = r.config; data.cfgSecrets = r.secretsSet;
   paintConns();
-  $('#ui-banners').checked = cfg.ui?.banners !== false; $('#ui-calm').checked = !!cfg.ui?.calm; $('#ui-text').value = cfg.ui?.textSize || 'normal';
+  $('#ui-banners').checked = cfg.ui?.banners !== false; $('#ui-calm').checked = !!cfg.ui?.calm; $('#ui-text').value = cfg.ui?.textSize || 'normal'; $('#ui-popover').checked = cfg.ui?.trayPopover !== false;
   $('#general').innerHTML = [
     ['publicUrl', 'Friend URL'], ['duckdnsHost', 'DuckDNS host'], ['jellyfin.base', 'Jellyfin address'], ['jellyseerr.base', 'Jellyseerr address'],
     ['sonarr.base', 'Sonarr address'], ['radarr.base', 'Radarr address'], ['qbittorrent.base', 'qBittorrent Web UI (optional)'], ['qbittorrent.user', 'qBittorrent user'],
@@ -238,7 +239,7 @@ $('#save-config').addEventListener('click', async () => {
     if (r.kind === 'api') r.fallbackExe = v; else if (r.kind === 'cmd' || r.kind === 'exe') r.file = v; else if (v) { r.kind = /\.exe$/i.test(v) ? 'exe' : 'cmd'; r.file = v; r.image = /\.exe$/i.test(v) ? v.split('\\').pop() : undefined; }
     return { ...s, restart: r };
   });
-  patch.ui = { banners: $('#ui-banners').checked, calm: $('#ui-calm').checked, textSize: $('#ui-text').value };
+  patch.ui = { banners: $('#ui-banners').checked, calm: $('#ui-calm').checked, textSize: $('#ui-text').value, trayPopover: $('#ui-popover').checked };
   await api.invoke('saveConfig', patch); applyUi(patch.ui); cfg = { ...cfg, ui: patch.ui }; $('#config-note').textContent = 'Saved ✓'; setTimeout(() => $('#config-note').textContent = '', 3000);
 });
 
@@ -1066,6 +1067,7 @@ const _mode = R.mode; R.mode = (m) => { _mode(m); renderNeeds(); };
 setInterval(renderNeeds, 60e3); renderNeeds();
 document.addEventListener('click', async (e) => {
   const t = e.target.closest('[data-needgo],[data-snooze],[data-restartall]'); if (!t) return;
+  if (t.dataset.needgo && POPOVER) { const [tab, sub] = t.dataset.needgo.split('|'); api.invoke('popover', `tab:${tab === 'burrow' && sub === 'fix' ? 'burrow' : tab}`); return; }
   if (t.dataset.needgo) { const [tab, sub] = t.dataset.needgo.split('|'); showTab(tab); if (tab === 'burrow') window.showSub?.(sub); if (tab === 'clan') window.showClanSub?.(sub); if (tab === 'iron') showIronSub(sub); if (tab === 'home' && sub) $(`#today-${sub}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   if (t.dataset.snooze) { const [k, m] = t.dataset.snooze.split('|'); snooze(k, +m); }
   if (t.dataset.restartall) {
@@ -1209,4 +1211,69 @@ document.querySelector('nav [data-tab="settings"]').addEventListener('click', ()
   if (connAuto) return; connAuto = true;
   const stale = Object.values(connStat).every(x => !x?.at || Date.now() - x.at > 3600e3);
   if (stale) api.invoke('connTestAll').then(r => { connStat = { ...connStat, ...r }; paintConns(); });
+});
+
+
+// ---------- U5: tray popover mode ----------
+const POPOVER = new URLSearchParams(location.search).has('popover');
+if (POPOVER) {
+  document.body.classList.add('popover'); showTab('home');
+  $('#pop-open').classList.remove('hidden'); $('#pop-open').addEventListener('click', () => api.invoke('popover', 'open-panel'));
+  document.addEventListener('click', (e) => { const g = e.target.closest('[data-gotab],#q-iron'); if (g) { e.stopImmediatePropagation(); api.invoke('popover', `tab:${g.dataset.gotab || 'iron'}`); } }, true);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') api.invoke('popover', 'hide'); });
+}
+
+// ---------- U5: command palette (Ctrl+K) and keyboard shortcuts ----------
+function paletteCommands(q) {
+  const owner = !document.body.classList.contains('friend'), cmds = [];
+  const go = (label, where, fn, kw = '') => cmds.push({ label, where, fn, kw });
+  go('Today', 'Page', () => showTab('home'), 'home needs');
+  if (owner) [['overview', 'Overview'], ['fix', 'Fix it'], ['friends', 'Friends'], ['live', 'Live TV'], ['golive', 'Going live'], ['care', 'Upkeep'], ['doc', 'Reference']].forEach(([k, l]) => go(`${l}`, 'The Burrow', () => { showTab('burrow'); showSub(k); }, k === 'golive' ? 'stream obs twitch preflight' : k === 'doc' ? 'master reference how it works' : ''));
+  [['overview', 'Overview'], ['ranks', 'Ranks'], ['events', 'Events'], ['members', 'Members'], ...(owner ? [['mod', 'Mod']] : [])].forEach(([k, l]) => go(l, 'Clan', () => { showTab('clan'); showClanSub(k); }, k === 'events' ? 'botw sotw bingo' : k === 'mod' ? 'rules bots carl' : k === 'ranks' ? 'promotion discord' : ''));
+  [['overview', 'Overview'], ['goals', 'Goals'], ['skills', 'Skills'], ['bosses', 'Bosses'], ['clog', 'Collection log'], ['progress', 'Progress']].forEach(([k, l]) => go(l, $('#nav-iron').textContent, () => { showTab('iron'); showIronSub(k); }, k === 'progress' ? 'gains quests diaries' : k === 'goals' ? 'add a goal' : ''));
+  [['conn', 'Connections'], ['general', 'General'], ...(owner ? [['alerts', 'Alerts and quiet hours'], ['restarts', 'Restart buttons']] : []), ['appearance', 'Appearance'], ['about', 'About']].forEach(([k, l]) => go(l, 'Settings', () => { showTab('settings'); showSet(k); }, k === 'conn' ? 'keys tokens webhook notion test' : k === 'appearance' ? 'motion banners text' : ''));
+  go('Show activity', 'Activity', () => openDrawer(), 'feed bell notifications');
+  go('Weekly recap', 'Activity', () => showTab('recap'));
+  go('Visit Bidoof', 'Bidoof', () => showTab('bidoof'), 'hats wardrobe feed pet');
+  go('Check everything now', 'Action', () => $('#refresh').click(), 'refresh');
+  if (owner) {
+    go('Copy the friend watch link', 'Action', () => $('#b-copy-url').click(), 'invite');
+    go('Copy the request link', 'Action', () => $('#b-copy-req').click());
+    go('Test every connection', 'Action', () => { showTab('settings'); showSet('conn'); $('#conn-all').click(); });
+    for (const sv of (data.services || []).filter(x => x.restartable)) go(`Restart ${sv.name}`, sv.state === 'down' ? 'Down now' : 'Action', () => api.invoke('restart', sv.id).then(r => toast(r.ok ? `${sv.name} restarted` : r.msg)));
+    for (const p of (data.media?.nowPlaying || []).filter(x => x.id)) go(`Message ${p.user}'s screen`, 'Jellyfin', () => { showTab('burrow'); showSub('overview'); setTimeout(() => document.querySelector(`[data-jfmsg="${p.id}"]`)?.click(), 100); });
+  }
+  const ql = q.trim().toLowerCase();
+  let out = !ql ? cmds : cmds.map(c => { const h = `${c.label} ${c.where} ${c.kw}`.toLowerCase(); const i = h.indexOf(ql); const words = ql.split(/\s+/).every(w => h.includes(w)); return { c, score: i === 0 ? 0 : i > 0 ? 1 : words ? 2 : 9 }; }).filter(x => x.score < 9).sort((a, b) => a.score - b.score).map(x => x.c);
+  if (ql.length > 1 && owner) out.push({ label: `Search the Master Reference for "${q.trim()}"`, where: 'The Burrow', fn: () => { showTab('burrow'); showSub('doc'); const i = $('#doc-search'); i.value = q.trim(); i.dispatchEvent(new Event('input', { bubbles: true })); } });
+  return out.slice(0, 40);
+}
+function toast(msg) { const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 3500); }
+let palSel = 0, palList = [];
+function openPalette() {
+  if ($('.pal-wrap')) return;
+  const w = document.createElement('div'); w.className = 'pal-wrap';
+  w.innerHTML = `<div class="pal" role="dialog" aria-label="Command palette"><div class="pal-in">🔍<input id="pal-q" placeholder="Jump to a page or run something: restart, goals, rules, copy link…" autocomplete="off"><kbd>Esc</kbd></div><div class="pal-list" id="pal-list" role="listbox"></div></div>`;
+  document.body.appendChild(w);
+  const q = $('#pal-q'), paint = () => { palList = paletteCommands(q.value); palSel = Math.min(palSel, Math.max(0, palList.length - 1));
+    $('#pal-list').innerHTML = palList.length ? palList.map((c, i) => `<button type="button" role="option" class="pal-item${i === palSel ? ' on' : ''}" data-pal="${i}"><span>${esc(c.label)}</span><small>${esc(c.where)}</small></button>`).join('') : '<div class="muted pal-none">No match. Bidoof looked under every rock.</div>';
+    $('#pal-list .on')?.scrollIntoView({ block: 'nearest' }); };
+  const run = (i) => { const c = palList[i]; closePalette(); if (c) c.fn(); };
+  q.addEventListener('input', () => { palSel = 0; paint(); });
+  q.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown') { palSel = Math.min(palSel + 1, palList.length - 1); paint(); e.preventDefault(); }
+    if (e.key === 'ArrowUp') { palSel = Math.max(palSel - 1, 0); paint(); e.preventDefault(); }
+    if (e.key === 'Enter') { run(palSel); e.preventDefault(); }
+  });
+  w.addEventListener('click', (e) => { if (e.target === w) closePalette(); const b = e.target.closest('[data-pal]'); if (b) run(+b.dataset.pal); });
+  palSel = 0; paint(); q.focus();
+}
+function closePalette() { $('.pal-wrap')?.remove(); }
+$('#nav-search').addEventListener('click', openPalette);
+document.addEventListener('keydown', (e) => {
+  if (POPOVER) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('.pal-wrap') ? closePalette() : openPalette(); return; }
+  if (e.key === 'Escape' && $('.pal-wrap')) { closePalette(); return; }
+  if ((e.ctrlKey || e.metaKey) && /^[1-4]$/.test(e.key)) { e.preventDefault(); const t = ['home', 'burrow', 'clan', 'iron'][+e.key - 1]; if (document.querySelector(`nav [data-tab="${t}"]`)?.offsetParent) showTab(t); }
+  if ((e.ctrlKey || e.metaKey) && e.key === ',') { e.preventDefault(); showTab('settings'); }
 });
