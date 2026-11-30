@@ -22,12 +22,11 @@ function healthbar() {
 }
 // Sidebar and Today header reflect the same health numbers.
 function shellStatus(known, bad, down) {
-  const pill = $('#nav-health'), dot = $('#nav-bdot'), cnt = $('#nav-count');
+  const pill = $('#nav-health'), dot = $('#nav-bdot');
   pill.classList.toggle('hidden', !down.length);
   $('#nav-health-text').textContent = `${down.length} app${down.length === 1 ? '' : 's'} down`;
   dot.classList.toggle('hidden', !known); dot.className = `sdot ${bad ? 'bad' : 'ok'}${known ? '' : ' hidden'}`;
-  cnt.textContent = bad; cnt.classList.toggle('hidden', !bad);
-  $('#today-line').textContent = !known ? 'Checking everything…' : bad ? `${bad} thing${bad > 1 ? 's' : ''} need${bad > 1 ? '' : 's'} you. Everything else is fine.` : 'Nothing needs you. Rare. Enjoy it.';
+  if (!known) $('#today-line').textContent = 'Checking everything…';
 }
 function todayHeader() {
   const d = new Date(), h = d.getHours();
@@ -65,10 +64,7 @@ const R = {
       <div>${(p.actions || []).filter(a => a.id !== 'open-panel').map(a => `<button class="small" data-act="${esc(a.id)}">${esc(a.label)}</button>`).join(' ')}</div></div>`).join('');
     healthbar();
   },
-  feed(list) {
-    const li = (f) => `<li class="${f.level}"><small>${ago(f.t)}</small><b>${esc(f.title)}</b> ${esc(f.message)}</li>`;
-    $('#feed').innerHTML = list.length ? list.slice(0, 40).map(li).join('') : '<li class="muted">Nothing yet.</li>';
-  },
+  feed(list) { data.feed = list; paintFeed(); },
   system(s) {
     const disks = (s.disks || []).map(d => { const pct = Math.round(100 * d.usedGB / (d.usedGB + d.freeGB)); return `<div><b>${d.name}:</b> ${Math.round(d.freeGB)} GB free <div class="bar"><i style="width:${pct}%"></i></div></div>`; }).join('');
     const b = s.backup ? (s.backup.error ? esc(s.backup.error) : `${esc(s.backup.file)} (${ago(s.backup.at)})`) : 'checking…';
@@ -609,7 +605,7 @@ const CLAN_ICON = (name) => {
   });
   $('#rd-discard').addEventListener('click', async () => { await api.invoke('hub', { op: 'rulesDiscard' }); $('#rd-out').textContent = ''; });
 
-  R.hub = (v) => { hubView = v; G = compose(v); paint(); paintRules(); };
+  R.hub = (v) => { hubView = v; window.__hub = v; setTimeout(renderNeeds); G = compose(v); paint(); paintRules(); };
   paint();
 })();
 
@@ -1012,3 +1008,81 @@ window.addEventListener('resize', fitAll);
 document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => setTimeout(fitAll)));
 new MutationObserver(() => setTimeout(fitAll)).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 setTimeout(fitAll, 50);
+
+
+// ---------- U2: Today's "Needs you" list ----------
+const SNOOZE_KEY = 'needs.snooze';
+const snoozed = () => { try { return JSON.parse(localStorage.getItem(SNOOZE_KEY) || '{}'); } catch { return {}; } };
+function snooze(key, mins) { const s = snoozed(); s[key] = Date.now() + mins * 60e3; try { localStorage.setItem(SNOOZE_KEY, JSON.stringify(s)); } catch {} renderNeeds(); }
+function renderNeeds() {
+  if (!$('#needs')) return;
+  const items = [], owner = !document.body.classList.contains('friend');
+  const down = data.down || [], probs = (data.problemsList || []).filter(p => !down.some(d => p.key === `svc:${d.id}`));
+  const known = (data.services || []).some(s => s.state !== 'unknown');
+  const btn = (label, attrs, ghost) => `<button class="small${ghost ? ' ghost' : ''}" ${attrs}>${esc(label)}</button>`;
+  if (owner && down.length) {
+    const rs = down.filter(d => d.restartable), names = down.map(d => d.name);
+    items.push({ key: `down:${down.map(d => d.id).sort().join(',')}`, sev: 0, title: `${down.length} app${down.length > 1 ? 's are' : ' is'} down`,
+      sub: `${names.slice(0, 3).join(', ')}${names.length > 3 ? ` and ${names.length - 3} more` : ''} stopped answering`,
+      actions: (rs.length > 1 ? btn('Restart all', `data-restartall="${rs.map(d => d.id).join(',')}"`) : rs.length ? btn(`Restart ${rs[0].name}`, `data-restart="${rs[0].id}"`) : '') + btn('What\'s wrong?', 'data-needgo="burrow|fix"', true), snooze: 60 });
+  }
+  if (owner) for (const p of probs) items.push({ key: `prob:${p.key || p.title}`, sev: 1, title: p.title, sub: `${p.message}${p.since ? ` · since ${ago(p.since)}` : ''}`,
+    actions: (p.actions || []).filter(a => a.id !== 'open-panel').slice(0, 2).map(a => btn(a.label, `data-act="${esc(a.id)}"`)).join(''), snooze: 60 });
+  const hub = window.__hub;
+  if (owner && hub?.pending?.length) items.push({ key: `rank:${hub.pending.length}`, sev: 2, title: `Ranking System has ${hub.pending.length} change${hub.pending.length > 1 ? 's' : ''} waiting`, sub: 'Nothing goes to Discord until you confirm', actions: btn('Review & post', 'data-needgo="clan|ranks"') });
+  if (owner && hub?.rulesPending?.length) items.push({ key: `rules:${hub.rulesPending.length}`, sev: 2, title: `Rules have ${hub.rulesPending.length} change${hub.rulesPending.length > 1 ? 's' : ''} waiting`, sub: '#rules-and-access · nothing posts until you confirm', actions: btn('Review & post', 'data-needgo="clan|mod"') });
+  const pend = owner ? (data.media?.pending || []) : [];
+  for (const r of pend.slice(0, 3)) items.push({ key: `req:${r.id}`, sev: 3, title: `${r.title}${r.seasons?.length ? ` (S${r.seasons.join(', S')})` : ''}`, sub: `Requested by ${r.who || 'someone'} in Jellyseerr`, actions: btn('Approve', `data-approve="${r.id}"`) + btn('See requests', 'data-needgo="burrow|overview"', true), snooze: 24 * 60 });
+  if (pend.length > 3) items.push({ key: `req:more${pend.length}`, sev: 3, title: `${pend.length - 3} more request${pend.length - 3 > 1 ? 's' : ''} waiting`, sub: 'Jellyseerr', actions: btn('See requests', 'data-needgo="burrow|overview"', true) });
+  const ready = (data.iron?.timers || []).filter(t => t.endAt && t.endAt <= Date.now());
+  if (ready.length) items.push({ key: `timers:${ready.map(t => t.id || t.name).join(',')}:${Math.max(...ready.map(t => t.endAt))}`, sev: 4, title: `${ready.map(t => t.name).join(' and ')} ${ready.length > 1 ? 'are' : 'is'} ready`, sub: 'Adventurer · farm timers', actions: btn('Open timers', 'data-needgo="iron|farm"'), snooze: 30 });
+  const elig = (data.wom?.members || []).filter(m => m.suggested && m.suggested !== 'opal');
+  if (owner && elig.length) items.push({ key: `promo:${elig.map(m => m.name).join(',')}`, sev: 5, title: `${elig.length} ${elig.length === 1 ? 'person is' : 'people are'} ready for a rank-up`, sub: elig.slice(0, 4).map(m => `${m.name} (${m.suggested})`).join(', '), actions: btn('See who', 'data-needgo="clan|members"'), snooze: 24 * 60 });
+  const sn = snoozed(), now = Date.now();
+  const show = items.filter(i => !(sn[i.key] > now)).sort((a, b) => a.sev - b.sev);
+  const hiddenN = items.length - show.length;
+  const color = (sev) => sev === 0 ? 'var(--bad)' : sev === 1 ? 'var(--warn)' : sev <= 3 ? 'var(--accent)' : 'var(--ok)';
+  $('#needs').innerHTML = show.length ? show.map(i => `<div class="need"><span class="need-bar" style="background:${color(i.sev)}"></span><div class="need-text"><b>${esc(i.title)}</b><span class="muted">${esc(i.sub)}</span></div><div class="need-act">${i.snooze ? `<button class="small ghost" data-snooze="${esc(i.key)}|${i.snooze}" title="Hide this for a while">${i.snooze >= 1440 ? 'Tomorrow' : i.snooze >= 60 ? 'Snooze 1 h' : 'Snooze 30 min'}</button>` : ''}${i.actions}</div></div>`).join('')
+    : `<div class="need-empty">${known || !owner ? 'All clear. Bidoof is going back to napping.' : 'Checking everything…'}</div>`;
+  $('#needs-sub').textContent = hiddenN ? `${hiddenN} snoozed · ` + 'most urgent first' : 'Most urgent first';
+  const n = show.length, cnt = $('#nav-count'); cnt.textContent = n; cnt.classList.toggle('hidden', !n);
+  if (known || !owner) $('#today-line').textContent = n ? `${n} thing${n > 1 ? 's' : ''} need${n > 1 ? '' : 's'} you. Everything else is fine.` : 'Nothing needs you. Rare. Enjoy it.';
+}
+api.onData((topic) => { if (['services', 'problems', 'media', 'iron', 'wom'].includes(topic)) renderNeeds(); });
+const _mode = R.mode; R.mode = (m) => { _mode(m); renderNeeds(); };
+setInterval(renderNeeds, 60e3); renderNeeds();
+document.addEventListener('click', async (e) => {
+  const t = e.target.closest('[data-needgo],[data-snooze],[data-restartall]'); if (!t) return;
+  if (t.dataset.needgo) { const [tab, sub] = t.dataset.needgo.split('|'); showTab(tab); if (tab === 'burrow') window.showSub?.(sub); if (tab === 'clan') window.showClanSub?.(sub); if (tab === 'iron') showIronSub(sub); }
+  if (t.dataset.snooze) { const [k, m] = t.dataset.snooze.split('|'); snooze(k, +m); }
+  if (t.dataset.restartall) {
+    t.disabled = true; const ids = t.dataset.restartall.split(','); let ok = 0;
+    for (const [i, id] of ids.entries()) { t.textContent = `Restarting ${i + 1} of ${ids.length}…`; const r = await api.invoke('restart', id).catch(() => ({})); if (r.ok) ok++; }
+    t.textContent = ok === ids.length ? 'Restarted ✓' : `${ok} of ${ids.length} restarted`; setTimeout(() => { t.disabled = false; }, 6000);
+  }
+});
+
+// ---------- U2: Activity drawer (replaces the Recent card; the bell opens it) ----------
+const SEEN_KEY = 'feed.seen'; let feedFilter = 'all';
+const feedSeen = () => { try { return +localStorage.getItem(SEEN_KEY) || 0; } catch { return 0; } };
+function dayLabel(t) { const d = new Date(t), today = new Date(); const diff = Math.round((new Date(today.toDateString()) - new Date(d.toDateString())) / 864e5); return diff === 0 ? 'Today' : diff === 1 ? 'Yesterday' : d.toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' }); }
+function paintFeed() {
+  const list = (data.feed || []).filter(f => feedFilter === 'all' || f.level === feedFilter);
+  let html = '', last = '';
+  for (const f of list.slice(0, 120)) {
+    const d = dayLabel(f.t); if (d !== last) { html += `<div class="fday">${esc(d)}</div>`; last = d; }
+    html += `<div class="fitem ${esc(f.level || '')}"><span class="fdot"></span><div><b>${esc(f.title)}</b> ${esc(f.message || '')}<div class="muted">${new Date(f.t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</div></div></div>`;
+  }
+  $('#feed').innerHTML = html || '<p class="muted">Nothing yet. Bidoof will jot things down as they happen.</p>';
+  const unseen = (data.feed || []).filter(f => f.t > feedSeen()).length, b = $('#bell-count');
+  b.textContent = unseen > 99 ? '99+' : unseen; b.classList.toggle('hidden', !unseen);
+}
+function openDrawer() { $('#drawer').classList.remove('hidden'); try { localStorage.setItem(SEEN_KEY, String(Date.now())); } catch {} paintFeed(); $('#drawer .drawer').focus(); }
+function closeDrawer() { $('#drawer').classList.add('hidden'); }
+$('#nav-bell').replaceWith($('#nav-bell').cloneNode(true)); // drop the U1 "go to Activity tab" handler
+$('#nav-bell').addEventListener('click', openDrawer);
+$('#dr-close').addEventListener('click', closeDrawer);
+$('#drawer').addEventListener('click', (e) => { if (e.target.id === 'drawer') closeDrawer(); });
+$('#dr-recap').addEventListener('click', () => { closeDrawer(); showTab('recap'); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#drawer').classList.contains('hidden')) closeDrawer(); });
+$('#dr-filter').addEventListener('click', (e) => { const c = e.target.closest('[data-ff]'); if (!c) return; feedFilter = c.dataset.ff; $('#dr-filter').querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === c)); paintFeed(); });

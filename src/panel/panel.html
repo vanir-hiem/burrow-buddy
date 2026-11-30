@@ -21,8 +21,9 @@
 <main>
   <section id="tab-home" class="tab on">
     <header class="pagehead"><div><span class="eyebrow" id="today-date"></span><h1 id="today-hello">Today</h1><span class="muted" id="today-line"></span></div><button class="ghost small" id="refresh">Check now</button></header>
-    <div class="healthbar" id="healthbar"><span class="dot unknown"></span><b>Checking services…</b></div>
-    <div id="problems"></div>
+    <div class="healthbar hidden" id="healthbar"></div>
+    <div id="problems" class="hidden"></div>
+    <section class="card needs" aria-label="Needs you"><div class="needs-head"><h3>Needs you</h3><span class="muted" id="needs-sub">Most urgent first</span></div><div id="needs"><div class="need-empty muted">Checking everything…</div></div></section>
     <details class="lights-wrap" id="lights-wrap"><summary>Show every service</summary><div class="grid compact" id="lights"></div></details>
     <div class="quick">
       <div class="card qcard click" id="q-iron" title="Open the Ironman tab"><div class="char3d" id="char3d" title="Adventurer"><div class="aura"></div></div><div id="q-iron-body"><p class="muted">Loading Adventurer…</p></div></div>
@@ -30,7 +31,6 @@
       <div class="card qcard" data-owner><h3>🎬 Jellyfin <small id="q-jf-sub"></small></h3><div id="q-jf"><p class="muted">Checking…</p></div></div>
     </div>
     <div class="cards2">
-      <div class="card"><h3>Recent</h3><ul class="feed short" id="feed"></ul></div>
       <div class="card" data-owner><details><summary><b>System and internet</b> <span class="muted" id="sys-sum"></span></summary><div id="sysinfo"></div><div id="netinfo"><p class="muted">Checking…</p></div></details></div>
     </div>
   </section>
@@ -259,6 +259,10 @@
     </div>
   </section>
 
+  <div id="drawer" class="drawer-wrap hidden"><div class="drawer" role="dialog" aria-label="Activity" tabindex="-1">
+    <div class="drawer-head"><h2>Activity</h2><button class="ghost small" id="dr-recap">Weekly recap</button><button class="iconbtn" id="dr-close" aria-label="Close">✕</button></div>
+    <div class="chips" id="dr-filter"><span class="chip click on" data-ff="all">Everything</span><span class="chip click" data-ff="warn">Problems</span><span class="chip click" data-ff="cheer">Good news</span></div>
+    <div id="feed"></div></div></div>
   <div id="cedit" class="modal hidden"><div class="card"><h3 id="ce-title"></h3><div class="muted" id="ce-note"></div>
     <div id="ce-body" class="form"></div>
     <div class="row"><button id="ce-save">Save</button><button class="ghost" id="ce-cancel">Close</button></div><div id="ce-out"></div></div></div>
