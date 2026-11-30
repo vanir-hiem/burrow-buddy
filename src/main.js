@@ -53,13 +53,17 @@ function createBuddy() {
 }
 function openPanel(tab) {
   if (panel && !panel.isDestroyed()) { panel.show(); panel.focus(); if (tab) panel.webContents.send('panel:tab', tab); return; }
+  const saved = store.get('panelBounds', null);
+  const fits = saved && screen.getAllDisplays().some(d => { const a = d.workArea; return saved.x >= a.x - 40 && saved.y >= a.y - 40 && saved.x + 200 <= a.x + a.width && saved.y + 100 <= a.y + a.height; });
   panel = new BrowserWindow({
-    width: 980, height: 720, minWidth: 760, minHeight: 520, title: 'Bidoof Buddy', backgroundColor: '#1c1512', autoHideMenuBar: true,
+    ...(fits ? saved : { width: 1180, height: 820 }), minWidth: 860, minHeight: 560, title: 'Bidoof Buddy', backgroundColor: '#1c1512', autoHideMenuBar: true,
     icon: path.join(__dirname, 'assets', 'tray', 'tray32.png'),
     webPreferences: { preload: path.join(__dirname, 'panel', 'preload.js'), contextIsolation: true, nodeIntegration: false }
   });
   panel.loadFile(path.join(__dirname, 'panel', 'panel.html'));
   panel.webContents.once('did-finish-load', () => { for (const [k, v] of Object.entries(latest)) panel.webContents.send('panel:data', k, v); if (tab) panel.webContents.send('panel:tab', tab); });
+  let boundsTimer = null; const keep = () => { clearTimeout(boundsTimer); boundsTimer = setTimeout(() => { if (panel && !panel.isDestroyed() && !panel.isMaximized() && !panel.isMinimized()) store.set('panelBounds', panel.getBounds()); }, 600); };
+  panel.on('resize', keep); panel.on('move', keep);
   panel.on('closed', () => { panel = null; });
 }
 function toBuddy(kind, payload) { if (win && !win.isDestroyed()) win.webContents.send(`buddy:${kind}`, payload); }
@@ -258,6 +262,10 @@ ipcMain.handle('panel:invoke', async (_e, ch, arg) => {
     }
     case 'wardrobe': return wardrobe();
     case 'ntfyTest': return notify.ntfyTest();
+    case 'connTest': return require('./core/conntest').test(arg);
+    case 'connTestAll': return require('./core/conntest').testAll(arg);
+    case 'connStatus': return require('./core/conntest').all();
+    case 'appInfo': return { version: app.getVersion(), electron: process.versions.electron, userData: app.getPath('userData') };
     case 'bingo': {
       // Snapshot the bingo card straight from the panel (canvas can't export file:// images), save it and copy it.
       const r = arg.rect; const img = await panel.webContents.capturePage({ x: Math.floor(r.x), y: Math.floor(r.y), width: Math.ceil(r.width), height: Math.ceil(r.height) });

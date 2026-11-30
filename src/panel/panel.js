@@ -204,12 +204,12 @@ const LABELS = { ntfy: 'ntfy topic (phone alerts)', uptimerobot: 'UptimeRobot AP
 let cfg = null;
 async function loadSettings() {
   const r = await api.invoke('config'); cfg = r.config; data.cfgSecrets = r.secretsSet;
-  $('#secrets').innerHTML = r.secretFields.map(f => `<label>${LABELS[f] || f}</label><input type="password" data-secret="${f}" placeholder="${r.secretsSet.includes(f) ? '•••••• saved (type to replace, or CLEAR to remove)' : 'not set'}">`).join('');
+  paintConns();
+  $('#ui-banners').checked = cfg.ui?.banners !== false; $('#ui-calm').checked = !!cfg.ui?.calm; $('#ui-text').value = cfg.ui?.textSize || 'normal';
   $('#general').innerHTML = [
-    ['owner.rsn', 'Your RSN (for ironman tips)'], ['publicUrl', 'Friend URL'], ['duckdnsHost', 'DuckDNS host'], ['jellyfin.base', 'Jellyfin address'], ['jellyseerr.base', 'Jellyseerr address'],
+    ['publicUrl', 'Friend URL'], ['duckdnsHost', 'DuckDNS host'], ['jellyfin.base', 'Jellyfin address'], ['jellyseerr.base', 'Jellyseerr address'],
     ['sonarr.base', 'Sonarr address'], ['radarr.base', 'Radarr address'], ['qbittorrent.base', 'qBittorrent Web UI (optional)'], ['qbittorrent.user', 'qBittorrent user'],
-    ['paths.backups', 'Backups folder'], ['paths.wishlist', 'Wishlist file'], ['disk.warnGB', 'Warn when free GB under'], ['twitch.login', 'Twitch channel'],
-    ['paths.fangame', 'Fangame folder (saves count toward your streak)'], ['wellness.bedtimeHour', 'Bedtime nudge after (hour, 0-4)'], ['iron.choresReminderHour', 'Daily chores reminder (hour, 0-23)'],
+    ['disk.warnGB', 'Warn when free GB under'], ['twitch.login', 'Twitch channel'], ['wellness.bedtimeHour', 'Bedtime nudge after (hour, 0-4)'], ['iron.choresReminderHour', 'Daily chores reminder (hour, 0-23)'],
     ['wellness.breakMinutes', 'Break reminder (minutes)'], ['wellness.waterMinutes', 'Water reminder (minutes)'], ['discord.quietDays', 'Quiet server nudge after (days)']
   ].map(([k, l]) => `<label>${l}</label><input data-cfg="${k}" value="${esc(k.split('.').reduce((o, p) => o?.[p], cfg) ?? '')}">`).join('');
   const ah = cfg.autoHeal;
@@ -227,11 +227,6 @@ async function loadSettings() {
     return `<label>${esc(s.name)}</label><div><div class="muted" style="font-size:12px">${hint}</div><input data-restartcfg="${i}" value="${esc(val)}" placeholder="C:\\path\\to\\launch.cmd"></div>`;
   }).join('');
 }
-$('#ntfy-test').addEventListener('click', async () => { $('#ntfy-note').textContent = 'Sending…'; const r = await api.invoke('ntfyTest'); $('#ntfy-note').textContent = r.msg; });
-$('#save-secrets').addEventListener('click', async () => {
-  const patch = {}; document.querySelectorAll('[data-secret]').forEach(i => { if (i.value === 'CLEAR') patch[i.dataset.secret] = null; else if (i.value) patch[i.dataset.secret] = i.value.trim(); });
-  const r = await api.invoke('saveSecrets', patch); $('#secrets-note').textContent = r.note; loadSettings();
-});
 $('#save-config').addEventListener('click', async () => {
   const patch = {};
   const setp = (path, v) => { const ks = path.split('.'); let o = patch; ks.slice(0, -1).forEach(k => o = o[k] = o[k] || {}); o[ks[ks.length - 1]] = v; };
@@ -243,10 +238,11 @@ $('#save-config').addEventListener('click', async () => {
     if (r.kind === 'api') r.fallbackExe = v; else if (r.kind === 'cmd' || r.kind === 'exe') r.file = v; else if (v) { r.kind = /\.exe$/i.test(v) ? 'exe' : 'cmd'; r.file = v; r.image = /\.exe$/i.test(v) ? v.split('\\').pop() : undefined; }
     return { ...s, restart: r };
   });
-  await api.invoke('saveConfig', patch); $('#config-note').textContent = 'Saved ✓'; setTimeout(() => $('#config-note').textContent = '', 3000);
+  patch.ui = { banners: $('#ui-banners').checked, calm: $('#ui-calm').checked, textSize: $('#ui-text').value };
+  await api.invoke('saveConfig', patch); applyUi(patch.ui); cfg = { ...cfg, ui: patch.ui }; $('#config-note').textContent = 'Saved ✓'; setTimeout(() => $('#config-note').textContent = '', 3000);
 });
 
-api.invoke('config').then(r => { HATS = r.hats; GLASSES = r.glasses; data.cfgSecrets = r.secretsSet; renderLocked(r.locked); setMode(r.mode); renderWear(); });
+api.invoke('config').then(r => { applyUi(r.config.ui); HATS = r.hats; GLASSES = r.glasses; data.cfgSecrets = r.secretsSet; renderLocked(r.locked); setMode(r.mode); renderWear(); });
 
 // ---------- The Burrow guide ----------
 (function burrowGuide() {
@@ -910,7 +906,7 @@ document.addEventListener('click', async (e) => {
 document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.dataset?.jftext) document.querySelector(`[data-jfsend="${CSS.escape(e.target.dataset.jftext)}"]`)?.click(); });
 
 // ---------- 3D character on the Home card ----------
-api.invoke('charModel').then((buf) => { if (buf && window.mountCharacter) { try { window.mountCharacter($('#char3d'), buf, { speed: 0.4 }); } catch (e) { $('#char3d').classList.add('failed'); } } else $('#char3d').classList.add('failed'); });
+api.invoke('charModel').then((buf) => { if (buf && window.mountCharacter) { try { window.mountCharacter($('#char3d'), buf, { speed: document.body.classList.contains('calm') ? 0 : 0.4 }); } catch (e) { $('#char3d').classList.add('failed'); } } else $('#char3d').classList.add('failed'); });
 
 // ---------- live Server Master Reference (Word file) ----------
 (function serverDoc() {
@@ -1120,3 +1116,97 @@ function confirmSheet({ where, title, body, note, button, disabled }) {
   });
 }
 window.confirmSheet = confirmSheet;
+
+
+// ---------- U4: Settings side menu, Connections, Appearance ----------
+function applyUi(ui = {}) {
+  document.body.classList.toggle('nobanners', ui.banners === false);
+  document.body.classList.toggle('calm', !!ui.calm);
+  document.body.classList.remove('text-small', 'text-large'); if (ui.textSize && ui.textSize !== 'normal') document.body.classList.add(`text-${ui.textSize}`);
+}
+function showSet(k) {
+  document.querySelectorAll('.setmenu button').forEach(b => b.classList.toggle('on', b.dataset.set === k));
+  document.querySelectorAll('.setsec').forEach(x => x.classList.toggle('on', x.id === `set-${k}`));
+  $('#savebar').classList.toggle('hidden', k === 'conn' || k === 'about');
+  if (k === 'about') api.invoke('appInfo').then(a => { $('#about').innerHTML = `<div>Version</div><div>${esc(a.version)}</div><div>Electron</div><div>${esc(a.electron)}</div><div>Settings and logs</div><div><code>${esc(a.userData)}</code></div><div>Made for</div><div>Homebase, The Burrow and Your Clan. Life is good here.</div>`; });
+}
+document.querySelectorAll('.setmenu button').forEach(b => b.addEventListener('click', () => showSet(b.dataset.set)));
+showSet('conn');
+
+// One row per integration. kind: secret (encrypted key), cfg (a plain setting), soon (not built yet).
+const CONN_GROUPS = [
+  ['The Burrow', [
+    ['jellyfin', 'Jellyfin', 'secret', 'Dashboard → API Keys → +.'],
+    ['jellyseerr', 'Jellyseerr', 'secret', 'Settings → General → API Key.'],
+    ['sonarr', 'Sonarr', 'secret', 'Settings → General → API Key.'],
+    ['radarr', 'Radarr', 'secret', 'Settings → General → API Key.'],
+    ['prowlarr', 'Prowlarr', 'secret', 'Settings → General → API Key.'],
+    ['bazarr', 'Bazarr', 'secret', 'Settings → General → API Key.'],
+    ['qbittorrent', 'qBittorrent', 'secret', 'Your Web UI password. The Web UI address goes under General.'],
+    ['uptimerobot', 'UptimeRobot (optional)', 'secret', 'uptimerobot.com → add an HTTPS monitor for your friend URL → My Settings → API Settings → Read-only API key. Shows what friends see from outside.']]],
+  ['Discord', [
+    ['discord', 'Bidoof bot', 'secret', 'discord.com/developers → New Application → Bot → Reset Token. Turn on all 3 Privileged Gateway Intents. Invite with permissions 66560 (view channels and read history only). Restart Bidoof after changing it.'],
+    ['butlerWebhook', 'burrow butler webhook', 'secret', 'Server Settings → Integrations → Webhooks → burrow butler → Copy Webhook URL. Its channel must be #get-roles. Only used when you confirm a post.'],
+    ['rulesWebhook', '#rules-and-access webhook', 'secret', 'Server Settings → Integrations → Webhooks → New Webhook, channel #rules-and-access, Copy Webhook URL. Only used when you confirm a post.']]],
+  ['Notion', [
+    ['notion', 'Discord Hub sync', 'secret', 'notion.so/profile/integrations → New integration (Internal) → copy the secret. Then on the Discord Hub page: ••• → Connections → add it.']]],
+  ['OSRS', [
+    ['wom', 'Wise Old Man', 'cfg:owner.rsn', 'Your RSN. Bidoof reads your levels and gains from Wise Old Man.'],
+    ['temple', 'TempleOSRS', 'soon', 'Collection log details. Coming with 0.7.'],
+    ['runelite', 'RuneLite folder', 'soon', 'Farm timers and screenshots straight from RuneLite. Coming with 0.7.']]],
+  ['This PC', [
+    ['ntfy', 'Phone alerts (ntfy)', 'secret', 'Install the free ntfy app, subscribe to a long random topic only you know, and paste the same name here. Test sends a real alert.'],
+    ['twitchClientId', 'Twitch client ID', 'secret', 'dev.twitch.tv/console → Register Your Application → Client ID.'],
+    ['twitchSecret', 'Twitch client secret', 'secret', 'Same app → New Secret.'],
+    ['backups', 'Backups folder', 'cfg:paths.backups', 'Where your nightly settings backups land.'],
+    ['fangame', 'Fangame folder', 'cfg:paths.fangame', 'Saves here count toward your streak.'],
+    ['wishlist', 'Wishlist file', 'cfg:paths.wishlist', 'server stuff.txt, for the wishlist on The Burrow.']]]
+];
+let connStat = {};
+const cfgVal = (path) => path.split('.').reduce((o, p) => o?.[p], cfg);
+function connState(id, kind) {
+  if (kind === 'soon') return { cls: 'idle', text: 'Not built yet' };
+  const st = connStat[id], set = kind === 'secret' ? (data.cfgSecrets || []).includes(id) : !!cfgVal(kind.slice(4));
+  if (!set) return { cls: 'idle', text: 'Not set up' };
+  if (!st) return { cls: 'idle', text: 'Saved, not tested yet' };
+  if (st.ok) return { cls: 'ok', text: `Worked ${ago(st.at)} · ${st.msg}` };
+  if (st.notSet) return { cls: 'idle', text: st.msg };
+  return { cls: 'bad', text: `${st.msg}${st.lastOk ? ` · last worked ${ago(st.lastOk)}` : ''}` };
+}
+function paintConns() {
+  if (!cfg || !$('#conns')) return;
+  const owner = !document.body.classList.contains('friend');
+  const groups = CONN_GROUPS.filter(([g]) => owner || g === 'OSRS' || g === 'This PC');
+  let ok = 0, bad = 0, idle = 0;
+  $('#conns').innerHTML = groups.map(([g, rows]) => `<section class="card conngroup"><div class="conngroup-h">${esc(g)}</div>${rows.filter(([id]) => owner || !['ntfy', 'twitchClientId', 'twitchSecret', 'backups'].includes(id)).map(([id, name, kind, help]) => {
+    const st = connState(id, kind); if (kind !== 'soon') { if (st.cls === 'ok') ok++; else if (st.cls === 'bad') bad++; else idle++; }
+    const field = kind === 'soon' ? '' : kind === 'secret'
+      ? `<input type="password" data-connsecret="${id}" autocomplete="off" placeholder="${(data.cfgSecrets || []).includes(id) ? '•••••• saved. Type to replace, or CLEAR to remove' : 'Paste it here'}">`
+      : `<input data-conncfg="${kind.slice(4)}" value="${esc(cfgVal(kind.slice(4)) ?? '')}" placeholder="${esc(name)}">`;
+    return `<div class="conn" data-conn="${id}"><span class="sdot ${st.cls}"></span><div class="conn-name"><b>${esc(name)}</b><span class="conn-st ${st.cls}">${esc(st.text)}</span></div>
+      <div class="conn-field">${field}<div class="conn-help">${esc(help)}</div></div>
+      <div class="conn-btns">${kind === 'soon' ? '' : `<button class="small hidden" data-connsave="${id}">Save &amp; test</button><button class="small ghost" data-conntest="${id}">Test</button>`}</div></div>`;
+  }).join('')}</section>`).join('');
+  $('#conn-sum').textContent = `${ok} working · ${bad} with a problem · ${idle} not set up`;
+}
+async function testConn(id) {
+  const row = document.querySelector(`[data-conn="${id}"]`); row?.querySelector('.conn-st')?.replaceChildren(document.createTextNode('Testing…'));
+  connStat[id] = await api.invoke('connTest', id); paintConns();
+}
+document.addEventListener('input', (e) => { const i = e.target.closest('[data-connsecret],[data-conncfg]'); if (i) i.closest('.conn').querySelector('[data-connsave]')?.classList.remove('hidden'); });
+document.addEventListener('click', async (e) => {
+  const t = e.target.closest('[data-conntest],[data-connsave],#conn-all'); if (!t) return;
+  if (t.id === 'conn-all') { t.disabled = true; t.textContent = 'Testing…'; connStat = { ...connStat, ...await api.invoke('connTestAll') }; t.disabled = false; t.textContent = 'Test everything'; paintConns(); return; }
+  if (t.dataset.conntest) return testConn(t.dataset.conntest);
+  const id = t.dataset.connsave, row = t.closest('.conn'), sec = row.querySelector('[data-connsecret]'), c = row.querySelector('[data-conncfg]');
+  if (sec) { const v = sec.value.trim(); if (!v) return; const r = await api.invoke('saveSecrets', { [id]: v === 'CLEAR' ? null : v }); data.cfgSecrets = r.secretsSet; if (v === 'CLEAR') { delete connStat[id]; paintConns(); return; } }
+  if (c) { const patch = {}, ks = c.dataset.conncfg.split('.'); let o = patch; ks.slice(0, -1).forEach(k => o = o[k] = {}); o[ks[ks.length - 1]] = c.value.trim(); await api.invoke('saveConfig', patch); cfg = (await api.invoke('config')).config; }
+  testConn(id);
+});
+api.invoke('connStatus').then(s => { connStat = s || {}; paintConns(); });
+let connAuto = false;
+document.querySelector('nav [data-tab="settings"]').addEventListener('click', () => {
+  if (connAuto) return; connAuto = true;
+  const stale = Object.values(connStat).every(x => !x?.at || Date.now() - x.at > 3600e3);
+  if (stale) api.invoke('connTestAll').then(r => { connStat = { ...connStat, ...r }; paintConns(); });
+});

@@ -323,3 +323,29 @@ details.fold[open]>summary{margin-bottom:var(--s3)}
 .modal>.card>.row:last-of-type{position:sticky;bottom:0;background:var(--card);padding:var(--s3) 0 0;margin-top:auto}
 .timer{flex-wrap:wrap}.timer .grow{flex:1 1 150px}
 header.pagehead>.row{flex-wrap:nowrap;flex:none}
+/* ---------- U4: Settings ---------- */
+.settings{display:flex;gap:var(--s5);align-items:flex-start;flex-wrap:wrap}
+.setmenu{flex:0 0 190px;display:flex;flex-direction:column;gap:2px;position:sticky;top:0}
+.setmenu button{background:transparent;color:var(--muted);text-align:left;font-weight:500;font-size:14px;padding:8px 12px}
+.setmenu button:hover{color:var(--ink);background:#2f241f;filter:none}
+.setmenu button.on{background:var(--card);color:var(--ink);font-weight:600}
+.setbody{flex:999 1 520px;min-width:0}
+.setsec{display:none}.setsec.on{display:block}
+.savebar{position:sticky;bottom:calc(-1 * var(--s6));background:var(--bg);padding:var(--s3) 0;border-top:1px solid var(--line)}
+.conngroup{padding:0;overflow:hidden}
+.conngroup-h{padding:10px 16px;font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);border-bottom:1px solid var(--line)}
+.conn{display:grid;grid-template-columns:10px minmax(150px,200px) 1fr auto;gap:var(--s3);align-items:start;padding:12px 16px;border-bottom:1px solid var(--line)}
+.conn:last-child{border-bottom:0}
+.conn>.sdot{width:8px;height:8px;margin-top:7px}
+.conn-name{display:flex;flex-direction:column;min-width:0}
+.conn-st{font-size:12px;color:var(--muted)}.conn-st.ok{color:#a8dca6}.conn-st.bad{color:#f0b4b4}
+.conn-field{min-width:0;display:flex;flex-direction:column;gap:4px}
+.conn-field input{width:100%}
+.conn-help{font-size:12px;color:var(--muted)}
+.conn-btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+@media (max-width:1000px){.conn{grid-template-columns:10px 1fr auto}.conn-field{grid-column:2/-1}}
+/* Appearance */
+body.nobanners .banner{display:none}
+body.calm *,body.calm *::before,body.calm *::after{animation:none!important;transition:none!important}
+body.text-small{font-size:13px}body.text-large{font-size:15.5px}
+body.text-large button,body.text-large input,body.text-large select{font-size:14px}
