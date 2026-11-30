@@ -288,3 +288,38 @@ nav button:focus-visible,.brand:focus-visible{outline-offset:-2px}
 .fitem.warn .fdot{background:var(--bad)}.fitem.cheer .fdot{background:var(--ok)}.fitem.info .fdot{background:var(--accent)}
 .fitem .muted{font-size:11px}
 #healthbar{display:none!important}
+/* ---------- U3: area pages ---------- */
+h2.section{font-size:13px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:600;margin:var(--s5) 0 var(--s3)}
+.pencil{background:transparent;border:1px solid var(--line);color:var(--muted);width:28px;height:28px;padding:0;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;float:right;font-size:13px}
+.pencil:hover{color:var(--ink);border-color:var(--accent)}
+.cedit-btn{border-radius:8px}
+.banner{max-height:64px;margin-bottom:var(--s3)}
+.banner img{max-height:64px;width:100%;object-fit:cover;object-position:center 40%}
+.banner.two img{width:50%;object-fit:cover}
+.strip{display:none}
+.tiles,#b-tiles,#c-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:var(--s2);margin-bottom:var(--s4)}
+#b-tiles .tile,#c-tiles .tile{height:104px;overflow:hidden;display:flex;flex-direction:column;padding:10px 12px;border-radius:10px}
+#b-tiles .tile .hint,#c-tiles .tile .hint{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#b-tiles .tile .value,#c-tiles .tile .value{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile.wide{grid-column:span 2}.tile.click{cursor:pointer}.tile.click:hover{border-color:var(--bad)}
+.tile b,.minis b,.stat b,.value,.big,.ncount,table td{font-variant-numeric:tabular-nums}
+.pf{display:grid;grid-template-columns:92px 1fr auto;gap:var(--s3);align-items:center;padding:8px 0}
+.pf .note{margin-left:0;text-align:right}
+.status{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px}
+.status.ok{background:#20331f;color:#bfe9bd}.status.bad{background:#3b2020;color:#f0b4b4}
+.status-check{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}.status-check input{flex:none}
+details.fold>summary{color:var(--ink);list-style:none}details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary::after{content:'›';float:right;color:var(--muted)}details.fold[open]>summary::after{transform:rotate(90deg)}
+details.fold[open]>summary{margin-bottom:var(--s3)}
+.sheet-wrap{position:fixed;inset:0;z-index:80;background:rgba(10,6,5,.6);display:flex;align-items:center;justify-content:center;padding:var(--s4)}
+.sheet{width:min(600px,100%);max-height:calc(100vh - 48px);overflow:auto;background:var(--side);border:1px solid var(--line);border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:var(--s3);box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.sheet h2{margin:0;font-size:18px}
+.sheet-body{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;max-height:340px;overflow:auto}
+.sheet-note{font-size:13px}
+.sheet-btns{display:flex;gap:var(--s2);justify-content:flex-end}
+/* the clan editor becomes a side drawer */
+.modal{align-items:stretch;justify-content:flex-end;padding:0;background:rgba(10,6,5,.45)}
+.modal>.card{width:min(520px,100%);margin:0;border-radius:0;border-width:0 0 0 1px;overflow:auto;display:flex;flex-direction:column;animation:drawin .18s ease-out}
+.modal>.card>.row:last-of-type{position:sticky;bottom:0;background:var(--card);padding:var(--s3) 0 0;margin-top:auto}
+.timer{flex-wrap:wrap}.timer .grow{flex:1 1 150px}
+header.pagehead>.row{flex-wrap:nowrap;flex:none}

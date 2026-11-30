@@ -116,7 +116,7 @@ const R = {
     $('#iron').innerHTML = (w.tips || []).length ? `<ul>${w.tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : `<p class="muted">${esc(w.error || 'Loading…')}</p>`;
   },
   stream(s) {
-    $('#preflight').innerHTML = (s.preflight || []).map(p => `<div class="pf">${p.auto ? (p.ok ? '✅' : '⬜') : `<input type="checkbox" data-pf="${p.id}" ${localStorage.getItem('pf.' + p.id) === '1' ? 'checked' : ''}>`} ${esc(p.label)}<span class="note">${esc(p.note || '')}</span></div>`).join('');
+    $('#preflight').innerHTML = (s.preflight || []).map(p => `<div class="pf"><span class="pf-state">${p.auto ? `<span class="status ${p.ok ? 'ok' : 'bad'}">${p.ok ? 'Ready' : 'Not yet'}</span>` : `<label class="status-check"><input type="checkbox" data-pf="${p.id}" ${localStorage.getItem('pf.' + p.id) === '1' ? 'checked' : ''}> You check</label>`}</span><span class="pf-label">${esc(p.label)}</span><span class="note">${esc(p.note || '')}</span></div>`).join('');
     $('#twitch').innerHTML = s.error && !s.live ? `<p class="muted">${esc(s.error)}</p>` : s.live
       ? `<div class="stat"><b>🔴 LIVE</b><span>${esc(s.game)}</span></div><div class="stat"><b>${s.viewers}</b><span>viewers</span></div><p>${esc(s.title)}</p><p class="muted">Started ${ago(s.startedAt)}</p>`
       : `<p class="muted">Offline. I check Twitch while OBS is open.</p>`;
@@ -337,6 +337,13 @@ function burrowTiles() {
   if (sb && sb.src != null) out.push(tile('Live TV backup', sb.bak == null ? 'Not found' : sb.bak >= sb.src ? 'Complete' : `${sb.src - sb.bak} missing`, sb.bak == null ? 'C:\\Users\\you\\Burrow Backups\\Streams' : `${sb.bak} of ${sb.src} recordings copied`, sb.bak != null && sb.bak >= sb.src ? 'good' : 'meh'));
   const n = (m.nowPlaying || []).length;
   out.push(tile('Watching now', n ? `${n} ${n === 1 ? 'person' : 'people'}` : 'Nobody', n ? m.nowPlaying.map(p => p.user).join(', ') : 'Quiet right now.', n ? 'good' : ''));
+  const bad = out.filter(t => t.startsWith('<div class="tile bad"'));
+  if (bad.length > 1) {
+    const labels = bad.map(t => (t.match(/<div class="label">(.*?)<\/div>/) || [])[1] || '').filter(Boolean);
+    const rest = out.filter(t => !bad.includes(t));
+    rest.unshift(`<div class="tile bad wide click" data-needgo="burrow|fix" title="Open Fix it"><div class="label">Needs a look</div><div class="value">${bad.length} things wrong</div><div class="hint">${labels.map(esc).join(' · ')}. Open Fix it.</div></div>`);
+    out.length = 0; out.push(...rest);
+  }
   $('#b-tiles').innerHTML = out.join('');
 }
 api.onData((topic) => { if (['services', 'system', 'media'].includes(topic)) burrowTiles(); });
@@ -527,11 +534,15 @@ const CLAN_ICON = (name) => {
     $('#cd-out').innerHTML = `<div class="muted">From ${r.source === 'discord' ? 'the live post in #get-roles' : 'the copy in your Notion hub'}: <b>${esc(r.title)}</b></div>` +
       (r.changed.length ? r.changed.map(c => `<div class="dline old">− ${readable(c.before)}</div><div class="dline new">+ ${readable(c.after)}</div>`).join('') : '<div>Already matches. Nothing to send.</div>');
   });
-  let armed = 0;
   $('#cd-send').addEventListener('click', async (e) => {
-    if (Date.now() - armed > 5000) { armed = Date.now(); e.target.textContent = 'Sure? Click again to edit the post'; return; }
-    armed = 0; e.target.textContent = 'Updating…'; const r = await api.invoke('hub', { op: 'apply' });
-    e.target.textContent = 'Update Discord'; $('#cd-out').textContent = r?.ok ? '✅ ' + r.msg : '⚠️ ' + (r?.msg || 'Failed.');
+    e.target.disabled = true; const pv = await api.invoke('hub', { op: 'preview' }); e.target.disabled = false;
+    if (!pv?.ok) { $('#cd-out').textContent = '⚠️ ' + (pv?.msg || 'Could not build the preview.'); return; }
+    const ok = await confirmSheet({ where: 'Discord · #get-roles · burrow butler webhook', title: `Edit the "${pv.title || 'Ranking System'}" post`,
+      body: pv.changed.length ? pv.changed.map(c => `<div class="dline old">− ${readable(c.before)}</div><div class="dline new">+ ${readable(c.after)}</div>`).join('') : '<div>Already matches. Nothing to send.</div>',
+      note: 'The Notion hub copy updates too. Bidoof edits the existing message and never deletes one.', button: 'Post to #get-roles', disabled: !pv.changed.length });
+    if (!ok) return;
+    e.target.textContent = 'Updating…'; const r = await api.invoke('hub', { op: 'apply' });
+    e.target.textContent = 'Review & post'; $('#cd-out').textContent = r?.ok ? '✅ ' + r.msg : '⚠️ ' + (r?.msg || 'Failed.');
   });
   $('#cd-discard').addEventListener('click', async () => { await api.invoke('hub', { op: 'discard' }); $('#cd-out').textContent = ''; });
 
@@ -566,10 +577,11 @@ const CLAN_ICON = (name) => {
     $('#rm-go').disabled = !scanned.length || !r.hasHook;
     if (r.hookMsg) $('#rm-out').insertAdjacentHTML('afterbegin', `<div class="note">⚠️ ${esc(r.hookMsg)}</div>`);
   });
-  let rmArmed = 0;
   $('#rm-go').addEventListener('click', async (e) => {
-    if (Date.now() - rmArmed > 6000) { rmArmed = Date.now(); e.target.textContent = `Sure? Click again to post ${scanned?.length || ''} messages`; return; }
-    rmArmed = 0; e.target.disabled = true; e.target.textContent = 'Posting…';
+    const ok = await confirmSheet({ where: 'Discord · #rules-and-access · webhook', title: `Repost ${scanned?.length || ''} messages`, body: $('#rm-out').innerHTML,
+      note: 'Bidoof posts copies through the webhook. Your originals stay until you delete them.', button: `Post ${scanned?.length || ''} messages` });
+    if (!ok) return;
+    e.target.disabled = true; e.target.textContent = 'Posting…';
     const r = await api.invoke('hub', { op: 'rulesRepost' }); e.target.textContent = 'Repost them through the webhook'; e.target.disabled = false;
     if (!r?.ok) { $('#rm-out').innerHTML = `<div>⚠️ ${esc(r?.msg || 'Failed.')}</div>`; return; }
     $('#rm-out').dataset.after = '1'; $('#rm-out').innerHTML = afterSteps(r);
@@ -583,11 +595,10 @@ const CLAN_ICON = (name) => {
       <details style="margin-top:8px"><summary class="muted">Posted in the wrong place?</summary><p class="muted">Delete the copies Bidoof posted there, fix the webhook's channel (Server Settings → Integrations → Webhooks → set it to #rules-and-access), then start over. Your original messages are still in #rules-and-access, so Bidoof copies those again.</p>
         <button class="small ghost" id="rm-reset">Start over</button></details>`;
   }
-  let resetArmed = 0;
   document.addEventListener('click', async (e) => {
     if (e.target.id === 'rm-finished') api.invoke('hub', { op: 'rulesFinished' });
     if (e.target.id === 'rm-reset' || e.target.matches('[data-rmreset]')) {
-      if (Date.now() - resetArmed > 5000) { resetArmed = Date.now(); e.target.textContent = 'Sure? Click again'; return; }
+      if (!await confirmSheet({ where: 'Bidoof only (nothing is posted or deleted)', title: 'Start the rules repost over', body: '<div>Bidoof forgets which messages it posted, so you can repost from your originals.</div>', button: 'Start over' })) return;
       await api.invoke('hub', { op: 'rulesReset' }); delete $('#rm-out').dataset.after; $('#rm-out').innerHTML = '<div class="muted">Reset. Fix the webhook\'s channel if needed, then Check the current posts and Repost.</div>'; scanned = null; $('#rm-go').disabled = true;
     }
   });
@@ -597,11 +608,16 @@ const CLAN_ICON = (name) => {
     $('#rd-out').innerHTML = (r.changed.length ? r.changed.map(c => `${c.before ? `<div class="dline old">− ${readable(c.before)}</div>` : ''}${c.after ? `<div class="dline new">+ ${readable(c.after)}</div>` : ''}`).join('') : '<div>Already matches.</div>')
       + (r.missing.length ? `<div class="note">Couldn't find these in the post, so they won't change: ${r.missing.map(esc).join(' · ')}</div>` : '');
   });
-  let rdArmed = 0;
   $('#rd-send').addEventListener('click', async (e) => {
-    if (Date.now() - rdArmed > 5000) { rdArmed = Date.now(); e.target.textContent = 'Sure? Click again to edit the post'; return; }
-    rdArmed = 0; e.target.textContent = 'Updating…'; const r = await api.invoke('hub', { op: 'rulesApply' });
-    e.target.textContent = 'Update Discord'; $('#rd-out').textContent = r?.ok ? '✅ ' + r.msg : '⚠️ ' + (r?.msg || 'Failed.');
+    e.target.disabled = true; const pv = await api.invoke('hub', { op: 'rulesPreview' }); e.target.disabled = false;
+    if (!pv?.ok) { $('#rd-out').textContent = '⚠️ ' + (pv?.msg || 'Could not build the preview.'); return; }
+    const ok = await confirmSheet({ where: 'Discord · #rules-and-access · webhook', title: 'Edit the rules post',
+      body: (pv.changed.length ? pv.changed.map(c => `${c.before ? `<div class="dline old">− ${readable(c.before)}</div>` : ''}${c.after ? `<div class="dline new">+ ${readable(c.after)}</div>` : ''}`).join('') : '<div>Already matches.</div>')
+        + (pv.missing.length ? `<div class="note">Couldn't find these in the post, so they won't change: ${pv.missing.map(esc).join(' · ')}</div>` : ''),
+      button: 'Post to #rules-and-access', disabled: !pv.changed.length });
+    if (!ok) return;
+    e.target.textContent = 'Updating…'; const r = await api.invoke('hub', { op: 'rulesApply' });
+    e.target.textContent = 'Review & post'; $('#rd-out').textContent = r?.ok ? '✅ ' + r.msg : '⚠️ ' + (r?.msg || 'Failed.');
   });
   $('#rd-discard').addEventListener('click', async () => { await api.invoke('hub', { op: 'rulesDiscard' }); $('#rd-out').textContent = ''; });
 
@@ -779,7 +795,7 @@ R.account = (v) => {
   $('#ir-overview').innerHTML = `<div class="card"><div class="tiles">
       ${[['Total level', `${v.total}<small>/${v.maxTotal}</small>`], ['Combat', v.combat ?? '?'], ['Total XP', short(v.totalXp)], ['EHP', num(v.ehp) + (v.ehpRank ? `<small>#${short(v.ehpRank)}</small>` : '')], ['EHB', num(v.ehb)], ['Time to max', hrs(v.ttm)], ['99s', `${v.count99}<small>/${v.skills.length}</small>`], ['Clog slots', v.clog?.count ?? '?'], ['Quests', v.quests ? `${v.quests.done}<small>/${v.quests.total}</small>` : '?'], ['Diaries', v.diaryDone != null ? `${v.diaryDone}<small>/${v.diaryOf}</small>` : '?']].map(([l, x]) => `<div class="tile"><b>${x}</b><span>${l}</span></div>`).join('')}</div>
       <div class="qline"><b>Max cape</b> ${v.maxPct.toFixed(2)}% · ${short(v.xpToMax)} XP to go · about ${hrs(v.ttm)} of efficient play ${bar(v.maxPct)}</div></div>
-    <div class="cards2"><div class="card"><h3>🎯 Goals <small><a class="lnk" data-isubgo="goals">edit</a></small></h3>${(v.goals?.list || []).filter(g => !g.done).slice(0, 4).map(g => goalRow(g)).join('') || (next ? goalRow(next) : '<p class="muted">No goals yet.</p>')}</div>
+    <div class="cards2"><div class="card"><h3>🎯 Goals <button class="pencil" data-isubgo="goals" title="Edit goals" aria-label="Edit goals">📝</button></h3>${(v.goals?.list || []).filter(g => !g.done).slice(0, 4).map(g => goalRow(g)).join('') || (next ? goalRow(next) : '<p class="muted">No goals yet.</p>')}</div>
       <div class="card"><h3>📊 This week</h3>${wk ? `<div class="minis"><div><b>+${short(wk.xp)}</b><span>XP</span></div><div><b>+${(wk.ehp || 0).toFixed(1)}</b><span>EHP</span></div><div><b>+${(wk.ehb || 0).toFixed(1)}</b><span>EHB</span></div><div><b>+${wk.clogs}</b><span>clogs</span></div></div>${wk.skills.slice(0, 4).map(s => `<div class="qline">${skillIcon(s.skill)} ${esc(s.name)} <span class="muted">+${short(s.xp)}${s.levels ? ` · +${s.levels} lvl` : ''}</span></div>`).join('')}` : '<p class="muted">No gains yet. Hit Update WOM after a session.</p>'}</div></div>
     <div class="cards2"><div class="card"><h3>Closest 99s</h3>${top.map(s => `<div class="qline">${skillIcon(s.skill)} ${esc(s.name)} ${s.level} <span class="muted">${short(s.to99)} XP to 99</span>${bar(100 * s.xp / 13034431)}</div>`).join('') || '<p class="muted">You\'re maxed. Go touch grass. Then come back.</p>'}</div>
       <div class="card"><h3>Lowest skills <small>Bidoof is judging (lovingly)</small></h3>${low.map(s => `<div class="qline">${skillIcon(s.skill)} ${esc(s.name)} ${s.level} <span class="muted">${short(s.xp)} XP</span></div>`).join('')}<h3 style="margin-top:12px">Top bosses</h3>${v.bosses.slice(0, 4).map(b => `<div class="qline">💀 ${esc(b.name)} <b>${num(b.kills)}</b></div>`).join('') || '<p class="muted">No KC yet.</p>'}</div></div>`;
@@ -1029,13 +1045,14 @@ function renderNeeds() {
   if (owner) for (const p of probs) items.push({ key: `prob:${p.key || p.title}`, sev: 1, title: p.title, sub: `${p.message}${p.since ? ` · since ${ago(p.since)}` : ''}`,
     actions: (p.actions || []).filter(a => a.id !== 'open-panel').slice(0, 2).map(a => btn(a.label, `data-act="${esc(a.id)}"`)).join(''), snooze: 60 });
   const hub = window.__hub;
-  if (owner && hub?.pending?.length) items.push({ key: `rank:${hub.pending.length}`, sev: 2, title: `Ranking System has ${hub.pending.length} change${hub.pending.length > 1 ? 's' : ''} waiting`, sub: 'Nothing goes to Discord until you confirm', actions: btn('Review & post', 'data-needgo="clan|ranks"') });
+  const rankN = Object.keys(hub?.pending || {}).length;
+  if (owner && rankN) items.push({ key: `rank:${rankN}`, sev: 2, title: `Ranking System has ${rankN} change${rankN > 1 ? 's' : ''} waiting`, sub: 'Nothing goes to Discord until you confirm', actions: btn('Review & post', 'data-needgo="clan|ranks"') });
   if (owner && hub?.rulesPending?.length) items.push({ key: `rules:${hub.rulesPending.length}`, sev: 2, title: `Rules have ${hub.rulesPending.length} change${hub.rulesPending.length > 1 ? 's' : ''} waiting`, sub: '#rules-and-access · nothing posts until you confirm', actions: btn('Review & post', 'data-needgo="clan|mod"') });
   const pend = owner ? (data.media?.pending || []) : [];
   for (const r of pend.slice(0, 3)) items.push({ key: `req:${r.id}`, sev: 3, title: `${r.title}${r.seasons?.length ? ` (S${r.seasons.join(', S')})` : ''}`, sub: `Requested by ${r.who || 'someone'} in Jellyseerr`, actions: btn('Approve', `data-approve="${r.id}"`) + btn('See requests', 'data-needgo="burrow|overview"', true), snooze: 24 * 60 });
   if (pend.length > 3) items.push({ key: `req:more${pend.length}`, sev: 3, title: `${pend.length - 3} more request${pend.length - 3 > 1 ? 's' : ''} waiting`, sub: 'Jellyseerr', actions: btn('See requests', 'data-needgo="burrow|overview"', true) });
   const ready = (data.iron?.timers || []).filter(t => t.endAt && t.endAt <= Date.now());
-  if (ready.length) items.push({ key: `timers:${ready.map(t => t.id || t.name).join(',')}:${Math.max(...ready.map(t => t.endAt))}`, sev: 4, title: `${ready.map(t => t.name).join(' and ')} ${ready.length > 1 ? 'are' : 'is'} ready`, sub: 'Adventurer · farm timers', actions: btn('Open timers', 'data-needgo="iron|farm"'), snooze: 30 });
+  if (ready.length) items.push({ key: `timers:${ready.map(t => t.id || t.name).join(',')}:${Math.max(...ready.map(t => t.endAt))}`, sev: 4, title: `${ready.map(t => t.name).join(' and ')} ${ready.length > 1 ? 'are' : 'is'} ready`, sub: 'Adventurer · farm timers', actions: btn('Open timers', 'data-needgo="home|farm"'), snooze: 30 });
   const elig = (data.wom?.members || []).filter(m => m.suggested && m.suggested !== 'opal');
   if (owner && elig.length) items.push({ key: `promo:${elig.map(m => m.name).join(',')}`, sev: 5, title: `${elig.length} ${elig.length === 1 ? 'person is' : 'people are'} ready for a rank-up`, sub: elig.slice(0, 4).map(m => `${m.name} (${m.suggested})`).join(', '), actions: btn('See who', 'data-needgo="clan|members"'), snooze: 24 * 60 });
   const sn = snoozed(), now = Date.now();
@@ -1053,7 +1070,7 @@ const _mode = R.mode; R.mode = (m) => { _mode(m); renderNeeds(); };
 setInterval(renderNeeds, 60e3); renderNeeds();
 document.addEventListener('click', async (e) => {
   const t = e.target.closest('[data-needgo],[data-snooze],[data-restartall]'); if (!t) return;
-  if (t.dataset.needgo) { const [tab, sub] = t.dataset.needgo.split('|'); showTab(tab); if (tab === 'burrow') window.showSub?.(sub); if (tab === 'clan') window.showClanSub?.(sub); if (tab === 'iron') showIronSub(sub); }
+  if (t.dataset.needgo) { const [tab, sub] = t.dataset.needgo.split('|'); showTab(tab); if (tab === 'burrow') window.showSub?.(sub); if (tab === 'clan') window.showClanSub?.(sub); if (tab === 'iron') showIronSub(sub); if (tab === 'home' && sub) $(`#today-${sub}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   if (t.dataset.snooze) { const [k, m] = t.dataset.snooze.split('|'); snooze(k, +m); }
   if (t.dataset.restartall) {
     t.disabled = true; const ids = t.dataset.restartall.split(','); let ok = 0;
@@ -1086,3 +1103,20 @@ $('#drawer').addEventListener('click', (e) => { if (e.target.id === 'drawer') cl
 $('#dr-recap').addEventListener('click', () => { closeDrawer(); showTab('recap'); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#drawer').classList.contains('hidden')) closeDrawer(); });
 $('#dr-filter').addEventListener('click', (e) => { const c = e.target.closest('[data-ff]'); if (!c) return; feedFilter = c.dataset.ff; $('#dr-filter').querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === c)); paintFeed(); });
+
+
+// ---------- U3: one confirm sheet for anything that leaves Homebase ----------
+function confirmSheet({ where, title, body, note, button, disabled }) {
+  return new Promise((resolve) => {
+    const w = document.createElement('div'); w.className = 'sheet-wrap';
+    w.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="eyebrow">${esc(where)}</div><h2>${esc(title)}</h2>
+      <div class="sheet-body">${body || ''}</div>${note ? `<div class="muted sheet-note">${esc(note)}</div>` : ''}
+      <div class="sheet-btns"><button class="ghost" data-sh="0">Cancel</button><button data-sh="1" ${disabled ? 'disabled' : ''}>${esc(button || 'Confirm')}</button></div></div>`;
+    const done = (v) => { w.remove(); document.removeEventListener('keydown', key, true); resolve(v); };
+    const key = (e) => { if (e.key === 'Escape') { e.stopPropagation(); done(false); } };
+    w.addEventListener('click', (e) => { if (e.target === w) done(false); const b = e.target.closest('[data-sh]'); if (b) done(b.dataset.sh === '1'); });
+    document.addEventListener('keydown', key, true);
+    document.body.appendChild(w); w.querySelector('[data-sh="1"]:not([disabled])')?.focus() || w.querySelector('[data-sh="0"]').focus();
+  });
+}
+window.confirmSheet = confirmSheet;
