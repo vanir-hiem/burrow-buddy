@@ -24,6 +24,10 @@ const stream = require('./watchers/stream');
 const wellness = require('./watchers/wellness');
 const network = require('./watchers/network');
 const iron = require('./watchers/iron');
+const runelite = require('./watchers/runelite');
+const temple = require('./watchers/temple');
+const moments = require('./core/moments');
+const week = require('./watchers/week');
 const clan = require('./watchers/clan');
 const friend = require('./watchers/friend');
 const account = require('./watchers/account');
@@ -171,7 +175,7 @@ function trayMenu() {
   return Menu.buildFromTemplate([
     { label: 'Open control panel', click: () => openPanel() },
     { label: win?.isVisible() ? 'Hide Bidoof' : 'Show Bidoof', click: () => (win.isVisible() ? win.hide() : win.show()) },
-    ...(isFriend() ? [] : [{ label: 'Going live? Pre-flight check', click: () => openPanel('stream') }]),
+    ...(isFriend() ? [] : [{ label: 'Going live? Pre-flight check', click: () => openPanel('stream') }, { label: 'Log it (mod log)…', click: () => openPanel('modlog') }]),
     { type: 'separator' },
     { label: 'Mute friendly alerts (outages still show)', type: 'checkbox', checked: c.muted, click: (i) => { config.save({ muted: i.checked }); } },
     { label: 'Windows notifications', type: 'checkbox', checked: c.toasts, click: (i) => config.save({ toasts: i.checked }) },
@@ -210,7 +214,7 @@ ipcMain.on('buddy:ready', () => {
   if (p.length) toBuddy('mood', { mood: 'hurt', message: `${p[0].title}: ${p[0].message}`, actions: p[0].actions });
 });
 
-const SECRET_FIELDS = ['ntfy', 'uptimerobot', 'jellyfin', 'jellyseerr', 'sonarr', 'radarr', 'prowlarr', 'bazarr', 'qbittorrent', 'discord', 'twitchClientId', 'twitchSecret', 'notion', 'butlerWebhook', 'rulesWebhook'];
+const SECRET_FIELDS = ['ntfy', 'uptimerobot', 'jellyfin', 'jellyseerr', 'sonarr', 'radarr', 'prowlarr', 'bazarr', 'qbittorrent', 'discord', 'twitchClientId', 'twitchSecret', 'notion', 'butlerWebhook', 'rulesWebhook', 'achievementsWebhook', 'pvmWebhook', 'skillingWebhook', 'womCode'];
 ipcMain.handle('panel:invoke', async (_e, ch, arg) => {
   switch (ch) {
     case 'config': { const wr = wardrobe(); return { config: config.get(), secretsSet: config.secretNames(), secretFields: SECRET_FIELDS, hats: wr.hats, locked: wr.locked, glasses: GLASSES, mode: config.get().mode }; }
@@ -219,6 +223,7 @@ ipcMain.handle('panel:invoke', async (_e, ch, arg) => {
     case 'action': return doAction(arg);
     case 'restart': return services.restart(arg);
     case 'approve': return media.approve(arg);
+    case 'decline': return media.decline(arg?.id, arg?.reason);
     case 'serverdoc': return arg?.refresh ? serverdoc.refresh() : serverdoc.view();
     case 'hub': {
       // Clan edits: Notion always, Discord only when you press Update Discord.
@@ -261,6 +266,26 @@ ipcMain.handle('panel:invoke', async (_e, ch, arg) => {
     case 'jfMessage': return media.message(arg.id, arg.text, arg.from);
     case 'wear': setWear(arg); return { ok: true };
     case 'do': toBuddy('do', arg); if (arg === 'feed' || arg === 'pet') { careCount(); wellness.care(arg); } return { ok: true };
+    case 'week': {
+      if (arg?.op === 'run') return week.run(arg);
+      if (arg?.op === 'winners') { const r = await week.postWinners(arg.id); if (r.crown) clipboard.writeText(r.crown); return r; }
+      if (arg?.op === 'preview') return week.preview(arg);
+      return week.view();
+    }
+    case 'modlog': return hub.logMod(arg || {});
+    case 'promote': {
+      const name = String(arg?.name || '').slice(0, 40), rank = ['jade', 'red topaz'].includes(arg?.rank) ? arg.rank : null; if (!name || !rank) return { ok: false, msg: 'Pick a rank.' };
+      const log = await hub.logMod({ type: 'Mod action', who: name, area: ['Roles'], note: `Promoted to ${rank}`, title: `${name}: promoted to ${rank}` });
+      const p = store.get('clan.promoted', {}); p[name] = { rank, at: Date.now() }; store.set('clan.promoted', p); wom.tick().catch(() => {});
+      return { ok: true, logged: log.ok, msg: `${log.ok ? 'Logged in Notion.' : `Not logged in Notion (${log.msg}).`} Now change ${name}'s rank in game (Clan settings → Members) and in Discord (right-click → Roles).` };
+    }
+    case 'runelite': return runelite.view();
+    case 'temple': return arg?.refresh ? temple.tick() : temple.view();
+    case 'moments': {
+      if (arg?.share) return moments.share(arg.share, arg.note);
+      if (arg?.thumb) return runelite.thumb(arg.thumb);
+      return moments.list().slice(0, 60);
+    }
     case 'iron': {
       if (arg.timer) return arg.stop ? iron.stopTimer(arg.timer) : iron.startTimer(arg.timer, arg.variant);
       if (arg.chore) return iron.chore(arg.kind, arg.chore, arg.done);
@@ -363,6 +388,9 @@ else {
       wom.start((s) => { toPanel('wom', s); toPanel('wardrobe', wardrobe()); }, (tips) => { latest.tips = tips; toBuddy('tips', tips); });
       wellness.start((s) => toPanel('wellness', s));
       iron.start((s) => toPanel('iron', s));
+      moments.onChange(() => toPanel('moments', moments.list().slice(0, 60)));
+      runelite.start((s) => toPanel('runelite', s));
+      temple.start((s) => toPanel('temple', s));
       account.start((s) => toPanel('account', s));
       clan.start((s) => toPanel('clan', s));
       if (process.argv.includes('--panel')) openPanel(process.argv.includes('--tab') ? process.argv[process.argv.indexOf('--tab') + 1] : undefined);

@@ -70,7 +70,9 @@ async function group() {
   view.members = (g?.memberships || []).map(m => {
     const days = Math.floor((now - Date.parse(m.createdAt)) / 864e5);
     const suggested = days >= 90 ? 'red topaz' : days >= 60 ? 'jade' : 'opal';
-    return { name: m.player?.displayName, type: m.player?.type, role: m.role, joined: m.createdAt, days, suggested };
+    const RANKS = ['opal', 'jade', 'red topaz']; const done = (store.get('clan.promoted', {})[m.player?.displayName] || {}).rank;
+    const due = done && RANKS.indexOf(done) >= RANKS.indexOf(suggested) ? 'opal' : suggested; // already promoted: off the list until the next rank
+    return { name: m.player?.displayName, type: m.player?.type, role: m.role, joined: m.createdAt, days, suggested: due, eligibleFor: suggested, promotedTo: done || null };
   }).sort((a, b) => b.days - a.days);
   // newly eligible since last check (month minimum, owner still decides by activity)
   const seen = store.get('wom.eligible', {});

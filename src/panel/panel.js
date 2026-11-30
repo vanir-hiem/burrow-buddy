@@ -37,9 +37,9 @@ todayHeader(); setInterval(todayHeader, 60000);
 
 // tabs
 // Old tab names still work (tray menu, --tab, links): Stream lives under The Burrow now.
-const TAB_ALIAS = { stream: ['burrow', 'golive'], ironman: ['iron'], today: ['home'], activity: ['recap'] };
+const TAB_ALIAS = { modlog: ['clan', 'mod', 'modlog'], stream: ['burrow', 'golive'], ironman: ['iron'], today: ['home'], activity: ['recap'] };
 function showTab(t) {
-  const al = TAB_ALIAS[t]; if (al) { t = al[0]; if (al[1]) setTimeout(() => window.showSub?.(al[1])); }
+  const al = TAB_ALIAS[t]; if (al) { t = al[0]; if (al[1]) setTimeout(() => (al[0] === 'clan' ? window.showClanSub : window.showSub)?.(al[1])); if (al[2] === 'modlog') setTimeout(() => window.openModLog?.(), 50); }
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
   document.querySelectorAll('.tab').forEach(s => s.classList.toggle('on', s.id === `tab-${t}`));
   if (t === 'settings') loadSettings();
@@ -66,7 +66,7 @@ const R = {
   },
   feed(list) { data.feed = list; paintFeed(); },
   system(s) {
-    const disks = (s.disks || []).map(d => { const pct = Math.round(100 * d.usedGB / (d.usedGB + d.freeGB)); return `<div><b>${d.name}:</b> ${Math.round(d.freeGB)} GB free <div class="bar"><i style="width:${pct}%"></i></div></div>`; }).join('');
+    const disks = (s.disks || []).map(d => { const pct = Math.round(100 * d.usedGB / (d.usedGB + d.freeGB)); const f = (s.forecast || []).find(x => x.name === d.name); return `<div><b>${d.name}:</b> ${Math.round(d.freeGB)} GB free${f ? ` <span class="muted">· ${esc(fcText(f))}</span>` : ''} <div class="bar"><i style="width:${pct}%"></i></div></div>`; }).join('');
     const b = s.backup ? (s.backup.error ? esc(s.backup.error) : `${esc(s.backup.file)} (${ago(s.backup.at)})`) : 'checking…';
     const dns = s.dns ? (s.dns.publicIp ? `${s.dns.resolved.join(', ') || '?'} ${s.dns.resolved.includes(s.dns.publicIp) ? '✅ matches' : `⚠️ your IP is ${s.dns.publicIp}`}` : 'could not read public IP') : 'checking…';
     const cert = s.cert ? (s.cert.ok ? `✅ valid, ${s.cert.days} days left · HTTP ${s.cert.status}` : `⚠️ ${esc(s.cert.err || s.cert.status)}`) : 'checking…';
@@ -85,7 +85,11 @@ const R = {
       <tr class="jfmsg-row" id="jfm-${esc(p.id)}" hidden><td colspan="4"><div class="row" style="margin:0"><input data-jftext="${esc(p.id)}" maxlength="300" placeholder="Message to ${esc(p.user)}'s screen, e.g. Movie night in 10!"><button class="small" data-jfsend="${esc(p.id)}">Send</button><span class="muted" data-jfnote="${esc(p.id)}"></span></div>
         <div class="chips" style="margin-top:6px">${['Movie night starts in 10!', 'Server restarting in 5 minutes, sorry!', 'Enjoy the show 🍿', 'Goodnight from Bidoof'].map(q => `<span class="chip click" data-jfquick="${esc(p.id)}|${esc(q)}">${esc(q)}</span>`).join('')}</div></td></tr>`).join('')}</table>`
       : `<p class="muted">${m.lastError?.['jellyfin-sessions'] ? esc(m.lastError['jellyfin-sessions']) : 'Nobody is watching right now.'}</p>`;
-    $('#pending').innerHTML = m.pending?.length ? `<table>${m.pending.map(r => `<tr><td><b>${esc(r.who)}</b></td><td>${esc(r.title)}${r.seasons?.length ? ` <span class="muted">S${r.seasons.join(', S')}</span>` : ''}</td><td><button class="small" data-approve="${r.id}">Approve</button></td></tr>`).join('')}</table>`
+    $('#pending').innerHTML = m.pending?.length ? `<div class="reqs">${m.pending.map(r => `<div class="req" data-req="${r.id}">
+        ${r.poster ? `<img class="req-poster" src="${esc(r.poster)}" alt="">` : `<div class="req-poster none">${r.type === 'tv' ? '📺' : '🎬'}</div>`}
+        <div class="grow"><b>${esc(r.title)}</b>${r.year ? ` <span class="muted">${esc(r.year)}</span>` : ''}${r.seasons?.length ? ` <span class="muted">· S${r.seasons.join(', S')}</span>` : ''}
+          <div class="muted small">${esc(r.who)}${r.at ? ` · ${ago(r.at)}` : ''}</div></div>
+        <div class="req-btns"><button class="small" data-approve="${r.id}">Approve</button><button class="small ghost" data-decline="${r.id}">Decline</button></div></div>`).join('')}</div>`
       : `<p class="muted">${m.lastError?.jellyseerr ? esc(m.lastError.jellyseerr) : 'No requests waiting.'}</p>`;
     const w = m.wishlist || [];
     $('#wishlist').innerHTML = w.length ? w.map(i => `<span class="chip ${i.found ? 'yes' : ''}" title="${esc(i.match || i.note || '')}">${i.found ? '✓ ' : ''}${esc(i.title)}</span>`).join('') + `<p class="muted" style="width:100%">${w.filter(i => i.found).length} of ${w.length} on the server${data.cfgSecrets && !data.cfgSecrets.includes('jellyfin') ? ' · add the Jellyfin key to check' : ''}</p>` : '<p class="muted">Loading…</p>';
@@ -96,7 +100,7 @@ const R = {
     $('#q-dc').closest('.card').classList.toggle('slim', !!d.error && !d.connected);
     $('#q-dc').innerHTML = d.error ? (d.connected ? `<p class="muted">${esc(d.error)}</p>` : `<p class="muted" style="margin:0">Not connected yet. <a class="lnk" data-tab-go="settings">Connect</a></p>`) : `<div class="minis"><div><b>${d.online ?? '?'}</b><span>online</span></div><div><b>${d.memberCount ?? '?'}</b><span>members</span></div><div><b>${(d.joinsWeek || []).length}</b><span>joined this week</span></div></div>
       ${nextEv ? `<div class="qline">📅 <b>${esc(nextEv.name)}</b> <span class="muted">${nextEv.start > Date.now() ? `starts ${until(nextEv.start)}` : `ends ${until(nextEv.end)}`}</span></div>` : '<div class="qline muted">No events scheduled. BOTW/SOTW next?</div>'}
-      ${(d.modQueue || []).length ? d.modQueue.slice(0, 3).map(m => `<div class="qline warn">${m.kind === 'ticket' ? '🎫' : '🛡️'} ${esc(m.text)} <span class="muted">${ago(m.t)}</span></div>`).join('') : '<div class="qline muted">🛡️ Nothing needs a mod.</div>'}
+      ${(d.modQueue || []).length ? d.modQueue.slice(0, 3).map(m => `<div class="qline warn">${m.kind === 'ticket' ? '🎫' : '🛡️'} ${esc(m.text)} <span class="muted">${ago(m.t)}</span> <button class="small ghost" data-logthis="${esc(m.kind)}|${esc(m.text)}">Log this</button></div>`).join('') : '<div class="qline muted">🛡️ Nothing needs a mod.</div>'}
       ${(d.botsOffline || []).length ? `<div class="qline warn">🤖 Offline: ${esc(d.botsOffline.join(', '))}</div>` : ''}`;
     const last = d.lastGeneral ? ago(d.lastGeneral) : 'unknown';
     $('#dcinfo').innerHTML = d.error ? `<p class="muted">${esc(d.error)}</p>` :
@@ -107,10 +111,10 @@ const R = {
     const comps = w.competitions || [];
     $('#competitions').innerHTML = comps.length ? comps.map(c => `<div style="margin-bottom:12px"><div class="comp-head">${CLAN_ICON(c.title + ' ' + (c.metric || '')) ? `<img src="${CLAN_ICON(c.title + ' ' + (c.metric || ''))}" alt="">` : ''}<div><b>${esc(c.kind)}: ${esc(c.title)}</b><div class="muted">${c.ongoing ? '🟢 live now' : c.ended ? 'ended' : 'upcoming'} · ends ${when(c.endsAt)} · <a class="lnk" data-url="https://wiseoldman.net/competitions/${c.id}">leaderboard</a></div></div></div>
       ${c.top.length ? `<table>${c.top.map((p, i) => `<tr><td>${['🥇', '🥈', '🥉', '4', '5'][i]}</td><td>${esc(p.name)}</td><td>${p.gained.toLocaleString()}</td></tr>`).join('')}</table>` : '<p class="muted">No gains yet.</p>'}
-      ${c.ended && c.top[0] ? `<button class="small" data-copy="/temprole add @${esc(c.top[0].name)} 7d ${c.kind} Champion">Copy crown command</button>` : ''}</div>`).join('')
+      ${c.ended && c.top[0] ? `<div class="row" style="margin:6px 0 0">${(data.week?.winners || {})[c.id] ? '<span class="muted">Winners posted ✓</span>' : `<button class="small" data-winners="${c.id}">Post winners</button>`}<button class="small ghost" data-copy="/temprole add @${esc(c.top[0].name)} 7d ${c.kind} Champion">Copy crown command</button></div>` : ''}</div>`).join('')
       : `<p class="muted">${w.error ? esc(w.error) : 'No current competitions.'}</p>`;
     const mem = w.members || [];
-    $('#members').innerHTML = mem.length ? `<table><tr><th>Member</th><th>In clan</th><th>Eligible for</th></tr>${mem.map(m => `<tr><td>${esc(m.name)} <span class="muted">${esc(m.type || '')}</span></td><td>${m.days} days</td><td>${m.suggested === 'opal' ? '<span class="muted">opal</span>' : `<b>${esc(m.suggested)}</b>`}</td></tr>`).join('')}</table>` : `<p class="muted">${esc(w.error || 'Loading…')}</p>`;
+    $('#members').innerHTML = mem.length ? `<table><tr><th>Member</th><th>In clan</th><th>Eligible for</th><th></th></tr>${mem.map(m => `<tr><td>${esc(m.name)} <span class="muted">${esc(m.type || '')}</span></td><td>${m.days} days</td><td>${m.suggested === 'opal' ? `<span class="muted">${m.promotedTo ? `${esc(m.promotedTo)} ✓` : 'opal'}</span>` : `<b>${esc(m.suggested)}</b>`}</td><td style="text-align:right">${m.suggested !== 'opal' && !document.body.classList.contains('friend') ? `<button class="small" data-promote="${esc(m.name)}|${esc(m.suggested)}">Promoted</button>` : ''}</td></tr>`).join('')}</table>` : `<p class="muted">${esc(w.error || 'Loading…')}</p>`;
     $('#achievements').innerHTML = (w.achievements || []).length ? w.achievements.map(a => `<li class="cheer"><small>${ago(a.at)}</small><b>${esc(a.who)}</b> ${esc(a.name)}</li>`).join('') : '<li class="muted">None yet.</li>';
     const p = w.player;
     $('#iron-sub').textContent = p ? `from your lowest skills` : '';
@@ -156,6 +160,12 @@ function renderWear() {
 }
 $('#seasonal').addEventListener('change', (e) => api.invoke('wear', { seasonal: e.target.checked }));
 
+function fcText(f) {
+  if (f.learning) return `learning the trend (${Math.floor(f.days)} of 3 days)`;
+  if (f.steady) return 'steady, not filling up';
+  const when = new Date(f.fullAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: f.daysLeft > 300 ? 'numeric' : undefined });
+  return `full around ${when} at ${f.perDay.toFixed(1)} GB a day`;
+}
 // ---------- clicks ----------
 function alertNote(el, msg) { const n = document.createElement('div'); n.className = 'note'; n.textContent = msg; (el.closest('.body,.card,.light') || el.parentElement).appendChild(n); setTimeout(() => n.remove(), 12000); }
 document.addEventListener('click', async (e) => {
@@ -322,7 +332,8 @@ function burrowTiles() {
     ? tile('Friends can connect?', 'Yes ✅', `Padlock is valid for ${c.days} more days.`, 'good')
     : tile('Friends can connect?', 'Maybe not ⚠️', 'See "Friends can\'t connect" under Fix a problem.', 'bad'));
   const d = (sys.disks || []).find(x => x.name === 'D');
-  out.push(d ? tile('Space for new stuff (D:)', `${Math.round(d.freeGB)} GB free`, d.freeGB < 100 ? 'Getting full. Time to clean up.' : 'Plenty of room.', d.freeGB < 100 ? 'bad' : d.freeGB < 250 ? 'meh' : 'good') : tile('Space for new stuff (D:)', '—', 'Only shown on Homebase.', ''));
+  const fc = (sys.forecast || []).find(x => x.name === 'D'), soon = fc?.daysLeft != null && fc.daysLeft < 28;
+  out.push(d ? tile('Space for new stuff (D:)', `${Math.round(d.freeGB)} GB free`, d.freeGB < 100 ? 'Getting full. Time to clean up.' : fc && !fc.learning ? fcText(fc) : 'Plenty of room.', d.freeGB < 100 || soon ? 'bad' : d.freeGB < 250 || (fc?.daysLeft != null && fc.daysLeft < 90) ? 'meh' : 'good') : tile('Space for new stuff (D:)', '—', 'Only shown on Homebase.', ''));
   const b = sys.backup;
   const bOk = b && b.at && Date.now() - b.at < 30 * 3600e3;
   out.push(tile('Last backup', b?.at ? ago(b.at) : '—', b?.error ? 'Can\'t see the backup folder.' : bOk ? 'Settings are safe.' : 'Late! Check the Upkeep tab.', b?.at ? (bOk ? 'good' : 'bad') : ''));
@@ -678,7 +689,7 @@ R.iron = (v) => {
     const start = t.variants ? `<select data-tvar="${t.id}">${Object.entries(t.variants).map(([k, m]) => `<option ${k === (t.variant || 'Yew') ? 'selected' : ''} value="${k}">${k} (${hm(m * 60e3)})</option>`).join('')}</select><button class="small" data-tstart="${t.id}">${t.endAt ? 'Restart' : 'Start'}</button>`
       : `<button class="small" data-tstart="${t.id}">${t.endAt ? 'Restart' : 'Start'}</button>`;
     return `<div class="timer ${ready ? 'ready' : ''}"><img class="ico" src="${art}${t.icon}"><div class="grow"><b>${esc(t.name)}${t.variant ? ` <span class="muted">${esc(t.variant)}</span>` : ''}</b>
-      <div class="muted">${ready ? '✅ Ready! Go go go' : t.endAt ? `${hm(left)} left · ready ${new Date(t.endAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : `${hm(t.mins * 60e3)} grow time`}</div>
+      <div class="muted">${t.source ? `<span class="srcbadge" title="Read from RuneLite's Time Tracking">from ${esc(t.source)}</span> ` : ''}${ready ? '✅ Ready! Go go go' : t.endAt ? `${hm(left)} left · ready ${new Date(t.endAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : `${hm(t.mins * 60e3)} grow time`}</div>
       ${t.endAt ? `<div class="bar"><i style="width:${pct}%"></i></div>` : ''}</div><div class="row" style="margin:0">${start}${t.endAt ? `<button class="small ghost" data-tstop="${t.id}">Clear</button>` : ''}</div></div>`;
   }).join('');
   const chores = (list, kind) => list.map(c => `<label class="check" style="align-items:flex-start"><input type="checkbox" data-chore="${c.id}" data-kind="${kind}" ${c.done ? 'checked' : ''}> <span><b>${esc(c.name)}</b><br><span class="muted">${esc(c.why)}</span></span></label>`).join('');
@@ -763,9 +774,16 @@ const ICONS = '../assets/clan/';
 const skillIcon = (k) => `<img class="sico" src="${ICONS}skills/${k}.png" alt="">`;
 const bar = (pct, cls = '') => `<div class="bar ${cls}"><i style="width:${Math.max(0, Math.min(100, pct)).toFixed(1)}%"></i></div>`;
 let gainPeriod = 'week';
+function etaLine(g) {
+  if (g.done || (g.etaHours == null && g.paceWeeks == null)) return '';
+  const bits = [];
+  if (g.etaHours != null) bits.push(`about ${g.etaHours < 1 ? Math.max(1, Math.round(g.etaHours * 60)) + ' min' : g.etaHours < 10 ? g.etaHours.toFixed(1) + ' h' : Math.round(g.etaHours).toLocaleString() + ' h'} of efficient play`);
+  if (g.paceWeeks != null) bits.push(g.paceWeeks < 1 ? 'this week at your current pace' : `${g.paceWeeks < 10 ? g.paceWeeks.toFixed(1) : Math.round(g.paceWeeks)} weeks at this week's pace`);
+  return `<div class="muted small goal-eta">⏱ ${esc(bits.join(' · '))}</div>`;
+}
 function goalRow(g, edit) {
   return `<div class="goal ${g.done ? 'done' : ''}">${g.icon ? `<img class="sico" src="${ICONS}${g.icon}" alt="">` : `<span class="gico">${g.done ? '✅' : '🎯'}</span>`}
-    <div class="grow"><div><b>${esc(g.text)}</b>${g.suggested ? ' <span class="muted">(suggested)</span>' : ''}</div>${bar(g.pct, g.done ? 'ok' : '')}</div>
+    <div class="grow"><div><b>${esc(g.text)}</b>${g.suggested ? ' <span class="muted">(suggested)</span>' : ''}</div>${bar(g.pct, g.done ? 'ok' : '')}${etaLine(g)}</div>
     ${edit ? `<div class="row" style="margin:0">${g.kind === 'custom' ? `<button class="small ghost" data-gtoggle="${g.id}">${g.done ? 'Undo' : 'Done'}</button>` : ''}${g.need != null && g.kind !== 'quest' && g.kind !== 'diary' ? `<input class="tiny" data-gtarget="${g.id}" value="${g.need}" title="Target">` : ''}<button class="small ghost" data-gmove="${g.id}|-1" title="Up">↑</button><button class="small ghost" data-gmove="${g.id}|1" title="Down">↓</button><button class="small ghost" data-gdel="${g.id}" title="Remove">✕</button></div>` : ''}</div>`;
 }
 R.account = (v) => {
@@ -798,7 +816,8 @@ R.account = (v) => {
       <div class="card"><h3>Lowest skills <small>Bidoof is judging (lovingly)</small></h3>${low.map(s => `<div class="qline">${skillIcon(s.skill)} ${esc(s.name)} ${s.level} <span class="muted">${short(s.xp)} XP</span></div>`).join('')}<h3 style="margin-top:12px">Top bosses</h3>${v.bosses.slice(0, 4).map(b => `<div class="qline">💀 ${esc(b.name)} <b>${num(b.kills)}</b></div>`).join('') || '<p class="muted">No KC yet.</p>'}</div></div>`;
   // Goals tab
   const gl = v.goals?.list || [];
-  $('#ir-goals').innerHTML = gl.length ? gl.map(g => goalRow(g, true)).join('') : `<p class="muted">No goals yet. Add one below${next ? `, or Bidoof will keep suggesting <b>${esc(next.text)}</b>` : ''}.</p>`;
+  const etaSum = gl.filter(g => !g.done && g.etaHours != null).reduce((a, g) => a + g.etaHours, 0), etaN = gl.filter(g => !g.done && g.etaHours != null).length;
+  $('#ir-goals').innerHTML = gl.length ? gl.map(g => goalRow(g, true)).join('') + (etaN ? `<p class="muted goal-total">⏱ About ${Math.round(etaSum).toLocaleString()} hours of efficient play to finish ${etaN === gl.filter(g => !g.done).length ? 'every goal' : `the ${etaN} goals Bidoof can estimate`}.</p>` : '') : `<p class="muted">No goals yet. Add one below${next ? `, or Bidoof will keep suggesting <b>${esc(next.text)}</b>` : ''}.</p>`;
   if (!$('#g-kind')) renderGoalForm();
   $('#ir-rsn').value = v.rsn; $('#ir-type').value = v.type;
   // Skills
@@ -1046,7 +1065,7 @@ function renderNeeds() {
   if (owner && rankN) items.push({ key: `rank:${rankN}`, sev: 2, title: `Ranking System has ${rankN} change${rankN > 1 ? 's' : ''} waiting`, sub: 'Nothing goes to Discord until you confirm', actions: btn('Review & post', 'data-needgo="clan|ranks"') });
   if (owner && hub?.rulesPending?.length) items.push({ key: `rules:${hub.rulesPending.length}`, sev: 2, title: `Rules have ${hub.rulesPending.length} change${hub.rulesPending.length > 1 ? 's' : ''} waiting`, sub: '#rules-and-access · nothing posts until you confirm', actions: btn('Review & post', 'data-needgo="clan|mod"') });
   const pend = owner ? (data.media?.pending || []) : [];
-  for (const r of pend.slice(0, 3)) items.push({ key: `req:${r.id}`, sev: 3, title: `${r.title}${r.seasons?.length ? ` (S${r.seasons.join(', S')})` : ''}`, sub: `Requested by ${r.who || 'someone'} in Jellyseerr`, actions: btn('Approve', `data-approve="${r.id}"`) + btn('See requests', 'data-needgo="burrow|overview"', true), snooze: 24 * 60 });
+  for (const r of pend.slice(0, 3)) items.push({ key: `req:${r.id}`, sev: 3, title: `${r.title}${r.seasons?.length ? ` (S${r.seasons.join(', S')})` : ''}`, sub: `Requested by ${r.who || 'someone'} in Jellyseerr`, actions: btn('Approve', `data-approve="${r.id}"`) + btn('Decline', `data-decline="${r.id}"`, true), snooze: 24 * 60 });
   if (pend.length > 3) items.push({ key: `req:more${pend.length}`, sev: 3, title: `${pend.length - 3} more request${pend.length - 3 > 1 ? 's' : ''} waiting`, sub: 'Jellyseerr', actions: btn('See requests', 'data-needgo="burrow|overview"', true) });
   const ready = (data.iron?.timers || []).filter(t => t.endAt && t.endAt <= Date.now());
   if (ready.length) items.push({ key: `timers:${ready.map(t => t.id || t.name).join(',')}:${Math.max(...ready.map(t => t.endAt))}`, sev: 4, title: `${ready.map(t => t.name).join(' and ')} ${ready.length > 1 ? 'are' : 'is'} ready`, sub: 'Adventurer · farm timers', actions: btn('Open timers', 'data-needgo="home|farm"'), snooze: 30 });
@@ -1104,13 +1123,13 @@ $('#dr-filter').addEventListener('click', (e) => { const c = e.target.closest('[
 
 
 // ---------- U3: one confirm sheet for anything that leaves Homebase ----------
-function confirmSheet({ where, title, body, note, button, disabled }) {
+function confirmSheet({ where, title, body, note, button, disabled, field }) {
   return new Promise((resolve) => {
     const w = document.createElement('div'); w.className = 'sheet-wrap';
     w.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="eyebrow">${esc(where)}</div><h2>${esc(title)}</h2>
-      <div class="sheet-body">${body || ''}</div>${note ? `<div class="muted sheet-note">${esc(note)}</div>` : ''}
+      <div class="sheet-body">${body || ''}${field ? `<label class="sheet-field">${esc(field.label)}<textarea rows="2" maxlength="${field.max || 300}" placeholder="${esc(field.placeholder || '')}"></textarea></label>` : ''}</div>${note ? `<div class="muted sheet-note">${esc(note)}</div>` : ''}
       <div class="sheet-btns"><button class="ghost" data-sh="0">Cancel</button><button data-sh="1" ${disabled ? 'disabled' : ''}>${esc(button || 'Confirm')}</button></div></div>`;
-    const done = (v) => { w.remove(); document.removeEventListener('keydown', key, true); resolve(v); };
+    const done = (v) => { const val = w.querySelector('.sheet-field textarea')?.value; w.remove(); document.removeEventListener('keydown', key, true); resolve(field ? (v ? (val || '').trim() : null) : v); };
     const key = (e) => { if (e.key === 'Escape') { e.stopPropagation(); done(false); } };
     w.addEventListener('click', (e) => { if (e.target === w) done(false); const b = e.target.closest('[data-sh]'); if (b) done(b.dataset.sh === '1'); });
     document.addEventListener('keydown', key, true);
@@ -1119,6 +1138,136 @@ function confirmSheet({ where, title, body, note, button, disabled }) {
 }
 window.confirmSheet = confirmSheet;
 
+
+// Decline a Jellyseerr request, with an optional reason that comes back as a note to send the friend.
+document.addEventListener('click', async (e) => {
+  const t = e.target.closest('[data-decline]'); if (!t) return;
+  const r = (data.media?.pending || []).find(x => String(x.id) === t.dataset.decline) || { title: 'this request', who: 'someone' };
+  const reason = await confirmSheet({ where: 'Jellyseerr', title: `Decline ${r.title}?`, body: `<p>${esc(r.who)} asked for it${r.at ? ` ${ago(r.at)}` : ''}. Jellyseerr will mark it declined and tell them.</p>`,
+    field: { label: 'Reason (optional, only you and your note see it)', placeholder: 'e.g. Already on Netflix, or too big for the drive' }, note: 'Jellyseerr has no reason field, so Bidoof gives you a note to send them.', button: 'Decline' });
+  if (reason === null) return;
+  t.disabled = true; const res = await api.invoke('decline', { id: t.dataset.decline, reason });
+  if (!res.ok) { t.disabled = false; alertNote(t, res.msg); return; }
+  t.closest('.req')?.classList.add('done'); t.textContent = 'Declined';
+  if (res.note) { api.invoke('copy', res.note); toast('Declined. A note for them is copied, paste it wherever you chat.'); }
+});
+
+// ---------- D/E: Moments, sessions, TempleOSRS ----------
+const thumbs = new Map();
+const MKIND = { level: '⬆️', clog: '🟣', pet: '🐾', ca: '⚔️', quest: '📜', boss: '💀', clue: '🗝️', drop: '💰', death: '🪦', achievement: '🏅' };
+function paintMoments() {
+  const list = (data.moments || data.runelite?.moments || []).filter(m => !m.quiet).slice(0, 12); const box = $('#ir-moments'); if (!box) return;
+  box.innerHTML = list.length ? list.map(m => `<div class="moment" data-mid="${esc(m.id)}">
+      ${m.file ? `<img class="m-thumb" data-mfile="${esc(m.file)}" alt="" ${thumbs.get(m.file) ? `src="${thumbs.get(m.file)}"` : ''}>` : `<div class="m-thumb none">${MKIND[m.kind] || '✨'}</div>`}
+      <div class="m-title"><b>${esc(m.title)}</b><span class="muted small">${ago(m.at)}${m.source === 'temple' ? ' · Temple' : ''}</span></div>
+      <button class="small ghost" data-mshare="${esc(m.id)}">${m.sharedAt ? 'Shared ✓' : 'Share'}</button></div>`).join('') : '<p class="muted">Nothing yet. Go get a level!</p>';
+  box.querySelectorAll('img[data-mfile]:not([src])').forEach(async (img) => { const f = img.dataset.mfile; const u = await api.invoke('moments', { thumb: f }); if (u) { thumbs.set(f, u); img.src = u; } else img.replaceWith(Object.assign(document.createElement('div'), { className: 'm-thumb none', textContent: '🖼️' })); });
+}
+R.moments = (list) => { data.moments = list; paintMoments(); };
+R.runelite = (v) => {
+  data.runelite = v; if (!data.moments) paintMoments();
+  const s = v.sessions || {}, last = v.lastSession, el = $('#ir-session'); if (!el) return;
+  const mm = (m) => m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`;
+  el.innerHTML = v.error ? `⚠️ ${esc(v.error)}` : [v.session ? `🟢 Playing now, ${mm(Math.round((Date.now() - v.session.start) / 60e3))} so far` : last ? `Last session ${ago(last.end)}: ${mm(last.mins)}${last.xp ? `, +${short(last.xp)} XP` : ''}${last.levels ? `, ${last.levels} level${last.levels > 1 ? 's' : ''}` : ''}` : '',
+    s.weekCount ? `This week: ${s.weekCount} session${s.weekCount > 1 ? 's' : ''}, ${mm(s.weekMins)}` : ''].filter(Boolean).join(' · ');
+};
+document.addEventListener('click', async (e) => {
+  const t = e.target.closest('[data-mshare]'); if (!t) return;
+  const m = (data.moments || data.runelite?.moments || []).find(x => x.id === t.dataset.mshare); if (!m) return;
+  const img = m.file && thumbs.get(m.file);
+  const note = await confirmSheet({ where: 'Discord · #achievements', title: 'Share this moment?', body: `${img ? `<img class="sheet-img" src="${img}" alt="">` : ''}<p><b>${esc(data.account?.rsn || 'Adventurer')}</b>: ${esc(m.title)}</p>`,
+    field: { label: 'Add a line (optional)', placeholder: 'e.g. Finally!!' }, note: m.sharedAt ? `You already shared this ${ago(m.sharedAt)}.` : 'Posts once, as Bidoof, with the screenshot.', button: 'Post to #achievements' });
+  if (note === null) return;
+  t.disabled = true; const r = await api.invoke('moments', { share: m.id, note }); t.disabled = false;
+  if (r.ok) { t.textContent = 'Shared ✓'; toast(r.msg); } else alertNote(t, r.msg);
+});
+R.temple = (v) => {
+  data.temple = v; const box = $('#tp-clog'); if (!box) return;
+  const errs = Object.values(v.errors || {});
+  $('#tp-sub').textContent = v.ready ? `${v.got} / ${v.of || '?'} slots · from ${v.source}${v.stats?.ehp != null ? ` · Temple EHP ${Math.round(v.stats.ehp)}, EHB ${Math.round(v.stats.ehb ?? 0)}` : ''}` : '';
+  if (!v.ready) { box.innerHTML = `<p class="muted">${esc(v.error || errs.join(' ') || 'Loading…')}</p>`; return; }
+  const hunting = new Set((data.iron?.clog || []).map(g => g.name.toLowerCase()));
+  box.innerHTML = (errs.length ? `<div class="warnline">⚠️ ${esc(errs.join(' · '))}</div>` : '') + v.tabs.map(t => `<details class="tp-tab"><summary><b>${esc(t.tab)}</b> <span class="muted">${t.got} / ${t.of}</span>${bar(100 * t.got / Math.max(1, t.of))}</summary>
+    ${t.pages.map(p => `<details class="tp-page"><summary>${esc(p.page)} <span class="muted">${p.got} / ${p.of}</span>${p.got === p.of ? ' ✅' : ''}</summary>
+      ${p.missing.length ? `<div class="chips">${p.missing.map(n => hunting.has(n.toLowerCase()) ? `<span class="chip yes">🎯 ${esc(n)}</span>` : `<span class="chip click" data-clogadd="${esc(n)}" title="Add to Hunting for">+ ${esc(n)}</span>`).join('')}</div>` : '<p class="muted">Page complete. GZ!</p>'}</details>`).join('')}</details>`).join('');
+};
+document.addEventListener('click', async (e) => {
+  const t = e.target.closest('[data-clogadd]'); if (!t) return;
+  if ((data.iron?.clog || []).length >= 12) { toast('Hunting for is full (12 items). Tick or remove one first.'); return; }
+  R.iron(await api.invoke('iron', { clog: { add: t.dataset.clogadd } })); t.className = 'chip yes'; t.textContent = `🎯 ${t.dataset.clogadd}`; toast('Added to Hunting for.');
+});
+$('#tp-refresh').addEventListener('click', async (e) => { e.target.textContent = '…'; R.temple(await api.invoke('temple', { refresh: true })); e.target.textContent = 'Refresh'; });
+api.invoke('runelite').then(R.runelite); api.invoke('moments', {}).then(R.moments); api.invoke('temple').then(R.temple);
+
+// ---------- C: Run next week, promotions, quick mod log ----------
+const toLocalInput = (t) => { const d = new Date(t); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
+let weekPick = null;
+function weekArg() {
+  const p = weekPick || data.clan?.picks || {}; const v = (id) => $(id)?.value;
+  return { boss: p.boss, skill: p.skill, start: v('#wk-start') ? Date.parse(v('#wk-start')) : null, end: v('#wk-end') ? Date.parse(v('#wk-end')) : null, botwN: v('#wk-bn'), sotwN: v('#wk-sn') };
+}
+async function paintWeek() {
+  const box = $('#wk-body'); if (!box) return;
+  const p = weekPick || data.clan?.picks; if (!p) { box.innerHTML = '<p class="muted">Loading the picks…</p>'; return; }
+  const pv = await api.invoke('week', { op: 'preview', ...weekArg() }); data.weekPreview = pv;
+  if (!$('#wk-start').value) { $('#wk-start').value = toLocalInput(pv.plan.start); $('#wk-end').value = toLocalInput(pv.plan.end); }
+  if (!$('#wk-bn').value && pv.plan.botw.n) $('#wk-bn').value = pv.plan.botw.n; if (!$('#wk-sn').value && pv.plan.sotw.n) $('#wk-sn').value = pv.plan.sotw.n;
+  $('#wk-what').innerHTML = `<b>BOTW:</b> ${esc(p.boss.name)} · <b>SOTW:</b> ${esc(p.skill.name)} <span class="muted">(change them with Use on the suggestions above, or the idea lists)</span>`;
+  box.innerHTML = `<ol class="wk-steps">${pv.steps.map(s => `<li class="${pv.done[s.id]?.ok ? 'done' : ''}">${pv.done[s.id]?.ok ? '✅' : s.ready ? '⬜' : '⚠️'} ${esc(s.label)}${!s.ready ? ` <span class="muted">· needs ${esc(s.need)} in <a class="lnk" data-tab-go="settings">Settings</a></span>` : ''}${pv.done[s.id] && !pv.done[s.id].ok ? `<div class="warnline">Last try: ${esc(pv.done[s.id].err)}</div>` : ''}</li>`).join('')}</ol>`;
+}
+function hookPreview(json) { const e = json.embeds?.[0] || {}; return `<div class="dpost"><div class="muted">${esc(json.content || '')}</div><b>${esc(e.title || '')}</b><div class="dpost-desc">${esc(e.description || '').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>')}</div><div class="muted small">+ banner picture</div></div>`; }
+document.addEventListener('click', (e) => { const u = e.target.closest('[data-usepick]'); if (!u) return; const [k, name, metric] = u.dataset.usepick.split('|'); const cur = weekPick || { ...(data.clan?.picks || {}) }; weekPick = { ...cur, [k === 'BOTW' ? 'boss' : 'skill']: { ...(cur[k === 'BOTW' ? 'boss' : 'skill'] || {}), name, metric } }; paintWeek(); });
+document.addEventListener('change', (e) => { if (e.target.closest('#wk-card')) paintWeek(); });
+$('#wk-go')?.addEventListener('click', async () => {
+  await paintWeek(); const pv = data.weekPreview; if (!pv?.ok) { toast('Pick a boss and a skill first.'); return; }
+  const when = `${new Date(pv.plan.start).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} to ${new Date(pv.plan.end).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`;
+  const ok = await confirmSheet({ where: 'Wise Old Man · Discord #pvm and #skilling · Discord events · Notion', title: 'Run next week?', button: 'Go',
+    body: `<p><b>${esc(when)}</b></p><div class="cards2">${hookPreview(pv.messages.botw)}${hookPreview(pv.messages.sotw)}</div><ul class="muted">${pv.steps.map(s => `<li>${pv.done[s.id]?.ok ? 'Done already: ' : ''}${esc(s.label)}</li>`).join('')}</ul>`,
+    note: 'The announcements ping @everyone. Steps that already worked are skipped, so pressing Go again only retries what failed.' });
+  if (!ok) return;
+  $('#wk-go').disabled = true; $('#wk-go').textContent = 'Running…';
+  const r = await api.invoke('week', { op: 'run', ...weekArg() }); $('#wk-go').disabled = false; $('#wk-go').textContent = 'Review & go';
+  $('#wk-out').innerHTML = (r.steps || []).map(s => `<div class="${s.ok ? '' : 'warnline'}">${s.ok ? '✅' : '⚠️'} ${esc(s.msg)}${s.help ? `<div class="muted">${esc(s.help)}</div>` : ''}</div>`).join('') || esc(r.msg || '');
+  paintWeek(); api.invoke('week').then(w => { data.week = w; });
+});
+api.invoke('week').then(w => { data.week = w; }); setTimeout(paintWeek, 1500);
+document.addEventListener('click', (e) => { if (e.target.closest('#clan-nav [data-csub="events"],[data-csubgo="events"]')) paintWeek(); });
+document.addEventListener('click', async (e) => {
+  const t = e.target.closest('[data-winners]'); if (!t) return;
+  const c = (data.wom?.competitions || []).find(x => String(x.id) === t.dataset.winners); if (!c) return;
+  const ok = await confirmSheet({ where: `Discord · ${c.kind === 'BOTW' ? '#pvm' : '#skilling'}`, title: `Post the ${c.kind} winners?`, body: `<div class="dpost">${esc(`🏆 ${c.title} is over!`)}<br>${c.top.slice(0, 3).map((p, i) => `${['🥇', '🥈', '🥉'][i]} <b>${esc(p.name)}</b>: ${p.gained.toLocaleString()}`).join('<br>')}</div>`, note: 'The crown command gets copied for you afterwards.', button: 'Post' });
+  if (!ok) return; t.disabled = true; const r = await api.invoke('week', { op: 'winners', id: c.id }); t.disabled = false;
+  if (r.ok) { t.outerHTML = '<span class="muted">Winners posted ✓</span>'; toast(r.msg); data.week = await api.invoke('week'); } else alertNote(t, r.msg);
+});
+document.addEventListener('click', async (e) => {
+  const t = e.target.closest('[data-promote]'); if (!t) return;
+  const [name, rank] = t.dataset.promote.split('|'); window.__prRank = rank;
+  const ok = await confirmSheet({ where: 'Notion · Mod Log', title: `Promote ${name} to ${rank}?`, body: `<label class="sheet-field">New rank<select id="pr-rank"><option ${rank === 'jade' ? 'selected' : ''}>jade</option><option ${rank === 'red topaz' ? 'selected' : ''}>red topaz</option></select></label>`, note: 'Bidoof logs it and takes them off the list until their next rank. You change the rank in game and in Discord.', button: 'Log the promotion' });
+  if (!ok) return;
+  const chosen = window.__prRank || rank; t.disabled = true; const r = await api.invoke('promote', { name, rank: chosen });
+  if (r.ok) { t.textContent = 'Done ✓'; toast(r.msg); } else { t.disabled = false; alertNote(t, r.msg); }
+});
+document.addEventListener('change', (e) => { if (e.target.id === 'pr-rank') window.__prRank = e.target.value; });
+async function openModLog(pre = {}) {
+  window.__ml = { type: pre.type || 'Mod action', who: pre.who || '', area: pre.area || '', note: pre.note || '' };
+  const opt = (list, v) => list.map(x => `<option ${x === v ? 'selected' : ''}>${x}</option>`).join('');
+  const ok = await confirmSheet({ where: 'Notion · Mod Log', title: 'Log it', button: 'Add to Notion',
+    body: `<div class="form ml-form"><label class="sheet-field">Type<select data-ml="type">${opt(['Mod action', 'Config change', 'To-do', 'Idea'], window.__ml.type)}</select></label>
+      <label class="sheet-field">Who it involved<input data-ml="who" value="${esc(window.__ml.who)}" placeholder="e.g. Sam (optional)"></label>
+      <label class="sheet-field">Area<select data-ml="area">${opt(['', 'Roles', 'Channels', 'Bots', 'Rules', 'Events', 'Onboarding', 'Other'], window.__ml.area)}</select></label>
+      <label class="sheet-field">Note<textarea data-ml="note" rows="3" maxlength="1500" placeholder="What happened or what to do">${esc(window.__ml.note)}</textarea></label></div>` });
+  if (!ok) return;
+  const m = window.__ml; if (!m.note.trim() && !m.who.trim()) { toast('Nothing to log. Add a note.'); return; }
+  const r = await api.invoke('modlog', { ...m, area: m.area ? [m.area] : [] }); toast(r.ok ? 'Logged in Notion ✓' : `Not logged: ${r.msg}`);
+}
+window.openModLog = openModLog;
+document.addEventListener('input', (e) => { const f = e.target.dataset?.ml; if (f && window.__ml) window.__ml[f] = e.target.value; });
+document.addEventListener('change', (e) => { const f = e.target.dataset?.ml; if (f && window.__ml) window.__ml[f] = e.target.value; });
+document.addEventListener('click', (e) => {
+  if (e.target.closest('#ml-open')) return openModLog();
+  const t = e.target.closest('[data-logthis]'); if (!t) return; const [kind, ...rest] = t.dataset.logthis.split('|'); const text = rest.join('|');
+  openModLog({ type: kind === 'ticket' ? 'To-do' : 'Mod action', area: kind === 'ticket' ? 'Other' : 'Rules', note: text });
+});
 
 // ---------- U4: Settings side menu, Connections, Appearance ----------
 function applyUi(ui = {}) {
@@ -1149,13 +1298,17 @@ const CONN_GROUPS = [
   ['Discord', [
     ['discord', 'Bidoof bot', 'secret', 'discord.com/developers → New Application → Bot → Reset Token. Turn on all 3 Privileged Gateway Intents. Invite with permissions 66560 (view channels and read history only). Restart Bidoof after changing it.'],
     ['butlerWebhook', 'burrow butler webhook', 'secret', 'Server Settings → Integrations → Webhooks → burrow butler → Copy Webhook URL. Its channel must be #get-roles. Only used when you confirm a post.'],
-    ['rulesWebhook', '#rules-and-access webhook', 'secret', 'Server Settings → Integrations → Webhooks → New Webhook, channel #rules-and-access, Copy Webhook URL. Only used when you confirm a post.']]],
+    ['rulesWebhook', '#rules-and-access webhook', 'secret', 'Server Settings → Integrations → Webhooks → New Webhook, channel #rules-and-access, Copy Webhook URL. Only used when you confirm a post.'],
+    ['achievementsWebhook', '#achievements webhook', 'secret', 'Same steps, channel #achievements. Only used when you press Share on a Moment.'],
+    ['pvmWebhook', '#pvm webhook', 'secret', 'Same steps, channel #pvm. Used for the weekly BOTW announcement when you press Post.'],
+    ['skillingWebhook', '#skilling webhook', 'secret', 'Same steps, channel #skilling. Used for the weekly SOTW announcement when you press Post.']]],
   ['Notion', [
     ['notion', 'Discord Hub sync', 'secret', 'notion.so/profile/integrations → New integration (Internal) → copy the secret. Then on the Discord Hub page: ••• → Connections → add it.']]],
   ['OSRS', [
     ['wom', 'Wise Old Man', 'cfg:owner.rsn', 'Your RSN. Bidoof reads your levels and gains from Wise Old Man.'],
-    ['temple', 'TempleOSRS', 'soon', 'Collection log details. Coming with 0.7.'],
-    ['runelite', 'RuneLite folder', 'soon', 'Farm timers and screenshots straight from RuneLite. Coming with 0.7.']]],
+    ['temple', 'TempleOSRS', 'auto', 'Collection log by category, plus Temple\'s EHP and EHB. Uses your RSN. Sync it in game with the TempleOSRS plugin.'],
+    ['runelite', 'RuneLite folder', 'cfg:paths.runelite', 'Read only. Farm and birdhouse timers from Time Tracking, and new screenshots become Moments.'],
+    ['womCode', 'WOM group verification code', 'secret', 'The code you got when the clan group was made on Wise Old Man. Lets Bidoof create the weekly competitions. Only used when you press Run next week.']]],
   ['This PC', [
     ['ntfy', 'Phone alerts (ntfy)', 'secret', 'Install the free ntfy app, subscribe to a long random topic only you know, and paste the same name here. Test sends a real alert.'],
     ['twitchClientId', 'Twitch client ID', 'secret', 'dev.twitch.tv/console → Register Your Application → Client ID.'],
@@ -1168,7 +1321,7 @@ let connStat = {};
 const cfgVal = (path) => path.split('.').reduce((o, p) => o?.[p], cfg);
 function connState(id, kind) {
   if (kind === 'soon') return { cls: 'idle', text: 'Not built yet' };
-  const st = connStat[id], set = kind === 'secret' ? (data.cfgSecrets || []).includes(id) : !!cfgVal(kind.slice(4));
+  const st = connStat[id], set = kind === 'auto' ? !!cfgVal('owner.rsn') : kind === 'secret' ? (data.cfgSecrets || []).includes(id) : !!cfgVal(kind.slice(4));
   if (!set) return { cls: 'idle', text: 'Not set up' };
   if (!st) return { cls: 'idle', text: 'Saved, not tested yet' };
   if (st.ok) return { cls: 'ok', text: `Worked ${ago(st.at)} · ${st.msg}` };
@@ -1182,7 +1335,7 @@ function paintConns() {
   let ok = 0, bad = 0, idle = 0;
   $('#conns').innerHTML = groups.map(([g, rows]) => `<section class="card conngroup"><div class="conngroup-h">${esc(g)}</div>${rows.filter(([id]) => owner || !['ntfy', 'twitchClientId', 'twitchSecret', 'backups'].includes(id)).map(([id, name, kind, help]) => {
     const st = connState(id, kind); if (kind !== 'soon') { if (st.cls === 'ok') ok++; else if (st.cls === 'bad') bad++; else idle++; }
-    const field = kind === 'soon' ? '' : kind === 'secret'
+    const field = kind === 'soon' || kind === 'auto' ? '' : kind === 'secret'
       ? `<input type="password" data-connsecret="${id}" autocomplete="off" placeholder="${(data.cfgSecrets || []).includes(id) ? '•••••• saved. Type to replace, or CLEAR to remove' : 'Paste it here'}">`
       : `<input data-conncfg="${kind.slice(4)}" value="${esc(cfgVal(kind.slice(4)) ?? '')}" placeholder="${esc(name)}">`;
     return `<div class="conn" data-conn="${id}"><span class="sdot ${st.cls}"></span><div class="conn-name"><b>${esc(name)}</b><span class="conn-st ${st.cls}">${esc(st.text)}</span></div>

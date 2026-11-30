@@ -8,6 +8,14 @@ Run **Bidoof-Buddy-Setup-0.7.0.exe** (no admin needed). It adds a desktop and St
 First run asks if you run the server or are a clanmate. Clanmates get the lite edition (clan events, ironman timers, pep talks, and a single "is The Burrow up?" light).
 Uninstall from Windows Settings → Apps. start.bat still works too.
 
+## New in 0.8.0: Burrow, RuneLite, Temple and clan tools
+
+- **The Burrow:** request cards with poster, who and when, plus Approve and Decline (with an optional reason, which comes back as a note you can paste to them). A disk forecast on the System card and the D: tile, with a warning at 4 weeks left.
+- **RuneLite (read only):** birdhouse and herb run timers straight from Time Tracking, screenshots become Moments with a dance, and play sessions with a summary when RuneLite closes.
+- **TempleOSRS:** collection log by category under Adventurer → Clog, with missing items you can add to Hunting for. Temple's EHP and EHB.
+- **Moments:** Share to #achievements (only when you press it). Wise Old Man milestones join in. Goals show hours of efficient play left.
+- **Clan:** Run next week (WOM competitions, #pvm and #skilling posts, Discord events, Notion line), Post winners, one-click promotions logged to Notion, and Log it for the mod log.
+
 ## New in 0.7.0: the new look
 
 - **Four areas instead of eight tabs**: Today, The Burrow, Clan and Adventurer, plus Settings at the bottom. Click Bidoof's avatar for his wardrobe and care page. Stream moved to The Burrow → Going live.

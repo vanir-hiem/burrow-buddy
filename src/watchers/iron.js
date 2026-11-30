@@ -31,7 +31,7 @@ function view() {
   const t = store.get('iron.timers', {}), ch = store.get('iron.chores', {});
   const d = ch[dayKey()] || {}, w = ch[weekKey()] || {};
   return {
-    timers: Object.entries(TIMERS).map(([id, x]) => ({ id, name: x.name, icon: x.icon, mins: x.mins, variants: x.variants || null, endAt: t[id]?.endAt || null, variant: t[id]?.variant || null })),
+    timers: Object.entries(TIMERS).map(([id, x]) => ({ id, name: x.name, icon: x.icon, mins: x.mins, variants: x.variants || null, endAt: t[id]?.endAt || null, variant: t[id]?.variant || null, source: t[id]?.source || null })),
     daily: DAILY.map(([id, name, why]) => ({ id, name, why, done: !!d[id] })),
     weekly: WEEKLY.map(([id, name, why]) => ({ id, name, why, done: !!w[id] })),
     clog: config.get().iron.clogGoals || []
@@ -45,6 +45,14 @@ function startTimer(id, variant) {
   t[id] = { endAt: Date.now() + mins * 60e3, variant: variant || null, told: false };
   store.set('iron.timers', t); emit(); return view();
 }
+// RuneLite's Time Tracking knows when things were planted. Use it unless X started a newer timer by hand.
+function syncTimer(id, endAt, source, variant) {
+  if (!TIMERS[id] || !endAt || endAt < Date.now() - 6 * 3600e3) return;
+  const t = store.get('iron.timers', {}); const cur = t[id];
+  if (cur && (cur.endAt === endAt || (cur.source !== source && cur.endAt > endAt))) return;
+  t[id] = { endAt, variant: variant || null, told: endAt <= Date.now(), source };
+  store.set('iron.timers', t); emit();
+}
 function stopTimer(id) { const t = store.get('iron.timers', {}); delete t[id]; store.set('iron.timers', t); emit(); return view(); }
 function chore(kind, id, done) {
   const ch = store.get('iron.chores', {}); const k = kind === 'weekly' ? weekKey() : dayKey();
@@ -55,6 +63,7 @@ function chore(kind, id, done) {
 function clog(arg) {
   const goals = [...(config.get().iron.clogGoals || [])];
   if (arg.set) { const old = Object.fromEntries(goals.map(g => [g.name.toLowerCase(), g])); config.save({ iron: { clogGoals: arg.set.map(n => String(n).trim()).filter(Boolean).slice(0, 12).map(n => old[n.toLowerCase()] || { name: n.slice(0, 60), got: false }) } }); }
+  if (arg.add) { const n = String(arg.add).trim().slice(0, 60); if (n && !goals.some(g => g.name.toLowerCase() === n.toLowerCase()) && goals.length < 12) { goals.push({ name: n, got: false }); config.save({ iron: { clogGoals: goals } }); } }
   if (arg.got != null && goals[arg.got]) {
     goals[arg.got] = { ...goals[arg.got], got: true, at: Date.now() };
     config.save({ iron: { clogGoals: goals } });
@@ -83,4 +92,4 @@ function tick() {
   onView(v);
 }
 function start(cb) { onView = cb; tick(); return setInterval(tick, 30e3); }
-module.exports = { start, view, startTimer, stopTimer, chore, clog, TIMERS };
+module.exports = { start, view, startTimer, syncTimer, stopTimer, chore, clog, TIMERS };

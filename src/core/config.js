@@ -25,6 +25,7 @@ const DEFAULTS = {
     backups: 'D:\\Backups\\Burrow',
     wishlist: path.join(process.env.USERPROFILE || 'C:\\Users\\you', 'Desktop', 'The Burrow', 'server stuff.txt'),
     apps: 'D:\\Apps',
+    runelite: path.join(process.env.USERPROFILE || 'C:\\Users\\you', '.runelite'),
     fangame: path.join(process.env.USERPROFILE || 'C:\\Users\\you', 'Desktop', 'Pokemon Fangame'),
     serverDoc: path.join(process.env.USERPROFILE || 'C:\\Users\\you', 'Desktop', 'The Burrow', 'Bidoof Buddy', 'The Burrow Server Master Reference.docx')
   },

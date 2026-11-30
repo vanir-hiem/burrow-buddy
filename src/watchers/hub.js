@@ -374,4 +374,34 @@ async function todo(id, done) {
   await tick(); return { ok: true };
 }
 
-module.exports = { start, tick, edit, preview, apply, discardPending, todo, rulesScan, rulesRepost, rulesPreview, rulesApply, rulesDiscard, rulesFinished, rulesReset, _patchRules: patchRules, view: () => view, _patchLines: patchLines, _derive: (ns) => { nodes = ns; return derive(); } };
+// The BOTW/SOTW line in the hub ("Run next week" step 4). Keeps its bold label.
+async function setCurrentWeek(line) {
+  if (!config.secret('notion')) throw new Error('No Notion key in Settings.');
+  if (!nodes?.length) await tick(true);
+  const n = refs().botw; if (!n) throw new Error('Couldn\'t find the BOTW line in your Notion hub.');
+  await notion.setText(n, line, { keepPrefix: true }); tick(true).catch(() => {});
+  return 'Notion hub updated';
+}
+// Quick mod log: a row in the hub's log database (the same one the to-dos live in).
+async function logMod({ type = 'Mod action', who = '', area = [], note = '', title = '' } = {}) {
+  if (!config.secret('notion')) return { ok: false, msg: 'Add the Notion key in Settings first.' };
+  try {
+    const db = await notion.call(`/databases/${ids().todosDb}`); const P = db.properties || {};
+    const byType = (t) => Object.entries(P).find(([, v]) => v.type === t)?.[0];
+    const named = (re, t) => Object.entries(P).find(([k, v]) => re.test(k) && (!t || v.type === t))?.[0];
+    const props = {}; const tKey = byType('title');
+    const name = (title || [type === 'Mod action' && who ? who : '', note].filter(Boolean).join(': ') || type).slice(0, 200);
+    props[tKey] = { title: [{ text: { content: name } }] };
+    const typeKey = named(/^type$/i); if (typeKey) props[typeKey] = P[typeKey].type === 'multi_select' ? { multi_select: [{ name: type }] } : { select: { name: type } };
+    const areaKey = named(/^area$/i); const areas = (Array.isArray(area) ? area : [area]).filter(Boolean);
+    if (areaKey && areas.length) props[areaKey] = P[areaKey].type === 'select' ? { select: { name: areas[0] } } : { multi_select: areas.map(a => ({ name: a })) };
+    const whoKey = named(/^(who|member|person|people|involved)/i, 'rich_text'); if (whoKey && who) props[whoKey] = { rich_text: [{ text: { content: who.slice(0, 200) } }] };
+    const notesKey = named(/^notes?$/i, 'rich_text'); if (notesKey && note) props[notesKey] = { rich_text: [{ text: { content: (whoKey || !who ? note : `${who}: ${note}`).slice(0, 1900) } }] };
+    const dateKey = named(/^date$/i, 'date'); if (dateKey) props[dateKey] = { date: { start: new Date().toISOString().slice(0, 10) } };
+    const st = named(/^status$/i); if (st && type === 'Mod action') props[st] = { [P[st].type === 'select' ? 'select' : 'status']: { name: 'Done' } };
+    const page = await notion.call('/pages', { method: 'POST', body: { parent: { database_id: ids().todosDb }, properties: props } });
+    tick(true).catch(() => {});
+    return { ok: true, msg: 'Logged in Notion.', url: page?.url };
+  } catch (e) { return { ok: false, msg: e.message }; }
+}
+module.exports = { setCurrentWeek, logMod, start, tick, edit, preview, apply, discardPending, todo, rulesScan, rulesRepost, rulesPreview, rulesApply, rulesDiscard, rulesFinished, rulesReset, _patchRules: patchRules, view: () => view, _patchLines: patchLines, _derive: (ns) => { nodes = ns; return derive(); } };

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Bidoof Buddy</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://cdn.discordapp.com; style-src 'self' 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://cdn.discordapp.com https://image.tmdb.org; style-src 'self' 'unsafe-inline'">
 <link rel="stylesheet" href="panel.css"></head>
 <body>
 <aside>
@@ -187,6 +187,10 @@
         <div class="row"><b style="min-width:60px">SOTW</b><button class="small" data-banner="pick|sotw">Choose picture</button><button class="small ghost" data-banner="copy|sotw">Copy for Discord</button><button class="small ghost" data-banner="open|sotw">Show file</button><button class="small ghost" data-banner="reset|sotw">Use the original</button></div>
         <div class="muted" id="bn-note"></div></details>
       <div class="card" data-owner><h3><img class="hico" src="../assets/clan/icons/compass.png" alt=""> Bidoof suggests for next week <small>avoids recent repeats</small></h3><div id="c-picks"></div></div>
+      <div class="card" data-owner id="wk-card"><h3><img class="hico" src="../assets/clan/icons/event.png" alt=""> Run next week <small>competitions, announcements, events and Notion in one go</small></h3>
+        <div id="wk-what"></div>
+        <div class="row"><label class="muted">Starts <input type="datetime-local" id="wk-start"></label><label class="muted">Ends <input type="datetime-local" id="wk-end"></label><label class="muted">BOTW # <input id="wk-bn" type="number" min="1" style="width:70px"></label><label class="muted">SOTW # <input id="wk-sn" type="number" min="1" style="width:70px"></label></div>
+        <div id="wk-body"></div><button id="wk-go">Review &amp; go</button><div id="wk-out"></div></div>
       <div class="card"><h3><img class="hico" src="../assets/clan/icons/hiscores.png" alt=""> This week's standings <small>live from Wise Old Man</small></h3><div id="competitions"></div></div>
       <div class="cards2" data-owner>
         <div class="card"><h3><img class="hico" src="../assets/clan/icons/event.png" alt=""> Running next week, step by step</h3><ol class="steps" id="c-event-steps"></ol>
@@ -231,6 +235,7 @@
     
 
     <div class="csub" id="csub-mod">
+      <div class="row" data-owner style="justify-content:flex-end;margin-top:0"><button class="small" id="ml-open">📝 Log it</button></div>
       <div class="card hidden" id="c-rulesmove" data-owner><h3>💬 Let Bidoof edit the rules post <small>one time</small></h3>
         <p class="why" style="margin-top:0">You posted the rules yourself, and Discord only lets the sender edit a message. Bidoof can repost them once, exactly as they are (text, code blocks and pictures), through a webhook in #rules-and-access. After that, rule edits here update Discord in place.</p>
         <ol class="steps" id="rm-steps"><li>Server Settings → Integrations → Webhooks → New Webhook. Name it (burrow butler is fine), set the channel to <b>#rules-and-access</b>, Copy Webhook URL.</li>
@@ -306,7 +311,8 @@
       <button data-isub="clog">Clog</button>
       <button data-isub="progress">Progress</button>
     </div>
-    <div class="isub on" id="isub-overview"><div id="ir-overview"><p class="muted">Loading your account…</p></div></div>
+    <div class="isub on" id="isub-overview"><div id="ir-overview"><p class="muted">Loading your account…</p></div>
+      <div class="card" id="ir-moments-card"><h3>Recent moments <small>from your RuneLite screenshots and TempleOSRS</small></h3><div id="ir-session" class="muted"></div><div id="ir-moments" class="moments"><p class="muted">Nothing yet. Go get a level!</p></div></div></div>
     <div class="isub" id="isub-goals">
       <div class="card"><h3>🎯 Your goals <small>Bidoof cheers when one is done. Reorder with the arrows. Change a target and it saves.</small></h3><div id="ir-goals"></div></div>
       <div class="card"><h3>Add a goal</h3><div class="row" id="ir-addgoal"></div><p class="muted" id="ir-goal-note"></p></div>
@@ -317,6 +323,7 @@
     <div class="isub" id="isub-clog">
       <div class="card"><h3><img class="hico" src="../assets/clan/icons/clog.png" alt=""> Collection log</h3><div id="ir-clog"></div></div>
       <div class="card"><h3>Hunting for <small>Bidoof does the purple dance when you get one</small></h3><div id="clog"></div></div>
+      <div class="card"><h3>By category <small id="tp-sub"></small> <button class="small ghost" id="tp-refresh">Refresh</button></h3><div id="tp-clog"><p class="muted">Loading…</p></div></div>
     </div>
     <div class="isub" id="isub-progress"><div class="card"><h3>Gains <small>from Wise Old Man</small></h3><div class="subnav" id="gain-nav" style="margin-bottom:8px"><button data-gp="day">Today</button><button data-gp="week" class="on">This week</button><button data-gp="month">This month</button></div><div id="ir-gains"></div></div><div class="cards2"><div class="card"><h3>📜 Quests</h3><div id="ir-quests"></div></div><div class="card"><h3><img class="hico" src="../assets/clan/icons/diary.png" alt=""> Achievement diaries</h3><div id="ir-diaries"></div></div></div>
       <div class="card"><h3><img class="hico" src="../assets/clan/icons/gm-ca.png" alt=""> Combat achievements</h3><div id="ir-ca"></div></div></div>

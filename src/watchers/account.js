@@ -102,6 +102,47 @@ function build(hs, wom, sync, gains) {
   };
 }
 
+// Wise Old Man milestones (99s, 100 KC, base levels) become Moments. The first run only remembers what's there.
+async function womAchievements() {
+  const list = await http(`${WOM}/players/${encodeURIComponent(rsn().toLowerCase())}/achievements`, { timeout: 20000 });
+  const last = store.get('acct.lastAch', null); const newest = (list || []).reduce((m, a) => Math.max(m, Date.parse(a.createdAt) || 0), 0);
+  if (last != null) for (const a of (list || []).filter(x => Date.parse(x.createdAt) > last)) require('../core/moments').add({ kind: 'achievement', title: a.name, at: Date.parse(a.createdAt), source: 'wom' });
+  if (newest && newest !== last) store.set('acct.lastAch', newest);
+}
+// ---------- goal time estimates (WOM efficiency rates) ----------
+async function fetchRates() {
+  const c = store.get('acct.rates', null); if (c && Date.now() - c.at < 864e5) return c;
+  const t = type() === 'regular' ? 'main' : 'ironman';
+  const [ehp, ehb] = await Promise.all([http(`${WOM}/efficiency/rates?metric=ehp&type=${t}`, { timeout: 20000 }).catch(() => null), http(`${WOM}/efficiency/rates?metric=ehb&type=${t}`, { timeout: 20000 }).catch(() => null)]);
+  if (!ehp && !ehb) return c;
+  return store.set('acct.rates', { at: Date.now(), ehp: ehp || c?.ehp || [], ehb: ehb || c?.ehb || [] });
+}
+// Hours of efficient play from xp a to xp b, walking the rate brackets (xp/hour by starting xp).
+function skillHours(rates, skill, a, b) {
+  const r = (rates?.ehp || []).find(x => x.skill === skill); const m = (r?.methods || []).filter(x => x.rate > 0).sort((x, y) => x.startExp - y.startExp);
+  if (!m.length || b <= a) return null;
+  let h = 0;
+  for (let i = 0; i < m.length; i++) {
+    const lo = Math.max(a, m[i].startExp), hi = Math.min(b, m[i + 1]?.startExp ?? Infinity);
+    if (hi > lo) h += (hi - lo) / m[i].rate;
+  }
+  return h;
+}
+function bossHours(rates, boss, kills) { const r = (rates?.ehb || []).find(x => (x.boss || x.metric) === boss); return r?.rate > 0 ? kills / r.rate : null; }
+function eta(goal, v, out) {
+  const rates = store.get('acct.rates', null); if (out.done) return;
+  if (goal.kind === 'skill') {
+    const s = v.skills.find(x => x.skill === goal.key); if (!s) return;
+    out.etaHours = skillHours(rates, goal.key, s.xp, xpFor(goal.target));
+    const wk = v.gains?.week?.skills?.find(x => x.skill === goal.key)?.xp || 0;
+    if (wk > 0) out.paceWeeks = (xpFor(goal.target) - s.xp) / wk;
+  } else if (goal.kind === 'boss') {
+    out.etaHours = bossHours(rates, goal.key, Math.max(0, goal.target - (out.have || 0)));
+    const wk = v.gains?.week?.bosses?.find(x => x.boss === goal.key)?.kills || 0;
+    if (wk > 0) out.paceWeeks = Math.max(0, goal.target - (out.have || 0)) / wk;
+  }
+}
+
 // ---------- goals (editable) ----------
 function goals() { return config.get().iron.goals || []; }
 function progress(goal, v) {
@@ -134,6 +175,7 @@ function progress(goal, v) {
     out.text = goal.label || 'Goal'; out.pct = out.done ? 100 : 0;
   }
   if (goal.label && goal.kind !== 'custom') out.text = `${goal.label}: ${out.text}`;
+  try { eta(goal, v, out); } catch {}
   return out;
 }
 function goalView(v = view) {
@@ -172,6 +214,8 @@ async function tick() {
   if (!rsn()) { view = { ready: false, errors: { setup: 'Set your RSN in Settings → General.' } }; onView(view); return view; }
   const errors = {};
   const grab = async (k, fn) => { try { return await fn(); } catch (e) { errors[k] = e.status === 404 ? 'not found (check the RSN and account type)' : e.message; return null; } };
+  fetchRates().catch(() => {});
+  womAchievements().catch(() => {});
   const [hs, wom, sync, day, week, month] = await Promise.all([grab('hiscores', fetchHiscores), grab('wom', fetchWom), grab('wikisync', fetchSync),
     grab('gains', () => fetchGains('day')), grab('gains', () => fetchGains('week')), grab('gains', () => fetchGains('month'))]);
   if (!hs && !wom) { view = { ...(view || {}), errors, stale: true }; view.goals = goalView(); onView(view); return view; }
@@ -192,4 +236,4 @@ async function updateWom() {
 }
 function start(cb) { onView = cb; if (view?.ready) { view.goals = goalView(); onView(view); } tick(); return setInterval(tick, 20 * 60e3); }
 function get() { return { ...view, goals: goalView() }; }
-module.exports = { start, tick, get, editGoals, updateWom, xpFor, levelFor, SKILLS, _build: build, _progress: progress };
+module.exports = { start, tick, get, editGoals, updateWom, xpFor, levelFor, SKILLS, _build: build, _progress: progress, _skillHours: skillHours };

@@ -376,3 +376,36 @@ body.popover .need{flex-wrap:wrap}body.popover .need-act{flex-basis:100%}
 body.popover .needs-head .muted{display:none}
 .quick .card.slim{align-self:start}
 .quick .card.slim h3{margin-bottom:4px}
+
+/* 0.8: Jellyseerr request cards */
+.reqs{display:grid;gap:8px}
+.req{display:flex;gap:10px;align-items:center}
+.req.done{opacity:.5}
+.req-poster{width:40px;height:60px;border-radius:6px;object-fit:cover;flex:none;background:var(--card2,rgba(127,127,127,.15))}
+.req-poster.none{display:grid;place-items:center;font-size:18px}
+.req .grow{flex:1;min-width:0}
+.req-btns{display:flex;gap:6px;flex:none}
+.sheet-field{display:grid;gap:4px;margin-top:10px;font-size:13px}
+.sheet-field textarea{width:100%;resize:vertical;font:inherit}
+
+/* 0.8: Moments, Temple clog */
+.moments{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-top:8px}
+.moment{display:grid;gap:6px;padding:8px;border-radius:10px;background:var(--card2,rgba(127,127,127,.08))}
+.m-thumb{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:6px;background:rgba(127,127,127,.15)}
+.m-thumb.none{display:grid;place-items:center;font-size:28px}
+.m-title{display:grid;gap:2px;font-size:13px;line-height:1.3}
+.moment button{justify-self:start}
+.sheet-img{max-width:100%;border-radius:8px;margin-bottom:8px}
+.srcbadge{font-size:11px;padding:1px 6px;border-radius:999px;background:var(--sel,rgba(127,127,127,.2))}
+.goal-eta{margin-top:3px}
+.tp-tab{margin:6px 0}.tp-tab>summary{cursor:pointer;display:grid;grid-template-columns:auto auto 1fr;gap:8px;align-items:center}
+.tp-page{margin:4px 0 4px 16px}.tp-page>summary{cursor:pointer}
+.tp-page .chips{margin:6px 0 4px}
+
+/* 0.8: Run next week, mod log */
+.wk-steps{margin:8px 0;padding-left:20px}.wk-steps li{margin:4px 0}.wk-steps li.done{opacity:.7}
+#wk-card .row label{display:grid;gap:2px;font-size:12px}
+.dpost{padding:10px;border-radius:8px;background:rgba(127,127,127,.1);font-size:12.5px;max-height:220px;overflow:auto}
+.dpost-desc{margin-top:4px}
+.ml-form{display:grid;gap:6px}
+.sheet-field select,.sheet-field input{font:inherit}

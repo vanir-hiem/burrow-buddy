@@ -33,6 +33,21 @@ const CHECKS = {
     return `Signed in as ${r.json?.username || 'the bot'} (read only)`;
   },
   async butlerWebhook() { const r = http(await get(need('butlerWebhook')), 'Discord'); return `Webhook "${r.json?.name || '?'}" in channel ${r.json?.channel_id || '?'}`; },
+  async achievementsWebhook() { const r = http(await get(need('achievementsWebhook')), 'Discord'); return `Webhook "${r.json?.name || '?'}" in channel ${r.json?.channel_id || '?'}`; },
+  async pvmWebhook() { const r = http(await get(need('pvmWebhook')), 'Discord'); return `Webhook "${r.json?.name || '?'}" in channel ${r.json?.channel_id || '?'}`; },
+  async skillingWebhook() { const r = http(await get(need('skillingWebhook')), 'Discord'); return `Webhook "${r.json?.name || '?'}" in channel ${r.json?.channel_id || '?'}`; },
+  async womCode() { need('womCode'); const id = config.get().wom?.groupId; if (!id) throw new Error('No clan group ID set'); const r = http(await get(`https://api.wiseoldman.net/v2/groups/${id}`), 'Wise Old Man'); return `Saved for ${r.json?.name || 'the group'} (checked when you first run a week)`; },
+  async temple() {
+    const rsn = config.get().owner?.rsn; if (!rsn) throw Object.assign(new Error('Add your RSN under General'), { notSet: true });
+    const r = http(await get(`https://templeosrs.com/api/player_info.php?player=${encodeURIComponent(rsn)}`), 'TempleOSRS');
+    if (r.json?.error) throw new Error('Temple doesn\'t know this player yet. Add them on templeosrs.com'); return 'Temple knows you';
+  },
+  async runelite() {
+    const d = config.get().paths?.runelite; if (!d) throw Object.assign(new Error('Not set up yet'), { notSet: true });
+    if (!fs.existsSync(require('path').join(d, 'profiles2'))) throw new Error('That isn\'t a RuneLite folder (no profiles2 inside)');
+    const v = require('../watchers/runelite').view(); if (v.error) throw new Error(v.error);
+    return v.shotsDir && fs.existsSync(v.shotsDir) ? 'Timers and screenshots found' : 'Timers found, no screenshots folder yet';
+  },
   async rulesWebhook() {
     const r = http(await get(need('rulesWebhook')), 'Discord');
     if (r.json?.channel_id !== RULES_CHANNEL) throw new Error(`This webhook posts to a different channel (${r.json?.channel_id}), not #rules-and-access`);
