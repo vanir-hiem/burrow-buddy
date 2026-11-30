@@ -4,9 +4,20 @@ A sleepy pixel-art Bidoof who lives in your Windows system tray, cheers you on (
 and keeps an eye on The Burrow: Jellyfin and friends, the Discord server, the clan and your streams.
 
 ## Install it
-Run **Bidoof-Buddy-Setup-0.6.2.exe** (no admin needed). It adds a desktop and Start menu shortcut and keeps your settings and keys from the start.bat version.
+Run **Bidoof-Buddy-Setup-0.7.0.exe** (no admin needed). It adds a desktop and Start menu shortcut and keeps your settings and keys from the start.bat version.
 First run asks if you run the server or are a clanmate. Clanmates get the lite edition (clan events, ironman timers, pep talks, and a single "is The Burrow up?" light).
 Uninstall from Windows Settings → Apps. start.bat still works too.
+
+## New in 0.7.0: the new look
+
+- **Four areas instead of eight tabs**: Today, The Burrow, Clan and Adventurer, plus Settings at the bottom. Click Bidoof's avatar for his wardrobe and care page. Stream moved to The Burrow → Going live.
+- **Today opens with "Needs you"**: down apps (one item with Restart all), problems, Discord and rules changes waiting, Jellyseerr requests, ready farm runs and rank-ups. Each has its button plus Snooze. Farm runs and chores live on Today now.
+- **Activity**: the bell opens everything Bidoof noticed, grouped by day, with filters. The weekly recap is one click from there.
+- **Area pages**: one-line sub-tabs (extras fold into More), even tiles, banners as a thin strip. Burrow: How it works is inside Reference, and the service grid and System card moved here. Clan: Bingo is under Events, Bots and setup under Mod. Adventurer: Gains plus Quests and diaries became Progress.
+- **One confirm sheet** for anything posted to Discord: where it goes, the exact before and after, one button. Editing opens a side drawer.
+- **Settings → Connections**: every key, webhook and folder in one list with a status dot, when it last worked, where to find it, and a Test button. Tests only read; the ntfy test sends a real phone alert.
+- **Settings → Appearance**: banners on or off, reduce motion, text size, tray click behaviour. The panel opens at 1180 × 820 and remembers its size and spot.
+- **Faster**: Ctrl+K searches pages and actions (restart an app, copy the friend link, search the Master Reference), Ctrl+1 to 4 switch areas, Ctrl+, opens Settings. Left-clicking the tray icon shows a small Needs you window. When OBS opens, Bidoof offers the pre-flight check.
 
 ## New in 0.6.2
 
