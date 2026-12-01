@@ -8,6 +8,15 @@ Run **Bidoof-Buddy-Setup-0.7.0.exe** (no admin needed). It adds a desktop and St
 First run asks if you run the server or are a clanmate. Clanmates get the lite edition (clan events, ironman timers, pep talks, and a single "is The Burrow up?" light).
 Uninstall from Windows Settings → Apps. start.bat still works too.
 
+## New in 0.8.2: every page redone
+
+- **New look everywhere:** the same header on every page, a More section in the sidebar for Bidoof and Recap, and one OSRS font setting under Settings → Appearance.
+- **Today:** the Adventurer strip with your 3D model (or your own picture, GIF or video), Discord and Jellyfin cards, and farm timers and chores you can edit.
+- **The Burrow:** your address up top, Jellyfin numbers and new arrivals, and Health in plain words with a count on the sidebar.
+- **Clan:** Needs you, and composers for announcements, events, shoutouts and giveaways with a Discord preview. Nothing posts until you confirm.
+- **Adventurer:** five tabs. Skills is the in-game grid, Bosses shows pet art, Clog has your pets and Hunting for.
+- **Settings:** five tabs, your own pictures, an update banner, and a daily backup of your settings (never your keys).
+
 ## New in 0.8.1: Bidoof updates himself
 
 Paste a GitHub token in Settings → Connections (fine-grained, only the bidoof-buddy repo, Contents: Read-only). Bidoof checks the repo's releases on start and every 6 hours, says when a new version is ready, and Settings → About has the notes and an Install button. Install downloads the installer, checks its SHA-256 against the release, then closes and reopens Bidoof on the new version. Settings and keys stay. The tray menu has "Check for updates" too.
