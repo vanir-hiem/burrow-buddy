@@ -28,6 +28,7 @@ const runelite = require('./watchers/runelite');
 const temple = require('./watchers/temple');
 const moments = require('./core/moments');
 const week = require('./watchers/week');
+const updater = require('./core/update');
 const clan = require('./watchers/clan');
 const friend = require('./watchers/friend');
 const account = require('./watchers/account');
@@ -174,6 +175,7 @@ function trayMenu() {
   const c = config.get();
   return Menu.buildFromTemplate([
     { label: 'Open control panel', click: () => openPanel() },
+    { label: 'Check for updates', click: () => { openPanel('update'); updater.check({ quiet: true }); } },
     { label: win?.isVisible() ? 'Hide Bidoof' : 'Show Bidoof', click: () => (win.isVisible() ? win.hide() : win.show()) },
     ...(isFriend() ? [] : [{ label: 'Going live? Pre-flight check', click: () => openPanel('stream') }, { label: 'Log it (mod log)…', click: () => openPanel('modlog') }]),
     { type: 'separator' },
@@ -214,7 +216,7 @@ ipcMain.on('buddy:ready', () => {
   if (p.length) toBuddy('mood', { mood: 'hurt', message: `${p[0].title}: ${p[0].message}`, actions: p[0].actions });
 });
 
-const SECRET_FIELDS = ['ntfy', 'uptimerobot', 'jellyfin', 'jellyseerr', 'sonarr', 'radarr', 'prowlarr', 'bazarr', 'qbittorrent', 'discord', 'twitchClientId', 'twitchSecret', 'notion', 'butlerWebhook', 'rulesWebhook', 'achievementsWebhook', 'pvmWebhook', 'skillingWebhook', 'womCode'];
+const SECRET_FIELDS = ['ntfy', 'uptimerobot', 'jellyfin', 'jellyseerr', 'sonarr', 'radarr', 'prowlarr', 'bazarr', 'qbittorrent', 'discord', 'twitchClientId', 'twitchSecret', 'notion', 'butlerWebhook', 'rulesWebhook', 'achievementsWebhook', 'pvmWebhook', 'skillingWebhook', 'womCode', 'githubToken'];
 ipcMain.handle('panel:invoke', async (_e, ch, arg) => {
   switch (ch) {
     case 'config': { const wr = wardrobe(); return { config: config.get(), secretsSet: config.secretNames(), secretFields: SECRET_FIELDS, hats: wr.hats, locked: wr.locked, glasses: GLASSES, mode: config.get().mode }; }
@@ -279,6 +281,7 @@ ipcMain.handle('panel:invoke', async (_e, ch, arg) => {
       const p = store.get('clan.promoted', {}); p[name] = { rank, at: Date.now() }; store.set('clan.promoted', p); wom.tick().catch(() => {});
       return { ok: true, logged: log.ok, msg: `${log.ok ? 'Logged in Notion.' : `Not logged in Notion (${log.msg}).`} Now change ${name}'s rank in game (Clan settings → Members) and in Discord (right-click → Roles).` };
     }
+    case 'update': return arg?.op === 'check' ? updater.check({ quiet: true }) : arg?.op === 'install' ? updater.install() : updater.view();
     case 'runelite': return runelite.view();
     case 'temple': return arg?.refresh ? temple.tick() : temple.view();
     case 'moments': {
@@ -387,6 +390,7 @@ else {
       }
       wom.start((s) => { toPanel('wom', s); toPanel('wardrobe', wardrobe()); }, (tips) => { latest.tips = tips; toBuddy('tips', tips); });
       wellness.start((s) => toPanel('wellness', s));
+      updater.start((s) => toPanel('update', s));
       iron.start((s) => toPanel('iron', s));
       moments.onChange(() => toPanel('moments', moments.list().slice(0, 60)));
       runelite.start((s) => toPanel('runelite', s));

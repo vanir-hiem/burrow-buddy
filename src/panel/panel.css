@@ -409,3 +409,7 @@ body.popover .needs-head .muted{display:none}
 .dpost-desc{margin-top:4px}
 .ml-form{display:grid;gap:6px}
 .sheet-field select,.sheet-field input{font:inherit}
+
+/* 0.8.1: self-update */
+.upd-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.upd-notes{font-size:13px;line-height:1.5;margin-top:6px;max-height:240px;overflow:auto}

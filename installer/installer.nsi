@@ -1,7 +1,7 @@
 Unicode true
 !include "MUI2.nsh"
 !define APPNAME "Bidoof Buddy"
-!define VERSION "0.8.0"
+!define VERSION "0.8.1"
 !define EXE "Bidoof Buddy.exe"
 !define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\BidoofBuddy"
 Name "${APPNAME}"
@@ -45,6 +45,12 @@ Section "Install"
   WriteRegDWORD HKCU "${UNINSTKEY}" "NoModify" 1
   WriteRegDWORD HKCU "${UNINSTKEY}" "NoRepair" 1
 SectionEnd
+
+; Silent installs come from Bidoof's own updater: start Bidoof again when done.
+Function .onInstSuccess
+  IfSilent 0 +2
+  Exec '"$INSTDIR\${EXE}"'
+FunctionEnd
 
 Section "Uninstall"
   nsExec::Exec 'taskkill /IM "${EXE}" /F'

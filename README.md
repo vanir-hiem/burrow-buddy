@@ -8,6 +8,10 @@ Run **Bidoof-Buddy-Setup-0.7.0.exe** (no admin needed). It adds a desktop and St
 First run asks if you run the server or are a clanmate. Clanmates get the lite edition (clan events, ironman timers, pep talks, and a single "is The Burrow up?" light).
 Uninstall from Windows Settings → Apps. start.bat still works too.
 
+## New in 0.8.1: Bidoof updates himself
+
+Paste a GitHub token in Settings → Connections (fine-grained, only the bidoof-buddy repo, Contents: Read-only). Bidoof checks the repo's releases on start and every 6 hours, says when a new version is ready, and Settings → About has the notes and an Install button. Install downloads the installer, checks its SHA-256 against the release, then closes and reopens Bidoof on the new version. Settings and keys stay. The tray menu has "Check for updates" too.
+
 ## New in 0.8.0: Burrow, RuneLite, Temple and clan tools
 
 - **The Burrow:** request cards with poster, who and when, plus Approve and Decline (with an optional reason, which comes back as a note you can paste to them). A disk forecast on the System card and the D: tile, with a warning at 4 weeks left.

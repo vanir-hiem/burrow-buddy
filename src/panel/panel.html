@@ -14,7 +14,7 @@
   </nav>
   <button class="healthpill hidden" id="nav-health" type="button" data-owner><span class="sdot bad"></span><span id="nav-health-text"></span><small>Fix</small></button>
   <div class="sidefoot">
-    <nav class="navfoot" aria-label="Settings"><button data-tab="settings"><span class="nico">⚙️</span><span class="nlabel">Settings</span></button></nav>
+    <nav class="navfoot" aria-label="Settings"><button data-tab="settings"><span class="nico">⚙️</span><span class="nlabel">Settings</span><span class="sdot bad hidden" id="nav-set-dot" title="Update ready"></span></button></nav>
     <button class="bell" id="nav-bell" type="button" title="Activity" aria-label="Activity" data-owner>🔔<span class="ncount hidden" id="bell-count"></span></button>
   </div>
   <div class="foot" id="foot"></div>
@@ -361,7 +361,7 @@
           <label>Tray icon</label><label class="check" style="margin:0"><input type="checkbox" id="ui-popover"> Left-click shows a small Needs you window (off opens the full panel)</label>
           <label>Window</label><div class="muted">Bidoof remembers where you put the panel and how big it was.</div>
         </div></div></div>
-        <div class="setsec" id="set-about"><div class="card"><h3>About Bidoof Buddy</h3><div class="kv" id="about"></div></div></div>
+        <div class="setsec" id="set-about"><div class="card" id="upd"></div><div class="card"><h3>About Bidoof Buddy</h3><div class="kv" id="about"></div></div></div>
         <div class="savebar" id="savebar"><button id="save-config">Save settings</button> <span id="config-note" class="muted"></span></div>
       </div>
     </div>

@@ -48,6 +48,11 @@ const CHECKS = {
     const v = require('../watchers/runelite').view(); if (v.error) throw new Error(v.error);
     return v.shotsDir && fs.existsSync(v.shotsDir) ? 'Timers and screenshots found' : 'Timers found, no screenshots folder yet';
   },
+  async githubToken() {
+    const r = await get('https://api.github.com/repos/vanir-hiem/bidoof-buddy', { headers: { Authorization: `Bearer ${need('githubToken')}`, 'User-Agent': 'BidoofBuddy' } });
+    if (r.status === 401) throw new Error('GitHub says the token is wrong or expired'); if (r.status === 404 || r.status === 403) throw new Error('The token can\'t see the bidoof-buddy repo. Give it Contents: read on that repo');
+    if (!r.ok) throw new Error(`GitHub answered ${r.status}`); return 'Can read the bidoof-buddy repo';
+  },
   async rulesWebhook() {
     const r = http(await get(need('rulesWebhook')), 'Discord');
     if (r.json?.channel_id !== RULES_CHANNEL) throw new Error(`This webhook posts to a different channel (${r.json?.channel_id}), not #rules-and-access`);

@@ -37,12 +37,14 @@ todayHeader(); setInterval(todayHeader, 60000);
 
 // tabs
 // Old tab names still work (tray menu, --tab, links): Stream lives under The Burrow now.
-const TAB_ALIAS = { modlog: ['clan', 'mod', 'modlog'], stream: ['burrow', 'golive'], ironman: ['iron'], today: ['home'], activity: ['recap'] };
+const TAB_ALIAS = { update: ['settings'], modlog: ['clan', 'mod', 'modlog'], stream: ['burrow', 'golive'], ironman: ['iron'], today: ['home'], activity: ['recap'] };
 function showTab(t) {
+  const asked = t;
   const al = TAB_ALIAS[t]; if (al) { t = al[0]; if (al[1]) setTimeout(() => (al[0] === 'clan' ? window.showClanSub : window.showSub)?.(al[1])); if (al[2] === 'modlog') setTimeout(() => window.openModLog?.(), 50); }
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
   document.querySelectorAll('.tab').forEach(s => s.classList.toggle('on', s.id === `tab-${t}`));
   if (t === 'settings') loadSettings();
+  if (asked === 'update') setTimeout(() => window.showSet?.('about'));
 }
 document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
 api.onTab(showTab);
@@ -1269,6 +1271,28 @@ document.addEventListener('click', (e) => {
   openModLog({ type: kind === 'ticket' ? 'To-do' : 'Mod action', area: kind === 'ticket' ? 'Other' : 'Rules', note: text });
 });
 
+// ---------- Self-update ----------
+R.update = (u) => {
+  data.update = u; const box = $('#upd'); if (!box || !u) return;
+  const L = u.latest, avail = u.state === 'available' || (u.state === 'error' && L && L.version !== u.current && L.asset);
+  box.innerHTML = `<div class="upd-head"><div><b>${u.state === 'available' ? `${esc(L.version)} is ready` : u.state === 'uptodate' ? 'Up to date' : u.state === 'downloading' ? 'Downloading…' : u.state === 'installing' ? 'Installing…' : 'Updates'}</b>
+      <div class="muted small">You have ${esc(u.current || '?')}${u.checkedAt ? ` · checked ${ago(u.checkedAt)}` : ''}</div></div>
+      <div class="row" style="margin:0">${avail ? `<button class="small" id="upd-install">Install ${esc(L.version)}</button>` : ''}<button class="small ghost" id="upd-check" ${u.state === 'checking' || u.state === 'downloading' ? 'disabled' : ''}>Check now</button></div></div>
+    ${u.msg ? `<div class="${u.state === 'error' ? 'warnline' : 'muted'}">${esc(u.msg)}${u.state === 'nokey' ? ' <a class="lnk" data-setgo="conn">Open Connections</a>' : ''}</div>` : ''}
+    ${u.progress != null && u.state === 'downloading' ? bar(u.progress) : ''}
+    ${L && (u.state === 'available' || u.state === 'downloading') && L.notes ? `<details open><summary>What's new in ${esc(L.version)}</summary><div class="upd-notes">${esc(L.notes.replace(/\bSHA-?256:?\s*[a-f0-9]{64}/ig, '').trim()).replace(/\n/g, '<br>')}</div></details>` : ''}`;
+  const n = $('#nav-set-dot'); if (n) n.classList.toggle('hidden', u.state !== 'available');
+};
+document.addEventListener('click', async (e) => {
+  if (e.target.closest('#upd-check')) { R.update({ ...(data.update || {}), state: 'checking', msg: 'Checking GitHub…' }); R.update(await api.invoke('update', { op: 'check' })); }
+  if (e.target.closest('#upd-install')) {
+    const L = data.update?.latest; const ok = await confirmSheet({ where: 'GitHub · bidoof-buddy releases', title: `Install ${L.version}?`, body: `<p>Bidoof downloads the installer (${Math.round((L.asset?.size || 0) / 1e6)} MB), checks its SHA-256, then closes and reopens on the new version. Settings and keys stay.</p>`, button: 'Install' });
+    if (ok) { const r = await api.invoke('update', { op: 'install' }); if (!r.ok) toast(r.msg); }
+  }
+  const s = e.target.closest('[data-setgo]'); if (s) { showTab('settings'); showSet(s.dataset.setgo); }
+});
+api.invoke('update').then(R.update);
+
 // ---------- U4: Settings side menu, Connections, Appearance ----------
 function applyUi(ui = {}) {
   document.body.classList.toggle('nobanners', ui.banners === false);
@@ -1279,6 +1303,7 @@ function showSet(k) {
   document.querySelectorAll('.setmenu button').forEach(b => b.classList.toggle('on', b.dataset.set === k));
   document.querySelectorAll('.setsec').forEach(x => x.classList.toggle('on', x.id === `set-${k}`));
   $('#savebar').classList.toggle('hidden', k === 'conn' || k === 'about');
+  if (k === 'about') api.invoke('update').then(R.update);
   if (k === 'about') api.invoke('appInfo').then(a => { $('#about').innerHTML = `<div>Version</div><div>${esc(a.version)}</div><div>Electron</div><div>${esc(a.electron)}</div><div>Settings and logs</div><div><code>${esc(a.userData)}</code></div><div>Made for</div><div>Homebase, The Burrow and Your Clan. Life is good here.</div>`; });
 }
 document.querySelectorAll('.setmenu button').forEach(b => b.addEventListener('click', () => showSet(b.dataset.set)));
@@ -1310,6 +1335,7 @@ const CONN_GROUPS = [
     ['runelite', 'RuneLite folder', 'cfg:paths.runelite', 'Read only. Farm and birdhouse timers from Time Tracking, and new screenshots become Moments.'],
     ['womCode', 'WOM group verification code', 'secret', 'The code you got when the clan group was made on Wise Old Man. Lets Bidoof create the weekly competitions. Only used when you press Run next week.']]],
   ['This PC', [
+    ['githubToken', 'Updates (GitHub token)', 'secret', 'github.com → Settings → Developer settings → Fine-grained tokens → Generate. Repository access: only vanir-hiem/bidoof-buddy. Permissions: Contents, Read-only. Bidoof only reads releases with it.'],
     ['ntfy', 'Phone alerts (ntfy)', 'secret', 'Install the free ntfy app, subscribe to a long random topic only you know, and paste the same name here. Test sends a real alert.'],
     ['twitchClientId', 'Twitch client ID', 'secret', 'dev.twitch.tv/console → Register Your Application → Client ID.'],
     ['twitchSecret', 'Twitch client secret', 'secret', 'Same app → New Secret.'],
