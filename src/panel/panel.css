@@ -540,3 +540,35 @@ body.osrs .kpi b{font-family:"RuneScape UF","Segoe UI",sans-serif;font-weight:40
 .issue.warn{box-shadow:inset 3px 0 0 var(--warn)}.issue.bad{box-shadow:inset 3px 0 0 var(--bad)}
 #sub-live h2.section,#sub-health h2.section{display:flex;align-items:center;gap:8px}
 @media (max-width:1100px){.kpis{grid-template-columns:1fr 1fr}.nstrip{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* ---------- Clan page (approved mock-up v2) ---------- */
+.bnrbox{position:relative;background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:14px;display:flex;justify-content:center;padding:6px}
+.bnrbox img{display:block;max-width:100%;max-height:260px;width:auto;height:auto;object-fit:contain;border-radius:8px}
+.bnrbox .swap{position:absolute;left:0;right:0;bottom:10px;display:flex;gap:6px;justify-content:center;opacity:0;transition:opacity .15s}
+.bnrbox:hover .swap,.bnrbox:focus-within .swap{opacity:1}.bnrbox .swap button{background:rgba(28,21,18,.9);color:var(--ink);border:1px solid var(--line2)}
+body.nobanners .bnrbox{display:none}
+.hero2{display:flex;gap:16px;align-items:center;margin-bottom:14px;flex-wrap:wrap}.hero2 .big{font-size:18px;font-weight:700}.hero2 .sp{flex:1}
+.ic20{width:20px;height:20px;object-fit:contain}.hero2 .ic20{width:40px;height:40px}
+#c-needs-card{margin-bottom:14px}
+.types{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.types button{background:var(--card2);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 6px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;white-space:normal}
+.types button img{width:26px;height:26px;object-fit:contain;image-rendering:pixelated}.types button.on{border-color:var(--accent);background:#3a2c24;box-shadow:inset 0 -2px 0 var(--accent)}
+.types button small{color:var(--muted);font-weight:400;font-size:11px}
+.cmp{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;margin-top:12px}
+.fm{display:flex;flex-direction:column;gap:8px}.fm label{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--dim);display:flex;flex-direction:column;gap:3px}
+.fm input,.fm select,.fm textarea{text-transform:none;letter-spacing:0;width:100%}.fm textarea{min-height:90px;resize:vertical}
+.fm .two{display:flex;gap:8px;align-items:flex-end}.fm .two>*{flex:1}.fm .ck{flex-direction:row;align-items:center;gap:7px;text-transform:none;letter-spacing:0;font-size:13px;color:var(--muted)}.fm .ck input{width:auto}
+.dc{background:#313338;border-radius:10px;padding:12px 14px;font-family:"gg sans","Segoe UI",sans-serif;color:#dbdee1;font-size:14px;min-height:120px}
+.dc .chn{color:#949ba4;font-size:12px;display:block;margin-bottom:6px}
+.dc .who{display:flex;gap:10px;align-items:center;margin-bottom:6px}.dc .who img{width:34px;height:34px;border-radius:50%;background:#1c1512;padding:3px;object-fit:contain}.dc .who b{color:#f2f3f5}
+.dc .dtime{font-size:11px;color:#949ba4;margin-left:6px}.dc .bot{background:#5865f2;color:#fff;border-radius:3px;font-size:10px;padding:0 4px;margin-left:5px;vertical-align:1px}.dc .ment{background:rgba(88,101,242,.3);color:#c9cdfb;border-radius:3px;padding:0 3px}
+.dc .emb{border-left:4px solid var(--c,#e0a35a);background:#2b2d31;border-radius:4px;padding:9px 12px;margin-top:4px;max-width:440px}
+.dc .emb h5{margin:0 0 4px;font-size:15px;color:#f2f3f5}.dc .emb p{margin:0;font-size:13.5px}.dc .emb .f{margin-top:8px;font-size:12.5px;display:grid;gap:6px;grid-template-columns:1fr 1fr}.dc .emb .f b{color:#f2f3f5}
+.sendbar{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}.sendbar .sp{flex:1}.sendbar .muted{font-size:12px}
+.confirm{background:rgba(224,163,90,.1);border:1px solid #6a4b2a;border-radius:10px;padding:10px 12px;margin-top:10px;font-size:13px}.confirm[hidden]{display:none}
+.lr{display:flex;gap:10px;align-items:center;padding:7px 0;border-top:1px solid #352a24;font-size:13px}.lr:first-child{border-top:0}.lr>div{flex:1;min-width:0}.lr small{display:block;color:var(--muted)}
+details.card.fold>summary{cursor:pointer;padding:2px 0}details.card.fold[open]>summary{margin-bottom:10px}
+@media (max-width:1100px){.types{grid-template-columns:repeat(3,1fr)}.cmp{grid-template-columns:1fr}}
+.fm .ck{justify-content:flex-start;flex:0 0 auto!important;padding-bottom:9px}.fm .ck input{flex:none;width:16px;height:16px;margin:0}
+.dc .who>div{display:flex;align-items:center;flex-wrap:wrap}
+#c-tiles{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}#c-tiles .tile{height:auto;min-height:96px}

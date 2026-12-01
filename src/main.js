@@ -216,7 +216,7 @@ ipcMain.on('buddy:ready', () => {
   if (p.length) toBuddy('mood', { mood: 'hurt', message: `${p[0].title}: ${p[0].message}`, actions: p[0].actions });
 });
 
-const SECRET_FIELDS = ['ntfy', 'uptimerobot', 'jellyfin', 'jellyseerr', 'sonarr', 'radarr', 'prowlarr', 'bazarr', 'qbittorrent', 'discord', 'twitchClientId', 'twitchSecret', 'notion', 'butlerWebhook', 'rulesWebhook', 'achievementsWebhook', 'pvmWebhook', 'skillingWebhook', 'womCode', 'githubToken'];
+const SECRET_FIELDS = ['ntfy', 'uptimerobot', 'jellyfin', 'jellyseerr', 'sonarr', 'radarr', 'prowlarr', 'bazarr', 'qbittorrent', 'discord', 'twitchClientId', 'twitchSecret', 'notion', 'butlerWebhook', 'rulesWebhook', 'achievementsWebhook', 'pvmWebhook', 'skillingWebhook', 'announceWebhook', 'eventsWebhook', 'womCode', 'githubToken'];
 ipcMain.handle('panel:invoke', async (_e, ch, arg) => {
   switch (ch) {
     case 'config': { const wr = wardrobe(); return { config: config.get(), secretsSet: config.secretNames(), secretFields: SECRET_FIELDS, hats: wr.hats, locked: wr.locked, glasses: GLASSES, mode: config.get().mode }; }
@@ -249,9 +249,9 @@ ipcMain.handle('panel:invoke', async (_e, ch, arg) => {
     }
     case 'banner': {
       // BOTW / SOTW banner art. Pick a picture, Bidoof keeps a copy; "reset" goes back to the built-in one.
-      const kind = arg?.kind === 'sotw' ? 'sotw' : 'botw', banners = { ...(config.get().clan.banners || {}) };
+      const kind = ['sotw', 'welcome'].includes(arg?.kind) ? arg.kind : 'botw', banners = { ...(config.get().clan.banners || {}) };
       if (arg?.op === 'pick') {
-        const r = await dialog.showOpenDialog(panel, { title: `Pick the ${kind.toUpperCase()} banner`, properties: ['openFile'], filters: [{ name: 'Pictures', extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp'] }] });
+        const r = await dialog.showOpenDialog(panel, { title: kind === 'welcome' ? 'Pick the Clan welcome picture' : `Pick the ${kind.toUpperCase()} banner`, properties: ['openFile'], filters: [{ name: 'Pictures', extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp'] }] });
         if (r.canceled || !r.filePaths[0]) return { ok: false };
         const dir = path.join(app.getPath('userData'), 'banners'); fs.mkdirSync(dir, { recursive: true });
         const dest = path.join(dir, kind + path.extname(r.filePaths[0]).toLowerCase()); fs.copyFileSync(r.filePaths[0], dest);
@@ -261,7 +261,7 @@ ipcMain.handle('panel:invoke', async (_e, ch, arg) => {
       if (arg?.op === 'copy') { const f = banners[kind]; if (!f) return { ok: false, msg: 'Using the built-in banner.' }; clipboard.writeImage(nativeImage.createFromPath(f)); return { ok: true }; }
       if (arg?.op === 'open') { const f = banners[kind]; if (f) shell.showItemInFolder(f); return { ok: true }; }
       const out = {};
-      for (const k of ['botw', 'sotw']) { const f = (config.get().clan.banners || {})[k]; if (f) try { const ext = path.extname(f).slice(1).replace('jpg', 'jpeg'); out[k] = `data:image/${ext};base64,${fs.readFileSync(f).toString('base64')}`; } catch {} }
+      for (const k of ['botw', 'sotw', 'welcome']) { const f = (config.get().clan.banners || {})[k]; if (f) try { const ext = path.extname(f).slice(1).replace('jpg', 'jpeg'); out[k] = `data:image/${ext};base64,${fs.readFileSync(f).toString('base64')}`; } catch {} }
       return { ok: true, banners: out };
     }
     case 'charModel': { const f = config.get().iron.characterModel || path.join(__dirname, 'assets', 'adventurer.glb'); try { return fs.readFileSync(f); } catch { return null; } }
@@ -292,6 +292,7 @@ ipcMain.handle('panel:invoke', async (_e, ch, arg) => {
       let shot = null; if (m.file) try { shot = `data:image/png;base64,${fs.readFileSync(m.file).toString('base64')}`; } catch {}
       return { ok: true, pet: { id: m.id, at: m.at, name: m.petName || null, shot }, count: all.filter(x => x.kind === 'pet').length };
     }
+    case 'clanPost': return arg?.op === 'post' ? require('./core/clanpost').post(arg) : require('./core/clanpost').view();
     case 'jfMessage': return media.message(arg.id, arg.text, arg.from);
     case 'wear': setWear(arg); return { ok: true };
     case 'do': toBuddy('do', arg); if (arg === 'feed' || arg === 'pet') { careCount(); wellness.care(arg); } return { ok: true };

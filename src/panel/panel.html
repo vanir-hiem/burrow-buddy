@@ -9,7 +9,7 @@
   <nav aria-label="Main">
     <button data-tab="home" class="on"><span class="nico">🏠</span><span class="nlabel">Today</span><span class="ncount hidden" id="nav-count"></span></button>
     <button data-tab="burrow" data-owner><span class="nico">🎬</span><span class="nlabel">The Burrow</span><span class="sdot hidden" id="nav-bdot"></span><span class="ncount hidden" id="nav-bcount"></span></button>
-    <button data-tab="clan"><span class="nico">⚔️</span><span class="nlabel">Clan</span></button>
+    <button data-tab="clan"><span class="nico">⚔️</span><span class="nlabel">Clan</span><span class="ncount hidden" id="nav-ccount"></span></button>
     <button data-tab="iron"><span class="nico">🛡️</span><span class="nlabel" id="nav-iron">Adventurer</span></button>
   </nav>
   <nav class="morenav" aria-label="More"><div class="morelabel">More</div>
@@ -151,15 +151,18 @@
       <button data-csub="ranks">Ranks</button>
       <button data-csub="events">Events</button>
       <button data-csub="members">Members</button>
-      <button data-csub="mod" data-owner>Mod</button>
+      <button data-csub="server" data-owner>Server</button>
     </div>
 
     <div class="csub on" id="csub-overview">
-      <div class="banner"><img src="../assets/clan/banners/welcome-2.png" alt="Welcome to Your Clan"></div>
-      <div class="hero card">
-        <div><div class="muted">Invite link for new people</div><div class="big" id="c-invite"></div></div>
-        <div class="row" style="margin:0"><button class="small" id="c-copy-invite">Copy invite</button><button class="small ghost" id="c-copy-recruit">Copy recruit post</button></div>
+      <div class="bnrbox" id="c-welcome"><img id="c-welcome-img" src="../assets/clan/banners/welcome-2.png" alt="Welcome to Your Clan">
+        <div class="swap" data-owner><button class="small" data-banner="pick|welcome">Change picture</button><button class="small hidden" id="c-welcome-reset" data-banner="reset|welcome">Use the original</button></div></div>
+      <div class="hero2 card">
+        <img class="ic20" src="../assets/clan/icons/clan-hub.png" alt="">
+        <div><div class="label" style="margin:0">Invite link for new people</div><div class="big" id="c-invite"></div></div><span class="sp"></span>
+        <button class="small" id="c-copy-invite">Copy invite</button><button class="small ghost" id="c-copy-recruit">Copy recruit post</button>
       </div>
+      <section class="card needs" data-owner id="c-needs-card"><div class="needs-head"><h3>Needs you</h3><span class="muted" id="c-needs-sub"></span></div><div id="c-needs"></div></section>
       <div class="tiles" id="c-tiles"></div>
       <div class="cards2">
         <div class="card" data-owner><h3><img class="hico" src="../assets/clan/icons/chat.png" alt=""> Discord right now</h3><div id="dcinfo"></div></div>
@@ -190,16 +193,24 @@
 
     <div class="csub" id="csub-events">
       <div class="banner two"><img src="../assets/clan/banners/heading-1.png" alt="Boss of the Week"><img src="../assets/clan/banners/heading-4.png" alt="Skill of the Week"></div>
-      <details class="banner-edit" data-owner><summary>📝 Change the banners</summary>
-        <div class="row"><b style="min-width:60px">BOTW</b><button class="small" data-banner="pick|botw">Choose picture</button><button class="small ghost" data-banner="copy|botw">Copy for Discord</button><button class="small ghost" data-banner="open|botw">Show file</button><button class="small ghost" data-banner="reset|botw">Use the original</button></div>
-        <div class="row"><b style="min-width:60px">SOTW</b><button class="small" data-banner="pick|sotw">Choose picture</button><button class="small ghost" data-banner="copy|sotw">Copy for Discord</button><button class="small ghost" data-banner="open|sotw">Show file</button><button class="small ghost" data-banner="reset|sotw">Use the original</button></div>
-        <div class="muted" id="bn-note"></div></details>
+
+      <div class="card" data-owner id="cmp-card"><h3><img class="hico" src="../assets/clan/icons/poll.png" alt=""> Post to the clan <small>write it, preview it, then confirm. Nothing posts before that.</small></h3>
+        <div class="types" id="cmp-types"></div>
+        <div class="cmp"><div class="fm" id="cmp-form"></div><div><div class="label" style="margin-top:0">Preview <span class="muted" style="text-transform:none;letter-spacing:0">how it looks in Discord</span></div><div class="dc" id="cmp-prev"></div>
+          <div class="sendbar"><span class="muted" id="cmp-note"></span><span class="sp"></span><button id="cmp-post">Post…</button></div>
+          <div class="confirm" id="cmp-confirm" hidden></div></div></div></div>
       <div class="card" data-owner><h3><img class="hico" src="../assets/clan/icons/compass.png" alt=""> Bidoof suggests for next week <small>avoids recent repeats</small></h3><div id="c-picks"></div></div>
       <div class="card" data-owner id="wk-card"><h3><img class="hico" src="../assets/clan/icons/event.png" alt=""> Run next week <small>competitions, announcements, events and Notion in one go</small></h3>
         <div id="wk-what"></div>
         <div class="row"><label class="muted">Starts <input type="datetime-local" id="wk-start"></label><label class="muted">Ends <input type="datetime-local" id="wk-end"></label><label class="muted">BOTW # <input id="wk-bn" type="number" min="1" style="width:70px"></label><label class="muted">SOTW # <input id="wk-sn" type="number" min="1" style="width:70px"></label></div>
         <div id="wk-body"></div><button id="wk-go">Review &amp; go</button><div id="wk-out"></div></div>
       <div class="card"><h3><img class="hico" src="../assets/clan/icons/hiscores.png" alt=""> This week's standings <small>live from Wise Old Man</small></h3><div id="competitions"></div></div>
+      <div class="card" data-owner><h3><img class="hico" src="../assets/clan/icons/diary.png" alt=""> Posted lately <small>what Bidoof sent for you</small></h3><div id="cmp-log"><p class="muted">Nothing yet.</p></div></div>
+      <details class="card fold"><summary><b>More tools</b> <span class="muted">banners, step-by-step, Discohook, clan bingo</span></summary>
+      <div data-owner><h3>BOTW and SOTW banners</h3>
+        <div class="row"><b style="min-width:60px">BOTW</b><button class="small" data-banner="pick|botw">Choose picture</button><button class="small ghost" data-banner="copy|botw">Copy for Discord</button><button class="small ghost" data-banner="open|botw">Show file</button><button class="small ghost" data-banner="reset|botw">Use the original</button></div>
+        <div class="row"><b style="min-width:60px">SOTW</b><button class="small" data-banner="pick|sotw">Choose picture</button><button class="small ghost" data-banner="copy|sotw">Copy for Discord</button><button class="small ghost" data-banner="open|sotw">Show file</button><button class="small ghost" data-banner="reset|sotw">Use the original</button></div>
+        <div class="muted" id="bn-note"></div></div>
       <div class="cards2" data-owner>
         <div class="card"><h3><img class="hico" src="../assets/clan/icons/event.png" alt=""> Running next week, step by step</h3><ol class="steps" id="c-event-steps"></ol>
           <div class="note">👑 Crown command: <code id="c-crown"></code></div></div>
@@ -225,6 +236,7 @@
         <div id="bingo-out" class="muted"></div>
       </div>
       <div id="bingo-card"><div class="bingo-title"><img src="../assets/clan/icons/clan-hub.png" alt=""> Your Clan Bingo <span id="bingo-date"></span></div><div class="bingo" id="bingo"></div></div>
+      </details>
         </div>
 
     <div class="csub" id="csub-members">
@@ -242,7 +254,7 @@
 
     
 
-    <div class="csub" id="csub-mod">
+    <div class="csub" id="csub-server">
       <div class="row" data-owner style="justify-content:flex-end;margin-top:0"><button class="small" id="ml-open">📝 Log it</button></div>
       <div class="card hidden" id="c-rulesmove" data-owner><h3>💬 Let Bidoof edit the rules post <small>one time</small></h3>
         <p class="why" style="margin-top:0">You posted the rules yourself, and Discord only lets the sender edit a message. Bidoof can repost them once, exactly as they are (text, code blocks and pictures), through a webhook in #rules-and-access. After that, rule edits here update Discord in place.</p>
@@ -254,24 +266,31 @@
         <div id="rd-summary"></div>
         <div class="row"><button class="small hidden" id="rd-preview">Preview</button><button class="small" id="rd-send">Review &amp; post</button><button class="small ghost" id="rd-discard">Forget these</button></div>
         <div id="rd-out"></div></div>
+<details class="card fold" open><summary><b>Rules and what to do</b> <span class="muted">the rules, and help when something happens</span></summary>
       <div class="cards2">
         <div class="card"><h3><img class="hico" src="../assets/clan/icons/flag.png" alt=""> The rules <small>#rules-and-access</small></h3><ol class="steps" id="c-rules"></ol><div class="muted" id="c-rulesstate" data-owner></div></div>
         <div class="card"><h3><img class="hico" src="../assets/clan/icons/slayer-master.png" alt=""> Something happened?</h3><p class="muted" style="margin-top:0">Pick what you're seeing.</p><div id="c-modhelp"></div></div>
       </div>
+
+      </details><details class="card fold"><summary><b>Auto-moderation</b> <span class="muted">Carl-bot</span></summary>
       <div class="card"><h3><img class="hico" src="../assets/clan/icons/robot.png" alt=""> Auto-moderation <small>Carl-bot</small></h3>
         <p class="why" id="c-automod-how"></p>
         <details><summary>Do these first (one time)</summary><ol class="steps" id="c-automod-first"></ol></details>
         <table class="am" id="c-automod"></table>
         <div class="row"><button class="small" data-url="https://carl.gg/dashboard/000000000000000001/automod">Open Carl-bot automod</button></div>
       </div>
-      <h2 class="section">Bots and server setup</h2>
+      </details>
+<details class="card fold"><summary><b>Bots and server setup</b> <span class="muted">who does what, and the to-do list</span></summary>
       <div class="cards2">
         <div class="card"><h3>The bots <small>who does what</small></h3><div id="c-bots"></div></div>
         <div class="card"><h3>Server to-dos <small>from your Discord Hub</small> <button class="small ghost" id="c-hubrefresh" data-owner>Refresh</button></h3><div class="muted" id="c-hubline" style="margin-bottom:6px"></div><div id="c-todo"></div>
           <h3 style="margin-top:14px">Quick wins <small>minutes each</small></h3><div id="c-quick"></div>
           <h3 style="margin-top:14px">Already done 🎉</h3><div class="chips" id="c-done"></div></div>
       </div>
+      </details>
+<details class="card fold"><summary><b>Channel map</b> <span class="muted">every channel and what it is for</span></summary>
       <div class="card"><h3><img class="hico" src="../assets/clan/icons/compass.png" alt=""> Channel map</h3><div id="c-channels"></div></div>
+      </details>
       <div class="fun" id="c-fun"></div>
         </div>
 
@@ -384,4 +403,5 @@
 <script src="panel.js"></script>
 <script src="today.js"></script>
 <script src="burrow.js"></script>
+<script src="clan.js"></script>
 </body></html>

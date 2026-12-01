@@ -375,6 +375,7 @@ const CLAN_ICON = (name) => {
   const nice = (id) => id.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
   const norm = (s) => String(s || '').toLowerCase().replace(/-/g, ' ').trim();
   window.showClanSub = (s) => {
+    if (s === 'mod') s = 'server';
     document.querySelectorAll('#clan-nav button').forEach(x => x.classList.toggle('on', x.dataset.csub === s));
     document.querySelectorAll('#tab-clan .csub').forEach(x => x.classList.toggle('on', x.id === `csub-${s}`));
     fitSubnav($('#clan-nav'));
@@ -559,6 +560,8 @@ const CLAN_ICON = (name) => {
   async function banners(op, kind) {
     const r = await api.invoke('banner', { op, kind }); const imgs = document.querySelectorAll('#csub-events .banner img');
     imgs[0].src = r?.banners?.botw || ORIG.botw; imgs[1].src = r?.banners?.sotw || ORIG.sotw;
+    $('#c-welcome-img').src = r?.banners?.welcome || '../assets/clan/banners/welcome-2.png'; $('#c-welcome-reset').classList.toggle('hidden', !r?.banners?.welcome);
+    window.onBanners?.(r?.banners || {});
     $('#bn-note').textContent = op === 'copy' ? (r?.ok ? 'Copied. Paste it into Discohook or Discord.' : r?.msg || '') : op === 'pick' && r?.ok !== false ? 'New banner saved ✓' : '';
   }
   document.addEventListener('click', (e) => { const t = e.target.closest('[data-banner]'); if (t) { const [op, kind] = t.dataset.banner.split('|'); banners(op, kind); } });
@@ -1070,6 +1073,7 @@ function renderNeeds() {
   const sn = snoozed(), now = Date.now();
   const show = items.filter(i => !(sn[i.key] > now)).sort((a, b) => a.sev - b.sev);
   const hiddenN = items.length - show.length;
+  window.onNeeds?.(show);
   const color = (sev) => sev === 0 ? 'var(--bad)' : sev === 1 ? 'var(--warn)' : sev <= 3 ? 'var(--accent)' : 'var(--ok)';
   $('#needs').innerHTML = show.length ? show.map(i => `<div class="need"><span class="need-bar" style="background:${color(i.sev)}"></span><div class="need-text"><b>${esc(i.title)}</b><span class="muted">${esc(i.sub)}</span></div><div class="need-act">${i.snooze ? `<button class="small ghost" data-snooze="${esc(i.key)}|${i.snooze}" title="Hide this for a while">${i.snooze >= 1440 ? 'Tomorrow' : i.snooze >= 60 ? 'Snooze 1 h' : 'Snooze 30 min'}</button>` : ''}${i.actions}</div></div>`).join('')
     : `<div class="need-empty">${known || !owner ? 'All clear. Bidoof is going back to napping.' : 'Checking everything…'}</div>`;
@@ -1321,6 +1325,8 @@ const CONN_GROUPS = [
     ['butlerWebhook', 'burrow butler webhook', 'secret', 'Server Settings → Integrations → Webhooks → burrow butler → Copy Webhook URL. Its channel must be #get-roles. Only used when you confirm a post.'],
     ['rulesWebhook', '#rules-and-access webhook', 'secret', 'Server Settings → Integrations → Webhooks → New Webhook, channel #rules-and-access, Copy Webhook URL. Only used when you confirm a post.'],
     ['achievementsWebhook', '#achievements webhook', 'secret', 'Same steps, channel #achievements. Only used when you press Share on a Moment.'],
+    ['announceWebhook', '#announcements webhook', 'secret', 'Same steps, channel #announcements. Used by the Announcement and Giveaway composers on Clan > Events, only when you press Post.'],
+    ['eventsWebhook', '#events webhook', 'secret', 'Same steps, channel #events. Used by the Event composer on Clan > Events, only when you press Post.'],
     ['pvmWebhook', '#pvm webhook', 'secret', 'Same steps, channel #pvm. Used for the weekly BOTW announcement when you press Post.'],
     ['skillingWebhook', '#skilling webhook', 'secret', 'Same steps, channel #skilling. Used for the weekly SOTW announcement when you press Post.']]],
   ['Notion', [
@@ -1404,7 +1410,7 @@ function paletteCommands(q) {
   const go = (label, where, fn, kw = '') => cmds.push({ label, where, fn, kw });
   go('Today', 'Page', () => showTab('home'), 'home needs');
   if (owner) [['jf', 'Jellyfin'], ['health', 'Health'], ['live', 'Live TV and Stream'], ['care', 'Upkeep'], ['doc', 'Reference']].forEach(([k, l]) => go(`${l}`, 'The Burrow', () => { showTab('burrow'); showSub(k); }, k === 'live' ? 'stream obs twitch preflight going live ersatztv throwbacks' : k === 'doc' ? 'master reference how it works' : k === 'health' ? 'fix it problems services down' : k === 'jf' ? 'requests friends wishlist watching add a friend' : ''));
-  [['overview', 'Overview'], ['ranks', 'Ranks'], ['events', 'Events'], ['members', 'Members'], ...(owner ? [['mod', 'Mod']] : [])].forEach(([k, l]) => go(l, 'Clan', () => { showTab('clan'); showClanSub(k); }, k === 'events' ? 'botw sotw bingo' : k === 'mod' ? 'rules bots carl' : k === 'ranks' ? 'promotion discord' : ''));
+  [['overview', 'Overview'], ['ranks', 'Ranks'], ['events', 'Events'], ['members', 'Members'], ...(owner ? [['server', 'Server']] : [])].forEach(([k, l]) => go(l, 'Clan', () => { showTab('clan'); showClanSub(k); }, k === 'events' ? 'botw sotw bingo' : k === 'server' ? 'rules bots carl mod automod channels' : k === 'ranks' ? 'promotion discord' : ''));
   [['overview', 'Overview'], ['goals', 'Goals'], ['skills', 'Skills'], ['bosses', 'Bosses'], ['clog', 'Collection log'], ['progress', 'Progress']].forEach(([k, l]) => go(l, $('#nav-iron').textContent, () => { showTab('iron'); showIronSub(k); }, k === 'progress' ? 'gains quests diaries' : k === 'goals' ? 'add a goal' : ''));
   [['conn', 'Connections'], ['account', 'Account'], ['alerts', 'Alerts'], ['appearance', 'Appearance'], ['about', 'About']].forEach(([k, l]) => go(l, 'Settings', () => { showTab('settings'); showSet(k); }, k === 'conn' ? 'keys tokens webhook notion test address' : k === 'account' ? 'rsn name ironman wise old man' : k === 'alerts' ? 'quiet hours restart auto-heal reminders' : k === 'appearance' ? 'motion banners text' : ''));
   go('Show activity', 'Activity', () => openDrawer(), 'feed bell notifications');
