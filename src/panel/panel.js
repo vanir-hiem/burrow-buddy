@@ -58,6 +58,7 @@ const R = {
       <div class="btns">${s.restartable ? `<button class="small" data-restart="${s.id}">Restart</button>` : ''}${s.web ? `<button class="small ghost" data-open="${s.id}">Open</button>` : ''}</div></div>`).join('');
     const up = list.filter(s => s.state === 'up').length, known = list.filter(s => s.state !== 'unknown').length, down = list.filter(s => s.state === 'down');
     $('#foot').textContent = `${up}/${known} services up`;
+    const last = Math.max(0, ...list.map(s => s.checkedAt || 0)); if (last) document.querySelectorAll('.checked').forEach(e => e.textContent = `Checked ${ago(last)}`);
     data.down = down; healthbar();
   },
   problems(list) {
@@ -78,11 +79,7 @@ const R = {
   },
   media(m) {
     const np = m.nowPlaying || [], pend = m.pending || [], rec = m.recent || [];
-    $('#q-jf-sub').textContent = `${np.length}/2 streams`;
-    $('#q-jf').innerHTML = `${np.length ? np.slice(0, 3).map(p => `<div class="qline">▶ <b>${esc(p.user)}</b> ${esc(p.title)}<span class="muted">${p.paused ? ' · paused' : ''}${p.transcoding ? ' · transcoding' : ''}</span></div>`).join('') : '<div class="qline muted">Nobody is watching right now.</div>'}
-      <div class="qline">${pend.length ? `🙋 <b>${pend.length} request${pend.length > 1 ? 's' : ''} waiting</b> <button class="small" data-gotab="burrow">Review</button>` : '<span class="muted">🙋 No requests waiting.</span>'}</div>
-      ${liveTvLine()}
-      ${rec.length ? `<div class="qhead">New on The Burrow</div>${rec.slice(0, 5).map(r => `<div class="qline small">${r.type === 'Movie' ? '🎬' : '📺'} ${esc(r.series || r.name)}${r.series ? ` <span class="muted">${esc(r.se || '')} ${esc(r.name)}</span>` : ''} <span class="muted">· ${ago(r.at)}</span></div>`).join('')}` : ''}`;
+    window.Today?.jf(m);
     if (!document.activeElement?.closest?.('#nowplaying')) $('#nowplaying').innerHTML = m.nowPlaying?.length ? `<table>${m.nowPlaying.map(p => `<tr><td><b>${esc(p.user)}</b></td><td>${esc(p.title)}</td><td class="muted">${esc(p.client)}${p.paused ? ' · paused' : ''}${p.transcoding ? ' · transcoding' : ''}</td><td style="text-align:right">${p.id ? `<button class="small ghost" data-jfmsg="${esc(p.id)}" title="${p.canMessage ? 'Pops up on their screen' : 'This app may not show messages'}">💬 Message</button>` : ''}</td></tr>
       <tr class="jfmsg-row" id="jfm-${esc(p.id)}" hidden><td colspan="4"><div class="row" style="margin:0"><input data-jftext="${esc(p.id)}" maxlength="300" placeholder="Message to ${esc(p.user)}'s screen, e.g. Movie night in 10!"><button class="small" data-jfsend="${esc(p.id)}">Send</button><span class="muted" data-jfnote="${esc(p.id)}"></span></div>
         <div class="chips" style="margin-top:6px">${['Movie night starts in 10!', 'Server restarting in 5 minutes, sorry!', 'Enjoy the show 🍿', 'Goodnight from Bidoof'].map(q => `<span class="chip click" data-jfquick="${esc(p.id)}|${esc(q)}">${esc(q)}</span>`).join('')}</div></td></tr>`).join('')}</table>`
@@ -98,12 +95,7 @@ const R = {
   },
   discord(d) {
     const nextEv = (d.events || []).find(e => (e.end || e.start) > Date.now());
-    $('#q-dc-sub').textContent = d.error ? '' : d.connected ? 'connected' : 'offline';
-    $('#q-dc').closest('.card').classList.toggle('slim', !!d.error && !d.connected);
-    $('#q-dc').innerHTML = d.error ? (d.connected ? `<p class="muted">${esc(d.error)}</p>` : `<p class="muted" style="margin:0">Not connected yet. <a class="lnk" data-tab-go="settings">Connect</a></p>`) : `<div class="minis"><div><b>${d.online ?? '?'}</b><span>online</span></div><div><b>${d.memberCount ?? '?'}</b><span>members</span></div><div><b>${(d.joinsWeek || []).length}</b><span>joined this week</span></div></div>
-      ${nextEv ? `<div class="qline">📅 <b>${esc(nextEv.name)}</b> <span class="muted">${nextEv.start > Date.now() ? `starts ${until(nextEv.start)}` : `ends ${until(nextEv.end)}`}</span></div>` : '<div class="qline muted">No events scheduled. BOTW/SOTW next?</div>'}
-      ${(d.modQueue || []).length ? d.modQueue.slice(0, 3).map(m => `<div class="qline warn">${m.kind === 'ticket' ? '🎫' : '🛡️'} ${esc(m.text)} <span class="muted">${ago(m.t)}</span> <button class="small ghost" data-logthis="${esc(m.kind)}|${esc(m.text)}">Log this</button></div>`).join('') : '<div class="qline muted">🛡️ Nothing needs a mod.</div>'}
-      ${(d.botsOffline || []).length ? `<div class="qline warn">🤖 Offline: ${esc(d.botsOffline.join(', '))}</div>` : ''}`;
+    window.Today?.dc(d);
     const last = d.lastGeneral ? ago(d.lastGeneral) : 'unknown';
     $('#dcinfo').innerHTML = d.error ? `<p class="muted">${esc(d.error)}</p>` :
       `<p>${d.connected ? '🟢 Connected' : '🔴 Disconnected'}${d.memberCount ? ` · ${d.memberCount} members` : ''}</p><p><b>Last #general message:</b> ${last}</p>${d.botsOffline?.length ? `<p>⚠️ Offline bots: ${esc(d.botsOffline.join(', '))}</p>` : '<p class="muted">All watched bots online.</p>'}`
@@ -185,6 +177,7 @@ document.addEventListener('change', (e) => {
   if (e.target.dataset.pf) localStorage.setItem('pf.' + e.target.dataset.pf, e.target.checked ? '1' : '0');
 });
 $('#refresh').addEventListener('click', () => api.invoke('refresh'));
+document.addEventListener('click', (e) => { if (e.target.closest('[data-checknow]')) api.invoke('refresh'); });
 $('#pf-refresh').addEventListener('click', () => api.invoke('preflight').then(pf => R.stream({ ...(data.stream || {}), preflight: pf })));
 $('#recap-now').addEventListener('click', async () => { const r = await api.invoke('recap'); R.recap(r); });
 $('#do-feed').addEventListener('click', () => api.invoke('do', 'feed'));
@@ -218,13 +211,16 @@ let cfg = null;
 async function loadSettings() {
   const r = await api.invoke('config'); cfg = r.config; data.cfgSecrets = r.secretsSet;
   paintConns();
-  $('#ui-banners').checked = cfg.ui?.banners !== false; $('#ui-calm').checked = !!cfg.ui?.calm; $('#ui-text').value = cfg.ui?.textSize || 'normal'; $('#ui-popover').checked = cfg.ui?.trayPopover !== false;
-  $('#general').innerHTML = [
+  $('#ui-banners').checked = cfg.ui?.banners !== false; $('#ui-calm').checked = !!cfg.ui?.calm; $('#ui-text').value = cfg.ui?.textSize || 'normal'; $('#ui-font').value = cfg.ui?.font || 'game'; $('#ui-popover').checked = cfg.ui?.trayPopover !== false;
+  const cfgRow = ([k, l]) => `<label>${l}</label><input data-cfg="${k}" value="${esc(k.split('.').reduce((o, p) => o?.[p], cfg) ?? '')}">`;
+  $('#addrs').innerHTML = [
     ['publicUrl', 'Friend URL'], ['duckdnsHost', 'DuckDNS host'], ['jellyfin.base', 'Jellyfin address'], ['jellyseerr.base', 'Jellyseerr address'],
-    ['sonarr.base', 'Sonarr address'], ['radarr.base', 'Radarr address'], ['qbittorrent.base', 'qBittorrent Web UI (optional)'], ['qbittorrent.user', 'qBittorrent user'],
-    ['disk.warnGB', 'Warn when free GB under'], ['twitch.login', 'Twitch channel'], ['wellness.bedtimeHour', 'Bedtime nudge after (hour, 0-4)'], ['iron.choresReminderHour', 'Daily chores reminder (hour, 0-23)'],
+    ['sonarr.base', 'Sonarr address'], ['radarr.base', 'Radarr address'], ['qbittorrent.base', 'qBittorrent Web UI (optional)'], ['qbittorrent.user', 'qBittorrent user'], ['twitch.login', 'Twitch channel']
+  ].map(cfgRow).join('');
+  $('#general').innerHTML = [
+    ['disk.warnGB', 'Warn when free GB under'], ['wellness.bedtimeHour', 'Bedtime nudge after (hour, 0-4)'], ['iron.choresReminderHour', 'Daily chores reminder (hour, 0-23)'],
     ['wellness.breakMinutes', 'Break reminder (minutes)'], ['wellness.waterMinutes', 'Water reminder (minutes)'], ['discord.quietDays', 'Quiet server nudge after (days)']
-  ].map(([k, l]) => `<label>${l}</label><input data-cfg="${k}" value="${esc(k.split('.').reduce((o, p) => o?.[p], cfg) ?? '')}">`).join('');
+  ].map(cfgRow).join('');
   const ah = cfg.autoHeal;
   $('#autoheal').innerHTML = `<label>Restart things that stay down</label><input type="checkbox" id="ah-on" ${ah.enabled ? 'checked' : ''} style="flex:none;width:auto">
     <label>After (minutes down)</label><input id="ah-after" value="${ah.afterMinutes}"><label>Then wait before trying again (minutes)</label><input id="ah-cool" value="${ah.cooldownMinutes}">
@@ -251,7 +247,7 @@ $('#save-config').addEventListener('click', async () => {
     if (r.kind === 'api') r.fallbackExe = v; else if (r.kind === 'cmd' || r.kind === 'exe') r.file = v; else if (v) { r.kind = /\.exe$/i.test(v) ? 'exe' : 'cmd'; r.file = v; r.image = /\.exe$/i.test(v) ? v.split('\\').pop() : undefined; }
     return { ...s, restart: r };
   });
-  patch.ui = { banners: $('#ui-banners').checked, calm: $('#ui-calm').checked, textSize: $('#ui-text').value, trayPopover: $('#ui-popover').checked };
+  patch.ui = { banners: $('#ui-banners').checked, calm: $('#ui-calm').checked, textSize: $('#ui-text').value, font: $('#ui-font').value, trayPopover: $('#ui-popover').checked };
   await api.invoke('saveConfig', patch); applyUi(patch.ui); cfg = { ...cfg, ui: patch.ui }; $('#config-note').textContent = 'Saved ✓'; setTimeout(() => $('#config-note').textContent = '', 3000);
 });
 
@@ -267,10 +263,12 @@ api.invoke('config').then(r => { applyUi(r.config.ui); HATS = r.hats; GLASSES = 
     : b.refresh ? `<button class="small ghost" data-refresh="1">${esc(b.label)}</button>` : '';
   // sub-tabs
   document.querySelectorAll('#burrow-nav button').forEach(b => b.addEventListener('click', () => showSub(b.dataset.sub)));
+  const OLD_SUB = { overview: 'jf', friends: 'jf', fix: 'health', golive: 'live', stream: 'live' };
   window.showSub = (s) => {
+    s = OLD_SUB[s] || s;
     document.querySelectorAll('#burrow-nav button').forEach(x => x.classList.toggle('on', x.dataset.sub === s));
     document.querySelectorAll('#tab-burrow .sub').forEach(x => x.classList.toggle('on', x.id === `sub-${s}`));
-    if (s === 'golive') api.invoke('preflight').then(() => {});
+    if (s === 'live') api.invoke('preflight').then(() => {});
     fitSubnav($('#burrow-nav'));
   };
   function paint() {
@@ -377,6 +375,7 @@ const CLAN_ICON = (name) => {
   const nice = (id) => id.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
   const norm = (s) => String(s || '').toLowerCase().replace(/-/g, ' ').trim();
   window.showClanSub = (s) => {
+    if (s === 'mod') s = 'server';
     document.querySelectorAll('#clan-nav button').forEach(x => x.classList.toggle('on', x.dataset.csub === s));
     document.querySelectorAll('#tab-clan .csub').forEach(x => x.classList.toggle('on', x.id === `csub-${s}`));
     fitSubnav($('#clan-nav'));
@@ -561,6 +560,8 @@ const CLAN_ICON = (name) => {
   async function banners(op, kind) {
     const r = await api.invoke('banner', { op, kind }); const imgs = document.querySelectorAll('#csub-events .banner img');
     imgs[0].src = r?.banners?.botw || ORIG.botw; imgs[1].src = r?.banners?.sotw || ORIG.sotw;
+    $('#c-welcome-img').src = r?.banners?.welcome || '../assets/clan/banners/welcome-2.png'; $('#c-welcome-reset').classList.toggle('hidden', !r?.banners?.welcome);
+    window.onBanners?.(r?.banners || {});
     $('#bn-note').textContent = op === 'copy' ? (r?.ok ? 'Copied. Paste it into Discohook or Discord.' : r?.msg || '') : op === 'pick' && r?.ok !== false ? 'New banner saved ✓' : '';
   }
   document.addEventListener('click', (e) => { const t = e.target.closest('[data-banner]'); if (t) { const [op, kind] = t.dataset.banner.split('|'); banners(op, kind); } });
@@ -698,8 +699,9 @@ R.iron = (v) => {
   $('#daily').innerHTML = chores(v.daily, 'daily') + `<p class="muted">${v.daily.filter(c => c.done).length}/${v.daily.length} done today</p>`;
   $('#weekly-iron').innerHTML = chores(v.weekly, 'weekly');
   const goals = v.clog || [];
-  $('#clog').innerHTML = (goals.length ? goals.map((g, i) => `<div class="irow"><span>${g.got ? '🟣' : '⬜'}</span><div class="grow"><b><a class="lnk" data-url="${wikiUrl(g.name)}">${esc(g.name)}</a></b>${g.got ? `<div class="muted">Got it ${ago(g.at)}! GZ</div>` : ''}</div>${g.got ? '' : `<button class="small" data-cloggot="${i}">Got it!</button>`}</div>`).join('') : '<p class="muted">No items yet. What are you hunting?</p>')
+  if ($('#clog')) $('#clog').innerHTML = (goals.length ? goals.map((g, i) => `<div class="irow"><span>${g.got ? '🟣' : '⬜'}</span><div class="grow"><b><a class="lnk" data-url="${wikiUrl(g.name)}">${esc(g.name)}</a></b>${g.got ? `<div class="muted">Got it ${ago(g.at)}! GZ</div>` : ''}</div>${g.got ? '' : `<button class="small" data-cloggot="${i}">Got it!</button>`}</div>`).join('') : '<p class="muted">No items yet. What are you hunting?</p>')
     + `<details><summary>${goals.length ? 'Edit the list' : 'Add items'}</summary><p class="muted">One item per line, up to 12. Items you already got stay ticked.</p><textarea id="clog-list" rows="6" placeholder="Dragon warhammer&#10;Tanzanite fang&#10;Pet rock">${esc(goals.map(g => g.name).join('\n'))}</textarea><button class="small" id="clog-save">Save list</button></details>`;
+  window.Fe?.hunt();
   $('#clog-save')?.addEventListener('click', async () => R.iron(await api.invoke('iron', { clog: { set: $('#clog-list').value.split('\n') } })));
 };
 setInterval(() => { if (data.iron && $('#tab-iron').classList.contains('on')) R.iron(data.iron); }, 30e3);
@@ -775,7 +777,6 @@ const hrs = (h) => h == null ? '?' : `${Math.round(h).toLocaleString()} h`;
 const ICONS = '../assets/clan/';
 const skillIcon = (k) => `<img class="sico" src="${ICONS}skills/${k}.png" alt="">`;
 const bar = (pct, cls = '') => `<div class="bar ${cls}"><i style="width:${Math.max(0, Math.min(100, pct)).toFixed(1)}%"></i></div>`;
-let gainPeriod = 'week';
 function etaLine(g) {
   if (g.done || (g.etaHours == null && g.paceWeeks == null)) return '';
   const bits = [];
@@ -794,69 +795,19 @@ R.account = (v) => {
   // Home card
   if (!v.ready) {
     $('#q-iron-body').innerHTML = `<h3>${skillIcon('defence')} ${esc(v.rsn || 'Your ironman')}</h3><p class="muted">${esc(errs.join(' · ') || 'Loading…')}</p>`;
-    $('#ir-overview').innerHTML = `<div class="card"><p class="muted">${esc(errs.join(' · ') || 'Loading your account…')}</p></div>`;
+    const fi = $('#fe2-info'); if (fi) fi.innerHTML = `<p class="muted">${esc(errs.join(' · ') || 'Loading your account…')}</p>`;
     return;
   }
   const wk = v.gains?.week, next = v.goals?.next;
-  $('#q-iron-body').innerHTML = `<h3>${skillIcon('defence')} ${esc(v.rsn)} <small>${esc(v.type)} · combat ${v.combat ?? '?'}</small></h3>
-    <div class="minis"><div><b>${v.total}</b><span>total</span></div><div><b>${num(v.ehp)}</b><span>EHP</span></div><div><b>${num(v.ehb)}</b><span>EHB</span></div><div><b>${hrs(v.ttm)}</b><span>to max</span></div></div>
-    <div class="qline"><span class="muted">Max cape</span> ${v.maxPct.toFixed(1)}% ${bar(v.maxPct)}</div>
-    ${next ? `<div class="qline">🎯 ${esc(next.text)} ${bar(next.pct)}</div>` : ''}
-    <div class="qline muted">This week: ${wk ? `+${short(wk.xp)} XP · +${(wk.ehp || 0).toFixed(1)} EHP${wk.skills[0] ? ` · mostly ${esc(wk.skills[0].name)}` : ''}` : 'no gains data yet'}</div>`;
+  window.Today?.fe(v);
   $('#ir-name').textContent = v.rsn; $('#nav-iron').textContent = v.rsn;
-  $('#ir-sub').innerHTML = `${esc(v.type)} · total ${v.total}${v.totalRank ? ` (rank ${num(v.totalRank)})` : ''} · combat ${v.combat ?? '?'} · WOM updated ${ago(v.womUpdated)}${v.syncAt ? ` · WikiSync ${ago(v.syncAt)}` : ''}
+  $('#ir-sub').innerHTML = `${esc(v.type ? v.type[0].toUpperCase() + v.type.slice(1) : '')} · total ${v.total}${v.totalRank ? ` (rank ${num(v.totalRank)})` : ''} · combat ${v.combat ?? '?'} · WOM updated ${ago(v.womUpdated)}${v.syncAt ? ` · WikiSync ${ago(v.syncAt)}` : ''}
     · <a class="lnk" data-url="${v.links.wom}">Wise Old Man</a> · <a class="lnk" data-url="${v.links.hiscores}">Hiscores</a> · <a class="lnk" data-url="${v.links.temple}">TempleOSRS</a>${errs.length ? `<div class="warnline">⚠️ ${esc(errs.join(' · '))}</div>` : ''}`;
-  // Overview
-  const top = v.skills.filter(s => s.level < 99).sort((a, b) => a.to99 - b.to99).slice(0, 3);
-  const low = [...v.skills].sort((a, b) => a.xp - b.xp).slice(0, 3);
-  $('#ir-overview').innerHTML = `<div class="card"><div class="tiles">
-      ${[['Total level', `${v.total}<small>/${v.maxTotal}</small>`], ['Combat', v.combat ?? '?'], ['Total XP', short(v.totalXp)], ['EHP', num(v.ehp) + (v.ehpRank ? `<small>#${short(v.ehpRank)}</small>` : '')], ['EHB', num(v.ehb)], ['Time to max', hrs(v.ttm)], ['99s', `${v.count99}<small>/${v.skills.length}</small>`], ['Clog slots', v.clog?.count ?? '?'], ['Quests', v.quests ? `${v.quests.done}<small>/${v.quests.total}</small>` : '?'], ['Diaries', v.diaryDone != null ? `${v.diaryDone}<small>/${v.diaryOf}</small>` : '?']].map(([l, x]) => `<div class="tile"><b>${x}</b><span>${l}</span></div>`).join('')}</div>
-      <div class="qline"><b>Max cape</b> ${v.maxPct.toFixed(2)}% · ${short(v.xpToMax)} XP to go · about ${hrs(v.ttm)} of efficient play ${bar(v.maxPct)}</div></div>
-    <div class="cards2"><div class="card"><h3>🎯 Goals <button class="pencil" data-isubgo="goals" title="Edit goals" aria-label="Edit goals">📝</button></h3>${(v.goals?.list || []).filter(g => !g.done).slice(0, 4).map(g => goalRow(g)).join('') || (next ? goalRow(next) : '<p class="muted">No goals yet.</p>')}</div>
-      <div class="card"><h3>📊 This week</h3>${wk ? `<div class="minis"><div><b>+${short(wk.xp)}</b><span>XP</span></div><div><b>+${(wk.ehp || 0).toFixed(1)}</b><span>EHP</span></div><div><b>+${(wk.ehb || 0).toFixed(1)}</b><span>EHB</span></div><div><b>+${wk.clogs}</b><span>clogs</span></div></div>${wk.skills.slice(0, 4).map(s => `<div class="qline">${skillIcon(s.skill)} ${esc(s.name)} <span class="muted">+${short(s.xp)}${s.levels ? ` · +${s.levels} lvl` : ''}</span></div>`).join('')}` : '<p class="muted">No gains yet. Hit Update WOM after a session.</p>'}</div></div>
-    <div class="cards2"><div class="card"><h3>Closest 99s</h3>${top.map(s => `<div class="qline">${skillIcon(s.skill)} ${esc(s.name)} ${s.level} <span class="muted">${short(s.to99)} XP to 99</span>${bar(100 * s.xp / 13034431)}</div>`).join('') || '<p class="muted">You\'re maxed. Go touch grass. Then come back.</p>'}</div>
-      <div class="card"><h3>Lowest skills <small>Bidoof is judging (lovingly)</small></h3>${low.map(s => `<div class="qline">${skillIcon(s.skill)} ${esc(s.name)} ${s.level} <span class="muted">${short(s.xp)} XP</span></div>`).join('')}<h3 style="margin-top:12px">Top bosses</h3>${v.bosses.slice(0, 4).map(b => `<div class="qline">💀 ${esc(b.name)} <b>${num(b.kills)}</b></div>`).join('') || '<p class="muted">No KC yet.</p>'}</div></div>`;
-  // Goals tab
-  const gl = v.goals?.list || [];
-  const etaSum = gl.filter(g => !g.done && g.etaHours != null).reduce((a, g) => a + g.etaHours, 0), etaN = gl.filter(g => !g.done && g.etaHours != null).length;
-  $('#ir-goals').innerHTML = gl.length ? gl.map(g => goalRow(g, true)).join('') + (etaN ? `<p class="muted goal-total">⏱ About ${Math.round(etaSum).toLocaleString()} hours of efficient play to finish ${etaN === gl.filter(g => !g.done).length ? 'every goal' : `the ${etaN} goals Bidoof can estimate`}.</p>` : '') : `<p class="muted">No goals yet. Add one below${next ? `, or Bidoof will keep suggesting <b>${esc(next.text)}</b>` : ''}.</p>`;
+  // The page itself (Overview, Skills, Bosses, Clog, Progress) is drawn by fe.js.
   if (!$('#g-kind')) renderGoalForm();
   $('#ir-rsn').value = v.rsn; $('#ir-type').value = v.type;
-  // Skills
-  renderSkills();
-  // Bosses
-  $('#ir-boss-sub').textContent = `${v.bosses.length} bosses · ${num(v.bosses.reduce((s, b) => s + b.kills, 0))} kills · EHB ${num(v.ehb)}`;
-  $('#ir-bosses').innerHTML = v.bosses.length ? `<table><tr><th>Boss</th><th>KC</th><th>Iron rank</th><th>EHB</th></tr>${v.bosses.map(b => `<tr><td><a class="lnk" data-url="${b.wiki}">${esc(b.name)}</a></td><td><b>${num(b.kills)}</b></td><td class="muted">${b.rank ? num(b.rank) : '–'}</td><td class="muted">${b.ehb != null ? b.ehb.toFixed(1) : '–'}</td></tr>`).join('')}</table>` : '<p class="muted">No boss kills on the hiscores yet (you need 5+ KC to show).</p>';
-  $('#ir-clues').innerHTML = v.clues.length ? `<table>${v.clues.map(c => `<tr><td>${esc(c.name)}</td><td><b>${num(c.score)}</b></td><td class="muted">${c.rank ? `rank ${num(c.rank)}` : ''}</td></tr>`).join('')}</table>` : '<p class="muted">No clue data.</p>';
-  // Clog
-  $('#ir-clog').innerHTML = `<div class="minis"><div><b>${v.clog?.count ?? '?'}</b><span>slots logged</span></div>${v.clog?.rank ? `<div><b>${num(v.clog.rank)}</b><span>iron rank</span></div>` : ''}${v.gains?.month ? `<div><b>+${v.gains.month.clogs}</b><span>this month</span></div>` : ''}</div>
-    <p class="muted">Slot count comes from the hiscores (open your collection log in game once so it updates). <a class="lnk" data-url="${v.links.clog}">Full log on TempleOSRS</a> · <a class="lnk" data-url="${wikiUrl('Collection log')}">wiki</a></p>`;
-  // Quests and diaries
-  const q = v.quests;
-  $('#ir-quests').innerHTML = q ? `<div class="minis"><div><b>${q.done}</b><span>done</span></div><div><b>${q.started.length}</b><span>started</span></div><div><b>${q.notStarted.length}</b><span>not started</span></div></div>${bar(100 * q.done / Math.max(1, q.total))}
-      ${q.started.length ? `<div class="qhead">In progress</div>${q.started.map(n => `<div class="qline"><a class="lnk" data-url="${wikiUrl(n)}">${esc(n)}</a> <button class="small ghost" data-qgoal="${esc(n)}">Make it a goal</button></div>`).join('')}` : ''}
-      ${q.notStarted.length ? `<details><summary>Not started (${q.notStarted.length})</summary>${q.notStarted.map(n => `<div class="qline"><a class="lnk" data-url="${wikiUrl(n)}">${esc(n)}</a> <button class="small ghost" data-qgoal="${esc(n)}">Goal</button></div>`).join('')}</details>` : '<p>🏆 Quest cape material!</p>'}`
-    : `<p class="muted">${esc(v.errors?.wikisync || 'No WikiSync data yet.')} Log in with RuneLite (WikiSync plugin on) and open your quest list once.</p>`;
-  $('#ir-diaries').innerHTML = v.diaries ? `<table class="diary"><tr><th>Area</th>${['Easy', 'Medium', 'Hard', 'Elite'].map(t => `<th>${t}</th>`).join('')}</tr>${v.diaries.map(d => `<tr><td><a class="lnk" data-url="${wikiUrl(d.area + ' Diary')}">${esc(d.area)}</a></td>${d.tiers.map(t => `<td class="${t.done ? 'ok' : t.got ? 'part' : ''}" title="${t.got}/${t.of} tasks">${t.done ? '✅' : t.of ? `${t.got}/${t.of}` : '–'}${!t.done ? ` <a class="lnk tinyl" data-dgoal="${esc(d.area)}|${t.tier}">+</a>` : ''}</td>`).join('')}</tr>`).join('')}</table><p class="muted">${v.diaryDone}/${v.diaryOf} tiers done. Click + to make a tier a goal.</p>`
-    : `<p class="muted">${esc(v.errors?.wikisync || 'No WikiSync data yet.')}</p>`;
-  $('#ir-ca').innerHTML = v.ca ? `<div class="minis"><div><b>${v.ca.count}</b><span>tasks done</span></div></div><p class="muted">Tier and points are on the <a class="lnk" data-url="${wikiUrl('Combat Achievements')}">wiki</a>. Bidoof can't count points from WikiSync yet.</p>` : '<p class="muted">No combat achievement data from WikiSync yet.</p>';
-  renderGains();
+  window.Fe?.render(v);
 };
-function renderSkills() {
-  const v = data.account; if (!v?.ready) return;
-  const order = $('#ir-sort').value;
-  const list = [...v.skills].sort(order === 'level' ? (a, b) => a.xp - b.xp : order === 'to99' ? (a, b) => (a.level >= 99) - (b.level >= 99) || a.to99 - b.to99 : order === 'xp' ? (a, b) => b.xp - a.xp : order === 'rank' ? (a, b) => (a.rank || 9e9) - (b.rank || 9e9) : () => 0);
-  $('#ir-skills-sub').textContent = `${v.count99} × 99 · ${short(v.xpToMax)} XP to max`;
-  $('#ir-skills').innerHTML = `<table class="skills"><tr><th>Skill</th><th>Lvl</th><th>XP</th><th>Iron rank</th><th>To next</th><th>To 99</th><th></th></tr>${list.map(s => `<tr><td>${skillIcon(s.skill)} <a class="lnk" data-url="${s.wiki}">${esc(s.name)}</a></td><td><b>${s.level}</b></td><td>${num(s.xp)}</td><td class="muted">${s.rank ? num(s.rank) : '–'}</td><td class="muted">${s.level >= 99 ? '–' : short(s.toNext)}</td><td>${s.level >= 99 ? '🏅' : short(s.to99)}</td><td style="width:22%">${bar(100 * Math.min(s.xp, 13034431) / 13034431, s.level >= 99 ? 'ok' : '')}</td></tr>`).join('')}</table>`;
-}
-function renderGains() {
-  const v = data.account; const g = v?.gains?.[gainPeriod];
-  document.querySelectorAll('#gain-nav button').forEach(b => b.classList.toggle('on', b.dataset.gp === gainPeriod));
-  $('#ir-gains').innerHTML = !g ? '<p class="muted">No gains data yet.</p>' : `<div class="minis"><div><b>+${short(g.xp)}</b><span>XP</span></div><div><b>+${(g.ehp || 0).toFixed(2)}</b><span>EHP</span></div><div><b>+${(g.ehb || 0).toFixed(2)}</b><span>EHB</span></div><div><b>+${g.clogs}</b><span>clog slots</span></div></div>
-    <div class="cards2" style="margin:10px 0 0"><div><div class="qhead">Skills</div>${g.skills.length ? `<table>${g.skills.map(s => `<tr><td>${skillIcon(s.skill)} ${esc(s.name)}</td><td>+${num(s.xp)}</td><td class="muted">${s.levels ? `+${s.levels} lvl` : ''}</td></tr>`).join('')}</table>` : '<p class="muted">No XP gained.</p>'}</div>
-    <div><div class="qhead">Bosses</div>${g.bosses.length ? `<table>${g.bosses.map(b => `<tr><td>💀 ${esc(b.name)}</td><td>+${num(b.kills)}</td></tr>`).join('')}</table>` : '<p class="muted">No kills.</p>'}</div></div>
-    <p class="muted">Gains only count after Wise Old Man updates. Press Update WOM after you play.</p>`;
-}
 function renderGoalForm() {
   const v = data.account || {};
   $('#ir-addgoal').innerHTML = `<select id="g-kind"><option value="skill">Skill level</option><option value="boss">Boss kills</option><option value="clog">Collection log slots</option><option value="total">Total level</option><option value="quest">Quest</option><option value="diary">Diary tier</option><option value="custom">Anything else</option></select>
@@ -884,15 +835,14 @@ function renderGoalForm() {
   });
 }
 function showIronSub(s) {
+  if (s === 'goals') { s = 'overview'; setTimeout(() => $('#goalcard')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); }
   document.querySelectorAll('#iron-nav button').forEach(x => x.classList.toggle('on', x.dataset.isub === s));
   document.querySelectorAll('.isub').forEach(x => x.classList.toggle('on', x.id === `isub-${s}`));
   fitSubnav($('#iron-nav'));
 }
 document.querySelectorAll('#iron-nav button').forEach(b => b.addEventListener('click', () => showIronSub(b.dataset.isub)));
-document.querySelectorAll('#gain-nav button').forEach(b => b.addEventListener('click', () => { gainPeriod = b.dataset.gp; renderGains(); }));
-$('#ir-sort').addEventListener('change', renderSkills);
 $('#q-iron').addEventListener('click', (e) => { if (e.target.closest('button,a')) return; showTab('iron'); showIronSub('overview'); });
-$('#ir-refresh').addEventListener('click', async (e) => { e.target.textContent = '…'; R.account(await api.invoke('account', { refresh: true })); e.target.textContent = 'Refresh'; });
+$('#ir-refresh').addEventListener('click', async (e) => { e.target.textContent = '…'; R.account(await api.invoke('account', { refresh: true })); e.target.textContent = 'Check now'; });
 $('#ir-update').addEventListener('click', async (e) => {
   const b = e.target; b.disabled = true; b.textContent = 'Updating…';
   const r = await api.invoke('account', { updateWom: true });
@@ -1076,6 +1026,7 @@ function renderNeeds() {
   const sn = snoozed(), now = Date.now();
   const show = items.filter(i => !(sn[i.key] > now)).sort((a, b) => a.sev - b.sev);
   const hiddenN = items.length - show.length;
+  window.onNeeds?.(show);
   const color = (sev) => sev === 0 ? 'var(--bad)' : sev === 1 ? 'var(--warn)' : sev <= 3 ? 'var(--accent)' : 'var(--ok)';
   $('#needs').innerHTML = show.length ? show.map(i => `<div class="need"><span class="need-bar" style="background:${color(i.sev)}"></span><div class="need-text"><b>${esc(i.title)}</b><span class="muted">${esc(i.sub)}</span></div><div class="need-act">${i.snooze ? `<button class="small ghost" data-snooze="${esc(i.key)}|${i.snooze}" title="Hide this for a while">${i.snooze >= 1440 ? 'Tomorrow' : i.snooze >= 60 ? 'Snooze 1 h' : 'Snooze 30 min'}</button>` : ''}${i.actions}</div></div>`).join('')
     : `<div class="need-empty">${known || !owner ? 'All clear. Bidoof is going back to napping.' : 'Checking everything…'}</div>`;
@@ -1275,9 +1226,10 @@ document.addEventListener('click', (e) => {
 R.update = (u) => {
   data.update = u; const box = $('#upd'); if (!box || !u) return;
   const L = u.latest, avail = u.state === 'available' || (u.state === 'error' && L && L.version !== u.current && L.asset);
-  box.innerHTML = `<div class="upd-head"><div><b>${u.state === 'available' ? `${esc(L.version)} is ready` : u.state === 'uptodate' ? 'Up to date' : u.state === 'downloading' ? 'Downloading…' : u.state === 'installing' ? 'Installing…' : 'Updates'}</b>
-      <div class="muted small">You have ${esc(u.current || '?')}${u.checkedAt ? ` · checked ${ago(u.checkedAt)}` : ''}</div></div>
-      <div class="row" style="margin:0">${avail ? `<button class="small" id="upd-install">Install ${esc(L.version)}</button>` : ''}<button class="small ghost" id="upd-check" ${u.state === 'checking' || u.state === 'downloading' ? 'disabled' : ''}>Check now</button></div></div>
+  box.classList.toggle('upd-ready', !!avail);
+  box.innerHTML = `<div class="upd-head"><div><b>${u.state === 'available' ? `Version ${esc(L.version)} is ready` : u.state === 'uptodate' ? 'Up to date' : u.state === 'downloading' ? 'Downloading…' : u.state === 'installing' ? 'Installing…' : 'Updates'}</b>
+      <div class="muted small">${avail ? `Found on GitHub${u.checkedAt ? ` ${ago(u.checkedAt)}` : ''}. Bidoof restarts once to install it. You have ${esc(u.current || '?')}.` : `You have ${esc(u.current || '?')}${u.checkedAt ? ` · checked ${ago(u.checkedAt)}` : ''}`}</div></div>
+      <div class="row" style="margin:0">${avail ? `<button class="small" id="upd-install">Install and restart</button>` : ''}<button class="small ghost" id="upd-check" ${u.state === 'checking' || u.state === 'downloading' ? 'disabled' : ''}>Check now</button></div></div>
     ${u.msg ? `<div class="${u.state === 'error' ? 'warnline' : 'muted'}">${esc(u.msg)}${u.state === 'nokey' ? ' <a class="lnk" data-setgo="conn">Open Connections</a>' : ''}</div>` : ''}
     ${u.progress != null && u.state === 'downloading' ? bar(u.progress) : ''}
     ${L && (u.state === 'available' || u.state === 'downloading') && L.notes ? `<details open><summary>What's new in ${esc(L.version)}</summary><div class="upd-notes">${esc(L.notes.replace(/\bSHA-?256:?\s*[a-f0-9]{64}/ig, '').trim()).replace(/\n/g, '<br>')}</div></details>` : ''}`;
@@ -1297,16 +1249,18 @@ api.invoke('update').then(R.update);
 function applyUi(ui = {}) {
   document.body.classList.toggle('nobanners', ui.banners === false);
   document.body.classList.toggle('calm', !!ui.calm);
+  const f = ui.font || 'game'; document.body.classList.toggle('osrs', f !== 'off'); document.body.classList.toggle('osrs-fe', f === 'game'); document.body.classList.toggle('osrs-all', f === 'all');
   document.body.classList.remove('text-small', 'text-large'); if (ui.textSize && ui.textSize !== 'normal') document.body.classList.add(`text-${ui.textSize}`);
 }
 function showSet(k) {
   document.querySelectorAll('.setmenu button').forEach(b => b.classList.toggle('on', b.dataset.set === k));
   document.querySelectorAll('.setsec').forEach(x => x.classList.toggle('on', x.id === `set-${k}`));
-  $('#savebar').classList.toggle('hidden', k === 'conn' || k === 'about');
+  $('#savebar').classList.toggle('hidden', k === 'conn' || k === 'about' || k === 'account');
   if (k === 'about') api.invoke('update').then(R.update);
-  if (k === 'about') api.invoke('appInfo').then(a => { $('#about').innerHTML = `<div>Version</div><div>${esc(a.version)}</div><div>Electron</div><div>${esc(a.electron)}</div><div>Settings and logs</div><div><code>${esc(a.userData)}</code></div><div>Made for</div><div>Homebase, The Burrow and Your Clan. Life is good here.</div>`; });
+  if (k === 'about') api.invoke('appInfo').then(a => window.onAbout?.(a));
 }
 document.querySelectorAll('.setmenu button').forEach(b => b.addEventListener('click', () => showSet(b.dataset.set)));
+$('#conn-all-top').addEventListener('click', async (e) => { const t = e.currentTarget; showSet('conn'); t.disabled = true; t.textContent = 'Testing…'; try { connStat = { ...connStat, ...await api.invoke('connTestAll') }; paintConns(); } finally { t.disabled = false; t.textContent = 'Test everything'; } });
 showSet('conn');
 
 // One row per integration. kind: secret (encrypted key), cfg (a plain setting), soon (not built yet).
@@ -1318,13 +1272,15 @@ const CONN_GROUPS = [
     ['radarr', 'Radarr', 'secret', 'Settings → General → API Key.'],
     ['prowlarr', 'Prowlarr', 'secret', 'Settings → General → API Key.'],
     ['bazarr', 'Bazarr', 'secret', 'Settings → General → API Key.'],
-    ['qbittorrent', 'qBittorrent', 'secret', 'Your Web UI password. The Web UI address goes under General.'],
+    ['qbittorrent', 'qBittorrent', 'secret', 'Your Web UI password. The Web UI address goes under Your addresses below.'],
     ['uptimerobot', 'UptimeRobot (optional)', 'secret', 'uptimerobot.com → add an HTTPS monitor for your friend URL → My Settings → API Settings → Read-only API key. Shows what friends see from outside.']]],
   ['Discord', [
     ['discord', 'Bidoof bot', 'secret', 'discord.com/developers → New Application → Bot → Reset Token. Turn on all 3 Privileged Gateway Intents. Invite with permissions 66560 (view channels and read history only). Restart Bidoof after changing it.'],
     ['butlerWebhook', 'burrow butler webhook', 'secret', 'Server Settings → Integrations → Webhooks → burrow butler → Copy Webhook URL. Its channel must be #get-roles. Only used when you confirm a post.'],
     ['rulesWebhook', '#rules-and-access webhook', 'secret', 'Server Settings → Integrations → Webhooks → New Webhook, channel #rules-and-access, Copy Webhook URL. Only used when you confirm a post.'],
     ['achievementsWebhook', '#achievements webhook', 'secret', 'Same steps, channel #achievements. Only used when you press Share on a Moment.'],
+    ['announceWebhook', '#announcements webhook', 'secret', 'Same steps, channel #announcements. Used by the Announcement and Giveaway composers on Clan > Events, only when you press Post.'],
+    ['eventsWebhook', '#events webhook', 'secret', 'Same steps, channel #events. Used by the Event composer on Clan > Events, only when you press Post.'],
     ['pvmWebhook', '#pvm webhook', 'secret', 'Same steps, channel #pvm. Used for the weekly BOTW announcement when you press Post.'],
     ['skillingWebhook', '#skilling webhook', 'secret', 'Same steps, channel #skilling. Used for the weekly SOTW announcement when you press Post.']]],
   ['Notion', [
@@ -1407,10 +1363,10 @@ function paletteCommands(q) {
   const owner = !document.body.classList.contains('friend'), cmds = [];
   const go = (label, where, fn, kw = '') => cmds.push({ label, where, fn, kw });
   go('Today', 'Page', () => showTab('home'), 'home needs');
-  if (owner) [['overview', 'Overview'], ['fix', 'Fix it'], ['friends', 'Friends'], ['live', 'Live TV'], ['golive', 'Going live'], ['care', 'Upkeep'], ['doc', 'Reference']].forEach(([k, l]) => go(`${l}`, 'The Burrow', () => { showTab('burrow'); showSub(k); }, k === 'golive' ? 'stream obs twitch preflight' : k === 'doc' ? 'master reference how it works' : ''));
-  [['overview', 'Overview'], ['ranks', 'Ranks'], ['events', 'Events'], ['members', 'Members'], ...(owner ? [['mod', 'Mod']] : [])].forEach(([k, l]) => go(l, 'Clan', () => { showTab('clan'); showClanSub(k); }, k === 'events' ? 'botw sotw bingo' : k === 'mod' ? 'rules bots carl' : k === 'ranks' ? 'promotion discord' : ''));
+  if (owner) [['jf', 'Jellyfin'], ['health', 'Health'], ['live', 'Live TV and Stream'], ['care', 'Upkeep'], ['doc', 'Reference']].forEach(([k, l]) => go(`${l}`, 'The Burrow', () => { showTab('burrow'); showSub(k); }, k === 'live' ? 'stream obs twitch preflight going live ersatztv throwbacks' : k === 'doc' ? 'master reference how it works' : k === 'health' ? 'fix it problems services down' : k === 'jf' ? 'requests friends wishlist watching add a friend' : ''));
+  [['overview', 'Overview'], ['ranks', 'Ranks'], ['events', 'Events'], ['members', 'Members'], ...(owner ? [['server', 'Server']] : [])].forEach(([k, l]) => go(l, 'Clan', () => { showTab('clan'); showClanSub(k); }, k === 'events' ? 'botw sotw bingo' : k === 'server' ? 'rules bots carl mod automod channels' : k === 'ranks' ? 'promotion discord' : ''));
   [['overview', 'Overview'], ['goals', 'Goals'], ['skills', 'Skills'], ['bosses', 'Bosses'], ['clog', 'Collection log'], ['progress', 'Progress']].forEach(([k, l]) => go(l, $('#nav-iron').textContent, () => { showTab('iron'); showIronSub(k); }, k === 'progress' ? 'gains quests diaries' : k === 'goals' ? 'add a goal' : ''));
-  [['conn', 'Connections'], ['general', 'General'], ...(owner ? [['alerts', 'Alerts and quiet hours'], ['restarts', 'Restart buttons']] : []), ['appearance', 'Appearance'], ['about', 'About']].forEach(([k, l]) => go(l, 'Settings', () => { showTab('settings'); showSet(k); }, k === 'conn' ? 'keys tokens webhook notion test' : k === 'appearance' ? 'motion banners text' : ''));
+  [['conn', 'Connections'], ['account', 'Account'], ['alerts', 'Alerts'], ['appearance', 'Appearance'], ['about', 'About']].forEach(([k, l]) => go(l, 'Settings', () => { showTab('settings'); showSet(k); }, k === 'conn' ? 'keys tokens webhook notion test address' : k === 'account' ? 'rsn name ironman wise old man' : k === 'alerts' ? 'quiet hours restart auto-heal reminders' : k === 'appearance' ? 'motion banners text' : ''));
   go('Show activity', 'Activity', () => openDrawer(), 'feed bell notifications');
   go('Weekly recap', 'Activity', () => showTab('recap'));
   go('Visit Bidoof', 'Bidoof', () => showTab('bidoof'), 'hats wardrobe feed pet');
@@ -1420,7 +1376,7 @@ function paletteCommands(q) {
     go('Copy the request link', 'Action', () => $('#b-copy-req').click());
     go('Test every connection', 'Action', () => { showTab('settings'); showSet('conn'); $('#conn-all').click(); });
     for (const sv of (data.services || []).filter(x => x.restartable)) go(`Restart ${sv.name}`, sv.state === 'down' ? 'Down now' : 'Action', () => api.invoke('restart', sv.id).then(r => toast(r.ok ? `${sv.name} restarted` : r.msg)));
-    for (const p of (data.media?.nowPlaying || []).filter(x => x.id)) go(`Message ${p.user}'s screen`, 'Jellyfin', () => { showTab('burrow'); showSub('overview'); setTimeout(() => document.querySelector(`[data-jfmsg="${p.id}"]`)?.click(), 100); });
+    for (const p of (data.media?.nowPlaying || []).filter(x => x.id)) go(`Message ${p.user}'s screen`, 'Jellyfin', () => { showTab('burrow'); showSub('jf'); setTimeout(() => document.querySelector(`[data-jfmsg="${p.id}"]`)?.click(), 100); });
   }
   const ql = q.trim().toLowerCase();
   let out = !ql ? cmds : cmds.map(c => { const h = `${c.label} ${c.where} ${c.kw}`.toLowerCase(); const i = h.indexOf(ql); const words = ql.split(/\s+/).every(w => h.includes(w)); return { c, score: i === 0 ? 0 : i > 0 ? 1 : words ? 2 : 9 }; }).filter(x => x.score < 9).sort((a, b) => a.score - b.score).map(x => x.c);

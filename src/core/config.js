@@ -114,4 +114,24 @@ function setSecrets(patch) {
   fs.writeFileSync(secretFile, safeStorage.isEncryptionAvailable() ? safeStorage.encryptString(json) : Buffer.from(json));
 }
 function secretNames() { return Object.keys(secrets); }
-module.exports = { init, get, save, secret, setSecrets, secretNames, DEFAULTS };
+// Nightly copy of settings.json (never secrets.bin) into userData/backups, keeping the last 14.
+// Restoring is manual: copy a file back over settings.json while Bidoof is closed.
+const KEEP = 14;
+function backupDir() { return path.join(path.dirname(file), 'backups'); }
+function backups() {
+  const dir = backupDir(); let list = [];
+  try { list = fs.readdirSync(dir).filter(f => /^settings-\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort().reverse(); } catch {}
+  const last = list[0] ? fs.statSync(path.join(dir, list[0])).mtimeMs : null;
+  return { folder: dir, count: list.length, keep: KEEP, last };
+}
+function backup(force) {
+  if (!file || !fs.existsSync(file)) return backups();
+  const dir = backupDir(); fs.mkdirSync(dir, { recursive: true });
+  const d = new Date(), day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const out = path.join(dir, `settings-${day}.json`);
+  if (force || !fs.existsSync(out)) fs.copyFileSync(file, out);
+  const old = fs.readdirSync(dir).filter(f => /^settings-\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort().reverse().slice(KEEP);
+  for (const f of old) { try { fs.unlinkSync(path.join(dir, f)); } catch {} }
+  return backups();
+}
+module.exports = { init, get, save, secret, setSecrets, secretNames, backup, backups, DEFAULTS };

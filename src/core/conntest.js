@@ -34,6 +34,8 @@ const CHECKS = {
   },
   async butlerWebhook() { const r = http(await get(need('butlerWebhook')), 'Discord'); return `Webhook "${r.json?.name || '?'}" in channel ${r.json?.channel_id || '?'}`; },
   async achievementsWebhook() { const r = http(await get(need('achievementsWebhook')), 'Discord'); return `Webhook "${r.json?.name || '?'}" in channel ${r.json?.channel_id || '?'}`; },
+  async announceWebhook() { const r = http(await get(need('announceWebhook')), 'Discord'); return `Webhook "${r.json?.name || '?'}" in channel ${r.json?.channel_id || '?'}`; },
+  async eventsWebhook() { const r = http(await get(need('eventsWebhook')), 'Discord'); return `Webhook "${r.json?.name || '?'}" in channel ${r.json?.channel_id || '?'}`; },
   async pvmWebhook() { const r = http(await get(need('pvmWebhook')), 'Discord'); return `Webhook "${r.json?.name || '?'}" in channel ${r.json?.channel_id || '?'}`; },
   async skillingWebhook() { const r = http(await get(need('skillingWebhook')), 'Discord'); return `Webhook "${r.json?.name || '?'}" in channel ${r.json?.channel_id || '?'}`; },
   async womCode() { need('womCode'); const id = config.get().wom?.groupId; if (!id) throw new Error('No clan group ID set'); const r = http(await get(`https://api.wiseoldman.net/v2/groups/${id}`), 'Wise Old Man'); return `Saved for ${r.json?.name || 'the group'} (checked when you first run a week)`; },
