@@ -423,8 +423,17 @@
           <label>Text size</label><select id="ui-text"><option value="small">Smaller</option><option value="normal">Normal</option><option value="large">Larger</option></select>
           <label>Tray icon</label><label class="check" style="margin:0"><input type="checkbox" id="ui-popover"> Left-click shows a small Needs you window (off opens the full panel)</label>
           <label>Window</label><div class="muted">Bidoof remembers where you put the panel and how big it was.</div>
-        </div></div></div>
-        <div class="setsec" id="set-about"><div class="card" id="upd"></div><div class="card"><h3>About Bidoof Buddy</h3><div class="kv" id="about"></div></div></div>
+        </div></div>
+          <div class="card"><h3>Your own pictures</h3><p class="muted" style="margin:0 0 10px">Swap in a picture, GIF or short video of your own. Bidoof keeps the original, so you can always switch back. You can also change them on the page itself: hover over the picture.</p>
+            <div class="pics">
+              <div class="pic"><div class="t"><b>Today avatar</b><small>on Today and Adventurer</small></div><div class="view" id="sp-av"></div><div class="which" id="sp-av-which"></div>
+                <div class="acts"><button class="small ghost" data-spic="av-pick">Change picture</button><button class="small ghost hidden" data-spic="av-reset" id="sp-av-reset">Use the 3D model</button><small>PNG, JPG, GIF, MP4 or a .glb model</small></div></div>
+              <div class="pic"><div class="t"><b>Clan welcome graphic</b><small>top of the Clan page</small></div><div class="view bn" id="sp-bn"></div><div class="which" id="sp-bn-which"></div>
+                <div class="acts"><button class="small ghost" data-banner="pick|welcome">Change picture</button><button class="small ghost hidden" data-banner="reset|welcome" id="sp-bn-reset">Use the original</button><small>Wide pictures fit best</small></div></div>
+            </div></div></div>
+        <div class="setsec" id="set-about"><div class="card" id="upd"></div>
+          <div class="cards2" style="margin:0"><div class="card"><h3>About Bidoof Buddy</h3><div class="kv" id="about"></div><div class="row" id="about-acts"></div></div>
+            <div class="card"><h3>Backups</h3><div class="kv" id="bk"></div><p class="muted small">Bidoof copies your settings (never the keys) once a day. Restoring is by hand: close Bidoof and copy a file back over settings.json.</p><div class="row"><button class="small ghost" id="bk-now">Back up now</button><button class="small ghost" id="bk-open">Open the folder</button></div></div></div></div>
         <div class="savebar" id="savebar"><button id="save-config">Save settings</button> <span id="config-note" class="muted"></span></div>
       </div>
     </div>
@@ -439,4 +448,5 @@
 <script src="burrow.js"></script>
 <script src="clan.js"></script>
 <script src="fe.js"></script>
+<script src="settings.js"></script>
 </body></html>

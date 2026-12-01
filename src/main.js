@@ -343,7 +343,8 @@ ipcMain.handle('panel:invoke', async (_e, ch, arg) => {
     case 'connTest': return require('./core/conntest').test(arg);
     case 'connTestAll': return require('./core/conntest').testAll(arg);
     case 'connStatus': return require('./core/conntest').all();
-    case 'appInfo': return { version: app.getVersion(), electron: process.versions.electron, userData: app.getPath('userData') };
+    case 'appInfo': return { version: app.getVersion(), electron: process.versions.electron, userData: app.getPath('userData'), owner: !isFriend(), backups: config.backups() };
+    case 'backup': { try { return { ok: true, ...config.backup(true) }; } catch (e) { return { ok: false, msg: `Couldn't back up: ${e.message}`, ...config.backups() }; } }
     case 'bingo': {
       // Snapshot the bingo card straight from the panel (canvas can't export file:// images), save it and copy it.
       const r = arg.rect; const img = await panel.webContents.capturePage({ x: Math.floor(r.x), y: Math.floor(r.y), width: Math.ceil(r.width), height: Math.ceil(r.height) });
@@ -424,6 +425,7 @@ else {
       moments.onChange(() => toPanel('moments', moments.list().slice(0, 60)));
       runelite.start((s) => toPanel('runelite', s));
       temple.start((s) => toPanel('temple', s));
+      try { config.backup(); } catch {} setInterval(() => { try { config.backup(); } catch {} }, 6 * 3600e3);
       account.start((s) => toPanel('account', s));
       clan.start((s) => toPanel('clan', s));
       if (process.argv.includes('--panel')) openPanel(process.argv.includes('--tab') ? process.argv[process.argv.indexOf('--tab') + 1] : undefined);

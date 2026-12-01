@@ -61,6 +61,7 @@
     else box.innerHTML = '';
     stage.classList.toggle('has-custom', !!box.innerHTML);
     $('#av-reset').classList.toggle('hidden', !r.custom);
+    window.onAvatar?.(r);
   }
   async function remountModel() {
     const buf = await api.invoke('charModel'); const el = $('#char3d');

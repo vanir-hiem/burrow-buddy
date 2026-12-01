@@ -1226,9 +1226,10 @@ document.addEventListener('click', (e) => {
 R.update = (u) => {
   data.update = u; const box = $('#upd'); if (!box || !u) return;
   const L = u.latest, avail = u.state === 'available' || (u.state === 'error' && L && L.version !== u.current && L.asset);
-  box.innerHTML = `<div class="upd-head"><div><b>${u.state === 'available' ? `${esc(L.version)} is ready` : u.state === 'uptodate' ? 'Up to date' : u.state === 'downloading' ? 'Downloading…' : u.state === 'installing' ? 'Installing…' : 'Updates'}</b>
-      <div class="muted small">You have ${esc(u.current || '?')}${u.checkedAt ? ` · checked ${ago(u.checkedAt)}` : ''}</div></div>
-      <div class="row" style="margin:0">${avail ? `<button class="small" id="upd-install">Install ${esc(L.version)}</button>` : ''}<button class="small ghost" id="upd-check" ${u.state === 'checking' || u.state === 'downloading' ? 'disabled' : ''}>Check now</button></div></div>
+  box.classList.toggle('upd-ready', !!avail);
+  box.innerHTML = `<div class="upd-head"><div><b>${u.state === 'available' ? `Version ${esc(L.version)} is ready` : u.state === 'uptodate' ? 'Up to date' : u.state === 'downloading' ? 'Downloading…' : u.state === 'installing' ? 'Installing…' : 'Updates'}</b>
+      <div class="muted small">${avail ? `Found on GitHub${u.checkedAt ? ` ${ago(u.checkedAt)}` : ''}. Bidoof restarts once to install it. You have ${esc(u.current || '?')}.` : `You have ${esc(u.current || '?')}${u.checkedAt ? ` · checked ${ago(u.checkedAt)}` : ''}`}</div></div>
+      <div class="row" style="margin:0">${avail ? `<button class="small" id="upd-install">Install and restart</button>` : ''}<button class="small ghost" id="upd-check" ${u.state === 'checking' || u.state === 'downloading' ? 'disabled' : ''}>Check now</button></div></div>
     ${u.msg ? `<div class="${u.state === 'error' ? 'warnline' : 'muted'}">${esc(u.msg)}${u.state === 'nokey' ? ' <a class="lnk" data-setgo="conn">Open Connections</a>' : ''}</div>` : ''}
     ${u.progress != null && u.state === 'downloading' ? bar(u.progress) : ''}
     ${L && (u.state === 'available' || u.state === 'downloading') && L.notes ? `<details open><summary>What's new in ${esc(L.version)}</summary><div class="upd-notes">${esc(L.notes.replace(/\bSHA-?256:?\s*[a-f0-9]{64}/ig, '').trim()).replace(/\n/g, '<br>')}</div></details>` : ''}`;
@@ -1256,7 +1257,7 @@ function showSet(k) {
   document.querySelectorAll('.setsec').forEach(x => x.classList.toggle('on', x.id === `set-${k}`));
   $('#savebar').classList.toggle('hidden', k === 'conn' || k === 'about' || k === 'account');
   if (k === 'about') api.invoke('update').then(R.update);
-  if (k === 'about') api.invoke('appInfo').then(a => { $('#about').innerHTML = `<div>Version</div><div>${esc(a.version)}</div><div>Electron</div><div>${esc(a.electron)}</div><div>Settings and logs</div><div><code>${esc(a.userData)}</code></div><div>Made for</div><div>Homebase, The Burrow and Your Clan. Life is good here.</div>`; });
+  if (k === 'about') api.invoke('appInfo').then(a => window.onAbout?.(a));
 }
 document.querySelectorAll('.setmenu button').forEach(b => b.addEventListener('click', () => showSet(b.dataset.set)));
 $('#conn-all-top').addEventListener('click', async (e) => { const t = e.currentTarget; showSet('conn'); t.disabled = true; t.textContent = 'Testing…'; try { connStat = { ...connStat, ...await api.invoke('connTestAll') }; paintConns(); } finally { t.disabled = false; t.textContent = 'Test everything'; } });
