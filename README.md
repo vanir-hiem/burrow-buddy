@@ -8,6 +8,14 @@ Run **Bidoof-Buddy-Setup-0.7.0.exe** (no admin needed). It adds a desktop and St
 First run asks if you run the server or are a clanmate. Clanmates get the lite edition (clan events, ironman timers, pep talks, and a single "is The Burrow up?" light).
 Uninstall from Windows Settings → Apps. start.bat still works too.
 
+## New in 0.8.4: polish
+
+- **Clan:** the welcome graphic uses its original background, and the Ranks, Events and Members pictures are the same size as it.
+- **Headers:** the extra line above The Burrow and Clan is gone. Adventurer's line now shows your rank, when Wise Old Man and WikiSync last synced, and the links.
+- **Sidebar:** Adventurer has the ironman helm.
+- **Today:** the spinning Adventurer is centred, with room around it.
+- **One scroll bar:** the doubled scroll bar on the right is gone.
+
 ## New in 0.8.3: the update actually lands
 
 0.8.2 installed next to the old app, so Bidoof kept starting 0.8.1. This one removes the old copy first, so you get every redone page from 0.8.2.
