@@ -79,11 +79,7 @@ const R = {
   },
   media(m) {
     const np = m.nowPlaying || [], pend = m.pending || [], rec = m.recent || [];
-    $('#q-jf-sub').textContent = `${np.length}/2 streams`;
-    $('#q-jf').innerHTML = `${np.length ? np.slice(0, 3).map(p => `<div class="qline">▶ <b>${esc(p.user)}</b> ${esc(p.title)}<span class="muted">${p.paused ? ' · paused' : ''}${p.transcoding ? ' · transcoding' : ''}</span></div>`).join('') : '<div class="qline muted">Nobody is watching right now.</div>'}
-      <div class="qline">${pend.length ? `🙋 <b>${pend.length} request${pend.length > 1 ? 's' : ''} waiting</b> <button class="small" data-gotab="burrow">Review</button>` : '<span class="muted">🙋 No requests waiting.</span>'}</div>
-      ${liveTvLine()}
-      ${rec.length ? `<div class="qhead">New on The Burrow</div>${rec.slice(0, 5).map(r => `<div class="qline small">${r.type === 'Movie' ? '🎬' : '📺'} ${esc(r.series || r.name)}${r.series ? ` <span class="muted">${esc(r.se || '')} ${esc(r.name)}</span>` : ''} <span class="muted">· ${ago(r.at)}</span></div>`).join('')}` : ''}`;
+    window.Today?.jf(m);
     if (!document.activeElement?.closest?.('#nowplaying')) $('#nowplaying').innerHTML = m.nowPlaying?.length ? `<table>${m.nowPlaying.map(p => `<tr><td><b>${esc(p.user)}</b></td><td>${esc(p.title)}</td><td class="muted">${esc(p.client)}${p.paused ? ' · paused' : ''}${p.transcoding ? ' · transcoding' : ''}</td><td style="text-align:right">${p.id ? `<button class="small ghost" data-jfmsg="${esc(p.id)}" title="${p.canMessage ? 'Pops up on their screen' : 'This app may not show messages'}">💬 Message</button>` : ''}</td></tr>
       <tr class="jfmsg-row" id="jfm-${esc(p.id)}" hidden><td colspan="4"><div class="row" style="margin:0"><input data-jftext="${esc(p.id)}" maxlength="300" placeholder="Message to ${esc(p.user)}'s screen, e.g. Movie night in 10!"><button class="small" data-jfsend="${esc(p.id)}">Send</button><span class="muted" data-jfnote="${esc(p.id)}"></span></div>
         <div class="chips" style="margin-top:6px">${['Movie night starts in 10!', 'Server restarting in 5 minutes, sorry!', 'Enjoy the show 🍿', 'Goodnight from Bidoof'].map(q => `<span class="chip click" data-jfquick="${esc(p.id)}|${esc(q)}">${esc(q)}</span>`).join('')}</div></td></tr>`).join('')}</table>`
@@ -99,12 +95,7 @@ const R = {
   },
   discord(d) {
     const nextEv = (d.events || []).find(e => (e.end || e.start) > Date.now());
-    $('#q-dc-sub').textContent = d.error ? '' : d.connected ? 'connected' : 'offline';
-    $('#q-dc').closest('.card').classList.toggle('slim', !!d.error && !d.connected);
-    $('#q-dc').innerHTML = d.error ? (d.connected ? `<p class="muted">${esc(d.error)}</p>` : `<p class="muted" style="margin:0">Not connected yet. <a class="lnk" data-tab-go="settings">Connect</a></p>`) : `<div class="minis"><div><b>${d.online ?? '?'}</b><span>online</span></div><div><b>${d.memberCount ?? '?'}</b><span>members</span></div><div><b>${(d.joinsWeek || []).length}</b><span>joined this week</span></div></div>
-      ${nextEv ? `<div class="qline">📅 <b>${esc(nextEv.name)}</b> <span class="muted">${nextEv.start > Date.now() ? `starts ${until(nextEv.start)}` : `ends ${until(nextEv.end)}`}</span></div>` : '<div class="qline muted">No events scheduled. BOTW/SOTW next?</div>'}
-      ${(d.modQueue || []).length ? d.modQueue.slice(0, 3).map(m => `<div class="qline warn">${m.kind === 'ticket' ? '🎫' : '🛡️'} ${esc(m.text)} <span class="muted">${ago(m.t)}</span> <button class="small ghost" data-logthis="${esc(m.kind)}|${esc(m.text)}">Log this</button></div>`).join('') : '<div class="qline muted">🛡️ Nothing needs a mod.</div>'}
-      ${(d.botsOffline || []).length ? `<div class="qline warn">🤖 Offline: ${esc(d.botsOffline.join(', '))}</div>` : ''}`;
+    window.Today?.dc(d);
     const last = d.lastGeneral ? ago(d.lastGeneral) : 'unknown';
     $('#dcinfo').innerHTML = d.error ? `<p class="muted">${esc(d.error)}</p>` :
       `<p>${d.connected ? '🟢 Connected' : '🔴 Disconnected'}${d.memberCount ? ` · ${d.memberCount} members` : ''}</p><p><b>Last #general message:</b> ${last}</p>${d.botsOffline?.length ? `<p>⚠️ Offline bots: ${esc(d.botsOffline.join(', '))}</p>` : '<p class="muted">All watched bots online.</p>'}`
@@ -803,11 +794,7 @@ R.account = (v) => {
     return;
   }
   const wk = v.gains?.week, next = v.goals?.next;
-  $('#q-iron-body').innerHTML = `<h3>${skillIcon('defence')} ${esc(v.rsn)} <small>${esc(v.type)} · combat ${v.combat ?? '?'}</small></h3>
-    <div class="minis"><div><b>${v.total}</b><span>total</span></div><div><b>${num(v.ehp)}</b><span>EHP</span></div><div><b>${num(v.ehb)}</b><span>EHB</span></div><div><b>${hrs(v.ttm)}</b><span>to max</span></div></div>
-    <div class="qline"><span class="muted">Max cape</span> ${v.maxPct.toFixed(1)}% ${bar(v.maxPct)}</div>
-    ${next ? `<div class="qline">🎯 ${esc(next.text)} ${bar(next.pct)}</div>` : ''}
-    <div class="qline muted">This week: ${wk ? `+${short(wk.xp)} XP · +${(wk.ehp || 0).toFixed(1)} EHP${wk.skills[0] ? ` · mostly ${esc(wk.skills[0].name)}` : ''}` : 'no gains data yet'}</div>`;
+  window.Today?.fe(v);
   $('#ir-name').textContent = v.rsn; $('#nav-iron').textContent = v.rsn;
   $('#ir-sub').innerHTML = `${esc(v.type)} · total ${v.total}${v.totalRank ? ` (rank ${num(v.totalRank)})` : ''} · combat ${v.combat ?? '?'} · WOM updated ${ago(v.womUpdated)}${v.syncAt ? ` · WikiSync ${ago(v.syncAt)}` : ''}
     · <a class="lnk" data-url="${v.links.wom}">Wise Old Man</a> · <a class="lnk" data-url="${v.links.hiscores}">Hiscores</a> · <a class="lnk" data-url="${v.links.temple}">TempleOSRS</a>${errs.length ? `<div class="warnline">⚠️ ${esc(errs.join(' · '))}</div>` : ''}`;

@@ -265,6 +265,33 @@ ipcMain.handle('panel:invoke', async (_e, ch, arg) => {
       return { ok: true, banners: out };
     }
     case 'charModel': { const f = config.get().iron.characterModel || path.join(__dirname, 'assets', 'adventurer.glb'); try { return fs.readFileSync(f); } catch { return null; } }
+    case 'avatar': {
+      // Today avatar: X's own picture, GIF, video or .glb in place of the spinning 3D model. Bidoof keeps a copy.
+      const ui = config.get().ui || {}, MAX = 40 * 1024 * 1024;
+      const MIME = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.mp4': 'video/mp4', '.webm': 'video/webm' };
+      if (arg?.op === 'pick') {
+        const r = await dialog.showOpenDialog(panel, { title: 'Pick a picture, GIF, video or 3D model', properties: ['openFile'], filters: [{ name: 'Pictures, video, 3D', extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'mp4', 'webm', 'glb'] }] });
+        if (r.canceled || !r.filePaths[0]) return { ok: false };
+        const src = r.filePaths[0], ext = path.extname(src).toLowerCase();
+        if (fs.statSync(src).size > MAX) return { ok: false, msg: 'That file is over 40 MB. Pick a smaller one.' };
+        const dir = path.join(app.getPath('userData'), 'avatar'); fs.mkdirSync(dir, { recursive: true });
+        for (const f of fs.readdirSync(dir)) try { fs.unlinkSync(path.join(dir, f)); } catch {}
+        const dest = path.join(dir, 'avatar' + ext); fs.copyFileSync(src, dest);
+        if (ext === '.glb') config.save({ ui: { avatar: null }, iron: { characterModel: dest } }); else config.save({ ui: { avatar: dest } });
+      }
+      if (arg?.op === 'reset') config.save({ ui: { avatar: null }, iron: { characterModel: null } });
+      const f = (config.get().ui || {}).avatar, ext = f ? path.extname(f).toLowerCase() : '';
+      if (f && MIME[ext]) try { return { ok: true, custom: true, kind: MIME[ext].split('/')[0], url: `data:${MIME[ext]};base64,${fs.readFileSync(f).toString('base64')}` }; } catch {}
+      return { ok: true, custom: !!config.get().iron.characterModel, kind: 'model' };
+    }
+    case 'pet': {
+      // Latest pet from RuneLite's Pets screenshots. The screenshot has no pet name, so X can type it once.
+      const all = store.get('moments', []), m = all.find(x => x.kind === 'pet');
+      if (!m) return { ok: true, pet: null, count: 0 };
+      if (arg?.name != null) { m.petName = String(arg.name).replace(/[^\w '()-]/g, '').trim().slice(0, 40) || null; store.set('moments', all); }
+      let shot = null; if (m.file) try { shot = `data:image/png;base64,${fs.readFileSync(m.file).toString('base64')}`; } catch {}
+      return { ok: true, pet: { id: m.id, at: m.at, name: m.petName || null, shot }, count: all.filter(x => x.kind === 'pet').length };
+    }
     case 'jfMessage': return media.message(arg.id, arg.text, arg.from);
     case 'wear': setWear(arg); return { ok: true };
     case 'do': toBuddy('do', arg); if (arg === 'feed' || arg === 'pet') { careCount(); wellness.care(arg); } return { ok: true };
@@ -293,6 +320,7 @@ ipcMain.handle('panel:invoke', async (_e, ch, arg) => {
       if (arg.timer) return arg.stop ? iron.stopTimer(arg.timer) : iron.startTimer(arg.timer, arg.variant);
       if (arg.chore) return iron.chore(arg.kind, arg.chore, arg.done);
       if (arg.clog) return iron.clog(arg.clog);
+      if (arg.edit) return iron.edit(arg.edit);
       return iron.view();
     }
     case 'account': {

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Bidoof Buddy</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://cdn.discordapp.com https://image.tmdb.org; style-src 'self' 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://cdn.discordapp.com https://image.tmdb.org https://oldschool.runescape.wiki; media-src 'self' data:; style-src 'self' 'unsafe-inline'">
 <link rel="stylesheet" href="panel.css"></head>
 <body>
 <aside>
@@ -25,24 +25,27 @@
 </aside>
 <main>
   <section id="tab-home" class="tab on">
-    <header class="pagehead"><div><span class="eyebrow" id="today-date"></span><h1 id="today-hello">Today</h1><span class="muted" id="today-line"></span></div><div class="row"><button class="small hidden" id="pop-open">Open full panel</button><button class="ghost small" id="refresh">Check now</button></div></header>
+    <header class="pagehead"><div><span class="eyebrow" id="today-date"></span><h1 id="today-hello">Today</h1><span class="muted" id="today-line"></span></div><div class="row"><button class="small hidden" id="pop-open">Open full panel</button><span class="checked muted"></span><button class="ghost small" id="refresh">Check now</button></div></header>
     <div class="healthbar hidden" id="healthbar"></div>
     <div id="problems" class="hidden"></div>
     <section class="card needs" aria-label="Needs you"><div class="needs-head"><h3>Needs you</h3><span class="muted" id="needs-sub">Most urgent first</span></div><div id="needs"><div class="need-empty muted">Checking everything…</div></div></section>
     
-    <div class="quick">
-      <div class="card qcard click" id="q-iron" title="Open the Ironman tab"><div class="char3d" id="char3d" title="Adventurer"><div class="aura"></div></div><div id="q-iron-body"><p class="muted">Loading Adventurer…</p></div></div>
-      <div class="card qcard" data-owner><h3><img class="hico" src="../assets/clan/icons/clan-hub.png" alt=""> Discord <small id="q-dc-sub"></small></h3><div id="q-dc"><p class="muted">Connecting…</p></div></div>
-      <div class="card qcard" data-owner><h3>🎬 Jellyfin <small id="q-jf-sub"></small></h3><div id="q-jf"><p class="muted">Checking…</p></div></div>
+    <section class="card fe" id="q-iron" title="Open Adventurer">
+      <div class="fe-stage" id="fe-stage"><div class="char3d" id="char3d" title="Adventurer"><div class="aura"></div></div><div class="fe-fallback"><img src="../assets/clan/icons/ironman-helm.png" alt=""></div><div class="fe-custom" id="fe-custom"></div>
+        <div class="fe-swap"><button class="small" id="av-pick" title="Use your own picture, GIF, video or .glb model">Change</button><button class="small hidden" id="av-reset">Use 3D</button></div></div>
+      <div class="fe-info" id="q-iron-body"><p class="muted">Loading Adventurer…</p></div>
+    </section>
+    <div class="today2">
+      <section class="card qcard click" id="q-dc-card" data-owner title="Open the Clan page"><h3><img class="hico px" src="../assets/today/dc-logo.png" alt=""> Discord <small id="q-dc-sub"></small><span class="go">›</span></h3><div id="q-dc"><p class="muted">Connecting…</p></div></section>
+      <section class="card qcard click" id="q-jf-card" data-owner title="Open The Burrow"><h3><svg class="jfi" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .002C8.826.002-1.398 18.537.16 21.666c1.56 3.129 22.14 3.094 23.682 0C25.384 18.573 15.177 0 12 0zm7.76 18.949c-1.008 2.028-14.493 2.05-15.514 0C3.224 16.9 9.92 4.755 12.003 4.755c2.081 0 8.77 12.166 7.759 14.196zM12 9.198c-1.054 0-4.446 6.15-3.93 7.189.518 1.04 7.348 1.027 7.86 0 .511-1.027-2.874-7.19-3.93-7.19z"/></svg> Jellyfin <small id="q-jf-sub"></small><span class="go">›</span></h3><div id="q-jf"><p class="muted">Checking…</p></div></section>
     </div>
-    <h2 class="section" id="today-farm">Farm runs and chores</h2>
-      <div class="card"><h3><img class="hico" src="../assets/clan/skills/farming.png" alt=""> Farm timers <small>Bidoof taps his foot when they're ready</small></h3><div class="timers" id="timers"></div></div>
-      <div class="cards2">
-        <div class="card"><h3><img class="hico" src="../assets/clan/icons/diary.png" alt=""> Daily chores <small>reset 6 PM Central</small></h3><div id="daily"></div></div>
-        <div class="card"><h3><img class="hico" src="../assets/clan/icons/event.png" alt=""> Weekly <small>reset Tuesday 6 PM Central</small></h3><div id="weekly-iron"></div></div>
-      </div>
-      <div class="card"><h3>Bidoof's ironman advice <small id="iron-sub"></small></h3><div id="iron"></div></div>
-    
+    <h2 class="section" id="today-farm">Farm runs <small class="muted">Bidoof taps his foot when they're ready</small></h2>
+    <section class="card" id="timercard"><h3><img class="hico px" src="../assets/today/t-farm.png" alt=""> Farm timers <small>Herbs and birdhouses sync from RuneLite</small><span class="h3r"><button class="small ghost edit-only" data-addtimer>+ Add timer</button><button class="small ghost" data-edit="timercard">Edit</button></span></h3><div class="timers" id="timers"></div></section>
+    <div class="cards2">
+      <section class="card" id="dailycard"><h3><img class="hico px" src="../assets/today/t-daily.png" alt=""> Daily chores <small>resets 6 PM Central</small><span class="h3r"><span class="prog" id="prog-daily"></span><button class="small ghost" data-edit="dailycard">Edit</button></span></h3><div id="daily"></div><div class="edit-only addrow"><button class="small ghost" data-addchore="daily">+ Add chore</button></div></section>
+      <section class="card" id="weeklycard"><h3><img class="hico px" src="../assets/today/t-weekly.png" alt=""> Weekly <small>resets Tue 6 PM Central</small><span class="h3r"><span class="prog" id="prog-weekly"></span><button class="small ghost" data-edit="weeklycard">Edit</button></span></h3><div id="weekly-iron"></div><div class="edit-only addrow"><button class="small ghost" data-addchore="weekly">+ Add weekly</button></div></section>
+    </div>
+    <div hidden><span id="iron-sub"></span><div id="iron"></div></div>
       </section>
 
   <section id="tab-burrow" class="tab">
@@ -378,4 +381,5 @@
 <script src="vendor/char3d.js"></script>
 <script src="icons.js"></script>
 <script src="panel.js"></script>
+<script src="today.js"></script>
 </body></html>
