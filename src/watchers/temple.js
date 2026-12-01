@@ -45,10 +45,13 @@ function statsFrom(json, iron) {
 }
 function build(cat, ids, totals) {
   const tabs = (cat?.tabs || []).map(t => {
-    const pages = t.pages.map(p => { const items = p.items.map(i => ({ ...i, got: ids ? ids.has(i.id) : i.local })); return { page: p.page, got: items.filter(i => i.got).length, of: items.length, missing: items.filter(i => !i.got).map(i => i.name) }; });
+    const pages = t.pages.map(p => { const items = p.items.map(i => ({ ...i, got: ids ? ids.has(i.id) : i.local })); return { page: p.page, got: items.filter(i => i.got).length, of: items.length, missing: items.filter(i => !i.got).map(i => i.name), ...(/pets/i.test(p.page) ? { have: items.filter(i => i.got).map(i => i.name) } : {}) }; });
     return { tab: t.tab, got: pages.reduce((a, p) => a + p.got, 0), of: pages.reduce((a, p) => a + p.of, 0), pages };
   });
-  return { tabs, got: totals?.got ?? tabs.reduce((a, t) => a + t.got, 0), of: totals?.of ?? tabs.reduce((a, t) => a + t.of, 0) };
+  // The in-game "All Pets" page lists every pet, so the Adventurer page can show which ones you have.
+  const pp = tabs.flatMap(t => t.pages).find(p => /^all pets$/i.test(p.page)) || tabs.flatMap(t => t.pages).find(p => p.have);
+  const pets = pp ? { have: pp.have || [], of: pp.of } : null;
+  return { tabs, pets, got: totals?.got ?? tabs.reduce((a, t) => a + t.got, 0), of: totals?.of ?? tabs.reduce((a, t) => a + t.of, 0) };
 }
 async function tick() {
   if (!rsn()) { view = { ready: false, error: 'Add your RSN under General.' }; onView(view); return view; }

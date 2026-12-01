@@ -699,8 +699,9 @@ R.iron = (v) => {
   $('#daily').innerHTML = chores(v.daily, 'daily') + `<p class="muted">${v.daily.filter(c => c.done).length}/${v.daily.length} done today</p>`;
   $('#weekly-iron').innerHTML = chores(v.weekly, 'weekly');
   const goals = v.clog || [];
-  $('#clog').innerHTML = (goals.length ? goals.map((g, i) => `<div class="irow"><span>${g.got ? '🟣' : '⬜'}</span><div class="grow"><b><a class="lnk" data-url="${wikiUrl(g.name)}">${esc(g.name)}</a></b>${g.got ? `<div class="muted">Got it ${ago(g.at)}! GZ</div>` : ''}</div>${g.got ? '' : `<button class="small" data-cloggot="${i}">Got it!</button>`}</div>`).join('') : '<p class="muted">No items yet. What are you hunting?</p>')
+  if ($('#clog')) $('#clog').innerHTML = (goals.length ? goals.map((g, i) => `<div class="irow"><span>${g.got ? '🟣' : '⬜'}</span><div class="grow"><b><a class="lnk" data-url="${wikiUrl(g.name)}">${esc(g.name)}</a></b>${g.got ? `<div class="muted">Got it ${ago(g.at)}! GZ</div>` : ''}</div>${g.got ? '' : `<button class="small" data-cloggot="${i}">Got it!</button>`}</div>`).join('') : '<p class="muted">No items yet. What are you hunting?</p>')
     + `<details><summary>${goals.length ? 'Edit the list' : 'Add items'}</summary><p class="muted">One item per line, up to 12. Items you already got stay ticked.</p><textarea id="clog-list" rows="6" placeholder="Dragon warhammer&#10;Tanzanite fang&#10;Pet rock">${esc(goals.map(g => g.name).join('\n'))}</textarea><button class="small" id="clog-save">Save list</button></details>`;
+  window.Fe?.hunt();
   $('#clog-save')?.addEventListener('click', async () => R.iron(await api.invoke('iron', { clog: { set: $('#clog-list').value.split('\n') } })));
 };
 setInterval(() => { if (data.iron && $('#tab-iron').classList.contains('on')) R.iron(data.iron); }, 30e3);
@@ -776,7 +777,6 @@ const hrs = (h) => h == null ? '?' : `${Math.round(h).toLocaleString()} h`;
 const ICONS = '../assets/clan/';
 const skillIcon = (k) => `<img class="sico" src="${ICONS}skills/${k}.png" alt="">`;
 const bar = (pct, cls = '') => `<div class="bar ${cls}"><i style="width:${Math.max(0, Math.min(100, pct)).toFixed(1)}%"></i></div>`;
-let gainPeriod = 'week';
 function etaLine(g) {
   if (g.done || (g.etaHours == null && g.paceWeeks == null)) return '';
   const bits = [];
@@ -795,65 +795,19 @@ R.account = (v) => {
   // Home card
   if (!v.ready) {
     $('#q-iron-body').innerHTML = `<h3>${skillIcon('defence')} ${esc(v.rsn || 'Your ironman')}</h3><p class="muted">${esc(errs.join(' · ') || 'Loading…')}</p>`;
-    $('#ir-overview').innerHTML = `<div class="card"><p class="muted">${esc(errs.join(' · ') || 'Loading your account…')}</p></div>`;
+    const fi = $('#fe2-info'); if (fi) fi.innerHTML = `<p class="muted">${esc(errs.join(' · ') || 'Loading your account…')}</p>`;
     return;
   }
   const wk = v.gains?.week, next = v.goals?.next;
   window.Today?.fe(v);
   $('#ir-name').textContent = v.rsn; $('#nav-iron').textContent = v.rsn;
-  $('#ir-sub').innerHTML = `${esc(v.type)} · total ${v.total}${v.totalRank ? ` (rank ${num(v.totalRank)})` : ''} · combat ${v.combat ?? '?'} · WOM updated ${ago(v.womUpdated)}${v.syncAt ? ` · WikiSync ${ago(v.syncAt)}` : ''}
+  $('#ir-sub').innerHTML = `${esc(v.type ? v.type[0].toUpperCase() + v.type.slice(1) : '')} · total ${v.total}${v.totalRank ? ` (rank ${num(v.totalRank)})` : ''} · combat ${v.combat ?? '?'} · WOM updated ${ago(v.womUpdated)}${v.syncAt ? ` · WikiSync ${ago(v.syncAt)}` : ''}
     · <a class="lnk" data-url="${v.links.wom}">Wise Old Man</a> · <a class="lnk" data-url="${v.links.hiscores}">Hiscores</a> · <a class="lnk" data-url="${v.links.temple}">TempleOSRS</a>${errs.length ? `<div class="warnline">⚠️ ${esc(errs.join(' · '))}</div>` : ''}`;
-  // Overview
-  const top = v.skills.filter(s => s.level < 99).sort((a, b) => a.to99 - b.to99).slice(0, 3);
-  const low = [...v.skills].sort((a, b) => a.xp - b.xp).slice(0, 3);
-  $('#ir-overview').innerHTML = `<div class="card"><div class="tiles">
-      ${[['Total level', `${v.total}<small>/${v.maxTotal}</small>`], ['Combat', v.combat ?? '?'], ['Total XP', short(v.totalXp)], ['EHP', num(v.ehp) + (v.ehpRank ? `<small>#${short(v.ehpRank)}</small>` : '')], ['EHB', num(v.ehb)], ['Time to max', hrs(v.ttm)], ['99s', `${v.count99}<small>/${v.skills.length}</small>`], ['Clog slots', v.clog?.count ?? '?'], ['Quests', v.quests ? `${v.quests.done}<small>/${v.quests.total}</small>` : '?'], ['Diaries', v.diaryDone != null ? `${v.diaryDone}<small>/${v.diaryOf}</small>` : '?']].map(([l, x]) => `<div class="tile"><b>${x}</b><span>${l}</span></div>`).join('')}</div>
-      <div class="qline"><b>Max cape</b> ${v.maxPct.toFixed(2)}% · ${short(v.xpToMax)} XP to go · about ${hrs(v.ttm)} of efficient play ${bar(v.maxPct)}</div></div>
-    <div class="cards2"><div class="card"><h3>🎯 Goals <button class="pencil" data-isubgo="goals" title="Edit goals" aria-label="Edit goals">📝</button></h3>${(v.goals?.list || []).filter(g => !g.done).slice(0, 4).map(g => goalRow(g)).join('') || (next ? goalRow(next) : '<p class="muted">No goals yet.</p>')}</div>
-      <div class="card"><h3>📊 This week</h3>${wk ? `<div class="minis"><div><b>+${short(wk.xp)}</b><span>XP</span></div><div><b>+${(wk.ehp || 0).toFixed(1)}</b><span>EHP</span></div><div><b>+${(wk.ehb || 0).toFixed(1)}</b><span>EHB</span></div><div><b>+${wk.clogs}</b><span>clogs</span></div></div>${wk.skills.slice(0, 4).map(s => `<div class="qline">${skillIcon(s.skill)} ${esc(s.name)} <span class="muted">+${short(s.xp)}${s.levels ? ` · +${s.levels} lvl` : ''}</span></div>`).join('')}` : '<p class="muted">No gains yet. Hit Update WOM after a session.</p>'}</div></div>
-    <div class="cards2"><div class="card"><h3>Closest 99s</h3>${top.map(s => `<div class="qline">${skillIcon(s.skill)} ${esc(s.name)} ${s.level} <span class="muted">${short(s.to99)} XP to 99</span>${bar(100 * s.xp / 13034431)}</div>`).join('') || '<p class="muted">You\'re maxed. Go touch grass. Then come back.</p>'}</div>
-      <div class="card"><h3>Lowest skills <small>Bidoof is judging (lovingly)</small></h3>${low.map(s => `<div class="qline">${skillIcon(s.skill)} ${esc(s.name)} ${s.level} <span class="muted">${short(s.xp)} XP</span></div>`).join('')}<h3 style="margin-top:12px">Top bosses</h3>${v.bosses.slice(0, 4).map(b => `<div class="qline">💀 ${esc(b.name)} <b>${num(b.kills)}</b></div>`).join('') || '<p class="muted">No KC yet.</p>'}</div></div>`;
-  // Goals tab
-  const gl = v.goals?.list || [];
-  const etaSum = gl.filter(g => !g.done && g.etaHours != null).reduce((a, g) => a + g.etaHours, 0), etaN = gl.filter(g => !g.done && g.etaHours != null).length;
-  $('#ir-goals').innerHTML = gl.length ? gl.map(g => goalRow(g, true)).join('') + (etaN ? `<p class="muted goal-total">⏱ About ${Math.round(etaSum).toLocaleString()} hours of efficient play to finish ${etaN === gl.filter(g => !g.done).length ? 'every goal' : `the ${etaN} goals Bidoof can estimate`}.</p>` : '') : `<p class="muted">No goals yet. Add one below${next ? `, or Bidoof will keep suggesting <b>${esc(next.text)}</b>` : ''}.</p>`;
+  // The page itself (Overview, Skills, Bosses, Clog, Progress) is drawn by fe.js.
   if (!$('#g-kind')) renderGoalForm();
   $('#ir-rsn').value = v.rsn; $('#ir-type').value = v.type;
-  // Skills
-  renderSkills();
-  // Bosses
-  $('#ir-boss-sub').textContent = `${v.bosses.length} bosses · ${num(v.bosses.reduce((s, b) => s + b.kills, 0))} kills · EHB ${num(v.ehb)}`;
-  $('#ir-bosses').innerHTML = v.bosses.length ? `<table><tr><th>Boss</th><th>KC</th><th>Iron rank</th><th>EHB</th></tr>${v.bosses.map(b => `<tr><td><a class="lnk" data-url="${b.wiki}">${esc(b.name)}</a></td><td><b>${num(b.kills)}</b></td><td class="muted">${b.rank ? num(b.rank) : '–'}</td><td class="muted">${b.ehb != null ? b.ehb.toFixed(1) : '–'}</td></tr>`).join('')}</table>` : '<p class="muted">No boss kills on the hiscores yet (you need 5+ KC to show).</p>';
-  $('#ir-clues').innerHTML = v.clues.length ? `<table>${v.clues.map(c => `<tr><td>${esc(c.name)}</td><td><b>${num(c.score)}</b></td><td class="muted">${c.rank ? `rank ${num(c.rank)}` : ''}</td></tr>`).join('')}</table>` : '<p class="muted">No clue data.</p>';
-  // Clog
-  $('#ir-clog').innerHTML = `<div class="minis"><div><b>${v.clog?.count ?? '?'}</b><span>slots logged</span></div>${v.clog?.rank ? `<div><b>${num(v.clog.rank)}</b><span>iron rank</span></div>` : ''}${v.gains?.month ? `<div><b>+${v.gains.month.clogs}</b><span>this month</span></div>` : ''}</div>
-    <p class="muted">Slot count comes from the hiscores (open your collection log in game once so it updates). <a class="lnk" data-url="${v.links.clog}">Full log on TempleOSRS</a> · <a class="lnk" data-url="${wikiUrl('Collection log')}">wiki</a></p>`;
-  // Quests and diaries
-  const q = v.quests;
-  $('#ir-quests').innerHTML = q ? `<div class="minis"><div><b>${q.done}</b><span>done</span></div><div><b>${q.started.length}</b><span>started</span></div><div><b>${q.notStarted.length}</b><span>not started</span></div></div>${bar(100 * q.done / Math.max(1, q.total))}
-      ${q.started.length ? `<div class="qhead">In progress</div>${q.started.map(n => `<div class="qline"><a class="lnk" data-url="${wikiUrl(n)}">${esc(n)}</a> <button class="small ghost" data-qgoal="${esc(n)}">Make it a goal</button></div>`).join('')}` : ''}
-      ${q.notStarted.length ? `<details><summary>Not started (${q.notStarted.length})</summary>${q.notStarted.map(n => `<div class="qline"><a class="lnk" data-url="${wikiUrl(n)}">${esc(n)}</a> <button class="small ghost" data-qgoal="${esc(n)}">Goal</button></div>`).join('')}</details>` : '<p>🏆 Quest cape material!</p>'}`
-    : `<p class="muted">${esc(v.errors?.wikisync || 'No WikiSync data yet.')} Log in with RuneLite (WikiSync plugin on) and open your quest list once.</p>`;
-  $('#ir-diaries').innerHTML = v.diaries ? `<table class="diary"><tr><th>Area</th>${['Easy', 'Medium', 'Hard', 'Elite'].map(t => `<th>${t}</th>`).join('')}</tr>${v.diaries.map(d => `<tr><td><a class="lnk" data-url="${wikiUrl(d.area + ' Diary')}">${esc(d.area)}</a></td>${d.tiers.map(t => `<td class="${t.done ? 'ok' : t.got ? 'part' : ''}" title="${t.got}/${t.of} tasks">${t.done ? '✅' : t.of ? `${t.got}/${t.of}` : '–'}${!t.done ? ` <a class="lnk tinyl" data-dgoal="${esc(d.area)}|${t.tier}">+</a>` : ''}</td>`).join('')}</tr>`).join('')}</table><p class="muted">${v.diaryDone}/${v.diaryOf} tiers done. Click + to make a tier a goal.</p>`
-    : `<p class="muted">${esc(v.errors?.wikisync || 'No WikiSync data yet.')}</p>`;
-  $('#ir-ca').innerHTML = v.ca ? `<div class="minis"><div><b>${v.ca.count}</b><span>tasks done</span></div></div><p class="muted">Tier and points are on the <a class="lnk" data-url="${wikiUrl('Combat Achievements')}">wiki</a>. Bidoof can't count points from WikiSync yet.</p>` : '<p class="muted">No combat achievement data from WikiSync yet.</p>';
-  renderGains();
+  window.Fe?.render(v);
 };
-function renderSkills() {
-  const v = data.account; if (!v?.ready) return;
-  const order = $('#ir-sort').value;
-  const list = [...v.skills].sort(order === 'level' ? (a, b) => a.xp - b.xp : order === 'to99' ? (a, b) => (a.level >= 99) - (b.level >= 99) || a.to99 - b.to99 : order === 'xp' ? (a, b) => b.xp - a.xp : order === 'rank' ? (a, b) => (a.rank || 9e9) - (b.rank || 9e9) : () => 0);
-  $('#ir-skills-sub').textContent = `${v.count99} × 99 · ${short(v.xpToMax)} XP to max`;
-  $('#ir-skills').innerHTML = `<table class="skills"><tr><th>Skill</th><th>Lvl</th><th>XP</th><th>Iron rank</th><th>To next</th><th>To 99</th><th></th></tr>${list.map(s => `<tr><td>${skillIcon(s.skill)} <a class="lnk" data-url="${s.wiki}">${esc(s.name)}</a></td><td><b>${s.level}</b></td><td>${num(s.xp)}</td><td class="muted">${s.rank ? num(s.rank) : '–'}</td><td class="muted">${s.level >= 99 ? '–' : short(s.toNext)}</td><td>${s.level >= 99 ? '🏅' : short(s.to99)}</td><td style="width:22%">${bar(100 * Math.min(s.xp, 13034431) / 13034431, s.level >= 99 ? 'ok' : '')}</td></tr>`).join('')}</table>`;
-}
-function renderGains() {
-  const v = data.account; const g = v?.gains?.[gainPeriod];
-  document.querySelectorAll('#gain-nav button').forEach(b => b.classList.toggle('on', b.dataset.gp === gainPeriod));
-  $('#ir-gains').innerHTML = !g ? '<p class="muted">No gains data yet.</p>' : `<div class="minis"><div><b>+${short(g.xp)}</b><span>XP</span></div><div><b>+${(g.ehp || 0).toFixed(2)}</b><span>EHP</span></div><div><b>+${(g.ehb || 0).toFixed(2)}</b><span>EHB</span></div><div><b>+${g.clogs}</b><span>clog slots</span></div></div>
-    <div class="cards2" style="margin:10px 0 0"><div><div class="qhead">Skills</div>${g.skills.length ? `<table>${g.skills.map(s => `<tr><td>${skillIcon(s.skill)} ${esc(s.name)}</td><td>+${num(s.xp)}</td><td class="muted">${s.levels ? `+${s.levels} lvl` : ''}</td></tr>`).join('')}</table>` : '<p class="muted">No XP gained.</p>'}</div>
-    <div><div class="qhead">Bosses</div>${g.bosses.length ? `<table>${g.bosses.map(b => `<tr><td>💀 ${esc(b.name)}</td><td>+${num(b.kills)}</td></tr>`).join('')}</table>` : '<p class="muted">No kills.</p>'}</div></div>
-    <p class="muted">Gains only count after Wise Old Man updates. Press Update WOM after you play.</p>`;
-}
 function renderGoalForm() {
   const v = data.account || {};
   $('#ir-addgoal').innerHTML = `<select id="g-kind"><option value="skill">Skill level</option><option value="boss">Boss kills</option><option value="clog">Collection log slots</option><option value="total">Total level</option><option value="quest">Quest</option><option value="diary">Diary tier</option><option value="custom">Anything else</option></select>
@@ -881,13 +835,12 @@ function renderGoalForm() {
   });
 }
 function showIronSub(s) {
+  if (s === 'goals') { s = 'overview'; setTimeout(() => $('#goalcard')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); }
   document.querySelectorAll('#iron-nav button').forEach(x => x.classList.toggle('on', x.dataset.isub === s));
   document.querySelectorAll('.isub').forEach(x => x.classList.toggle('on', x.id === `isub-${s}`));
   fitSubnav($('#iron-nav'));
 }
 document.querySelectorAll('#iron-nav button').forEach(b => b.addEventListener('click', () => showIronSub(b.dataset.isub)));
-document.querySelectorAll('#gain-nav button').forEach(b => b.addEventListener('click', () => { gainPeriod = b.dataset.gp; renderGains(); }));
-$('#ir-sort').addEventListener('change', renderSkills);
 $('#q-iron').addEventListener('click', (e) => { if (e.target.closest('button,a')) return; showTab('iron'); showIronSub('overview'); });
 $('#ir-refresh').addEventListener('click', async (e) => { e.target.textContent = '…'; R.account(await api.invoke('account', { refresh: true })); e.target.textContent = 'Check now'; });
 $('#ir-update').addEventListener('click', async (e) => {

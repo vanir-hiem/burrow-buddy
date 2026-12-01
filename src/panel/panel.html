@@ -332,31 +332,65 @@
       <div class="row" style="margin:0"><button class="small ghost" id="ir-update" title="Ask Wise Old Man to re-read your hiscores">Update WOM</button><button class="small ghost" id="ir-refresh">Check now</button></div></header>
     <div class="subnav" id="iron-nav">
       <button data-isub="overview" class="on">Overview</button>
-      <button data-isub="goals">Goals</button>
       <button data-isub="skills">Skills</button>
       <button data-isub="bosses">Bosses</button>
       <button data-isub="clog">Clog</button>
       <button data-isub="progress">Progress</button>
     </div>
-    <div class="isub on" id="isub-overview"><div id="ir-overview"><p class="muted">Loading your account…</p></div>
-      <div class="card" id="ir-moments-card"><h3>Recent moments <small>from your RuneLite screenshots and TempleOSRS</small></h3><div id="ir-session" class="muted"></div><div id="ir-moments" class="moments"><p class="muted">Nothing yet. Go get a level!</p></div></div></div>
-    <div class="isub" id="isub-goals">
-      <div class="card"><h3>🎯 Your goals <small>Bidoof cheers when one is done. Reorder with the arrows. Change a target and it saves.</small></h3><div id="ir-goals"></div></div>
-      <div class="card"><h3>Add a goal</h3><div class="row" id="ir-addgoal"></div><p class="muted" id="ir-goal-note"></p></div>
-      
+
+    <div class="isub on" id="isub-overview">
+      <section class="card fe fe2" id="fe2"><div class="fe2-slot" id="fe2-slot"></div><div class="info2" id="fe2-info"><p class="muted">Loading your account…</p></div></section>
+      <div class="cards2">
+        <section class="card" id="goalcard"><div class="ch"><img class="hico px" src="../assets/clan/icons/hiscores.png" alt=""><h3>Your goals</h3><small>Bidoof cheers when one is done</small><div class="r"><button class="small ghost edbtn" data-for="goalcard">Edit</button></div></div>
+          <div id="ir-goals"></div>
+          <div class="addgoal edit-only"><div class="label">Add a goal</div><div class="two" id="ir-addgoal"></div><p class="muted small" id="ir-goal-note"></p></div>
+          <div class="eta" id="goaleta"></div></section>
+        <section class="card"><div class="ch"><img class="hico px" src="../assets/clan/icons/event.png" alt=""><h3>This week</h3><small>since the Wednesday reset · from Wise Old Man</small></div>
+          <div id="fe-week"></div><div class="label">Where the XP went</div><div id="fe-wkskills"></div></section>
+      </div>
+      <div class="cards2">
+        <section class="card"><div class="ch"><h3>Closest 99s</h3><small>click one to see it on Skills</small></div><div id="fe-closest"></div></section>
+        <section class="card"><div class="ch"><h3>Lowest skills</h3><small>Bidoof is judging (lovingly)</small></div><div id="fe-lowest"></div>
+          <div class="ch" style="margin-top:14px"><h3>Top bosses</h3></div><div id="fe-topbosses"></div></section>
+      </div>
+      <div class="card" id="ir-moments-card"><h3>Recent moments <small>from your RuneLite screenshots and TempleOSRS</small></h3><div id="ir-session" class="muted"></div><div id="ir-moments" class="moments"><p class="muted">Nothing yet. Go get a level!</p></div></div>
     </div>
-    <div class="isub" id="isub-skills"><div class="card"><h3>Skills <small id="ir-skills-sub"></small></h3><div class="row" style="margin-top:0"><select id="ir-sort"><option value="game">Game order</option><option value="level">Lowest level first</option><option value="to99">Closest to 99</option><option value="xp">Most XP</option><option value="rank">Best rank</option></select></div><div id="ir-skills"></div></div></div>
-    <div class="isub" id="isub-bosses"><div class="cards2"><div class="card"><h3>Boss kill counts <small id="ir-boss-sub"></small></h3><div id="ir-bosses"></div></div><div class="card"><h3>Clue scrolls</h3><div id="ir-clues"></div></div></div></div>
+
+    <div class="isub" id="isub-skills">
+      <section class="card"><div class="skhead" id="fe-skhead"></div></section>
+      <div class="skwrap"><div id="skmain"></div><aside class="skdet card" id="skdet"></aside></div>
+    </div>
+
+    <div class="isub" id="isub-bosses">
+      <section class="card"><div class="bohead"><div class="bostat" id="bostat"></div>
+        <div class="boctl"><input id="bosearch" placeholder="Search bosses"><select id="bosort"><option value="kc">Most kc</option><option value="az">A to Z</option><option value="rank">Best rank</option><option value="ehb">Most EHB</option></select></div></div>
+        <div class="chips" id="bochips"></div></section>
+      <div class="bogrid" id="bogrid"></div>
+      <p class="muted small" style="margin-top:10px">The hiscores only list a boss once you have 5 kills. Pets come from your collection log.</p>
+      <section class="card"><div class="ch"><img class="hico px" src="../assets/fe/clueScrollMaster.png" alt=""><h3>Clue scrolls</h3><small id="clue-sub">caskets opened, from the hiscores</small></div><div class="clues" id="clues"></div></section>
+    </div>
+
     <div class="isub" id="isub-clog">
-      <div class="card"><h3><img class="hico" src="../assets/clan/icons/clog.png" alt=""> Collection log</h3><div id="ir-clog"></div></div>
-      <div class="card"><h3>Hunting for <small>Bidoof does the purple dance when you get one</small></h3><div id="clog"></div></div>
-      <div class="card"><h3>By category <small id="tp-sub"></small> <button class="small ghost" id="tp-refresh">Refresh</button></h3><div id="tp-clog"><p class="muted">Loading…</p></div></div>
+      <section class="card"><div class="clhead" id="clhead"></div></section>
+      <div class="cards2">
+        <section class="card"><div class="ch"><img class="hico px" src="../assets/fe/beaver.png" alt=""><h3>Pets</h3><small id="pets-sub"></small></div>
+          <div id="fe-pet"></div><div class="label">Your pets</div><div class="pets" id="pets"></div></section>
+        <section class="card" id="huntcard"><div class="ch"><img class="hico px" src="../assets/clan/icons/clog.png" alt=""><h3>Hunting for</h3><small>Bidoof does the purple dance when you get one</small><div class="r"><button class="small ghost edbtn" data-for="huntcard">Edit</button></div></div>
+          <div id="hunt"></div>
+          <div class="edit-only addgoal"><div class="label">Add an item</div><div class="two"><input id="huntadd" placeholder="Item name, e.g. Abyssal whip" style="flex:1" maxlength="60"><button class="small" id="huntgo">Add</button></div><div class="muted small">Up to 12. Or press + Hunt on any missing item below.</div></div></section>
+      </div>
+      <section class="card"><div class="ch"><h3>By category</h3><small id="tp-sub"></small><div class="r"><button class="small ghost" id="tp-refresh">Refresh</button></div></div><div id="tp-clog"><p class="muted">Loading…</p></div></section>
     </div>
-    <div class="isub" id="isub-progress"><div class="card"><h3>Gains <small>from Wise Old Man</small></h3><div class="subnav" id="gain-nav" style="margin-bottom:8px"><button data-gp="day">Today</button><button data-gp="week" class="on">This week</button><button data-gp="month">This month</button></div><div id="ir-gains"></div></div><div class="cards2"><div class="card"><h3>📜 Quests</h3><div id="ir-quests"></div></div><div class="card"><h3><img class="hico" src="../assets/clan/icons/diary.png" alt=""> Achievement diaries</h3><div id="ir-diaries"></div></div></div>
-      <div class="card"><h3><img class="hico" src="../assets/clan/icons/gm-ca.png" alt=""> Combat achievements</h3><div id="ir-ca"></div></div></div>
-    
-    
-    
+
+    <div class="isub" id="isub-progress">
+      <section class="card"><div class="ch"><img class="hico px" src="../assets/clan/icons/wom.png" alt=""><h3>Gains</h3><small>from Wise Old Man</small><div class="r"><div class="seg" id="gseg"><button data-g="day">Today</button><button data-g="week" class="on">This week</button><button data-g="month">This month</button></div></div></div>
+        <div id="gains"></div><p class="muted small" style="margin:10px 0 0">Gains only count after Wise Old Man updates. Press Update WOM after you play.</p></section>
+      <div class="cards2">
+        <section class="card"><div class="ch"><img class="hico px" src="../assets/fe/questPointCape.png" alt=""><h3>Quests</h3><small id="q-sub"></small></div><div id="fe-quests"></div></section>
+        <section class="card"><div class="ch"><img class="hico px" src="../assets/fe/achievementDiaryCape.png" alt=""><h3>Achievement diaries</h3><small id="d-sub"></small></div><div id="fe-diary"></div></section>
+      </div>
+      <section class="card"><div class="ch"><img class="hico px" src="../assets/fe/combatAchievementsIcon.png" alt=""><h3>Combat achievements</h3><small>from WikiSync</small></div><div id="fe-ca"></div></section>
+    </div>
   </section>
 
   <section id="tab-settings" class="tab">
@@ -404,4 +438,5 @@
 <script src="today.js"></script>
 <script src="burrow.js"></script>
 <script src="clan.js"></script>
+<script src="fe.js"></script>
 </body></html>
