@@ -1,3 +1,4 @@
+# Run it from GitHub: Actions → Release → Run workflow, type the version. A pushed v* tag also works.
 # Publishes a GitHub release when a version tag (v0.8.2) is pushed. The installer is already built and
 # committed as 20 MB parts under installer/parts-<version>/; this joins them, checksums the result and
 # attaches it. Bidoof's updater reads "SHA-256: <hex>" from the release notes.
@@ -5,6 +6,11 @@ name: Release
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to release, e.g. 0.8.1'
+        required: true
 permissions:
   contents: write
 jobs:
@@ -15,7 +21,7 @@ jobs:
         with: { lfs: false }
       - name: Join installer parts
         run: |
-          V="${GITHUB_REF_NAME#v}"
+          V="${{ inputs.version }}"; V="${V:-${GITHUB_REF_NAME#v}}"; V="${V#v}"
           D="installer/parts-$V"
           test -d "$D" || { echo "No $D folder"; exit 1; }
           cat $(ls "$D"/*part* | sort) > "Bidoof-Buddy-Setup-$V.exe"
@@ -27,4 +33,4 @@ jobs:
         run: |
           NOTES=$(awk -v v="$V" '$0 ~ "^## New in "v":" {f=1; next} /^## New in / {f=0} f' README.md)
           printf '%s\n\nSHA-256: %s\n' "$NOTES" "$SUM" > notes.md
-          gh release create "$GITHUB_REF_NAME" "Bidoof-Buddy-Setup-$V.exe" "Bidoof-Buddy-Setup-$V.exe.sha256" --title "$V" --notes-file notes.md
+          gh release create "v$V" --target "$GITHUB_SHA" "Bidoof-Buddy-Setup-$V.exe" "Bidoof-Buddy-Setup-$V.exe.sha256" --title "$V" --notes-file notes.md
