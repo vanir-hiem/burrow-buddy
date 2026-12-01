@@ -560,7 +560,7 @@ const CLAN_ICON = (name) => {
   async function banners(op, kind) {
     const r = await api.invoke('banner', { op, kind }); const imgs = document.querySelectorAll('#csub-events .banner img');
     imgs[0].src = r?.banners?.botw || ORIG.botw; imgs[1].src = r?.banners?.sotw || ORIG.sotw;
-    $('#c-welcome-img').src = r?.banners?.welcome || '../assets/clan/banners/welcome-2.png'; $('#c-welcome-reset').classList.toggle('hidden', !r?.banners?.welcome);
+    $('#c-welcome-img').src = r?.banners?.welcome || '../assets/clan/banners/welcome-1.png'; $('#c-welcome-reset').classList.toggle('hidden', !r?.banners?.welcome); $('#c-welcome').classList.toggle('orig', !r?.banners?.welcome);
     window.onBanners?.(r?.banners || {});
     $('#bn-note').textContent = op === 'copy' ? (r?.ok ? 'Copied. Paste it into Discohook or Discord.' : r?.msg || '') : op === 'pick' && r?.ok !== false ? 'New banner saved ✓' : '';
   }
@@ -801,7 +801,7 @@ R.account = (v) => {
   const wk = v.gains?.week, next = v.goals?.next;
   window.Today?.fe(v);
   $('#ir-name').textContent = v.rsn; $('#nav-iron').textContent = v.rsn;
-  $('#ir-sub').innerHTML = `${esc(v.type ? v.type[0].toUpperCase() + v.type.slice(1) : '')} · total ${v.total}${v.totalRank ? ` (rank ${num(v.totalRank)})` : ''} · combat ${v.combat ?? '?'} · WOM updated ${ago(v.womUpdated)}${v.syncAt ? ` · WikiSync ${ago(v.syncAt)}` : ''}
+  $('#ir-sub').innerHTML = `${v.totalRank ? `Rank ${num(v.totalRank)} · ` : ''}WOM updated ${ago(v.womUpdated)}${v.syncAt ? ` · WikiSync ${ago(v.syncAt)}` : ''}
     · <a class="lnk" data-url="${v.links.wom}">Wise Old Man</a> · <a class="lnk" data-url="${v.links.hiscores}">Hiscores</a> · <a class="lnk" data-url="${v.links.temple}">TempleOSRS</a>${errs.length ? `<div class="warnline">⚠️ ${esc(errs.join(' · '))}</div>` : ''}`;
   // The page itself (Overview, Skills, Bosses, Clog, Progress) is drawn by fe.js.
   if (!$('#g-kind')) renderGoalForm();
