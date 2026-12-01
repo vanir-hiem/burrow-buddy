@@ -8,7 +8,7 @@
   <button class="searchbtn" id="nav-search" type="button" aria-label="Search or run a command">🔍<span>Search or run…</span><kbd>Ctrl K</kbd></button>
   <nav aria-label="Main">
     <button data-tab="home" class="on"><span class="nico">🏠</span><span class="nlabel">Today</span><span class="ncount hidden" id="nav-count"></span></button>
-    <button data-tab="burrow" data-owner><span class="nico">🎬</span><span class="nlabel">The Burrow</span><span class="sdot hidden" id="nav-bdot"></span></button>
+    <button data-tab="burrow" data-owner><span class="nico">🎬</span><span class="nlabel">The Burrow</span><span class="sdot hidden" id="nav-bdot"></span><span class="ncount hidden" id="nav-bcount"></span></button>
     <button data-tab="clan"><span class="nico">⚔️</span><span class="nlabel">Clan</span></button>
     <button data-tab="iron"><span class="nico">🛡️</span><span class="nlabel" id="nav-iron">Adventurer</span></button>
   </nav>
@@ -49,42 +49,30 @@
       </section>
 
   <section id="tab-burrow" class="tab">
-    <header class="pagehead"><div><span class="eyebrow">Homebase · movie server and friends</span><h1>The Burrow</h1><span class="muted" id="b-docline">Your movie server, explained simply</span></div><div class="row"><span class="checked muted"></span><button class="ghost small" data-checknow>Check now</button></div></header>
+    <header class="pagehead"><div><span class="eyebrow">Homebase · movie server and friends</span><h1>The Burrow</h1><span class="muted" id="b-sum">Checking…</span></div><div class="row"><span class="checked muted"></span><button class="ghost small" data-checknow>Check now</button></div></header>
+    <div class="addr" id="b-addr">
+      <span class="a"><i>Friends watch</i><code id="b-url"></code><button class="small ghost" id="b-copy-url">Copy</button><button class="small ghost" id="b-open-url">Open</button></span>
+      <span class="a"><i>Requests</i><code id="b-req"></code><button class="small ghost" id="b-copy-req">Copy</button><button class="small ghost" id="b-open-req">Open</button></span>
+      <span class="sp"></span>
+      <span class="a"><i>At home use</i><code>192.168.1.10:8096/theburrow</code><button class="small ghost" data-copy="http://192.168.1.10:8096/theburrow">Copy</button></span>
+    </div>
     <div class="subnav" id="burrow-nav">
-      <button data-sub="overview" class="on">Overview</button>
-      <button data-sub="fix">Fix it</button>
-      <button data-sub="friends">Friends</button>
-      <button data-sub="live">Live TV</button>
-      <button data-sub="golive">Going live</button>
+      <button data-sub="jf" class="on">Jellyfin</button>
+      <button data-sub="health">Health <span class="sdot bad hidden" id="b-health-dot"></span></button>
+      <button data-sub="live">Live TV and Stream</button>
       <button data-sub="care">Upkeep</button>
-            <button data-sub="doc">Reference</button>
+      <button data-sub="doc">Reference</button>
     </div>
 
-    <div class="sub on" id="sub-overview">
-      <div class="hero card">
-        <div><div class="muted">Your friends watch at</div><div class="big" id="b-url"></div>
-          <div class="muted" style="margin-top:8px">and request at</div><div class="big" id="b-req"></div></div>
-        <div style="display:grid;gap:6px"><div class="row" style="margin:0"><button class="small" id="b-copy-url">Copy watch address</button><button class="small ghost" id="b-open-url">Open it</button></div>
-          <div class="row" style="margin:0"><button class="small" id="b-copy-req">Copy request address</button><button class="small ghost" id="b-open-req">Open it</button></div></div>
-      </div>
-      <div class="note">🏠 At home, use <b>http://192.168.1.10:8096/theburrow</b> on TVs and phones. The public address loops through the router and can stall about 15 seconds.</div>
-      <div class="tiles" id="b-tiles"></div>
+    <div class="sub on" id="sub-jf">
+      <div class="kpis" id="b-kpis"></div>
       <div class="cards2">
-        <div class="card"><h3>Watching right now</h3><div id="nowplaying"></div></div>
-        <div class="card"><h3>Requests waiting for you</h3><div id="pending"></div></div>
+        <div class="card"><h3>Watching right now <span class="live hidden" id="b-live">LIVE</span></h3><div id="nowplaying"></div></div>
+        <div class="card"><h3>Requests waiting for you <small>from Jellyseerr</small></h3><div id="pending"></div></div>
       </div>
+      <div class="card"><h3>New on The Burrow <small>newest first</small></h3><div class="nstrip" id="b-strip"><p class="muted">Checking…</p></div></div>
       <div class="card"><h3>Wishlist <small>from server stuff.txt · green means it's already on The Burrow</small></h3><div id="wishlist" class="chips"></div></div>
-      <details class="lights-wrap" id="lights-wrap"><summary>Every service</summary><div class="grid compact" id="lights"></div></details>
-      <div class="card" data-owner><details><summary><b>System and internet</b> <span class="muted" id="sys-sum"></span></summary><div id="sysinfo"></div><div id="netinfo"><p class="muted">Checking…</p></div></details></div>
-    </div>
-
-    <div class="sub" id="sub-fix">
-      <p class="lead">Pick what you're seeing. Bidoof explains what's going on and gives you the button to fix it.</p>
-      <div id="fix-list"></div>
-    </div>
-
-    <div class="sub" id="sub-friends">
-      <div class="cards2">
+      <div class="card"><h3>Friends <small>add someone in a minute</small></h3>      <div class="cards2">
         <div class="card"><h3>Add a friend in 5 steps</h3><ol class="steps" id="friend-steps"></ol>
           <div class="row"><input id="nf-user" placeholder="Username"><input id="nf-pass" placeholder="Starter password"></div>
           <button id="nf-go">Create account</button>
@@ -95,6 +83,16 @@
         </div>
       </div>
     </div>
+    </div>
+
+    <div class="sub" id="sub-health">
+      <div class="hbanner" id="b-banner"><div><b>Checking…</b></div></div>
+      <div id="b-issues"></div>
+      <h2 class="section">Every service <small class="muted" id="b-svc-sum"></small></h2>
+      <div class="grid compact" id="lights"></div>
+      <div class="card" data-owner><details><summary><b>System and internet</b> <span class="muted" id="sys-sum"></span></summary><div id="sysinfo"></div><div id="netinfo"><p class="muted">Checking…</p></div></details></div>
+      <details class="card fold"><summary><b>Friends' problems, answered</b> <span class="muted">pick what you're seeing</span></summary><div id="fix-list"></div></details>
+    </div>
 
     <div class="sub" id="sub-live">
       <div class="card"><h3>📺 24/7 Throwbacks</h3><p id="live-about"></p><div class="chips" id="live-networks"></div>
@@ -104,15 +102,17 @@
         <div class="card"><h3>Stream it into Discord after a reboot</h3><ol class="steps" id="live-discord"></ol>
           <div class="row"><button class="small ghost" data-restart="vlcstream">Restart the VLC stream</button></div></div>
       </div>
-    </div>
-
-    <div class="sub" id="sub-golive">
+    
+      <h2 class="section">Going live <small class="muted">pre-flight before you stream</small></h2>
       <div class="row" style="margin-top:0;justify-content:flex-end"><button class="ghost small" id="pf-refresh">Re-check</button></div>
+      
       <div class="cards2">
         <div class="card"><h3>Pre-flight</h3><div id="preflight"></div></div>
         <div class="card"><h3>Twitch</h3><div id="twitch"></div></div>
       </div>
+    
     </div>
+
     <div class="sub" id="sub-care">
       <div class="warnbox" id="remote-warn" style="margin:0 0 12px"></div>
       <div class="card"><h3>📝 Not set up yet</h3><div id="b-todo"></div></div>
@@ -129,6 +129,7 @@
 
     
     <div class="sub" id="sub-doc">
+      <p class="muted" id="b-docline" style="margin-top:0">Your movie server, explained simply</p>
       <details class="card fold"><summary><b>How The Burrow works</b> <span class="muted">requests, apps, folders</span></summary>
       <div class="card"><h3>How a request reaches a friend's screen <small>fully automatic</small></h3><div class="flow" id="flow"></div></div>
       <div class="cards2">
@@ -382,4 +383,5 @@
 <script src="icons.js"></script>
 <script src="panel.js"></script>
 <script src="today.js"></script>
+<script src="burrow.js"></script>
 </body></html>

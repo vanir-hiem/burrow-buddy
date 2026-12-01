@@ -263,10 +263,12 @@ api.invoke('config').then(r => { applyUi(r.config.ui); HATS = r.hats; GLASSES = 
     : b.refresh ? `<button class="small ghost" data-refresh="1">${esc(b.label)}</button>` : '';
   // sub-tabs
   document.querySelectorAll('#burrow-nav button').forEach(b => b.addEventListener('click', () => showSub(b.dataset.sub)));
+  const OLD_SUB = { overview: 'jf', friends: 'jf', fix: 'health', golive: 'live', stream: 'live' };
   window.showSub = (s) => {
+    s = OLD_SUB[s] || s;
     document.querySelectorAll('#burrow-nav button').forEach(x => x.classList.toggle('on', x.dataset.sub === s));
     document.querySelectorAll('#tab-burrow .sub').forEach(x => x.classList.toggle('on', x.id === `sub-${s}`));
-    if (s === 'golive') api.invoke('preflight').then(() => {});
+    if (s === 'live') api.invoke('preflight').then(() => {});
     fitSubnav($('#burrow-nav'));
   };
   function paint() {
@@ -1401,7 +1403,7 @@ function paletteCommands(q) {
   const owner = !document.body.classList.contains('friend'), cmds = [];
   const go = (label, where, fn, kw = '') => cmds.push({ label, where, fn, kw });
   go('Today', 'Page', () => showTab('home'), 'home needs');
-  if (owner) [['overview', 'Overview'], ['fix', 'Fix it'], ['friends', 'Friends'], ['live', 'Live TV'], ['golive', 'Going live'], ['care', 'Upkeep'], ['doc', 'Reference']].forEach(([k, l]) => go(`${l}`, 'The Burrow', () => { showTab('burrow'); showSub(k); }, k === 'golive' ? 'stream obs twitch preflight' : k === 'doc' ? 'master reference how it works' : ''));
+  if (owner) [['jf', 'Jellyfin'], ['health', 'Health'], ['live', 'Live TV and Stream'], ['care', 'Upkeep'], ['doc', 'Reference']].forEach(([k, l]) => go(`${l}`, 'The Burrow', () => { showTab('burrow'); showSub(k); }, k === 'live' ? 'stream obs twitch preflight going live ersatztv throwbacks' : k === 'doc' ? 'master reference how it works' : k === 'health' ? 'fix it problems services down' : k === 'jf' ? 'requests friends wishlist watching add a friend' : ''));
   [['overview', 'Overview'], ['ranks', 'Ranks'], ['events', 'Events'], ['members', 'Members'], ...(owner ? [['mod', 'Mod']] : [])].forEach(([k, l]) => go(l, 'Clan', () => { showTab('clan'); showClanSub(k); }, k === 'events' ? 'botw sotw bingo' : k === 'mod' ? 'rules bots carl' : k === 'ranks' ? 'promotion discord' : ''));
   [['overview', 'Overview'], ['goals', 'Goals'], ['skills', 'Skills'], ['bosses', 'Bosses'], ['clog', 'Collection log'], ['progress', 'Progress']].forEach(([k, l]) => go(l, $('#nav-iron').textContent, () => { showTab('iron'); showIronSub(k); }, k === 'progress' ? 'gains quests diaries' : k === 'goals' ? 'add a goal' : ''));
   [['conn', 'Connections'], ['account', 'Account'], ['alerts', 'Alerts'], ['appearance', 'Appearance'], ['about', 'About']].forEach(([k, l]) => go(l, 'Settings', () => { showTab('settings'); showSet(k); }, k === 'conn' ? 'keys tokens webhook notion test address' : k === 'account' ? 'rsn name ironman wise old man' : k === 'alerts' ? 'quiet hours restart auto-heal reminders' : k === 'appearance' ? 'motion banners text' : ''));
@@ -1414,7 +1416,7 @@ function paletteCommands(q) {
     go('Copy the request link', 'Action', () => $('#b-copy-req').click());
     go('Test every connection', 'Action', () => { showTab('settings'); showSet('conn'); $('#conn-all').click(); });
     for (const sv of (data.services || []).filter(x => x.restartable)) go(`Restart ${sv.name}`, sv.state === 'down' ? 'Down now' : 'Action', () => api.invoke('restart', sv.id).then(r => toast(r.ok ? `${sv.name} restarted` : r.msg)));
-    for (const p of (data.media?.nowPlaying || []).filter(x => x.id)) go(`Message ${p.user}'s screen`, 'Jellyfin', () => { showTab('burrow'); showSub('overview'); setTimeout(() => document.querySelector(`[data-jfmsg="${p.id}"]`)?.click(), 100); });
+    for (const p of (data.media?.nowPlaying || []).filter(x => x.id)) go(`Message ${p.user}'s screen`, 'Jellyfin', () => { showTab('burrow'); showSub('jf'); setTimeout(() => document.querySelector(`[data-jfmsg="${p.id}"]`)?.click(), 100); });
   }
   const ql = q.trim().toLowerCase();
   let out = !ql ? cmds : cmds.map(c => { const h = `${c.label} ${c.where} ${c.kw}`.toLowerCase(); const i = h.indexOf(ql); const words = ql.split(/\s+/).every(w => h.includes(w)); return { c, score: i === 0 ? 0 : i > 0 ? 1 : words ? 2 : 9 }; }).filter(x => x.score < 9).sort((a, b) => a.score - b.score).map(x => x.c);
