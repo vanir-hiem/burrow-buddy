@@ -219,12 +219,15 @@ async function loadSettings() {
   const r = await api.invoke('config'); cfg = r.config; data.cfgSecrets = r.secretsSet;
   paintConns();
   $('#ui-banners').checked = cfg.ui?.banners !== false; $('#ui-calm').checked = !!cfg.ui?.calm; $('#ui-text').value = cfg.ui?.textSize || 'normal'; $('#ui-popover').checked = cfg.ui?.trayPopover !== false;
-  $('#general').innerHTML = [
+  const cfgRow = ([k, l]) => `<label>${l}</label><input data-cfg="${k}" value="${esc(k.split('.').reduce((o, p) => o?.[p], cfg) ?? '')}">`;
+  $('#addrs').innerHTML = [
     ['publicUrl', 'Friend URL'], ['duckdnsHost', 'DuckDNS host'], ['jellyfin.base', 'Jellyfin address'], ['jellyseerr.base', 'Jellyseerr address'],
-    ['sonarr.base', 'Sonarr address'], ['radarr.base', 'Radarr address'], ['qbittorrent.base', 'qBittorrent Web UI (optional)'], ['qbittorrent.user', 'qBittorrent user'],
-    ['disk.warnGB', 'Warn when free GB under'], ['twitch.login', 'Twitch channel'], ['wellness.bedtimeHour', 'Bedtime nudge after (hour, 0-4)'], ['iron.choresReminderHour', 'Daily chores reminder (hour, 0-23)'],
+    ['sonarr.base', 'Sonarr address'], ['radarr.base', 'Radarr address'], ['qbittorrent.base', 'qBittorrent Web UI (optional)'], ['qbittorrent.user', 'qBittorrent user'], ['twitch.login', 'Twitch channel']
+  ].map(cfgRow).join('');
+  $('#general').innerHTML = [
+    ['disk.warnGB', 'Warn when free GB under'], ['wellness.bedtimeHour', 'Bedtime nudge after (hour, 0-4)'], ['iron.choresReminderHour', 'Daily chores reminder (hour, 0-23)'],
     ['wellness.breakMinutes', 'Break reminder (minutes)'], ['wellness.waterMinutes', 'Water reminder (minutes)'], ['discord.quietDays', 'Quiet server nudge after (days)']
-  ].map(([k, l]) => `<label>${l}</label><input data-cfg="${k}" value="${esc(k.split('.').reduce((o, p) => o?.[p], cfg) ?? '')}">`).join('');
+  ].map(cfgRow).join('');
   const ah = cfg.autoHeal;
   $('#autoheal').innerHTML = `<label>Restart things that stay down</label><input type="checkbox" id="ah-on" ${ah.enabled ? 'checked' : ''} style="flex:none;width:auto">
     <label>After (minutes down)</label><input id="ah-after" value="${ah.afterMinutes}"><label>Then wait before trying again (minutes)</label><input id="ah-cool" value="${ah.cooldownMinutes}">
@@ -1302,7 +1305,7 @@ function applyUi(ui = {}) {
 function showSet(k) {
   document.querySelectorAll('.setmenu button').forEach(b => b.classList.toggle('on', b.dataset.set === k));
   document.querySelectorAll('.setsec').forEach(x => x.classList.toggle('on', x.id === `set-${k}`));
-  $('#savebar').classList.toggle('hidden', k === 'conn' || k === 'about');
+  $('#savebar').classList.toggle('hidden', k === 'conn' || k === 'about' || k === 'account');
   if (k === 'about') api.invoke('update').then(R.update);
   if (k === 'about') api.invoke('appInfo').then(a => { $('#about').innerHTML = `<div>Version</div><div>${esc(a.version)}</div><div>Electron</div><div>${esc(a.electron)}</div><div>Settings and logs</div><div><code>${esc(a.userData)}</code></div><div>Made for</div><div>Homebase, The Burrow and Your Clan. Life is good here.</div>`; });
 }
@@ -1410,7 +1413,7 @@ function paletteCommands(q) {
   if (owner) [['overview', 'Overview'], ['fix', 'Fix it'], ['friends', 'Friends'], ['live', 'Live TV'], ['golive', 'Going live'], ['care', 'Upkeep'], ['doc', 'Reference']].forEach(([k, l]) => go(`${l}`, 'The Burrow', () => { showTab('burrow'); showSub(k); }, k === 'golive' ? 'stream obs twitch preflight' : k === 'doc' ? 'master reference how it works' : ''));
   [['overview', 'Overview'], ['ranks', 'Ranks'], ['events', 'Events'], ['members', 'Members'], ...(owner ? [['mod', 'Mod']] : [])].forEach(([k, l]) => go(l, 'Clan', () => { showTab('clan'); showClanSub(k); }, k === 'events' ? 'botw sotw bingo' : k === 'mod' ? 'rules bots carl' : k === 'ranks' ? 'promotion discord' : ''));
   [['overview', 'Overview'], ['goals', 'Goals'], ['skills', 'Skills'], ['bosses', 'Bosses'], ['clog', 'Collection log'], ['progress', 'Progress']].forEach(([k, l]) => go(l, $('#nav-iron').textContent, () => { showTab('iron'); showIronSub(k); }, k === 'progress' ? 'gains quests diaries' : k === 'goals' ? 'add a goal' : ''));
-  [['conn', 'Connections'], ['general', 'General'], ...(owner ? [['alerts', 'Alerts and quiet hours'], ['restarts', 'Restart buttons']] : []), ['appearance', 'Appearance'], ['about', 'About']].forEach(([k, l]) => go(l, 'Settings', () => { showTab('settings'); showSet(k); }, k === 'conn' ? 'keys tokens webhook notion test' : k === 'appearance' ? 'motion banners text' : ''));
+  [['conn', 'Connections'], ['account', 'Account'], ...(owner ? [['alerts', 'Alerts']] : []), ['appearance', 'Appearance'], ['about', 'About']].forEach(([k, l]) => go(l, 'Settings', () => { showTab('settings'); showSet(k); }, k === 'conn' ? 'keys tokens webhook notion test address' : k === 'account' ? 'rsn name ironman wise old man' : k === 'alerts' ? 'quiet hours restart auto-heal reminders' : k === 'appearance' ? 'motion banners text' : ''));
   go('Show activity', 'Activity', () => openDrawer(), 'feed bell notifications');
   go('Weekly recap', 'Activity', () => showTab('recap'));
   go('Visit Bidoof', 'Bidoof', () => showTab('bidoof'), 'hats wardrobe feed pet');

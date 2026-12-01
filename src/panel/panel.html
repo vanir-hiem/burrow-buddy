@@ -316,7 +316,7 @@
     <div class="isub" id="isub-goals">
       <div class="card"><h3>🎯 Your goals <small>Bidoof cheers when one is done. Reorder with the arrows. Change a target and it saves.</small></h3><div id="ir-goals"></div></div>
       <div class="card"><h3>Add a goal</h3><div class="row" id="ir-addgoal"></div><p class="muted" id="ir-goal-note"></p></div>
-      <div class="card"><h3>Account <small>change these if you rename or de-iron (never!)</small></h3><div class="row"><input id="ir-rsn" placeholder="RSN"><select id="ir-type"><option value="ironman">Ironman</option><option value="hardcore">Hardcore ironman</option><option value="ultimate">Ultimate ironman</option><option value="regular">Regular account</option></select><button class="small" id="ir-who">Save</button></div></div>
+      
     </div>
     <div class="isub" id="isub-skills"><div class="card"><h3>Skills <small id="ir-skills-sub"></small></h3><div class="row" style="margin-top:0"><select id="ir-sort"><option value="game">Game order</option><option value="level">Lowest level first</option><option value="to99">Closest to 99</option><option value="xp">Most XP</option><option value="rank">Best rank</option></select></div><div id="ir-skills"></div></div></div>
     <div class="isub" id="isub-bosses"><div class="cards2"><div class="card"><h3>Boss kill counts <small id="ir-boss-sub"></small></h3><div id="ir-bosses"></div></div><div class="card"><h3>Clue scrolls</h3><div id="ir-clues"></div></div></div></div>
@@ -337,9 +337,8 @@
     <div class="settings">
       <div class="setmenu" role="tablist" aria-label="Settings sections">
         <button data-set="conn" class="on">Connections</button>
-        <button data-set="general">General</button>
-        <button data-set="alerts" data-owner>Alerts and quiet hours</button>
-        <button data-set="restarts" data-owner>Restart buttons</button>
+        <button data-set="account">Account</button>
+        <button data-set="alerts" data-owner>Alerts</button>
         <button data-set="appearance">Appearance</button>
         <button data-set="about">About</button>
       </div>
@@ -347,13 +346,15 @@
         <div class="setsec on" id="set-conn">
           <div class="row" style="margin-top:0;align-items:center"><span class="muted" id="conn-sum" style="flex:1"></span><button class="small ghost" id="conn-all">Test everything</button></div>
           <div id="conns"></div>
+          <div class="card" data-owner><h3>Your addresses</h3><p class="muted">Where each app lives. Bidoof checks these.</p><div class="form" id="addrs"></div></div>
         </div>
-        <div class="setsec" id="set-general"><div class="card"><h3>General</h3><div class="form" id="general"></div></div></div>
-        <div class="setsec" id="set-alerts">
+        <div class="setsec" id="set-account"><div class="card"><h3>Your account <small>change these if you rename or de-iron (never!)</small></h3><div class="row"><input id="ir-rsn" placeholder="RSN"><select id="ir-type"><option value="ironman">Ironman</option><option value="hardcore">Hardcore ironman</option><option value="ultimate">Ultimate ironman</option><option value="regular">Regular account</option></select><button class="small" id="ir-who">Save</button></div></div></div>
+                <div class="setsec" id="set-alerts">
           <div class="card"><h3>Quiet hours</h3><div class="form" id="quiet"></div></div>
           <div class="card"><h3>Auto-heal</h3><div class="form" id="autoheal"></div></div>
+          <div class="card"><h3>Reminders and limits</h3><div class="form" id="general"></div></div>
+          <details class="card"><summary><b>Restart buttons</b> <span class="muted">what each one-click restart runs</span></summary><p class="muted">Change a path if yours lives somewhere else.</p><div id="restarts" class="form"></div></details>
         </div>
-        <div class="setsec" id="set-restarts"><div class="card"><h3>Restart buttons</h3><p class="muted">What each one-click restart runs. Change a path if yours lives somewhere else.</p><div id="restarts" class="form"></div></div></div>
         <div class="setsec" id="set-appearance"><div class="card"><h3>Appearance</h3><div class="form">
           <label>Clan banners</label><label class="check" style="margin:0"><input type="checkbox" id="ui-banners"> Show the picture strips on Clan pages</label>
           <label>Reduce motion</label><label class="check" style="margin:0"><input type="checkbox" id="ui-calm"> Stop the 3D spin, aura and dances in the panel</label>
