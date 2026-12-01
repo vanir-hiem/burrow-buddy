@@ -1,4 +1,4 @@
-# Run it from GitHub: Actions → Release → Run workflow, type the version. A pushed v* tag also works.
+# Run it from GitHub: Actions → Release → Run workflow (leave the box empty for the newest version). A pushed v* tag also works.
 # Publishes a GitHub release when a version tag (v0.8.2) is pushed. The installer is already built and
 # committed as 20 MB parts under installer/parts-<version>/; this joins them, checksums the result and
 # attaches it. Bidoof's updater reads "SHA-256: <hex>" from the release notes.
@@ -9,8 +9,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version to release, e.g. 0.8.1'
-        required: true
+        description: 'Version to release. Leave empty for the version in package.json'
+        required: false
+        default: ''
 permissions:
   contents: write
 jobs:
@@ -21,9 +22,10 @@ jobs:
         with: { lfs: false }
       - name: Join installer parts
         run: |
-          V="${{ inputs.version }}"; V="${V:-${GITHUB_REF_NAME#v}}"; V="${V#v}"
+          V="${{ inputs.version }}"; V="${V#v}"
+          if [ -z "$V" ]; then case "$GITHUB_REF_NAME" in v*) V="${GITHUB_REF_NAME#v}";; *) V=$(node -p "require('./package.json').version");; esac; fi
           D="installer/parts-$V"
-          test -d "$D" || { echo "No $D folder"; exit 1; }
+          test -d "$D" || { echo "::error::No installer for version $V. Versions with installers: $(ls -d installer/parts-* | sed 's#installer/parts-##' | tr '\n' ' ')"; exit 1; }
           cat $(ls "$D"/*part* | sort) > "Bidoof-Buddy-Setup-$V.exe"
           sha256sum "Bidoof-Buddy-Setup-$V.exe" > "Bidoof-Buddy-Setup-$V.exe.sha256"
           echo "SUM=$(cut -d' ' -f1 Bidoof-Buddy-Setup-$V.exe.sha256)" >> "$GITHUB_ENV"
