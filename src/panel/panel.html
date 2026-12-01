@@ -12,6 +12,10 @@
     <button data-tab="clan"><span class="nico">⚔️</span><span class="nlabel">Clan</span></button>
     <button data-tab="iron"><span class="nico">🛡️</span><span class="nlabel" id="nav-iron">Adventurer</span></button>
   </nav>
+  <nav class="morenav" aria-label="More"><div class="morelabel">More</div>
+    <button data-tab="bidoof"><span class="nico">🎩</span><span class="nlabel">Bidoof</span></button>
+    <button data-tab="recap"><span class="nico">📈</span><span class="nlabel">Recap</span></button>
+  </nav>
   <button class="healthpill hidden" id="nav-health" type="button" data-owner><span class="sdot bad"></span><span id="nav-health-text"></span><small>Fix</small></button>
   <div class="sidefoot">
     <nav class="navfoot" aria-label="Settings"><button data-tab="settings"><span class="nico">⚙️</span><span class="nlabel">Settings</span><span class="sdot bad hidden" id="nav-set-dot" title="Update ready"></span></button></nav>
@@ -42,7 +46,7 @@
       </section>
 
   <section id="tab-burrow" class="tab">
-    <header class="pagehead"><div><h1>The Burrow</h1><span class="muted" id="b-docline">Your movie server, explained simply</span></div></header>
+    <header class="pagehead"><div><span class="eyebrow">Homebase · movie server and friends</span><h1>The Burrow</h1><span class="muted" id="b-docline">Your movie server, explained simply</span></div><div class="row"><span class="checked muted"></span><button class="ghost small" data-checknow>Check now</button></div></header>
     <div class="subnav" id="burrow-nav">
       <button data-sub="overview" class="on">Overview</button>
       <button data-sub="fix">Fix it</button>
@@ -137,7 +141,7 @@
   </section>
 
   <section id="tab-clan" class="tab">
-    <header class="pagehead"><div><h1><img class="hico" src="../assets/clan/icons/clan-hub.png" alt=""> Your Clan clan</h1><span class="muted">Life is good here.</span></div></header>
+    <header class="pagehead"><div><span class="eyebrow">Your Clan · Discord clan, ranks and events</span><h1>Clan</h1><span class="muted">Life is good here.</span></div><div class="row"><span class="checked muted"></span><button class="ghost small" data-checknow>Check now</button></div></header>
     <div class="subnav" id="clan-nav">
       <button data-csub="overview" class="on">Overview</button>
       <button data-csub="ranks">Ranks</button>
@@ -280,12 +284,12 @@
 
 
   <section id="tab-recap" class="tab">
-    <header class="pagehead"><div><h1>Activity</h1><span class="muted">The weekly recap. A full activity feed arrives in the next step.</span></div><button class="ghost" id="recap-now">Build it now</button></header>
+    <header class="pagehead"><div><span class="eyebrow">Bidoof Buddy · the week in review</span><h1>Recap</h1><span class="muted">Your weekly recap</span></div><button class="ghost" id="recap-now">Build it now</button></header>
     <div id="recap"></div>
   </section>
 
   <section id="tab-bidoof" class="tab">
-    <header class="pagehead"><div><h1>Bidoof</h1><span class="muted">Wardrobe, snacks and head pats</span></div></header>
+    <header class="pagehead"><div><span class="eyebrow">Bidoof Buddy · care and wardrobe</span><h1>Bidoof</h1><span class="muted">Wardrobe, snacks and head pats</span></div></header>
     <div class="cards2">
       <div class="card"><h3>Wardrobe</h3>
         <label>Hat</label><div id="hats" class="chips pick"></div>
@@ -301,8 +305,8 @@
   </section>
 
   <section id="tab-iron" class="tab">
-    <header class="pagehead"><div><h1><img class="hico" src="../assets/clan/skills/defence.png" alt=""> <span id="ir-name">Ironman</span></h1><span class="muted" id="ir-sub">No GE. No trades. All you.</span></div>
-      <div class="row" style="margin:0"><button class="small ghost" id="ir-update" title="Ask Wise Old Man to re-read your hiscores">Update WOM</button><button class="small ghost" id="ir-refresh">Refresh</button></div></header>
+    <header class="pagehead"><div><span class="eyebrow"><img class="hico px" src="../assets/clan/icons/ironman-helm.png" alt="" style="width:9px;height:13px;vertical-align:-2px;margin-right:6px">Ironman</span><h1 id="ir-name">Ironman</h1><span class="muted" id="ir-sub">No GE. No trades. All you.</span></div>
+      <div class="row" style="margin:0"><button class="small ghost" id="ir-update" title="Ask Wise Old Man to re-read your hiscores">Update WOM</button><span class="checked muted"></span><button class="small ghost" id="ir-refresh">Check now</button></div></header>
     <div class="subnav" id="iron-nav">
       <button data-isub="overview" class="on">Overview</button>
       <button data-isub="goals">Goals</button>
@@ -333,7 +337,7 @@
   </section>
 
   <section id="tab-settings" class="tab">
-    <header class="pagehead"><div><h1>Settings</h1><span class="muted">Keys are encrypted with Windows (DPAPI) and never shown again after saving</span></div></header>
+    <header class="pagehead"><div><span class="eyebrow">Bidoof Buddy · connections, alerts and look</span><h1>Settings</h1><span class="muted">Keys are encrypted with Windows (DPAPI) and never shown again after saving</span></div><div class="row"><button class="ghost small" id="conn-all-top">Test everything</button></div></header>
     <div class="settings">
       <div class="setmenu" role="tablist" aria-label="Settings sections">
         <button data-set="conn" class="on">Connections</button>
@@ -356,6 +360,7 @@
           <details class="card"><summary><b>Restart buttons</b> <span class="muted">what each one-click restart runs</span></summary><p class="muted">Change a path if yours lives somewhere else.</p><div id="restarts" class="form"></div></details>
         </div>
         <div class="setsec" id="set-appearance"><div class="card"><h3>Appearance</h3><div class="form">
+          <label>OSRS font</label><select id="ui-font"><option value="game">Numbers, and all of Adventurer</option><option value="num">Numbers only</option><option value="all">Everywhere</option><option value="off">Off</option></select>
           <label>Clan banners</label><label class="check" style="margin:0"><input type="checkbox" id="ui-banners"> Show the picture strips on Clan pages</label>
           <label>Reduce motion</label><label class="check" style="margin:0"><input type="checkbox" id="ui-calm"> Stop the 3D spin, aura and dances in the panel</label>
           <label>Text size</label><select id="ui-text"><option value="small">Smaller</option><option value="normal">Normal</option><option value="large">Larger</option></select>

@@ -58,6 +58,7 @@ const R = {
       <div class="btns">${s.restartable ? `<button class="small" data-restart="${s.id}">Restart</button>` : ''}${s.web ? `<button class="small ghost" data-open="${s.id}">Open</button>` : ''}</div></div>`).join('');
     const up = list.filter(s => s.state === 'up').length, known = list.filter(s => s.state !== 'unknown').length, down = list.filter(s => s.state === 'down');
     $('#foot').textContent = `${up}/${known} services up`;
+    const last = Math.max(0, ...list.map(s => s.checkedAt || 0)); if (last) document.querySelectorAll('.checked').forEach(e => e.textContent = `Checked ${ago(last)}`);
     data.down = down; healthbar();
   },
   problems(list) {
@@ -185,6 +186,7 @@ document.addEventListener('change', (e) => {
   if (e.target.dataset.pf) localStorage.setItem('pf.' + e.target.dataset.pf, e.target.checked ? '1' : '0');
 });
 $('#refresh').addEventListener('click', () => api.invoke('refresh'));
+document.addEventListener('click', (e) => { if (e.target.closest('[data-checknow]')) api.invoke('refresh'); });
 $('#pf-refresh').addEventListener('click', () => api.invoke('preflight').then(pf => R.stream({ ...(data.stream || {}), preflight: pf })));
 $('#recap-now').addEventListener('click', async () => { const r = await api.invoke('recap'); R.recap(r); });
 $('#do-feed').addEventListener('click', () => api.invoke('do', 'feed'));
@@ -218,7 +220,7 @@ let cfg = null;
 async function loadSettings() {
   const r = await api.invoke('config'); cfg = r.config; data.cfgSecrets = r.secretsSet;
   paintConns();
-  $('#ui-banners').checked = cfg.ui?.banners !== false; $('#ui-calm').checked = !!cfg.ui?.calm; $('#ui-text').value = cfg.ui?.textSize || 'normal'; $('#ui-popover').checked = cfg.ui?.trayPopover !== false;
+  $('#ui-banners').checked = cfg.ui?.banners !== false; $('#ui-calm').checked = !!cfg.ui?.calm; $('#ui-text').value = cfg.ui?.textSize || 'normal'; $('#ui-font').value = cfg.ui?.font || 'game'; $('#ui-popover').checked = cfg.ui?.trayPopover !== false;
   const cfgRow = ([k, l]) => `<label>${l}</label><input data-cfg="${k}" value="${esc(k.split('.').reduce((o, p) => o?.[p], cfg) ?? '')}">`;
   $('#addrs').innerHTML = [
     ['publicUrl', 'Friend URL'], ['duckdnsHost', 'DuckDNS host'], ['jellyfin.base', 'Jellyfin address'], ['jellyseerr.base', 'Jellyseerr address'],
@@ -254,7 +256,7 @@ $('#save-config').addEventListener('click', async () => {
     if (r.kind === 'api') r.fallbackExe = v; else if (r.kind === 'cmd' || r.kind === 'exe') r.file = v; else if (v) { r.kind = /\.exe$/i.test(v) ? 'exe' : 'cmd'; r.file = v; r.image = /\.exe$/i.test(v) ? v.split('\\').pop() : undefined; }
     return { ...s, restart: r };
   });
-  patch.ui = { banners: $('#ui-banners').checked, calm: $('#ui-calm').checked, textSize: $('#ui-text').value, trayPopover: $('#ui-popover').checked };
+  patch.ui = { banners: $('#ui-banners').checked, calm: $('#ui-calm').checked, textSize: $('#ui-text').value, font: $('#ui-font').value, trayPopover: $('#ui-popover').checked };
   await api.invoke('saveConfig', patch); applyUi(patch.ui); cfg = { ...cfg, ui: patch.ui }; $('#config-note').textContent = 'Saved ✓'; setTimeout(() => $('#config-note').textContent = '', 3000);
 });
 
@@ -895,7 +897,7 @@ document.querySelectorAll('#iron-nav button').forEach(b => b.addEventListener('c
 document.querySelectorAll('#gain-nav button').forEach(b => b.addEventListener('click', () => { gainPeriod = b.dataset.gp; renderGains(); }));
 $('#ir-sort').addEventListener('change', renderSkills);
 $('#q-iron').addEventListener('click', (e) => { if (e.target.closest('button,a')) return; showTab('iron'); showIronSub('overview'); });
-$('#ir-refresh').addEventListener('click', async (e) => { e.target.textContent = '…'; R.account(await api.invoke('account', { refresh: true })); e.target.textContent = 'Refresh'; });
+$('#ir-refresh').addEventListener('click', async (e) => { e.target.textContent = '…'; R.account(await api.invoke('account', { refresh: true })); e.target.textContent = 'Check now'; });
 $('#ir-update').addEventListener('click', async (e) => {
   const b = e.target; b.disabled = true; b.textContent = 'Updating…';
   const r = await api.invoke('account', { updateWom: true });
@@ -1300,6 +1302,7 @@ api.invoke('update').then(R.update);
 function applyUi(ui = {}) {
   document.body.classList.toggle('nobanners', ui.banners === false);
   document.body.classList.toggle('calm', !!ui.calm);
+  const f = ui.font || 'game'; document.body.classList.toggle('osrs', f !== 'off'); document.body.classList.toggle('osrs-fe', f === 'game'); document.body.classList.toggle('osrs-all', f === 'all');
   document.body.classList.remove('text-small', 'text-large'); if (ui.textSize && ui.textSize !== 'normal') document.body.classList.add(`text-${ui.textSize}`);
 }
 function showSet(k) {
@@ -1310,6 +1313,7 @@ function showSet(k) {
   if (k === 'about') api.invoke('appInfo').then(a => { $('#about').innerHTML = `<div>Version</div><div>${esc(a.version)}</div><div>Electron</div><div>${esc(a.electron)}</div><div>Settings and logs</div><div><code>${esc(a.userData)}</code></div><div>Made for</div><div>Homebase, The Burrow and Your Clan. Life is good here.</div>`; });
 }
 document.querySelectorAll('.setmenu button').forEach(b => b.addEventListener('click', () => showSet(b.dataset.set)));
+$('#conn-all-top').addEventListener('click', () => { showSet('conn'); $('#conn-all').click(); });
 showSet('conn');
 
 // One row per integration. kind: secret (encrypted key), cfg (a plain setting), soon (not built yet).
@@ -1321,7 +1325,7 @@ const CONN_GROUPS = [
     ['radarr', 'Radarr', 'secret', 'Settings → General → API Key.'],
     ['prowlarr', 'Prowlarr', 'secret', 'Settings → General → API Key.'],
     ['bazarr', 'Bazarr', 'secret', 'Settings → General → API Key.'],
-    ['qbittorrent', 'qBittorrent', 'secret', 'Your Web UI password. The Web UI address goes under General.'],
+    ['qbittorrent', 'qBittorrent', 'secret', 'Your Web UI password. The Web UI address goes under Your addresses below.'],
     ['uptimerobot', 'UptimeRobot (optional)', 'secret', 'uptimerobot.com → add an HTTPS monitor for your friend URL → My Settings → API Settings → Read-only API key. Shows what friends see from outside.']]],
   ['Discord', [
     ['discord', 'Bidoof bot', 'secret', 'discord.com/developers → New Application → Bot → Reset Token. Turn on all 3 Privileged Gateway Intents. Invite with permissions 66560 (view channels and read history only). Restart Bidoof after changing it.'],
