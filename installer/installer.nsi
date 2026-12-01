@@ -1,7 +1,7 @@
 Unicode true
 !include "MUI2.nsh"
 !define APPNAME "Bidoof Buddy"
-!define VERSION "0.8.2"
+!define VERSION "0.8.3"
 !define EXE "Bidoof Buddy.exe"
 !define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\BidoofBuddy"
 Name "${APPNAME}"
@@ -29,6 +29,11 @@ Section "Install"
   nsExec::Exec 'taskkill /IM "${EXE}" /F'
   Sleep 800
   SetOutPath "$INSTDIR"
+  ; 0.8.1 and older shipped the app as resources\app.asar, which Electron loads ahead of resources\app.
+  ; Remove it so the new app folder is the one that runs.
+  Delete "$INSTDIR\resources\app.asar"
+  RMDir /r "$INSTDIR\resources\app.asar.unpacked"
+  RMDir /r "$INSTDIR\resources\app"
   File /r "dist\win-unpacked\*.*"
   File "icon.ico"
   WriteUninstaller "$INSTDIR\Uninstall Bidoof Buddy.exe"
