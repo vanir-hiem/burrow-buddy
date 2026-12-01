@@ -1313,7 +1313,7 @@ function showSet(k) {
   if (k === 'about') api.invoke('appInfo').then(a => { $('#about').innerHTML = `<div>Version</div><div>${esc(a.version)}</div><div>Electron</div><div>${esc(a.electron)}</div><div>Settings and logs</div><div><code>${esc(a.userData)}</code></div><div>Made for</div><div>Homebase, The Burrow and Your Clan. Life is good here.</div>`; });
 }
 document.querySelectorAll('.setmenu button').forEach(b => b.addEventListener('click', () => showSet(b.dataset.set)));
-$('#conn-all-top').addEventListener('click', () => { showSet('conn'); $('#conn-all').click(); });
+$('#conn-all-top').addEventListener('click', async (e) => { const t = e.currentTarget; showSet('conn'); t.disabled = true; t.textContent = 'Testing…'; try { connStat = { ...connStat, ...await api.invoke('connTestAll') }; paintConns(); } finally { t.disabled = false; t.textContent = 'Test everything'; } });
 showSet('conn');
 
 // One row per integration. kind: secret (encrypted key), cfg (a plain setting), soon (not built yet).
@@ -1417,7 +1417,7 @@ function paletteCommands(q) {
   if (owner) [['overview', 'Overview'], ['fix', 'Fix it'], ['friends', 'Friends'], ['live', 'Live TV'], ['golive', 'Going live'], ['care', 'Upkeep'], ['doc', 'Reference']].forEach(([k, l]) => go(`${l}`, 'The Burrow', () => { showTab('burrow'); showSub(k); }, k === 'golive' ? 'stream obs twitch preflight' : k === 'doc' ? 'master reference how it works' : ''));
   [['overview', 'Overview'], ['ranks', 'Ranks'], ['events', 'Events'], ['members', 'Members'], ...(owner ? [['mod', 'Mod']] : [])].forEach(([k, l]) => go(l, 'Clan', () => { showTab('clan'); showClanSub(k); }, k === 'events' ? 'botw sotw bingo' : k === 'mod' ? 'rules bots carl' : k === 'ranks' ? 'promotion discord' : ''));
   [['overview', 'Overview'], ['goals', 'Goals'], ['skills', 'Skills'], ['bosses', 'Bosses'], ['clog', 'Collection log'], ['progress', 'Progress']].forEach(([k, l]) => go(l, $('#nav-iron').textContent, () => { showTab('iron'); showIronSub(k); }, k === 'progress' ? 'gains quests diaries' : k === 'goals' ? 'add a goal' : ''));
-  [['conn', 'Connections'], ['account', 'Account'], ...(owner ? [['alerts', 'Alerts']] : []), ['appearance', 'Appearance'], ['about', 'About']].forEach(([k, l]) => go(l, 'Settings', () => { showTab('settings'); showSet(k); }, k === 'conn' ? 'keys tokens webhook notion test address' : k === 'account' ? 'rsn name ironman wise old man' : k === 'alerts' ? 'quiet hours restart auto-heal reminders' : k === 'appearance' ? 'motion banners text' : ''));
+  [['conn', 'Connections'], ['account', 'Account'], ['alerts', 'Alerts'], ['appearance', 'Appearance'], ['about', 'About']].forEach(([k, l]) => go(l, 'Settings', () => { showTab('settings'); showSet(k); }, k === 'conn' ? 'keys tokens webhook notion test address' : k === 'account' ? 'rsn name ironman wise old man' : k === 'alerts' ? 'quiet hours restart auto-heal reminders' : k === 'appearance' ? 'motion banners text' : ''));
   go('Show activity', 'Activity', () => openDrawer(), 'feed bell notifications');
   go('Weekly recap', 'Activity', () => showTab('recap'));
   go('Visit Bidoof', 'Bidoof', () => showTab('bidoof'), 'hats wardrobe feed pet');

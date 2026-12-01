@@ -306,7 +306,7 @@
 
   <section id="tab-iron" class="tab">
     <header class="pagehead"><div><span class="eyebrow"><img class="hico px" src="../assets/clan/icons/ironman-helm.png" alt="" style="width:9px;height:13px;vertical-align:-2px;margin-right:6px">Ironman</span><h1 id="ir-name">Ironman</h1><span class="muted" id="ir-sub">No GE. No trades. All you.</span></div>
-      <div class="row" style="margin:0"><button class="small ghost" id="ir-update" title="Ask Wise Old Man to re-read your hiscores">Update WOM</button><span class="checked muted"></span><button class="small ghost" id="ir-refresh">Check now</button></div></header>
+      <div class="row" style="margin:0"><button class="small ghost" id="ir-update" title="Ask Wise Old Man to re-read your hiscores">Update WOM</button><button class="small ghost" id="ir-refresh">Check now</button></div></header>
     <div class="subnav" id="iron-nav">
       <button data-isub="overview" class="on">Overview</button>
       <button data-isub="goals">Goals</button>
@@ -342,7 +342,7 @@
       <div class="setmenu" role="tablist" aria-label="Settings sections">
         <button data-set="conn" class="on">Connections</button>
         <button data-set="account">Account</button>
-        <button data-set="alerts" data-owner>Alerts</button>
+        <button data-set="alerts">Alerts</button>
         <button data-set="appearance">Appearance</button>
         <button data-set="about">About</button>
       </div>
@@ -353,11 +353,11 @@
           <div class="card" data-owner><h3>Your addresses</h3><p class="muted">Where each app lives. Bidoof checks these.</p><div class="form" id="addrs"></div></div>
         </div>
         <div class="setsec" id="set-account"><div class="card"><h3>Your account <small>change these if you rename or de-iron (never!)</small></h3><div class="row"><input id="ir-rsn" placeholder="RSN"><select id="ir-type"><option value="ironman">Ironman</option><option value="hardcore">Hardcore ironman</option><option value="ultimate">Ultimate ironman</option><option value="regular">Regular account</option></select><button class="small" id="ir-who">Save</button></div></div></div>
-                <div class="setsec" id="set-alerts">
-          <div class="card"><h3>Quiet hours</h3><div class="form" id="quiet"></div></div>
-          <div class="card"><h3>Auto-heal</h3><div class="form" id="autoheal"></div></div>
+        <div class="setsec" id="set-alerts">
+          <div class="card" data-owner><h3>Quiet hours</h3><div class="form" id="quiet"></div></div>
+          <div class="card" data-owner><h3>Auto-heal</h3><div class="form" id="autoheal"></div></div>
           <div class="card"><h3>Reminders and limits</h3><div class="form" id="general"></div></div>
-          <details class="card"><summary><b>Restart buttons</b> <span class="muted">what each one-click restart runs</span></summary><p class="muted">Change a path if yours lives somewhere else.</p><div id="restarts" class="form"></div></details>
+          <details class="card" data-owner><summary><b>Restart buttons</b> <span class="muted">what each one-click restart runs</span></summary><p class="muted">Change a path if yours lives somewhere else.</p><div id="restarts" class="form"></div></details>
         </div>
         <div class="setsec" id="set-appearance"><div class="card"><h3>Appearance</h3><div class="form">
           <label>OSRS font</label><select id="ui-font"><option value="game">Numbers, and all of Adventurer</option><option value="num">Numbers only</option><option value="all">Everywhere</option><option value="off">Off</option></select>

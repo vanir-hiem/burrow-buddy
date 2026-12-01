@@ -420,7 +420,7 @@ body.popover .needs-head .muted{display:none}
 .checked{font-size:12px;margin-right:10px;align-self:center}
 .morenav{display:flex;flex-direction:column;gap:2px}.morelabel{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--dim,#8f7f6d);padding:2px 10px}
 /* OSRS font: numbers (default) */
-body.osrs .stat b,body.osrs .minis b,body.osrs .tile .value,body.osrs .ncount,body.osrs .big{font-family:"RuneScape UF","Segoe UI",sans-serif;font-weight:400;color:var(--osrs-o);text-shadow:1px 1px 0 #000}
+body.osrs .stat b,body.osrs .minis b,body.osrs .tile .value,body.osrs .big{font-family:"RuneScape UF","Segoe UI",sans-serif;font-weight:400;color:var(--osrs-o);text-shadow:1px 1px 0 #000}
 /* OSRS font: Adventurer page (game) and everywhere (all) */
 body.osrs-fe #tab-iron,body.osrs-fe #tab-iron button,body.osrs-fe #tab-iron input,body.osrs-fe #tab-iron select,body.osrs-all,body.osrs-all button,body.osrs-all input,body.osrs-all select{font-family:"RuneScape UF","Segoe UI",sans-serif;font-weight:400;letter-spacing:0}
 body.osrs-fe #tab-iron,body.osrs-all main{font-size:16px}
