@@ -1,7 +1,7 @@
 // Settings extras (approved mock-up v1): Your own pictures on Appearance, and About with backups.
 // Loads after panel.js and today.js, and uses their helpers ($, esc, ago, api, toast).
 (() => {
-  const HELM = '../assets/clan/icons/ironman-helm.png', WELCOME = '../assets/clan/banners/welcome-1.png';
+  const HELM = '../assets/clan/icons/ironman-helm.png', WELCOME = '../assets/clan/banners/welcome-2.png';
   // Today avatar: today.js owns the picker, this card mirrors it.
   window.onAvatar = (r) => {
     const v = $('#sp-av'); if (!v || !r) return;

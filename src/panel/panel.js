@@ -378,6 +378,7 @@ const CLAN_ICON = (name) => {
     if (s === 'mod') s = 'server';
     document.querySelectorAll('#clan-nav button').forEach(x => x.classList.toggle('on', x.dataset.csub === s));
     document.querySelectorAll('#tab-clan .csub').forEach(x => x.classList.toggle('on', x.id === `csub-${s}`));
+    window.paintClanHero?.(s);
     fitSubnav($('#clan-nav'));
   };
   document.querySelectorAll('#clan-nav button').forEach(b => b.addEventListener('click', () => showClanSub(b.dataset.csub)));
@@ -556,13 +557,23 @@ const CLAN_ICON = (name) => {
   $('#cd-discard').addEventListener('click', async () => { await api.invoke('hub', { op: 'discard' }); $('#cd-out').textContent = ''; });
 
   // ---------- BOTW / SOTW banners ----------
-  const ORIG = { botw: '../assets/clan/banners/heading-1.png', sotw: '../assets/clan/banners/heading-4.png' };
+  // One picture slot above the Clan tabs. Each tab shows its own picture(s); every one can be swapped and reset.
+  const B = '../assets/clan/banners/';
+  const ORIG = { welcome: B + 'welcome-2.png', ranks: B + 'welcome-4.png', botw: B + 'heading-1.png', sotw: B + 'heading-4.png', members: B + 'welcome-5.png' };
+  const NAME = { welcome: 'Welcome to Your Clan', ranks: 'Ranks, roles and what they mean', botw: 'Boss of the Week', sotw: 'Skill of the Week', members: 'Wise Old Man' };
+  const HERO = { overview: ['welcome'], ranks: ['ranks'], events: ['botw', 'sotw'], members: ['members'], server: ['welcome'] };
+  let custom = {}, heroTab = 'overview';
+  window.paintClanHero = (tab) => {
+    if (tab) heroTab = tab; const kinds = HERO[heroTab] || ['welcome'], two = kinds.length > 1;
+    $('#c-hero').classList.toggle('two', two);
+    $('#c-hero-imgs').innerHTML = kinds.map(k => `<img src="${custom[k] || ORIG[k]}" alt="${NAME[k]}">`).join('');
+    $('#c-hero-swap').innerHTML = kinds.map(k => `<button class="small" data-banner="pick|${k}">${two ? `Change ${k.toUpperCase()}` : 'Change picture'}</button>${custom[k] ? `<button class="small" data-banner="reset|${k}">${two ? `Original ${k.toUpperCase()}` : 'Use the original'}</button>` : ''}`).join('');
+  };
   async function banners(op, kind) {
-    const r = await api.invoke('banner', { op, kind }); const imgs = document.querySelectorAll('#csub-events .banner img');
-    imgs[0].src = r?.banners?.botw || ORIG.botw; imgs[1].src = r?.banners?.sotw || ORIG.sotw;
-    $('#c-welcome-img').src = r?.banners?.welcome || '../assets/clan/banners/welcome-1.png'; $('#c-welcome-reset').classList.toggle('hidden', !r?.banners?.welcome); $('#c-welcome').classList.toggle('orig', !r?.banners?.welcome);
-    window.onBanners?.(r?.banners || {});
-    $('#bn-note').textContent = op === 'copy' ? (r?.ok ? 'Copied. Paste it into Discohook or Discord.' : r?.msg || '') : op === 'pick' && r?.ok !== false ? 'New banner saved ✓' : '';
+    const r = await api.invoke('banner', { op, kind }); custom = r?.banners || {};
+    window.paintClanHero();
+    window.onBanners?.(custom);
+    const note = $('#bn-note'); if (note) note.textContent = op === 'copy' ? (r?.ok ? 'Copied. Paste it into Discohook or Discord.' : r?.msg || '') : op === 'pick' && r?.ok !== false ? 'New picture saved' : '';
   }
   document.addEventListener('click', (e) => { const t = e.target.closest('[data-banner]'); if (t) { const [op, kind] = t.dataset.banner.split('|'); banners(op, kind); } });
   banners();

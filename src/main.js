@@ -249,9 +249,9 @@ ipcMain.handle('panel:invoke', async (_e, ch, arg) => {
     }
     case 'banner': {
       // BOTW / SOTW banner art. Pick a picture, Bidoof keeps a copy; "reset" goes back to the built-in one.
-      const kind = ['sotw', 'welcome'].includes(arg?.kind) ? arg.kind : 'botw', banners = { ...(config.get().clan.banners || {}) };
+      const KINDS = ['botw', 'sotw', 'welcome', 'ranks', 'members'], kind = KINDS.includes(arg?.kind) ? arg.kind : 'botw', banners = { ...(config.get().clan.banners || {}) };
       if (arg?.op === 'pick') {
-        const r = await dialog.showOpenDialog(panel, { title: kind === 'welcome' ? 'Pick the Clan welcome picture' : `Pick the ${kind.toUpperCase()} banner`, properties: ['openFile'], filters: [{ name: 'Pictures', extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp'] }] });
+        const r = await dialog.showOpenDialog(panel, { title: { welcome: 'Pick the Clan welcome picture', ranks: 'Pick the Ranks picture', members: 'Pick the Members picture' }[kind] || `Pick the ${kind.toUpperCase()} banner`, properties: ['openFile'], filters: [{ name: 'Pictures', extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp'] }] });
         if (r.canceled || !r.filePaths[0]) return { ok: false };
         const dir = path.join(app.getPath('userData'), 'banners'); fs.mkdirSync(dir, { recursive: true });
         const dest = path.join(dir, kind + path.extname(r.filePaths[0]).toLowerCase()); fs.copyFileSync(r.filePaths[0], dest);
@@ -261,7 +261,7 @@ ipcMain.handle('panel:invoke', async (_e, ch, arg) => {
       if (arg?.op === 'copy') { const f = banners[kind]; if (!f) return { ok: false, msg: 'Using the built-in banner.' }; clipboard.writeImage(nativeImage.createFromPath(f)); return { ok: true }; }
       if (arg?.op === 'open') { const f = banners[kind]; if (f) shell.showItemInFolder(f); return { ok: true }; }
       const out = {};
-      for (const k of ['botw', 'sotw', 'welcome']) { const f = (config.get().clan.banners || {})[k]; if (f) try { const ext = path.extname(f).slice(1).replace('jpg', 'jpeg'); out[k] = `data:image/${ext};base64,${fs.readFileSync(f).toString('base64')}`; } catch {} }
+      for (const k of KINDS) { const f = (config.get().clan.banners || {})[k]; if (f) try { const ext = path.extname(f).slice(1).replace('jpg', 'jpeg'); out[k] = `data:image/${ext};base64,${fs.readFileSync(f).toString('base64')}`; } catch {} }
       return { ok: true, banners: out };
     }
     case 'charModel': { const f = config.get().iron.characterModel || path.join(__dirname, 'assets', 'adventurer.glb'); try { return fs.readFileSync(f); } catch { return null; } }

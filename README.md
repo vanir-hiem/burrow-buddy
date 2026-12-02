@@ -8,6 +8,13 @@ Run **Bidoof-Buddy-Setup-0.7.0.exe** (no admin needed). It adds a desktop and St
 First run asks if you run the server or are a clanmate. Clanmates get the lite edition (clan events, ironman timers, pep talks, and a single "is The Burrow up?" light).
 Uninstall from Windows Settings → Apps. start.bat still works too.
 
+## New in 0.8.5: banners and posters
+
+- **Today:** the spinning Adventurer sits in the same full-height frame as on the Adventurer page.
+- **No more cut-off names:** text only wraps between words, so names like Alex stay whole.
+- **The Burrow:** New on the server shows each item's Jellyfin poster and keeps up as media is added.
+- **Clan:** the banner for each tab sits above the Overview, Ranks, Events, Members and Server menu. Welcome to Your Clan is transparent like the others, Server uses it too, and every banner can be changed.
+
 ## New in 0.8.4: polish
 
 - **Clan:** the welcome graphic uses its original background, and the Ranks, Events and Members pictures are the same size as it.
