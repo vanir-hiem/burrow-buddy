@@ -17,7 +17,7 @@ const view = { current: null, latest: null, state: 'idle', msg: '', progress: nu
 
 const cmp = (a, b) => { const x = String(a).replace(/^v/, '').split('.').map(Number), y = String(b).replace(/^v/, '').split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 function headers(extra = {}) { const t = config.secret('githubToken'); return { 'User-Agent': 'BidoofBuddy', 'X-GitHub-Api-Version': '2022-11-28', ...(t ? { Authorization: `Bearer ${t}` } : {}), ...extra }; }
-function emit(patch) { Object.assign(view, patch); onView({ ...view }); }
+function emit(patch) { Object.assign(view, patch); if (patch.state === 'error') { try { require('./errlog').record('Updates', patch.msg); } catch {} } onView({ ...view }); }
 
 async function check({ quiet = false } = {}) {
   view.current = app.getVersion();

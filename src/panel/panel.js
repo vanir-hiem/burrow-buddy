@@ -874,6 +874,7 @@ document.addEventListener('click', async (e) => {
 });
 document.addEventListener('change', async (e) => {
   if (e.target.dataset.gtarget) R.account(await api.invoke('account', { goals: { update: { id: e.target.dataset.gtarget, target: e.target.value } } }));
+  if (e.target.dataset.grate) R.account(await api.invoke('account', { goals: { update: { id: e.target.dataset.grate, rate: e.target.value.trim() } } }));
 });
 api.invoke('account', {}).then(R.account);
 
@@ -1013,7 +1014,7 @@ function snooze(key, mins) { api.invoke('needs', { snooze: key, mins }).then(ren
 const needBtn = (a) => {
   const cls = `small${a.ghost ? ' ghost' : ''}`;
   const attr = a.kind === 'restartAll' ? `data-restartall="${esc(a.ids.join(','))}"` : a.kind === 'restart' ? `data-restart="${esc(a.id)}"` : a.kind === 'approve' ? `data-approve="${esc(a.id)}"`
-    : a.kind === 'decline' ? `data-decline="${esc(a.id)}"` : a.kind === 'act' ? `data-act="${esc(a.id)}"` : a.kind === 'go' ? `data-needgo="${esc(a.tab)}|${esc(a.sub || '')}"` : '';
+    : a.kind === 'decline' ? `data-decline="${esc(a.id)}"` : a.kind === 'act' ? `data-act="${esc(a.id)}"` : a.kind === 'go' ? `data-needgo="${esc(a.tab)}|${esc(a.sub || '')}"` : a.kind === 'research' ? `data-research="${esc(a.app)}:${esc(a.id)}"` : '';
   return `<button class="${cls}" ${attr}>${esc(a.label)}</button>`;
 };
 let needsSeq = 0;

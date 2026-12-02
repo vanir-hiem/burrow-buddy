@@ -20,7 +20,7 @@ function readProps() {
   const p = path.join(dir(), 'profiles2'); const out = {};
   for (const f of fs.readdirSync(p).filter(f => f.endsWith('.properties'))) {
     for (const line of fs.readFileSync(path.join(p, f), 'utf8').split(/\r?\n/)) {
-      if (!line.startsWith('rsprofile.rsprofile.') && !line.startsWith('timetracking.rsprofile.')) continue; // nothing else is read
+      if (!line.startsWith('rsprofile.rsprofile.') && !line.startsWith('timetracking.rsprofile.') && !line.startsWith('slayer.rsprofile.')) continue; // nothing else is read
       const i = line.indexOf('='); if (i > 0) out[line.slice(0, i)] = line.slice(i + 1).replace(/\\:/g, ':');
     }
   }
@@ -52,11 +52,30 @@ function timers(props, id) {
   const herbs = patches.length ? { patches, endAt: growing.length ? Math.max(...growing.map(p => p.endAt)) : null, herb: growing[0]?.herb || null } : null;
   return { birdhouse, herbs };
 }
+// Slayer plugin: slayer.rsprofile.<id>.taskName / amount (left) / initialAmount / streak / points.
+function slayer(props, id) {
+  const g = (k) => props[`slayer.rsprofile.${id}.${k}`]; const num = (k) => (g(k) == null || g(k) === '' ? null : +g(k));
+  const task = g('taskName') || null; if (!task && num('streak') == null) return null;
+  return { task, left: num('amount') ?? 0, initial: num('initialAmount'), streak: num('streak'), points: num('points'), location: g('taskLocation') || null };
+}
+// A task counts as done when the kills left hit 0, or the streak went up (a new task was handed out in between).
+function slayerDone(prev, s) {
+  if (!prev || !s || !prev.task) return false;
+  if (prev.left > 0 && s.left === 0 && s.task === prev.task) return true;
+  return prev.left > 0 && prev.streak != null && s.streak != null && s.streak > prev.streak; // left 0 already counted it
+}
 function syncTimers() {
   try {
     const props = readProps(); const prof = pickProfile(props);
     if (!prof) { view.ok = false; view.error = rsn() ? `RuneLite has no main-game profile for ${rsn()} yet. Log in once with RuneLite.` : 'Add your RSN under General.'; return; }
     view.profile = prof.id; const t = timers(props, prof.id); view.birdhouse = t.birdhouse; view.herbs = t.herbs; view.ok = true; view.error = null;
+    const sl = slayer(props, prof.id); const prev = store.get('rl.slayer', null);
+    if (slayerDone(prev, sl)) {
+      store.log('slayer', { task: prev.task, streak: sl.streak });
+      notify.say('cheer', 'Slayer task done!', `${prev.initial || ''} ${prev.task} handled${sl.streak != null ? `. Streak ${sl.streak}` : ''}${sl.points != null ? `, ${sl.points} points` : ''}. Off to the master.`.trim(), { category: 'osrs', anim: 'dance' });
+    }
+    if (sl && JSON.stringify(sl) !== JSON.stringify(prev)) store.set('rl.slayer', sl);
+    view.slayer = sl;
     const iron = require('./iron');
     if (t.birdhouse?.endAt && t.birdhouse.seeded === t.birdhouse.of) iron.syncTimer('birdhouse', t.birdhouse.endAt, 'RuneLite');
     if (t.herbs?.endAt) iron.syncTimer('herbs', t.herbs.endAt, 'RuneLite', t.herbs.herb);
@@ -158,4 +177,4 @@ function thumb(file, width = 220) {
     return img.resize({ width }).toDataURL();
   } catch { return null; }
 }
-module.exports = { start, tick, view: () => view, thumb, _parseShot: parseShot, _timers: timers, _herbState: herbState, _pickProfile: pickProfile, _onShot: onShot, _dir: dir };
+module.exports = { start, tick, view: () => view, thumb, _parseShot: parseShot, _timers: timers, _herbState: herbState, _slayer: slayer, _slayerDone: slayerDone, _pickProfile: pickProfile, _onShot: onShot, _dir: dir };

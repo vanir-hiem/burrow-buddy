@@ -29,10 +29,25 @@ function weekly() {
     health: { worst: uptime.slice(0, 3), outages, dFreeChangeGB: dDelta },
     discord: { joins, messages: msgs },
     stream: { count: streams.length, mins: streams.reduce((a, s) => a + (s.mins || 0), 0), peak: Math.max(0, ...streams.map(s => s.peak || 0)) },
-    bidoof: { care }
+    bidoof: { care },
+    fe: feWeek(since, by('slayer').length)
   };
   store.set('recap.last', r);
   return r;
+}
+// Adventurer's week: levels, new clog slots and pets from Moments, play time from RuneLite sessions,
+// and the best moment (pet, then a 99, then a clog slot, then anything marked big).
+function feWeek(since, slayer = 0) {
+  const ms = require('./moments').list().filter(m => (m.at || 0) >= since);
+  const uniq = (a) => [...new Set(a)];
+  const levels = uniq(ms.filter(m => m.kind === 'level').map(m => m.title.replace(/ level /, ' ')));
+  const clogs = uniq(ms.filter(m => m.kind === 'clog').map(m => m.item || m.title.replace(/^New collection log slot: /, '')));
+  const pets = uniq(ms.filter(m => m.kind === 'pet').map(m => m.item || 'A new pet'));
+  const sess = store.get('rl.sessions', []).filter(x => (x.end || 0) >= since);
+  const score = (m) => (m.kind === 'pet' ? 50 : m.kind === 'level' && m.big ? 40 : m.kind === 'clog' ? 30 : m.big ? 20 : m.party ? 10 : 0) + (m.file ? 1 : 0);
+  const best = ms.filter(m => score(m) >= 10).sort((a, b) => score(b) - score(a) || b.at - a.at)[0] || null;
+  return { rsn: config.get().owner?.rsn || '', levels, clogs, pets, slayer, sessions: sess.length, playMin: sess.reduce((a, x) => a + (x.mins || 0), 0),
+    best: best ? { title: best.title, at: best.at, file: best.file || null, id: best.id } : null };
 }
 function recapLine(r) {
   const j = r.jellyfin; const bits = [];
@@ -41,6 +56,7 @@ function recapLine(r) {
   if (r.health.dFreeChangeGB != null) bits.push(`D: ${r.health.dFreeChangeGB >= 0 ? '+' : ''}${Math.round(r.health.dFreeChangeGB)} GB`);
   if (r.discord.joins) bits.push(`${r.discord.joins} new Discord members`);
   if (r.stream.count) bits.push(`${r.stream.count} streams`);
+  const f = r.fe; if (f && (f.levels.length || f.clogs.length || f.pets.length)) bits.push(`${f.rsn || 'Adventurer'}: ${[f.levels.length && `${f.levels.length} level${f.levels.length > 1 ? 's' : ''}`, f.clogs.length && `${f.clogs.length} clog slot${f.clogs.length > 1 ? 's' : ''}`, f.pets.length && 'a PET'].filter(Boolean).join(', ')}`);
   return bits.length ? bits.join(' · ') : 'A quiet week. Cozy.';
 }
 const MONTHLY = [
