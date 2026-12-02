@@ -852,3 +852,18 @@ main::-webkit-scrollbar{width:10px}main::-webkit-scrollbar-track{background:tran
 #q-iron .fe-stage{min-height:300px;height:100%}
 /* Names and titles wrap at spaces, never in the middle of a word */
 #nowplaying td{overflow-wrap:normal;word-break:normal}#nowplaying td:first-child{white-space:nowrap}
+
+/* Settings → Connections → Phone (phone mock-up v1) */
+.phonecard .ch{display:flex;align-items:center;gap:8px;margin-bottom:10px}.phonecard .ch h3{margin:0}.phonecard .ch small{color:var(--muted)}.phonecard .ch .r{margin-left:auto}
+.phonecard .pc-i{width:17px;height:17px;color:var(--accent);flex:none}
+.phonecard .pill.bad{background:rgba(255,107,107,.16);color:var(--bad)}
+.pcgrid{display:grid;grid-template-columns:1fr 230px;gap:20px}
+.pkv{display:flex;gap:10px;align-items:center;font-size:13px;padding:4px 0;flex-wrap:wrap}.pkv>span{color:var(--muted);min-width:120px}.pkv>b{font-weight:600;flex:1;min-width:0;overflow-wrap:anywhere}
+.pdet{margin:2px 0 6px 130px;font-size:12.5px}.pdet summary{cursor:pointer;color:var(--accent)}.pdet pre{background:var(--card2);border-radius:8px;padding:8px 10px;white-space:pre-wrap;font-size:12px;margin:6px 0}
+.pdev{display:flex;gap:10px;align-items:center;background:var(--card2);border-radius:10px;padding:8px 10px;margin-bottom:6px}.pdev>div{flex:1}.pdev b{display:block;font-size:13px}.pdev small{color:var(--muted);font-size:11.5px}
+.pperm{display:flex;gap:8px;align-items:baseline;font-size:12.5px;padding:3px 0}.pperm .sdot{flex:none}
+.qrbox{background:var(--card2);border-radius:12px;padding:14px;text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center;align-self:start}.qrbox small{color:var(--muted);font-size:11.5px}
+.qrbox .qr{width:180px;height:180px;border-radius:6px;overflow:hidden;background:#fff}.qrbox .qr svg{width:100%;height:100%;display:block}
+.qrbox .qr.empty{background:#1f1714;display:grid;place-items:center}.qrbox .qr.empty .pc-i{width:44px;height:44px;color:var(--dim)}
+.qrbox .code{font-family:Consolas,monospace;color:var(--ink);letter-spacing:.06em}
+@media (max-width:1000px){.pcgrid{grid-template-columns:1fr}.pdet{margin-left:0}}

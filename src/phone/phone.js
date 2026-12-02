@@ -1,0 +1,502 @@
+// Bidoof on your phone (approved phone mock-up v1). Talks only to Bidoof on Homebase through /api.
+// Same pages, words and look as the desktop app: Today, The Burrow, Clan, Adventurer, plus Activity.
+(() => {
+  'use strict';
+  const $ = (s, r = document) => r.querySelector(s);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const num = (n) => (n == null ? '?' : Math.round(n).toLocaleString('en-US'));
+  const short = (n) => (n == null ? '?' : n >= 1e6 ? `${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1)}m` : n >= 1e3 ? `${Math.round(n / 1e3)}k` : String(Math.round(n)));
+  const plus = (n, d = 0) => (n == null ? '?' : `+${(+n).toFixed(d)}`);
+  const pct = (a, b) => (b ? Math.max(0, Math.min(100, (100 * a) / b)) : 0);
+  const ago = (t) => { if (!t) return 'never'; const m = Math.round((Date.now() - t) / 60e3); if (m < 1) return 'just now'; if (m < 60) return `${m} min ago`; const h = Math.round(m / 60); return h < 48 ? `${h} h ago` : `${Math.round(h / 24)} days ago`; };
+  const agoS = (t) => { const m = Math.max(0, Math.round((Date.now() - t) / 60e3)); return m < 60 ? `${Math.max(1, m)}m` : m < 2880 ? `${Math.round(m / 60)}h` : `${Math.round(m / 1440)}d`; };
+  const until = (t) => { const m = Math.round((t - Date.now()) / 60e3); if (m < 60) return `in ${Math.max(1, m)} min`; const h = Math.round(m / 60); return h < 48 ? `in ${h} h` : `in ${Math.round(h / 24)} days`; };
+  const when = (t) => new Date(t).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+  const hm = (ms) => { const mm = Math.max(0, Math.round(ms / 60e3)); return mm >= 60 ? `${Math.floor(mm / 60)}h ${mm % 60}m` : `${mm}m`; };
+  const A = '/assets/';
+  const img = (f, cls = 'px', alt = '') => `<img class="${cls}" src="${A}${f}" alt="${esc(alt)}">`;
+  const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+
+  // feather line icons (same set as the desktop app)
+  const F = {
+    home: '<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>',
+    burrow: '<rect x="2" y="2" width="20" height="20" rx="2.2"/><path d="M7 2v20M17 2v20M2 12h20M2 7h5M2 17h5M17 17h5M17 7h5"/>',
+    bell: '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
+    lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+    check: '<polyline points="20 6 9 17 4 12"/>',
+    chev: '<polyline points="9 18 15 12 9 6"/>',
+    monitor: '<rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>',
+    wifioff: '<line x1="1" y1="1" x2="23" y2="23"/><path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55"/><path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39"/><path d="M10.71 5.05A16 16 0 0 1 22.58 9"/><path d="M1.42 9a15.91 15.91 0 0 1 4.7-2.88"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/>',
+    tv: '<rect x="2" y="7" width="20" height="15" rx="2"/><polyline points="17 2 12 7 7 2"/>',
+    radio: '<circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"/>',
+    drive: '<line x1="22" y1="12" x2="2" y2="12"/><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/><line x1="6" y1="16" x2="6.01" y2="16"/>',
+    globe: '<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
+    phone: '<rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/>',
+    alert: '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+    film: '<rect x="2" y="2" width="20" height="20" rx="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="2" y1="7" x2="7" y2="7"/><line x1="2" y1="17" x2="7" y2="17"/><line x1="17" y1="17" x2="22" y2="17"/><line x1="17" y1="7" x2="22" y2="7"/>',
+    clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+    ok: '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>',
+    rotate: '<polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>',
+    out: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>'
+  };
+  const ic = (k, cls = 'fi') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${F[k]}</svg>`;
+  const JF = '<svg class="jf" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .002C8.826.002-1.398 18.537.16 21.666c1.56 3.129 22.14 3.094 23.682 0C25.384 18.573 15.177 0 12 0zm7.76 18.949c-1.008 2.028-14.493 2.05-15.514 0C3.224 16.9 9.92 4.755 12.003 4.755c2.081 0 8.77 12.166 7.759 14.196zM12 9.198c-1.054 0-4.446 6.15-3.93 7.189.518 1.04 7.348 1.027 7.86 0 .511-1.027-2.874-7.19-3.93-7.19z"/></svg>';
+
+  // ---------- talking to Bidoof ----------
+  async function api(path, body) {
+    const opt = body === undefined ? { credentials: 'same-origin', cache: 'no-store' } : { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'Content-Type': 'application/json', 'X-Bidoof': '1' }, body: JSON.stringify(body) };
+    const r = await fetch(path, opt);
+    let j = null; try { j = await r.json(); } catch {}
+    if (r.status === 401 && j?.needPin) { gate('pin'); throw new Error('pin'); }
+    if (r.status === 401) { gate('pair'); throw new Error('pair'); }
+    if (r.status === 429) throw new Error(j?.msg || 'Slow down a little.');
+    if (!r.ok && !j) throw new Error(`Bidoof said ${r.status}`);
+    return j || {};
+  }
+  let toastT = null;
+  function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 3200); }
+  async function act(op, args = {}, quiet) {
+    try { const r = await api('/api/do', { op, ...args }); if (r.state) { S = r.state; offline = false; render(); } if (!quiet || !r.ok) toast(r.msg || (r.ok ? 'Done.' : 'That didn\'t work.')); return r; }
+    catch (e) { if (e.message !== 'pin' && e.message !== 'pair') toast(e.message === 'Failed to fetch' ? 'Can\'t reach Bidoof right now.' : e.message); return { ok: false }; }
+  }
+
+  // ---------- state ----------
+  let S = null, offline = false, view = store.get('bb.view', { tab: 'today' }), actFilter = 'all', pollT = null;
+  const subs = store.get('bb.subs', { burrow: 'health', clan: 'overview', fe: 'overview' });
+  const standalone = () => window.navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+
+  // ---------- gate screens: pairing, PIN, locked ----------
+  let pairCode = null;
+  function gate(kind, extra = {}) {
+    clearInterval(pollT); $('#screen').hidden = true; $('#tabbar').hidden = true; closeSheet();
+    const g = $('#gate'), head = `<img class="px bid" src="/bidoof.png" alt=""><h1>Bidoof Buddy</h1><div class="sum">Life is good here.</div>`;
+    if (kind === 'pair') {
+      g.innerHTML = `${head}<div class="card"><div class="ch">${ic('lock', 'hico2')}<h3>Pair this phone</h3></div>
+        <p class="muted">On your PC, open <b>Settings → Connections → Phone</b> and press <b>Pair a phone</b>. Scan the code with your camera. It works once and runs out in 5 minutes.</p>
+        <div class="steps"><div class="${pairCode ? '' : 'on'}"><i>1</i>Scan the code on your PC</div><div class="${pairCode ? 'on' : ''}"><i>2</i>Type the PIN you picked</div><div><i>3</i>Share → Add to Home Screen</div></div>
+        ${pairCode ? '' : `<label for="g-code">Or type the code from your PC</label><input id="g-code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-EFGH">`}
+        <label for="g-pin">PIN</label><input id="g-pin" class="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="••••">
+        <label for="g-name">Name this phone</label><input id="g-name" maxlength="40" value="${esc(store.get('bb.name', isIOS ? 'My iPhone' : 'My phone'))}">
+        <button class="big" id="g-go">Pair</button><div class="err" id="g-err"></div></div>
+        <p class="foot2">Bidoof only answers phones you paired. Keys and passwords never leave your PC.</p>`;
+      $('#g-go').onclick = async () => {
+        const code = pairCode || ($('#g-code').value || '').trim(), pin = $('#g-pin').value.trim(), name = $('#g-name').value.trim();
+        if (!code) return ($('#g-err').textContent = 'Scan the code on your PC, or type it here.');
+        if (!/^\d{4,8}$/.test(pin)) return ($('#g-err').textContent = 'The PIN is 4 to 8 numbers.');
+        $('#g-go').disabled = true; store.set('bb.name', name);
+        try {
+          const r = await api('/api/pair', { code, pin, name });
+          if (!r.ok) { $('#g-err').textContent = r.msg || 'That didn\'t work.'; $('#g-go').disabled = false; return; }
+          pairCode = null;
+          // The Home Screen app keeps its own cookies on iPhone, so the link it starts from carries a one-time handoff.
+          if (r.h) history.replaceState(null, '', `/?h=${r.h}`);
+          if (!standalone()) return gate('install', { name: r.name });
+          boot();
+        } catch (e) { $('#g-err').textContent = e.message === 'Failed to fetch' ? 'Can\'t reach Bidoof. Is Homebase on?' : e.message; $('#g-go').disabled = false; }
+      };
+      $(pairCode ? '#g-pin' : '#g-code').focus?.();
+    } else if (kind === 'install') {
+      g.innerHTML = `${head}<div class="card"><div class="ch">${ic('ok', 'hico2')}<h3>Paired: ${esc(extra.name || 'this phone')}</h3></div>
+        <div class="steps"><div><i>${ic('check')}</i>Scanned the code</div><div><i>${ic('check')}</i>PIN checked</div><div class="on"><i>3</i><span>Now press <b>Share</b> below, then <b>Add to Home Screen</b></span></div></div>
+        <p class="muted" style="margin-top:10px">Open Bidoof from the new icon from now on. It opens like an app and stays signed in. The link works once, within the hour.</p>
+        <button class="big g" id="g-here">Use it here in Safari instead</button></div>`;
+      $('#g-here').onclick = () => boot();
+    } else if (kind === 'pin') {
+      g.innerHTML = `${head}<div class="card"><div class="ch">${ic('lock', 'hico2')}<h3>Your PIN</h3></div><p class="muted">Bidoof asks once a day on this phone.</p>
+        <input id="g-pin" class="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="••••"><button class="big" id="g-go">Unlock</button><div class="err" id="g-err"></div></div>
+        <p class="foot2">Forgot it? Set a new PIN on your PC in Settings → Connections → Phone.</p>`;
+      const go = async () => {
+        const pin = $('#g-pin').value.trim(); if (!pin) return;
+        $('#g-go').disabled = true;
+        try { const r = await api('/api/pin', { pin }); if (r.ok) return boot(); $('#g-err').textContent = r.msg; $('#g-pin').value = ''; if (r.locked) return gate('locked', { until: r.locked }); }
+        catch (e) { $('#g-err').textContent = e.message === 'Failed to fetch' ? 'Can\'t reach Bidoof. Is Homebase on?' : e.message; }
+        $('#g-go').disabled = false;
+      };
+      $('#g-go').onclick = go; $('#g-pin').onkeydown = (e) => { if (e.key === 'Enter') go(); }; $('#g-pin').focus();
+    } else if (kind === 'locked') {
+      g.innerHTML = `${head}<div class="card"><div class="ch">${ic('lock', 'hico2')}<h3>Locked for a bit</h3></div><p class="muted">5 wrong PINs in a row. Try again ${until(extra.until || Date.now() + 9e5)}.</p><button class="big g" id="g-go">Try again</button></div>`;
+      $('#g-go').onclick = () => boot();
+    } else if (kind === 'down') {
+      g.innerHTML = `${head}<div class="card"><div class="ch">${ic('wifioff', 'hico2')}<h3>Can't reach Bidoof</h3></div><p class="muted">Homebase might be off or asleep, or Bidoof isn't running. Phone alerts from ntfy still come through.</p><button class="big g" id="g-go">Try again</button></div>`;
+      $('#g-go').onclick = () => boot();
+    }
+  }
+
+  // ---------- boot ----------
+  async function boot() {
+    const hash = location.hash.match(/pair=([\w-]+)/); if (hash) { pairCode = hash[1]; history.replaceState(null, '', location.pathname + location.search); }
+    const h = new URLSearchParams(location.search).get('h');
+    let me;
+    try { me = await api('/api/me'); } catch (e) { if (e.message === 'pin' || e.message === 'pair') return; return gate('down'); }
+    if (!me.paired && h && standalone()) {
+      try { const r = await api('/api/handoff', { h }); history.replaceState(null, '', '/'); if (r.ok) return boot(); } catch {}
+    }
+    if (me.paired && h && standalone()) history.replaceState(null, '', '/');
+    if (pairCode || !me.paired) return gate('pair');
+    if (me.locked) return gate('locked', { until: me.locked });
+    if (me.needPin) return gate('pin');
+    $('#gate').innerHTML = ''; $('#screen').hidden = false; $('#tabbar').hidden = false;
+    await load(); clearInterval(pollT); pollT = setInterval(() => { if (!document.hidden) load(); }, 15000);
+  }
+  async function load() {
+    try { const r = await api('/api/state'); S = r; offline = false; }
+    catch (e) { if (e.message === 'pin' || e.message === 'pair') return; offline = true; if (!S) return gate('down'); }
+    render();
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && S) load(); });
+
+  // ---------- shared bits ----------
+  const needsN = () => (S?.needs?.items || []).length;
+  const CLAN_KEYS = /^(rank|rules|promo):/;
+  function header(eyebrow, title, summary, { button = ['Check now', 'check'], back } = {}) {
+    const last = Math.max(0, ...(S.burrow?.services || []).map(s => s.checkedAt || 0)) || S.at;
+    return `<div class="ph-head"><div class="ph-top">${back ? `<a class="back" data-go="${back[1]}">‹ ${esc(back[0])}</a>` : `<div class="eyebrow">${eyebrow}</div>`}${back ? '' : `<a class="bell" data-go="activity" aria-label="Activity">${ic('bell')}${(S.activity || []).some(a => a.t > store.get('bb.seen', 0)) ? '<i></i>' : ''}</a>`}</div>
+      <h1>${esc(title)}</h1><div class="sum">${summary}</div>
+      ${button ? `<div class="chk"><span>Checked ${esc(ago(last))}</span><button class="g sm" data-op="${button[1]}">${esc(button[0])}</button></div>` : ''}</div>${offline ? `<div class="offline">${ic('wifioff')}Can't reach Bidoof right now. Showing what it last said.</div>` : ''}`;
+  }
+  const needSummary = (n) => (!S.needs.known && S.owner ? 'Checking everything…' : n ? `<b>${n} thing${n > 1 ? 's' : ''} need${n > 1 ? '' : 's'} you.</b> Everything else is fine.` : 'Nothing needs you. Rare. Enjoy it.');
+  const NEED_ICON = { down: ic('alert', 'ni bad'), problem: ic('alert', 'ni'), rank: img('today/need-rank.png'), rules: img('clan/icons/flag.png'), request: ic('film', 'ni acc'), promo: img('today/need-rank.png'), week: img('today/ev-botw.png') };
+  function needIcon(i) { if (i.kind === 'timers') return img(i.icon ? `clan/${i.icon}` : 'today/need-herb.png'); return NEED_ICON[i.kind] || ic('alert', 'ni'); }
+  function needBtn(a, i) {
+    const cls = `sm${a.ghost ? ' g' : ''}`;
+    if (a.kind === 'pc') return `<button class="sm g" disabled>${ic('monitor')} On your PC</button>`;
+    return `<button class="${cls}" data-need="${esc(i.key)}" data-a="${esc(JSON.stringify(a))}">${esc(a.label)}</button>`;
+  }
+  function needRow(i) {
+    const sn = i.snooze ? `<button class="sm g" data-snooze="${esc(i.key)}|${i.snooze}">${i.snooze >= 1440 ? 'Tomorrow' : i.snooze >= 60 ? 'Snooze 1 h' : 'Snooze 30 min'}</button>` : '';
+    return `<div class="need s${i.sev}"><div class="ic">${needIcon(i)}</div><div class="nt"><b>${esc(i.title)}</b><div class="s">${esc(i.sub)}${i.since ? ` · since ${esc(ago(i.since))}` : ''}</div><div class="acts">${sn}${(i.actions || []).map(a => needBtn(a, i)).join('')}</div></div></div>`;
+  }
+  function needsCard(items, title = 'Needs you', empty = 'All clear. Bidoof is going back to napping.') {
+    return `<section class="card"><div class="ch"><h3>${esc(title)}</h3>${S.needs.snoozed && title === 'Needs you' ? `<small class="r">${S.needs.snoozed} snoozed</small>` : ''}</div>${items.length ? items.map(needRow).join('') : `<div class="allclear">${esc(empty)}</div>`}</section>`;
+  }
+
+  // ---------- Today ----------
+  function feStrip() {
+    const f = S.fe; if (!f?.ready) return f?.rsn ? `<section class="card"><div class="fe-n rs">${img('today/fe-helm.png')}<b>${esc(f.rsn)}</b></div><p class="muted" style="margin:6px 0 0">${esc(f.note || 'Loading your account…')}</p></section>` : '';
+    const w = f.week;
+    return `<section class="card rs" data-go="fe"><div class="fe-n">${img('today/fe-badge.png')}<b>${esc(f.rsn)}</b><span>${esc(f.type === 'ironman' ? 'Ironman' : f.type)} · Combat ${f.combat ?? '?'}</span></div>
+      <div class="stats4"><div><b>${num(f.total)}</b><span>total</span></div><div><b>${num(f.ehp)}</b><span>EHP</span></div><div><b>${num(f.ehb)}</b><span>EHB</span></div><div><b>${f.ttm == null ? '?' : num(f.ttm) + 'h'}</b><span>to max</span></div></div>
+      ${w ? `<div class="wk"><span>This week</span><b class="gn">+${short(w.xp)} xp</b><b>+${w.levels} levels</b><b>+${w.clogs ?? 0} clog</b></div>` : '<div class="wk"><span>No gains yet this week.</span></div>'}</section>`;
+  }
+  function eventsRows(d, limit = 4) {
+    const now = Date.now();
+    const comps = (d.comps || []).map(c => `<div class="row">${img(c.kind === 'SOTW' ? 'today/ev-sotw.png' : 'today/ev-botw.png', 'px ri')}<div class="tx"><b>${c.live ? '<span class="pill live">LIVE</span> ' : ''}${esc(c.kind)}: ${esc(c.title)}</b>${c.leader ? `<small>${esc(c.leader.name)} leads, ${num(c.leader.gained)}</small>` : ''}${c.live && c.end > c.start ? `<div class="evbar"><i style="width:${pct(now - c.start, c.end - c.start).toFixed(0)}%"></i></div>` : ''}</div><span class="w">${c.live ? `ends ${until(c.end)}` : `starts ${until(c.start)}`}</span></div>`);
+    const evs = (d.events || []).map(e => `<div class="row">${img('today/ev-bingo.png', 'px ri')}<div class="tx"><b>${e.live ? '<span class="pill live">LIVE</span> ' : ''}${esc(e.name)}</b>${e.interested ? `<small>${e.interested} interested</small>` : ''}</div><span class="w">${e.live ? `ends ${until(e.end)}` : when(e.start)}</span></div>`);
+    const all = [...comps, ...evs].slice(0, limit);
+    return all.join('') || '<div class="empty">No events scheduled. BOTW and SOTW next?</div>';
+  }
+  function discordCard() {
+    const d = S.discord;
+    if (!d.connected && d.note) return `<section class="card"><div class="ch">${img('today/dc-logo.png', 'hico px')}<h3>Discord</h3><span class="pill">offline</span></div><div class="empty">${esc(d.note)}</div></section>`;
+    return `<section class="card" data-go="clan"><div class="ch">${img('today/dc-logo.png', 'hico px')}<h3>Discord</h3><span class="pill ${d.connected ? 'on' : ''}">${d.connected ? 'connected' : 'offline'}</span>${ic('chev', 'chev')}</div>
+      <div class="stat3 rs"><div><b>${d.online ?? '?'}</b><span>online</span></div><div><b>${d.members ?? '?'}</b><span>members</span></div><div><b>+${d.joins}</b><span>this week</span></div></div>
+      <div class="label">Events</div>${eventsRows(d, 3)}
+      ${d.achievements.length ? `<div class="label">Latest from the clan</div>${d.achievements.slice(0, 2).map(a => `<div class="row">${img('today/lt-1.png', 'px ri')}<div class="tx"><b>${esc(a.who)} ${esc(a.name)}</b></div><span class="w">${agoS(a.at)}</span></div>`).join('')}` : ''}</section>`;
+  }
+  function reqRows(list, posters) {
+    return list.map(r => `<div class="row">${posters && r.poster ? `<img class="pst" src="${esc(r.poster)}" alt="">` : `<span class="pst">${esc((r.title || '?')[0])}</span>`}<div class="tx"><b>${esc(r.title)}${r.year ? ` <span class="muted">${esc(r.year)}</span>` : ''}</b><small>${r.type === 'tv' ? `series${r.seasons?.length ? ` · S${r.seasons.join(', S')}` : ''}` : 'movie'} · ${esc(r.who || 'someone')}</small></div>
+      <span class="acts"><button class="sm" data-req="approve|${esc(r.id)}">Approve</button><button class="sm g" data-req="decline|${esc(r.id)}">Deny</button></span></div>`).join('');
+  }
+  function watchRows(list) {
+    return list.map(p => `<div class="row">${ic('tv', 'li')}<div class="tx"><b>${esc(p.user)}</b><small>${esc(p.title)}${p.client ? ` · ${esc(p.client)}` : ''}${p.paused ? ' · paused' : ''}${p.transcoding ? ' · transcoding' : ''}</small>${p.pct != null ? `<div class="evbar"><i style="width:${p.pct}%;background:var(--accent)"></i></div>` : ''}</div></div>`).join('') || '<div class="empty">Nobody is watching right now.</div>';
+  }
+  function liveLine(j) {
+    const l = j.live; if (!l) return '';
+    return `<div class="row">${ic('radio', 'li')}<div class="tx"><b>Live TV · ${esc(l.name)}</b></div>${l.state === 'up' ? '<span class="pill on">on air</span>' : l.state === 'down' ? `<span class="acts"><span class="pill bad">off air</span>${l.id ? `<button class="sm" data-restart="${esc(l.id)}" data-label="Fix the channel">Fix the channel</button>` : ''}</span>` : '<span class="pill">checking</span>'}</div>`;
+  }
+  function jellyfinCard() {
+    const j = S.jellyfin;
+    return `<section class="card" data-go="burrow:jellyfin"><div class="ch">${JF}<h3>Jellyfin</h3><span class="pill ${j.watching.length ? 'on' : ''}">${j.watching.length} of 2 streams</span>${ic('chev', 'chev')}</div>
+      <div class="label">Watching now</div>${watchRows(j.watching.slice(0, 3))}
+      <div class="label">Requests ${j.requests.length ? `<span class="pill">${j.requests.length} waiting</span>` : ''}</div>${reqRows(j.requests.slice(0, 3)) || '<div class="empty">No requests waiting.</div>'}
+      ${liveLine(j)}
+      ${j.recent.length ? `<div class="label">New on The Burrow</div>${j.recent.slice(0, 3).map(r => `<div class="row">${ic(r.movie ? 'film' : 'tv', 'li')}<div class="tx"><b>${esc(r.title)}</b><small>${esc(r.sub)}</small></div><span class="w">${agoS(r.at)}</span></div>`).join('')}` : ''}</section>`;
+  }
+  function timerRows() {
+    const t = S.iron?.timers || [];
+    return t.map(x => {
+      const left = x.endAt ? x.endAt - Date.now() : null, ready = left != null && left <= 0;
+      return `<div class="row tm">${img(`clan/${x.icon || 'skills/farming.png'}`, 'px ri')}<div class="tx"><b>${esc(x.name)}${x.variant ? ` <span class="muted">${esc(x.variant)}</span>` : ''}</b><small>${ready ? 'Ready · go go go' : x.endAt ? `${new Date(x.endAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}${x.source ? ` · ${esc(x.source)}` : ''}` : `${hm(x.mins * 60e3)} to grow`}</small></div>
+        <span class="st rs">${ready ? '<span class="gr">Ready</span>' : x.endAt ? `<span class="o">${hm(left)}</span>` : ''}</span>
+        <span class="acts">${x.endAt ? `<button class="sm g" data-timer="${esc(x.id)}" data-stop="1">Clear</button>` : ''}<button class="sm${x.endAt && !ready ? ' g' : ''}" data-timer="${esc(x.id)}">${x.endAt ? (ready ? 'Replant' : 'Restart') : 'Start'}</button></span></div>`;
+    }).join('') || '<div class="empty">No farm timers yet. Add them on your PC.</div>';
+  }
+  function choreRows(kind) {
+    return (S.iron?.[kind] || []).map(c => `<div class="chore ${c.done ? 'done' : ''}" data-chore="${kind}|${esc(c.id)}|${c.done ? 0 : 1}" role="checkbox" aria-checked="${c.done}"><i>${c.done ? ic('check') : ''}</i><span><span class="nm">${esc(c.name)}</span>${c.why ? `<small>${esc(c.why)}</small>` : ''}</span></div>`).join('') || '<div class="empty">Nothing here. Add some on your PC.</div>';
+  }
+  const choreCount = (kind) => { const l = S.iron?.[kind] || []; return `${l.filter(c => c.done).length}/${l.length}`; };
+  function today() {
+    const d = new Date(), h = d.getHours();
+    const hello = h < 5 ? 'Up late' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+    return header(esc(d.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })), hello, needSummary(needsN()))
+      + needsCard(S.needs.items)
+      + feStrip()
+      + (S.owner ? discordCard() + jellyfinCard() : '')
+      + `<section class="card" id="today-farm"><div class="ch">${img('today/t-farm.png', 'hico px')}<h3>Farm runs</h3><small>Bidoof taps his foot when they're ready</small></div>${timerRows()}</section>`
+      + `<section class="card"><div class="ch">${img('today/t-daily.png', 'hico px')}<h3>Daily chores</h3><small>resets 6 PM</small><span class="r rs o">${choreCount('daily')}</span></div>${choreRows('daily')}</section>`;
+  }
+
+  // ---------- The Burrow ----------
+  function subnav(tab, list) { const on = subs[tab]; return `<div class="subnav">${list.map(([k, l]) => `<a class="${on === k ? 'on' : ''}" data-sub="${tab}|${k}">${esc(l)}</a>`).join('')}</div>`; }
+  function burrow() {
+    const b = S.burrow, h = S.health, items = S.needs.items.filter(i => ['down', 'problem', 'request'].includes(i.kind));
+    const n = items.length, friends = b.cert ? b.cert.ok : null;
+    const sum = `${n ? `<b>${n} thing${n > 1 ? 's' : ''} need${n > 1 ? '' : 's'} you.</b>` : '<b>Everything is fine.</b>'} ${friends === false ? 'Friends may not be able to connect.' : 'Friends can connect.'}`;
+    let body = '';
+    const sub = subs.burrow;
+    if (sub === 'health') {
+      const svc = [...b.services].sort((x, y) => (x.state === 'down' ? 0 : x.state === 'unknown' ? 1 : 2) - (y.state === 'down' ? 0 : y.state === 'unknown' ? 1 : 2));
+      body = needsCard(items, n ? `${n} thing${n > 1 ? 's' : ''} need${n > 1 ? '' : 's'} you` : 'Needs you', 'Nothing here needs you.')
+        + `<section class="card"><div class="ch"><h3>Every service</h3><small>${h.up} up${h.down.length ? ` · ${h.down.length} need a look` : ''}</small></div><div class="svgrid">${svc.map(s => `<div class="sv"><i class="dot ${s.state === 'up' ? 'up' : s.state === 'down' ? 'down' : ''}"></i><b>${esc(s.name.replace(/\s*\(.*\)$/, ''))}</b><small>${esc(s.detail || s.state)}</small>${s.state === 'down' && s.restartable ? `<button class="sm" data-restart="${esc(s.id)}">Restart</button>` : ''}</div>`).join('')}</div></section>`
+        + `<section class="card"><div class="ch">${ic('globe', 'hico2')}<h3>Internet</h3><span class="pill ${b.net.state === 'online' ? 'on' : b.net.state === 'unknown' ? '' : 'bad'}">${b.net.state === 'online' ? 'up' : b.net.state === 'router' ? 'router down' : b.net.state === 'isp' ? 'ISP down' : 'checking'}</span></div>
+          <div class="kv"><span>Friends watch</span><b>${esc((b.urls.friends || '').replace(/^https:\/\//, ''))}</b></div><div class="kv"><span>Requests</span><b>${esc((b.urls.requests || '').replace(/^https:\/\//, ''))}</b></div>
+          ${b.cert ? `<div class="kv"><span>HTTPS certificate</span><b>${b.cert.ok ? `fine, ${b.cert.days} days left` : 'has a problem'}</b></div>` : ''}
+          ${b.net.outages.length ? `<div class="kv"><span>Last outage</span><b>${esc(b.net.outages[0].start ? new Date(b.net.outages[0].start).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : '?')}${b.net.outages[0].end && b.net.outages[0].start ? ` · ${hm(b.net.outages[0].end - b.net.outages[0].start)}` : ''}${b.net.outages[0].kind ? ` · ${esc(b.net.outages[0].kind === 'isp' ? 'ISP' : b.net.outages[0].kind)}` : ''}</b></div>` : ''}</section>`
+        + `<section class="card"><div class="ch">${ic('drive', 'hico2')}<h3>Disks and backups</h3></div>${b.disks.map(d => `<div class="disk"><span>${esc(d.name)}: ${num(d.freeGB)} GB free</span><div class="pb"><i style="width:${d.pct ?? 0}%"></i></div><b class="rs">${d.pct ?? '?'}%</b></div>`).join('') || '<div class="empty">Checking disks…</div>'}
+          <div class="kv"><span>Last backup</span><b>${b.backup ? (b.backup.error ? esc(b.backup.error) : esc(ago(b.backup.at))) : 'checking…'}</b></div></section>`;
+    } else if (sub === 'jellyfin') {
+      const j = S.jellyfin;
+      body = `<section class="card"><div class="ch">${JF}<h3>Watching right now</h3><span class="pill ${j.watching.length ? 'on' : ''}">${j.watching.length} of 2 streams</span></div>${watchRows(j.watching)}</section>
+        <section class="card"><div class="ch"><h3>Requests waiting for you</h3><small>from Jellyseerr</small></div>${reqRows(j.requests, true) || '<div class="empty">No requests waiting.</div>'}</section>
+        <section class="card"><div class="ch"><h3>New on The Burrow</h3><small>newest first</small></div>${j.recent.map(r => `<div class="row">${r.poster ? `<img class="pst" src="${esc(r.poster)}" alt="">` : `<span class="pst">${esc((r.title || '?')[0])}</span>`}<div class="tx"><b>${esc(r.title)}</b><small>${esc(r.sub)}</small></div><span class="w">${agoS(r.at)}</span></div>`).join('') || '<div class="empty">Nothing new yet.</div>'}</section>
+        ${j.note ? `<div class="note">${ic('alert', 'ni')}<span>${esc(j.note)}</span></div>` : ''}`;
+    } else {
+      const vlc = b.services.find(s => s.id === 'vlcstream'), ers = b.services.find(s => /ersatz/i.test(s.id));
+      const line = (s, label, fix) => s ? `<div class="row">${ic(s.id === 'vlcstream' ? 'monitor' : 'radio', 'li')}<div class="tx"><b>${esc(label)}</b><small>${esc(s.detail || '')}</small></div>${s.state === 'up' ? '<span class="pill on">on air</span>' : s.state === 'down' ? `<span class="acts"><span class="pill bad">off air</span>${s.restartable ? `<button class="sm" data-restart="${esc(s.id)}" data-label="${esc(fix)}">${esc(fix)}</button>` : ''}</span>` : '<span class="pill">checking</span>'}</div>` : '';
+      body = `<section class="card"><div class="ch">${ic('radio', 'hico2')}<h3>Live TV and stream</h3></div>${line(ers, '24/7 Throwbacks', 'Fix the channel')}${line(vlc, 'Discord stream (VLC)', 'Restart the stream')}</section>
+        <div class="note">${ic('monitor', 'ni')}<span>After a restart the Discord stream still needs "Go Live" pressed by hand on the PC.</span></div>`;
+    }
+    return header('Homebase · Jellyfin, live TV, upkeep', 'The Burrow', sum) + subnav('burrow', [['health', 'Health'], ['jellyfin', 'Jellyfin'], ['livetv', 'Live TV']]) + body;
+  }
+
+  // ---------- Clan ----------
+  const POST_TYPES = {
+    announce: { label: 'Announcement', icon: 'today/qa-announce.png', sub: 'news for everyone', hook: 'announceWebhook', fields: ['title', 'text', 'everyone'] },
+    event: { label: 'Event', icon: 'today/qa-event.png', sub: 'a time to show up', hook: 'eventsWebhook', fields: ['title', 'when', 'where', 'text', 'everyone'] },
+    shout: { label: 'Shoutout', icon: 'today/qa-shout.png', sub: 'cheer someone on', hook: 'achievementsWebhook', fields: ['who', 'title', 'text'] },
+    give: { label: 'Giveaway', icon: 'today/qa-give.png', sub: 'prizes and entries', hook: 'announceWebhook', fields: ['title', 'prize', 'ends', 'how', 'text', 'everyone'] }
+  };
+  const LABELS = { title: 'Title', text: 'Message', when: 'When', where: 'Where', who: 'Who', prize: 'Prize', ends: 'Ends', how: 'How to enter' };
+  const HINT = { text: 'Plain words work best. Discord markdown is fine.', when: 'e.g. Sat 7 PM Central', where: 'e.g. Clan Corp world 444', who: 'Their RSN or Discord name', prize: 'e.g. 10M of supplies', ends: 'e.g. Sunday 8 PM', how: 'React below to enter.' };
+  function clanNeeds() {
+    const items = S.needs.items.filter(i => CLAN_KEYS.test(i.key)).map(i => i.kind === 'promo' ? { ...i, actions: [{ label: 'See who', kind: 'go', tab: 'clan', sub: 'members' }] } : i);
+    if (S.owner && !S.clan.weekSet) items.push({ key: 'week', sev: 2, kind: 'week', title: 'Next week\'s BOTW and SOTW aren\'t set', sub: 'Weeks start Sunday 8 PM Central. Bidoof has picks ready.', actions: [{ kind: 'pc' }] });
+    return items;
+  }
+  function clan() {
+    const d = S.discord, c = S.clan, items = clanNeeds(), n = items.length, sub = subs.clan;
+    let body = '';
+    if (sub === 'overview') {
+      body = needsCard(items, 'Needs you', 'Nothing in the clan needs you. Go get some kills.')
+        + `<section class="card"><div class="ch">${img('today/dc-logo.png', 'hico px')}<h3>Discord</h3><span class="pill ${d.connected ? 'on' : ''}">${d.connected ? 'connected' : 'offline'}</span></div>
+          <div class="stat3 rs"><div><b>${d.online ?? '?'}</b><span>online</span></div><div><b>${d.members ?? '?'}</b><span>members</span></div><div><b>+${d.joins}</b><span>this week</span></div></div>
+          <div class="label">At a glance</div><div class="stat3 rs"><div><b>${d.mod}</b><span>mod reports</span></div><div><b>${d.joins}</b><span>joined this week</span></div><div><b class="${d.botsOff.length ? '' : 'gn'}">${d.botsOff.length ? `${d.botsOff.length} off` : 'all'}</b><span>bots online</span></div></div></section>`
+        + `<section class="card"><div class="ch"><h3>Events</h3></div>${eventsRows(d, 6)}</section>`
+        + (d.achievements.length ? `<section class="card"><div class="ch"><h3>Latest from the clan</h3></div>${d.achievements.map(a => `<div class="row">${img('today/lt-1.png', 'px ri')}<div class="tx"><b>${esc(a.who)} ${esc(a.name)}</b><small>#achievements</small></div><span class="w">${agoS(a.at)}</span></div>`).join('')}</section>` : '');
+    } else if (sub === 'post') {
+      body = `<section class="card"><div class="ch">${img('today/qa-announce.png', 'hico px')}<h3>Post to the clan</h3><small>write it, preview it, then confirm</small></div>
+          <div class="qa">${Object.entries(POST_TYPES).map(([k, t]) => `<button data-compose="${k}">${img(t.icon)}<span>${esc(t.label)}<small>${esc(t.sub)}</small></span></button>`).join('')}</div>
+          <p class="muted" style="font-size:12.5px;margin:10px 0 0">Nothing posts before you press Post on the last step. BOTW and SOTW competitions are set up on your PC.</p></section>
+        <section class="card"><div class="ch"><h3>Posted lately</h3></div>${c.post.posted.map(p => `<div class="row">${img(POST_TYPES[p.kind]?.icon || 'today/qa-announce.png', 'px ri')}<div class="tx"><b>${esc(p.title)}</b><small>${esc(p.channel)}</small></div><span class="w">${agoS(p.at)}</span></div>`).join('') || '<div class="empty">Nothing posted from Bidoof yet.</div>'}</section>`;
+    } else {
+      body = `<section class="card"><div class="ch">${img('today/need-rank.png', 'hico px')}<h3>Promotions</h3><small>months are a minimum; activity decides</small></div>
+          ${c.members.map(m => `<div class="row"><div class="tx"><b>${esc(m.name)}</b><small>${m.days != null ? `${m.days} days in the clan · ` : ''}ready for ${esc(m.suggested)}</small></div></div>`).join('') || '<div class="empty">Nobody is due a rank-up right now.</div>'}</section>
+        <div class="note">${ic('monitor', 'ni')}<span>Promote people on your PC (Clan → Members). It logs to Notion and tells you the in-game and Discord steps.</span></div>`;
+    }
+    const sum = `${n ? `<b>${n} thing${n > 1 ? 's' : ''} need${n > 1 ? '' : 's'} you.</b>` : ''} Life is good here.`;
+    return header(`Your Clan · ${d.members ?? '?'} members`, 'Clan', sum) + subnav('clan', [['overview', 'Overview'], ['post', 'Post'], ['members', 'Members']]) + body;
+  }
+
+  // ---------- Adventurer ----------
+  function fe() {
+    const f = S.fe, sub = subs.fe;
+    if (!f?.ready) return header('Ironman', f?.rsn || 'Adventurer', esc(f?.note || 'Loading your account…'), { button: ['Update WOM', 'updateWom'] });
+    const w = f.week;
+    const goal = (icon, name, right, p) => `<div class="goal">${img(icon)}<div><div class="t"><b>${esc(name)}</b><span>${esc(right)}</span></div>${p != null ? `<div class="pb"><i style="width:${p.toFixed(1)}%"></i></div>` : ''}</div></div>`;
+    let body = '';
+    if (sub === 'overview') {
+      body = `<section class="card fe-all"><div class="stats4"><div><b>${num(f.total)}</b><span>total</span></div><div><b>${num(f.ehp)}</b><span>EHP</span></div><div><b>${num(f.ehb)}</b><span>EHB</span></div><div><b>${f.maxPct == null ? '?' : f.maxPct.toFixed(1) + '%'}</b><span>max cape</span></div></div>
+          ${goal('today/g-maxcape.png', 'Max cape', `${(f.maxPct || 0).toFixed(1)}%`, f.maxPct || 0)}
+          ${f.quests ? goal('today/g-quests.png', 'Quests', `${f.quests.done} / ${f.quests.total}`, pct(f.quests.done, f.quests.total)) : goal('today/g-quests.png', 'Quests', 'sync WikiSync', null)}
+          ${f.diaryOf ? goal('today/g-diaries.png', 'Achievement diaries', `${f.diaryDone} / ${f.diaryOf}`, pct(f.diaryDone, f.diaryOf)) : ''}
+          ${goal('today/g-clog.png', 'Collection log', f.clog?.count != null ? `${num(f.clog.count)}${f.clog.of ? ` / ${num(f.clog.of)}` : ''}` : '?', f.clog?.of ? pct(f.clog.count, f.clog.of) : null)}
+          <div class="wkh">This week <span>since Wed reset</span></div>
+          ${w ? `<div class="wkg"><div><b class="gn">+${short(w.xp)}</b><span>xp gained</span></div><div><b>${plus(w.ehp, 1)}</b><span>EHP</span></div><div><b>${plus(w.levels)}</b><span>levels</span></div><div><b>${w.topBoss ? num(w.topBoss.kills) : plus(w.clogs)}</b><span>${w.topBoss ? `${esc(w.topBoss.name)} kc` : 'clog slots'}</span></div></div>` : '<p class="muted" style="margin:0">No gains yet. Hit Update WOM after a session.</p>'}</section>
+        ${f.goals.length ? `<section class="card fe-all"><div class="ch"><h3>Your goals</h3></div>${f.goals.map(g => goal(g.icon ? `fe/${g.icon}` : 'today/g-maxcape.png', g.text, g.done ? 'done' : `${Math.round(g.pct || 0)}%`, g.pct || 0)).join('')}</section>` : ''}`;
+    } else if (sub === 'skills') {
+      body = `<section class="card fe-all"><div class="ch"><h3>Skills</h3><small>${f.count99} at 99</small></div><div class="skills">${f.skills.map(s => `<div title="${esc(s.name)}" aria-label="${esc(s.name)} ${s.level ?? '?'}">${img(`clan/skills/${s.skill}.png`, 'px', s.name)}<b>${s.level ?? '?'}<small>/99</small></b></div>`).join('')}</div></section>`;
+    } else {
+      body = `<section class="card"><div class="ch">${img('today/t-farm.png', 'hico px')}<h3>Farm timers</h3><small>synced from RuneLite</small></div>${timerRows()}</section>
+        <section class="card"><div class="ch">${img('today/t-daily.png', 'hico px')}<h3>Daily chores</h3><small>resets 6 PM</small><span class="r rs o">${choreCount('daily')}</span></div>${choreRows('daily')}</section>
+        <section class="card"><div class="ch">${img('today/t-weekly.png', 'hico px')}<h3>Weekly resets</h3><small>Tue 6 PM</small><span class="r rs o">${choreCount('weekly')}</span></div>${choreRows('weekly')}</section>`;
+    }
+    const eyebrow = `${img('today/fe-badge.png')} ${esc(f.type === 'ironman' ? 'Ironman' : f.type)} · Combat ${f.combat ?? '?'}`;
+    const sum = `${f.ttm == null ? '' : `${num(f.ttm)} hours to max.`} ${f.next ? `Next goal: ${esc(f.next)}.` : ''}`.trim();
+    return `<div class="fe-wrap">${header(eyebrow, f.rsn, sum, { button: ['Update WOM', 'updateWom'] })}</div>` + subnav('fe', [['overview', 'Overview'], ['skills', 'Skills'], ['chores', 'Farm and chores']]) + body;
+  }
+
+  // ---------- Activity ----------
+  const CAT = { health: 'burrow', jellyseerr: 'burrow', media: 'burrow', jellyfin: 'burrow', stream: 'burrow', system: 'burrow', clan: 'clan', discord: 'clan', wom: 'clan', iron: 'fe', account: 'fe', fe: 'fe', phone: 'phone' };
+  function feedIcon(a) {
+    if (a.category === 'phone') return ic('phone', 'ni acc');
+    if (a.level === 'warn') return ic('alert', 'ni bad');
+    if (a.level === 'ok') return ic('ok', 'ni ok');
+    const c = CAT[a.category]; return c === 'clan' ? img('today/lt-1.png') : c === 'fe' ? img('today/fe-helm.png') : c === 'burrow' ? JF : ic('bell', 'ni');
+  }
+  function activity() {
+    const list = (S.activity || []).filter(a => actFilter === 'all' || CAT[a.category] === actFilter);
+    let day = '', out = '';
+    const dayName = (t) => { const d = new Date(t), now = new Date(); if (d.toDateString() === now.toDateString()) return 'Today'; if (d.toDateString() === new Date(Date.now() - 864e5).toDateString()) return 'Yesterday'; return d.toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' }); };
+    for (const a of list) {
+      const dn = dayName(a.t); if (dn !== day) { day = dn; out += `<div class="day">${esc(dn)}</div>`; }
+      out += `<div class="fd"><div class="ic">${feedIcon(a)}</div><div><b>${esc(a.title)}</b><small>${esc(a.message || '')}</small></div><span class="w">${dn === 'Today' ? agoS(a.t) : new Date(a.t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span></div>`;
+    }
+    store.set('bb.seen', Date.now());
+    return header('', 'Activity', 'Everything Bidoof noticed, newest first.', { button: null, back: [view.from === 'activity' ? 'Today' : ({ today: 'Today', burrow: 'The Burrow', clan: 'Clan', fe: 'Adventurer' }[view.from] || 'Today'), view.from || 'today'] })
+      + `<div class="chips">${[['all', 'All'], ['burrow', 'Burrow'], ['clan', 'Clan'], ['fe', 'Adventurer'], ['phone', 'From phone']].map(([k, l]) => `<a class="${actFilter === k ? 'on' : ''}" data-filter="${k}">${l}</a>`).join('')}</div>`
+      + (out || '<div class="empty" style="padding:12px 2px">Nothing here since Bidoof started.</div>')
+      + `<p class="foot2">Bidoof keeps the newest 60 here. The weekly recap is on your PC.</p>
+      <p style="text-align:center;margin-top:24px"><button class="sm g" data-forget>${ic('out')} Remove this phone</button></p>`;
+  }
+
+  // ---------- render ----------
+  function render() {
+    if (!S) return;
+    const f = S.font || 'game';
+    document.body.classList.toggle('osrs', f !== 'off'); document.body.classList.toggle('osrs-fe', f === 'game'); document.body.classList.toggle('osrs-all', f === 'all');
+    const tabs = S.owner ? ['today', 'burrow', 'clan', 'fe'] : ['today', 'clan', 'fe'];
+    if (view.tab !== 'activity' && !tabs.includes(view.tab)) view.tab = 'today';
+    const sc = $('#screen'), keep = window.scrollY;
+    if (document.activeElement?.matches?.('#screen input, #screen textarea, #screen select')) return; // don't redraw while typing
+    const html = { today, burrow, clan, fe, activity }[view.tab]();
+    sc.innerHTML = html; window.scrollTo(0, keep);
+    const clanN = clanNeeds().length;
+    const tb = [['today', 'Today', ic('home'), needsN() ? `<i class="tb-n">${needsN()}</i>` : ''], ['burrow', 'The Burrow', ic('burrow'), S.health.down.length ? '<i class="tb-d"></i>' : ''],
+      ['clan', 'Clan', img('clan/icons/clan-hub.png'), clanN && S.owner ? `<i class="tb-n">${clanN}</i>` : ''], ['fe', S.fe?.rsn || 'Adventurer', img('clan/icons/ironman-helm.png'), '']].filter(([k]) => tabs.includes(k));
+    $('#tabbar').innerHTML = tb.map(([k, l, i, b]) => `<a class="${view.tab === k ? 'on' : ''}" data-tab="${k}">${i}${b}<span>${esc(l)}</span></a>`).join('');
+  }
+  function go(where) {
+    const [tab, sub] = where.split(':');
+    if (tab === 'activity') { view = { tab: 'activity', from: view.tab === 'activity' ? view.from : view.tab }; }
+    else { view = { tab }; if (sub && subs[tab]) subs[tab] = sub; }
+    store.set('bb.view', view.tab === 'activity' ? { tab: 'today' } : view); store.set('bb.subs', subs);
+    $('#screen').innerHTML = ''; window.scrollTo(0, 0); render(); window.scrollTo(0, 0);
+  }
+
+  // ---------- sheets ----------
+  function closeSheet() { $('#sheet-root').innerHTML = ''; document.body.style.overflow = ''; }
+  function sheet(html) {
+    $('#sheet-root').innerHTML = `<div class="dimbg" data-close></div><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${html}</div>`;
+    document.body.style.overflow = 'hidden'; return $('#sheet-root .sheet');
+  }
+  // Every button that changes something: what, where, how long, who notices. Resolves true on the big button.
+  function confirmSheet({ title, text, rows = [], button, foot, extra = '' }) {
+    return new Promise((resolve) => {
+      const el = sheet(`<h3>${esc(title)}</h3>${text ? `<p class="muted">${esc(text)}</p>` : ''}${rows.length ? `<div class="what">${rows.map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>` : ''}${extra}
+        <button class="big" data-yes>${esc(button)}</button><button class="big g" data-no>Cancel</button>${foot ? `<p class="foot2">${esc(foot)}</p>` : ''}`);
+      el.querySelector('[data-yes]').onclick = () => { const v = el.querySelector('[data-val]')?.value; closeSheet(); resolve(v != null ? { value: v } : true); };
+      el.querySelector('[data-no]').onclick = () => { closeSheet(); resolve(false); };
+      $('#sheet-root [data-close]').onclick = () => { closeSheet(); resolve(false); };
+    });
+  }
+  const watchers = () => (S.jellyfin?.watching || []).length;
+  async function restart(id, label) {
+    const s = (S.burrow?.services || []).find(x => x.id === id); const name = s?.name || id;
+    const jf = /jellyfin/i.test(id), tv = /ersatz/i.test(id);
+    const ok = await confirmSheet({ title: `${label || `Restart ${name}`}?`, text: `Bidoof restarts ${name} on Homebase, the same as pressing ${label || 'Restart'} on your PC.`,
+      rows: [['What', `Restart ${name.replace(/\s*\(.*\)$/, '')}`], ['Where', 'Homebase'], ['Takes', 'about 30 seconds'], ['Who notices', jf && watchers() ? `${watchers()} watching Jellyfin right now` : tv ? 'Anyone on live TV' : 'Nobody should notice']],
+      button: label || `Restart ${name.replace(/\s*\(.*\)$/, '')}`, foot: `Logged in Activity as "Restarted ${name} from your phone".` });
+    if (ok) act('restart', { id });
+  }
+  async function restartAll(a) {
+    const ok = await confirmSheet({ title: `Restart ${a.ids.length} apps?`, text: 'Bidoof restarts each one on Homebase, one after the other.', rows: [['What', (a.names || a.ids).join(', ')], ['Where', 'Homebase'], ['Takes', 'about a minute'], ['Who notices', watchers() ? `${watchers()} watching Jellyfin right now` : 'Nobody should notice']],
+      button: 'Restart all', foot: 'Logged in Activity as "Restarted apps from your phone".' });
+    if (ok) act('restartAll', { ids: a.ids });
+  }
+  async function request(kind, id) {
+    const r = (S.jellyfin?.requests || []).find(x => String(x.id) === String(id)) || { title: 'this request', who: 'someone' };
+    if (kind === 'approve') {
+      const ok = await confirmSheet({ title: `Approve ${r.title}?`, rows: [['What', `${r.title}${r.type === 'tv' ? ' (series)' : ' (movie)'}`], ['Asked by', r.who || 'someone'], ['Then', r.type === 'tv' ? 'Sonarr starts finding it' : 'Radarr starts finding it']], button: 'Approve', foot: `Logged in Activity as "Approved ${r.title} from your phone".` });
+      if (ok) act('approve', { id });
+    } else {
+      const res = await confirmSheet({ title: `Deny ${r.title}?`, text: `${r.who || 'They'} won't get it. Add a reason if you like; Bidoof keeps it so you can tell them.`, rows: [['Asked by', r.who || 'someone']],
+        extra: '<label for="dn-r">Reason (optional)</label><textarea id="dn-r" data-val maxlength="300" placeholder="e.g. Already on the server as another name"></textarea>', button: 'Deny', foot: 'Jellyseerr has no reason field, so the reason stays in Bidoof.' });
+      if (res) act('decline', { id, reason: res.value || '' });
+    }
+  }
+  async function needAction(a) {
+    if (a.kind === 'restart') return restart(a.id);
+    if (a.kind === 'restartAll') return restartAll(a);
+    if (a.kind === 'approve' || a.kind === 'decline') return request(a.kind, a.id);
+    if (a.kind === 'go') { const tab = { home: 'today', iron: 'fe' }[a.tab] || a.tab, sub = { fix: 'health', overview: 'jellyfin', farm: null, members: 'members' }[a.sub] ?? a.sub;
+      if (tab === 'today' && a.sub === 'farm') { go('today'); setTimeout(() => $('#today-farm')?.scrollIntoView({ behavior: 'smooth' }), 50); return; }
+      go(sub ? `${tab}:${sub}` : tab); }
+  }
+  async function timer(id, stop) {
+    const t = (S.iron?.timers || []).find(x => x.id === id); if (!t) return;
+    if (stop || !t.variants) return act('timer', { id, stop: !!stop });
+    const keys = Object.keys(t.variants);
+    const el = sheet(`<h3>${esc(t.name)}</h3><p class="muted">What did you plant?</p><div class="kinds">${keys.map((k, i) => `<a class="${k === (t.variant || keys[0]) ? 'on' : ''}" data-v="${esc(k)}">${esc(k)}${new Set(Object.values(t.variants)).size > 1 ? ` · ${hm(t.variants[k] * 60e3)}` : ''}</a>`).join('')}</div><button class="big" data-yes>Start</button><button class="big g" data-no>Cancel</button>`);
+    let v = t.variant || keys[0];
+    el.querySelectorAll('[data-v]').forEach(x => { x.onclick = () => { v = x.dataset.v; el.querySelectorAll('[data-v]').forEach(y => y.classList.toggle('on', y === x)); }; });
+    el.querySelector('[data-yes]').onclick = () => { closeSheet(); act('timer', { id, variant: v }); };
+    el.querySelector('[data-no]').onclick = closeSheet; $('#sheet-root [data-close]').onclick = closeSheet;
+  }
+
+  // ---------- clan composer ----------
+  function composer(kind, draft) {
+    const t = POST_TYPES[kind]; draft = draft || store.get(`bb.draft.${kind}`, {});
+    const ch = (S.clan.post.channels || []).find(c => c.hook === t.hook);
+    const el = sheet(`<h3>Post to the clan</h3><div class="kinds">${Object.entries(POST_TYPES).map(([k, x]) => `<a class="${k === kind ? 'on' : ''}" data-kind="${k}">${esc(x.label)}</a>`).join('')}</div>
+      <p class="muted" style="margin-top:6px">Goes to <b>${esc(ch?.name || '?')}</b>${ch && !ch.ready ? ' · paste that webhook in Settings on your PC first' : ''}</p>
+      ${t.fields.filter(f => f !== 'everyone').map(f => `<label for="cf-${f}">${LABELS[f]}</label>${f === 'text' ? `<textarea id="cf-${f}" data-f="${f}" maxlength="3500" placeholder="${esc(HINT[f] || '')}">${esc(draft[f] || '')}</textarea>` : `<input id="cf-${f}" data-f="${f}" maxlength="${f === 'title' ? 200 : 100}" placeholder="${esc(HINT[f] || '')}" value="${esc(draft[f] || '')}">`}`).join('')}
+      ${t.fields.includes('everyone') ? `<label class="check"><input type="checkbox" data-f="everyone" ${draft.everyone ? 'checked' : ''}> Ping @everyone</label>` : ''}
+      <button class="big" data-prev ${ch && !ch.ready ? 'disabled' : ''}>Preview</button><button class="big g" data-no>Close</button><p class="foot2">Your draft is kept on this phone until you post it.</p>`);
+    const read = () => { const o = {}; el.querySelectorAll('[data-f]').forEach(i => { o[i.dataset.f] = i.type === 'checkbox' ? i.checked : i.value; }); return o; };
+    el.addEventListener('input', () => store.set(`bb.draft.${kind}`, read()));
+    el.querySelectorAll('[data-kind]').forEach(x => { x.onclick = () => composer(x.dataset.kind); });
+    el.querySelector('[data-no]').onclick = closeSheet; $('#sheet-root [data-close]').onclick = closeSheet;
+    el.querySelector('[data-prev]').onclick = async () => {
+      const d = read(); if (!String(d.title || d.text || '').trim()) return toast('Write something first.');
+      const r = await act('preview', { kind, hook: t.hook, ...d }, true); if (!r.ok) return;
+      const ok = await confirmSheet({ title: `Post this in ${ch?.name || 'Discord'}?`, rows: [['Where', ch?.name || '?'], ['Pings', d.everyone ? '@everyone' : 'Nobody'], ['As', 'Bidoof (webhook)']], extra: preview(r.body), button: 'Post', foot: 'This is exactly what Discord will show. Logged in Activity.' });
+      if (!ok) return composer(kind, d);
+      const p = await act('post', { kind, hook: t.hook, ...d });
+      if (p.ok) { store.set(`bb.draft.${kind}`, {}); } else composer(kind, d);
+    };
+  }
+  function preview(b) {
+    if (!b) return '';
+    const e = b.embeds?.[0] || {}, col = e.color != null ? `#${e.color.toString(16).padStart(6, '0')}` : 'var(--accent)';
+    const md = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+    return `<div class="dpv"><div class="who">${esc(b.username || 'Bidoof')}<small>APP</small></div>${b.content ? `<div>${md(b.content)}</div>` : ''}
+      <div class="emb" style="border-color:${col}">${e.title ? `<b>${esc(e.title)}</b>` : ''}${e.description ? `<div>${md(e.description)}</div>` : ''}${e.fields?.length ? `<div class="flds">${e.fields.map(f => `<div><span>${esc(f.name)}</span>${esc(f.value)}</div>`).join('')}</div>` : ''}</div></div>`;
+  }
+
+  // ---------- taps ----------
+  document.addEventListener('click', async (e) => {
+    const t = e.target.closest('[data-tab],[data-go],[data-sub],[data-op],[data-need],[data-snooze],[data-restart],[data-req],[data-timer],[data-chore],[data-compose],[data-filter],[data-forget]');
+    if (!t || t.disabled) return;
+    if (t.dataset.tab) return go(t.dataset.tab);
+    if (t.dataset.sub) { const [tab, sub] = t.dataset.sub.split('|'); subs[tab] = sub; store.set('bb.subs', subs); return render(); }
+    if (t.dataset.filter) { actFilter = t.dataset.filter; return render(); }
+    if (t.dataset.op) { t.disabled = true; await act(t.dataset.op); t.disabled = false; return; }
+    if (t.dataset.need) return needAction(JSON.parse(t.dataset.a));
+    if (t.dataset.snooze) { const [k, m] = t.dataset.snooze.split('|'); return act('snooze', { key: k, mins: +m }); }
+    if (t.dataset.restart) { e.stopPropagation(); return restart(t.dataset.restart, t.dataset.label); }
+    if (t.dataset.req) { e.stopPropagation(); const [k, id] = t.dataset.req.split('|'); return request(k, id); }
+    if (t.dataset.timer) { e.stopPropagation(); return timer(t.dataset.timer, !!t.dataset.stop); }
+    if (t.dataset.chore) { e.stopPropagation(); const [kind, id, done] = t.dataset.chore.split('|'); const c = (S.iron?.[kind] || []).find(x => x.id === id); if (c) { c.done = done === '1'; render(); } return act('chore', { kind, id, done: done === '1' }, true); }
+    if (t.dataset.compose) return composer(t.dataset.compose);
+    if (t.dataset.forget != null) {
+      const ok = await confirmSheet({ title: 'Remove this phone?', text: 'It stops seeing Bidoof until you pair it again from your PC.', button: 'Remove this phone' });
+      if (ok) { try { await api('/api/forget', {}); } catch {} S = null; gate('pair'); }
+      return;
+    }
+    if (t.dataset.go && !e.target.closest('button,input,textarea,select,.row .acts')) return go(t.dataset.go);
+  });
+
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+  boot();
+})();

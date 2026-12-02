@@ -48,6 +48,17 @@ Paste a GitHub token in Settings → Connections (fine-grained, only the bidoof-
 - **Moments:** Share to #achievements (only when you press it). Wise Old Man milestones join in. Goals show hours of efficient play left.
 - **Clan:** Run next week (WOM competitions, #pvm and #skilling posts, Discord events, Notion line), Post winners, one-click promotions logged to Notion, and Log it for the mod log.
 
+## Bidoof on your phone (new, not released yet)
+
+Bidoof can show its pages on your iPhone as a Home Screen app: Today, The Burrow, Clan, Adventurer and Activity, in the same look as the PC.
+
+1. On the PC: **Settings → Connections → Phone**. Turn it on, set a PIN, then press **Set up Caddy** (adds `buddy.example.duckdns.org` to the Caddyfile with a backup and reloads Caddy; Jellyfin keeps running).
+2. Press **Pair a phone** and scan the code with the iPhone camera (or type the 8-letter code). Enter the PIN.
+3. In Safari press **Share → Add to Home Screen**, and open Bidoof from that icon from then on.
+
+What a phone can do: restart and fix apps, approve or deny requests, post to the clan (each with a confirm sheet showing exactly what happens), Update WOM, snooze, tick chores and start farm timers. Settings, keys, Notion edits, rules, ranks, promotions and BOTW/SOTW stay on the PC.
+Safety: Bidoof only listens on this PC (Caddy brings it the HTTPS traffic), only paired phones get in, the PIN is asked once a day (5 wrong tries lock that phone for 15 minutes and ping ntfy), keys and passwords never leave the PC, and every phone action shows in Activity. Remove a phone in the same Settings card.
+
 ## New in 0.7.0: the new look
 
 - **Four areas instead of eight tabs**: Today, The Burrow, Clan and Adventurer, plus Settings at the bottom. Click Bidoof's avatar for his wardrobe and care page. Stream moved to The Burrow → Going live.
