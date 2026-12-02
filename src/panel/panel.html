@@ -146,6 +146,7 @@
 
   <section id="tab-clan" class="tab">
     <header class="pagehead"><div><h1>Clan</h1><span class="muted">Life is good here.</span></div><div class="row"><span class="checked muted"></span><button class="ghost small" data-checknow>Check now</button></div></header>
+    <div class="bnrbox chero" id="c-hero"><div class="imgs" id="c-hero-imgs"></div><div class="swap" data-owner id="c-hero-swap"></div></div>
     <div class="subnav" id="clan-nav">
       <button data-csub="overview" class="on">Overview</button>
       <button data-csub="ranks">Ranks</button>
@@ -155,8 +156,6 @@
     </div>
 
     <div class="csub on" id="csub-overview">
-      <div class="bnrbox orig" id="c-welcome"><img id="c-welcome-img" src="../assets/clan/banners/welcome-1.png" alt="Welcome to Your Clan">
-        <div class="swap" data-owner><button class="small" data-banner="pick|welcome">Change picture</button><button class="small hidden" id="c-welcome-reset" data-banner="reset|welcome">Use the original</button></div></div>
       <div class="hero2 card">
         <img class="ic20" src="../assets/clan/icons/clan-hub.png" alt="">
         <div><div class="label" style="margin:0">Invite link for new people</div><div class="big" id="c-invite"></div></div><span class="sp"></span>
@@ -174,7 +173,6 @@
     </div>
 
     <div class="csub" id="csub-ranks">
-      <div class="bnrbox banner"><img src="../assets/clan/banners/welcome-4.png" alt="Ranks, roles and what they mean"></div>
       <div class="card hidden" id="c-discord" data-owner><h3>💬 Discord needs updating <small>Ranking System post, #get-roles</small></h3>
         <div id="cd-summary"></div>
         <div class="row"><button class="small hidden" id="cd-preview">Preview</button><button class="small" id="cd-send">Review &amp; post</button><button class="small ghost" id="cd-discard">Forget these</button></div>
@@ -192,7 +190,6 @@
     </div>
 
     <div class="csub" id="csub-events">
-      <div class="bnrbox banner two"><img src="../assets/clan/banners/heading-1.png" alt="Boss of the Week"><img src="../assets/clan/banners/heading-4.png" alt="Skill of the Week"></div>
 
       <div class="card" data-owner id="cmp-card"><h3><img class="hico" src="../assets/clan/icons/poll.png" alt=""> Post to the clan <small>write it, preview it, then confirm. Nothing posts before that.</small></h3>
         <div class="types" id="cmp-types"></div>
@@ -240,7 +237,6 @@
         </div>
 
     <div class="csub" id="csub-members">
-      <div class="bnrbox banner"><img src="../assets/clan/banners/welcome-5.png" alt="Wise Old Man"></div>
       <div class="cards2">
         <div class="card"><h3><img class="hico" src="../assets/clan/ranks/jade.png" alt=""> Promotions <small>months are a minimum; activity decides</small></h3><div id="members"></div></div>
         <div class="card"><h3><img class="hico" src="../assets/clan/fun/loot-purple.gif" alt=""> Clan milestones</h3><ul class="feed" id="achievements"></ul></div>

@@ -187,7 +187,7 @@ nav button .fi,nav button .rsi{margin-right:6px}
 .rsi{width:1.25em;height:1.25em;object-fit:contain;vertical-align:-.28em;image-rendering:pixelated;flex:none}
 .sdot{display:inline-block;width:.7em;height:.7em;border-radius:50%;vertical-align:.02em;margin-right:2px}
 .sdot.ok{background:var(--ok)}.sdot.bad{background:var(--bad)}.sdot.idle{background:#8a7d70}
-.card,.listrow,.irow{overflow-wrap:anywhere;min-width:0}
+.card,.listrow,.irow{overflow-wrap:break-word;min-width:0}
 .listrow>div,.irow .grow{min-width:0}
 code,.url{overflow-wrap:anywhere;word-break:break-all}
 .hero>div:first-child{flex:1 1 240px;min-width:0}.hero .big{font-size:18px}
@@ -839,9 +839,16 @@ body.popover #q-iron.fe,body.popover #q-iron.fe:has(.char3d.failed){grid-templat
 .bnrbox.orig{background:#fff}.bnrbox.orig img{border-radius:0}
 nav button .nico{display:inline-flex;justify-content:center;align-items:center;width:18px}nav button .nico img.px{width:auto;height:22px;max-width:18px;object-fit:contain;image-rendering:pixelated}
 /* Today: the 3D model stays centred with room around it */
-#q-iron .fe-stage .char3d{inset:14px!important}
 /* One scroll bar: the page itself never scrolls, only the content area (and the sidebar if it ever runs long). */
 html,body{overflow:hidden}
 body>aside{overflow-y:auto;overflow-x:hidden;scrollbar-width:none}body>aside::-webkit-scrollbar{display:none}
 main{scrollbar-width:thin;scrollbar-color:#4a3a30 transparent}
 main::-webkit-scrollbar{width:10px}main::-webkit-scrollbar-track{background:transparent}main::-webkit-scrollbar-thumb{background:#4a3a30;border-radius:6px;border:2px solid var(--bg)}main::-webkit-scrollbar-thumb:hover{background:#5c4a3d}
+/* 0.8.5: one Clan picture slot above the tabs */
+#c-hero{padding:6px}#c-hero .imgs{display:flex;gap:6px;justify-content:center;align-items:center;width:100%;height:100%}
+#c-hero img{display:block;max-height:260px;max-width:100%;width:auto;object-fit:contain;border-radius:8px}#c-hero.two img{max-width:calc(50% - 3px)}
+/* Today: the model's stage is framed like Adventurer's, full height of the card */
+#q-iron.fe,#q-iron.fe:has(.char3d.failed){grid-template-columns:230px minmax(0,1fr);align-items:stretch}
+#q-iron .fe-stage{min-height:300px;height:100%}
+/* Names and titles wrap at spaces, never in the middle of a word */
+#nowplaying td{overflow-wrap:normal;word-break:normal}#nowplaying td:first-child{white-space:nowrap}
