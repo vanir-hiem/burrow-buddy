@@ -1,7 +1,7 @@
 Unicode true
 !include "MUI2.nsh"
 !define APPNAME "Bidoof Buddy"
-!define VERSION "0.8.5"
+!define VERSION "0.8.6"
 !define EXE "Bidoof Buddy.exe"
 !define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\BidoofBuddy"
 Name "${APPNAME}"
