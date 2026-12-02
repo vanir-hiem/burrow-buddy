@@ -20,6 +20,9 @@ const DEFAULTS = {
   requestsUrl: 'https://requests.example.duckdns.org',
   friendTimeoutSec: 45, // the public address loops through the router from Homebase and can stall ~15 s
   ntfy: { server: 'https://ntfy.sh', afterMinutes: 3 }, // phone alerts; the topic is stored encrypted as the 'ntfy' secret
+  // Bidoof on your phone (Settings → Connections → Phone). Listens on 127.0.0.1 only; Caddy serves the address over HTTPS.
+  // The PIN is stored encrypted as the 'phonePin' secret (scrypt hash), paired phones in state.json (token hashes only).
+  phone: { enabled: false, port: 8737, address: 'https://buddy.example.duckdns.org' },
   streamsBackup: 'C:\\Users\\you\\Burrow Backups\\Streams',
   paths: {
     backups: 'D:\\Backups\\Burrow',
@@ -27,6 +30,7 @@ const DEFAULTS = {
     apps: 'D:\\Apps',
     runelite: path.join(process.env.USERPROFILE || 'C:\\Users\\you', '.runelite'),
     fangame: path.join(process.env.USERPROFILE || 'C:\\Users\\you', 'Desktop', 'Pokemon Fangame'),
+    caddyfile: path.join(process.env.USERPROFILE || 'C:\\Users\\you', 'Desktop', 'The Burrow', 'services', 'Caddy', 'Caddyfile'),
     serverDoc: path.join(process.env.USERPROFILE || 'C:\\Users\\you', 'Desktop', 'The Burrow', 'Bidoof Buddy', 'The Burrow Server Master Reference.docx')
   },
   disk: { watch: ['C', 'D'], warnGB: 100 },

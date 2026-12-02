@@ -34,6 +34,10 @@ const friend = require('./watchers/friend');
 const account = require('./watchers/account');
 const serverdoc = require('./watchers/serverdoc');
 const hub = require('./watchers/hub');
+const needs = require('./core/needs');
+const phone = require('./core/phone');
+const phoneview = require('./core/phoneview');
+const clanpost = require('./core/clanpost');
 const isFriend = () => config.get().mode === 'friend';
 
 const WIN_W = 300, WIN_H = 380;
@@ -292,7 +296,13 @@ ipcMain.handle('panel:invoke', async (_e, ch, arg) => {
       let shot = null; if (m.file) try { shot = `data:image/png;base64,${fs.readFileSync(m.file).toString('base64')}`; } catch {}
       return { ok: true, pet: { id: m.id, at: m.at, name: m.petName || null, shot }, count: all.filter(x => x.kind === 'pet').length };
     }
-    case 'clanPost': return arg?.op === 'post' ? require('./core/clanpost').post(arg) : require('./core/clanpost').view();
+    case 'clanPost': return arg?.op === 'post' ? clanpost.post(arg) : clanpost.view();
+    case 'needs': {
+      if (arg?.adopt) needs.adopt(arg.adopt);
+      if (arg?.snooze) needs.snooze(arg.snooze, arg.mins);
+      return needs.list(latest);
+    }
+    case 'phone': return arg?.op ? phone.op(arg) : phone.view();
     case 'jfMessage': return media.message(arg.id, arg.text, arg.from);
     case 'wear': setWear(arg); return { ok: true };
     case 'do': toBuddy('do', arg); if (arg === 'feed' || arg === 'pet') { careCount(); wellness.care(arg); } return { ok: true };
@@ -358,7 +368,7 @@ ipcMain.handle('panel:invoke', async (_e, ch, arg) => {
     case 'addFriend': return recap.addFriend(arg);
     case 'monthly': return arg ? recap.tickMonthly(arg.i, arg.done) : recap.monthly();
     case 'recap': { const r = recap.weekly(); toPanel('recap', r); return { ...r, line: recap.recapLine(r) }; }
-    case 'refresh': if (!isFriend()) { services.checkAll(); system.tick(); network.tick(); media.refreshWishlist(); } wom.tick(); account.tick(); return { ok: true };
+    case 'refresh': refreshAll(); return { ok: true };
     case 'copy': clipboard.writeText(String(arg)); return { ok: true };
     case 'openUrl': if (/^https?:\/\//.test(arg)) shell.openExternal(arg); return { ok: true };
     case 'openPath': { const err = await shell.openPath(arg); return err ? { ok: false, msg: err } : { ok: true }; }
@@ -374,6 +384,18 @@ ipcMain.handle('panel:invoke', async (_e, ch, arg) => {
     }
   }
 });
+
+function refreshAll() { if (!isFriend()) { services.checkAll(); system.tick(); network.tick(); media.refreshWishlist(); } wom.tick(); account.tick(); }
+
+// Bidoof on your phone: owner edition only, off until turned on in Settings → Connections → Phone.
+function startPhone() {
+  phone.init({
+    config, store, notify, services, media, iron, account, clanpost, needs, latest, refresh: refreshAll,
+    onNeeds: () => toPanel('needs', Date.now()),
+    view: () => phoneview.build(latest, { config, notify, clanpost, version: app.getVersion() }),
+    phoneDir: path.join(__dirname, 'phone'), assetsDir: path.join(__dirname, 'assets')
+  }).then((s) => { if (s?.error) notify.say('warn', 'Phone app didn\'t start', s.error, { category: 'phone' }); }).catch((e) => logErr('phone', e));
+}
 
 // First run: owner (runs the server) or clanmate edition.
 function askMode() {
@@ -417,6 +439,7 @@ else {
         recap.schedule();
         serverdoc.start((s) => toPanel('serverdoc', s));
         hub.start((h) => toPanel('hub', h));
+        startPhone();
       }
       wom.start((s) => { toPanel('wom', s); toPanel('wardrobe', wardrobe()); }, (tips) => { latest.tips = tips; toBuddy('tips', tips); });
       wellness.start((s) => toPanel('wellness', s));
@@ -435,5 +458,5 @@ else {
     } catch (e) { logErr('startup', e); }
   }).catch((e) => logErr('whenReady', e));
   app.on('window-all-closed', (e) => e.preventDefault());
-  app.on('before-quit', () => store.flush());
+  app.on('before-quit', () => { phone.stop().catch(() => {}); store.flush(); });
 }

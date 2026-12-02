@@ -1006,37 +1006,22 @@ setTimeout(fitAll, 50);
 
 
 // ---------- U2: Today's "Needs you" list ----------
+// Built in the main process (core/needs.js) so the PC and the phone show the same list and share snoozes.
 const SNOOZE_KEY = 'needs.snooze';
-const snoozed = () => { try { return JSON.parse(localStorage.getItem(SNOOZE_KEY) || '{}'); } catch { return {}; } };
-function snooze(key, mins) { const s = snoozed(); s[key] = Date.now() + mins * 60e3; try { localStorage.setItem(SNOOZE_KEY, JSON.stringify(s)); } catch {} renderNeeds(); }
-function renderNeeds() {
+try { const old = JSON.parse(localStorage.getItem(SNOOZE_KEY) || 'null'); if (old) api.invoke('needs', { adopt: old }).then(() => { try { localStorage.removeItem(SNOOZE_KEY); } catch {} renderNeeds(); }); } catch {}
+function snooze(key, mins) { api.invoke('needs', { snooze: key, mins }).then(renderNeeds); }
+const needBtn = (a) => {
+  const cls = `small${a.ghost ? ' ghost' : ''}`;
+  const attr = a.kind === 'restartAll' ? `data-restartall="${esc(a.ids.join(','))}"` : a.kind === 'restart' ? `data-restart="${esc(a.id)}"` : a.kind === 'approve' ? `data-approve="${esc(a.id)}"`
+    : a.kind === 'decline' ? `data-decline="${esc(a.id)}"` : a.kind === 'act' ? `data-act="${esc(a.id)}"` : a.kind === 'go' ? `data-needgo="${esc(a.tab)}|${esc(a.sub || '')}"` : '';
+  return `<button class="${cls}" ${attr}>${esc(a.label)}</button>`;
+};
+let needsSeq = 0;
+async function renderNeeds() {
   if (!$('#needs')) return;
-  const items = [], owner = !document.body.classList.contains('friend');
-  const down = data.down || [], probs = (data.problemsList || []).filter(p => !down.some(d => p.key === `svc:${d.id}`));
-  const known = (data.services || []).some(s => s.state !== 'unknown');
-  const btn = (label, attrs, ghost) => `<button class="small${ghost ? ' ghost' : ''}" ${attrs}>${esc(label)}</button>`;
-  if (owner && down.length) {
-    const rs = down.filter(d => d.restartable), names = down.map(d => d.name);
-    items.push({ key: `down:${down.map(d => d.id).sort().join(',')}`, sev: 0, title: `${down.length} app${down.length > 1 ? 's are' : ' is'} down`,
-      sub: `${names.slice(0, 3).join(', ')}${names.length > 3 ? ` and ${names.length - 3} more` : ''} stopped answering`,
-      actions: (rs.length > 1 ? btn('Restart all', `data-restartall="${rs.map(d => d.id).join(',')}"`) : rs.length ? btn(`Restart ${rs[0].name}`, `data-restart="${rs[0].id}"`) : '') + btn('What\'s wrong?', 'data-needgo="burrow|fix"', true), snooze: 60 });
-  }
-  if (owner) for (const p of probs) items.push({ key: `prob:${p.key || p.title}`, sev: 1, title: p.title, sub: `${p.message}${p.since ? ` · since ${ago(p.since)}` : ''}`,
-    actions: (p.actions || []).filter(a => a.id !== 'open-panel').slice(0, 2).map(a => btn(a.label, `data-act="${esc(a.id)}"`)).join(''), snooze: 60 });
-  const hub = window.__hub;
-  const rankN = Object.keys(hub?.pending || {}).length;
-  if (owner && rankN) items.push({ key: `rank:${rankN}`, sev: 2, title: `Ranking System has ${rankN} change${rankN > 1 ? 's' : ''} waiting`, sub: 'Nothing goes to Discord until you confirm', actions: btn('Review & post', 'data-needgo="clan|ranks"') });
-  if (owner && hub?.rulesPending?.length) items.push({ key: `rules:${hub.rulesPending.length}`, sev: 2, title: `Rules have ${hub.rulesPending.length} change${hub.rulesPending.length > 1 ? 's' : ''} waiting`, sub: '#rules-and-access · nothing posts until you confirm', actions: btn('Review & post', 'data-needgo="clan|mod"') });
-  const pend = owner ? (data.media?.pending || []) : [];
-  for (const r of pend.slice(0, 3)) items.push({ key: `req:${r.id}`, sev: 3, title: `${r.title}${r.seasons?.length ? ` (S${r.seasons.join(', S')})` : ''}`, sub: `Requested by ${r.who || 'someone'} in Jellyseerr`, actions: btn('Approve', `data-approve="${r.id}"`) + btn('Decline', `data-decline="${r.id}"`, true), snooze: 24 * 60 });
-  if (pend.length > 3) items.push({ key: `req:more${pend.length}`, sev: 3, title: `${pend.length - 3} more request${pend.length - 3 > 1 ? 's' : ''} waiting`, sub: 'Jellyseerr', actions: btn('See requests', 'data-needgo="burrow|overview"', true) });
-  const ready = (data.iron?.timers || []).filter(t => t.endAt && t.endAt <= Date.now());
-  if (ready.length) items.push({ key: `timers:${ready.map(t => t.id || t.name).join(',')}:${Math.max(...ready.map(t => t.endAt))}`, sev: 4, title: `${ready.map(t => t.name).join(' and ')} ${ready.length > 1 ? 'are' : 'is'} ready`, sub: 'Adventurer · farm timers', actions: btn('Open timers', 'data-needgo="home|farm"'), snooze: 30 });
-  const elig = (data.wom?.members || []).filter(m => m.suggested && m.suggested !== 'opal');
-  if (owner && elig.length) items.push({ key: `promo:${elig.map(m => m.name).join(',')}`, sev: 5, title: `${elig.length} ${elig.length === 1 ? 'person is' : 'people are'} ready for a rank-up`, sub: elig.slice(0, 4).map(m => `${m.name} (${m.suggested})`).join(', '), actions: btn('See who', 'data-needgo="clan|members"'), snooze: 24 * 60 });
-  const sn = snoozed(), now = Date.now();
-  const show = items.filter(i => !(sn[i.key] > now)).sort((a, b) => a.sev - b.sev);
-  const hiddenN = items.length - show.length;
+  const seq = ++needsSeq, r = await api.invoke('needs').catch(() => null); if (!r || seq !== needsSeq) return;
+  const show = r.items.map(i => ({ ...i, sub: `${i.sub}${i.since ? ` · since ${ago(i.since)}` : ''}`, actions: (i.actions || []).map(needBtn).join('') }));
+  const known = r.known, owner = r.owner, hiddenN = r.snoozed;
   window.onNeeds?.(show);
   const color = (sev) => sev === 0 ? 'var(--bad)' : sev === 1 ? 'var(--warn)' : sev <= 3 ? 'var(--accent)' : 'var(--ok)';
   $('#needs').innerHTML = show.length ? show.map(i => `<div class="need"><span class="need-bar" style="background:${color(i.sev)}"></span><div class="need-text"><b>${esc(i.title)}</b><span class="muted">${esc(i.sub)}</span></div><div class="need-act">${i.snooze ? `<button class="small ghost" data-snooze="${esc(i.key)}|${i.snooze}" title="Hide this for a while">${i.snooze >= 1440 ? 'Tomorrow' : i.snooze >= 60 ? 'Snooze 1 h' : 'Snooze 30 min'}</button>` : ''}${i.actions}</div></div>`).join('')
@@ -1045,7 +1030,7 @@ function renderNeeds() {
   const n = show.length, cnt = $('#nav-count'); cnt.textContent = n; cnt.classList.toggle('hidden', !n);
   if (known || !owner) $('#today-line').textContent = n ? `${n} thing${n > 1 ? 's' : ''} need${n > 1 ? '' : 's'} you. Everything else is fine.` : 'Nothing needs you. Rare. Enjoy it.';
 }
-api.onData((topic) => { if (['services', 'problems', 'media', 'iron', 'wom'].includes(topic)) renderNeeds(); });
+api.onData((topic) => { if (['services', 'problems', 'media', 'iron', 'wom', 'hub', 'needs'].includes(topic)) renderNeeds(); });
 const _mode = R.mode; R.mode = (m) => { _mode(m); renderNeeds(); };
 setInterval(renderNeeds, 60e3); renderNeeds();
 document.addEventListener('click', async (e) => {
