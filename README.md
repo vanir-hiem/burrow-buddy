@@ -8,6 +8,16 @@ Run **Bidoof-Buddy-Setup-0.7.0.exe** (no admin needed). It adds a desktop and St
 First run asks if you run the server or are a clanmate. Clanmates get the lite edition (clan events, ironman timers, pep talks, and a single "is The Burrow up?" light).
 Uninstall from Windows Settings → Apps. start.bat still works too.
 
+## New in 0.9.0: setup, diagnostics, Slayer and stuck downloads
+
+- **Set up Bidoof** card at the top of Settings → Connections: one step at a time (RSN, RuneLite, updates, The Burrow apps, Discord bot, Notion, webhooks, phone alerts). Set up jumps to the right row, Skip and Hide are remembered, and at the end it lists what each connection turned on.
+- **Copy diagnostics** (Connections and About): a plain-text report of versions, connection checks, watcher errors and recent problems, with every key, token and webhook link left out.
+- **Recent problems** on Settings → About: failed web calls, Notion errors, crashes and failed buttons, merged when they repeat. Clear empties it.
+- **Slayer task** on Today and the Adventurer overview, read from RuneLite's Slayer plugin (task, kills left, streak, points). Bidoof cheers when a task is finished.
+- **Your own rates** for goal ETAs: in edit mode, collection log goals take slots per hour, boss goals kills per hour, and custom goals hours. The total at the bottom adds them in.
+- **Weekly recap** now has a Adventurer card: play time, levels, new clog slots, pets, Slayer tasks and the moment of the week with its screenshot.
+- **Stuck downloads** on The Burrow → Health and in Needs you, with the reason. **Search again** (after a confirm) removes the stuck copy from qBittorrent, blocks that release and lets Sonarr or Radarr look for another.
+
 ## New in 0.8.6: Bidoof on your phone
 
 Bidoof can show its pages on your iPhone as a Home Screen app: Today, The Burrow, Clan, Adventurer and Activity, in the same look as the PC.

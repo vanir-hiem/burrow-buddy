@@ -1,7 +1,12 @@
 const { execFile, spawn } = require('child_process');
 const isWin = process.platform === 'win32';
 
-async function http(url, { method = 'GET', headers = {}, body, timeout = 8000, json = true } = {}) {
+const errlog = (label, e) => { try { require('./errlog').record(label, e); } catch {} };
+async function http(url, opts = {}) {
+  try { return await http0(url, opts); }
+  catch (e) { let host = '?'; try { host = new URL(url).host; } catch {} errlog(`web call to ${host}`, e.name === 'TimeoutError' ? `No answer within ${Math.round((opts.timeout || 8000) / 1000)} seconds` : e.cause?.code ? `${e.message} (${e.cause.code})` : e); throw e; }
+}
+async function http0(url, { method = 'GET', headers = {}, body, timeout = 8000, json = true } = {}) {
   const res = await fetch(url, { method, headers: { ...(body && typeof body !== 'string' ? { 'Content-Type': 'application/json' } : {}), ...headers },
     body: body ? (typeof body === 'string' ? body : JSON.stringify(body)) : undefined, signal: AbortSignal.timeout(timeout) });
   if (!json) return res;

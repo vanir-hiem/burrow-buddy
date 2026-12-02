@@ -10,7 +10,8 @@ function build(latest) {
   const owner = (latest.mode || 'owner') !== 'friend';
   const services = latest.services || [];
   const down = services.filter(s => s.state === 'down');
-  const probs = (latest.problems || []).filter(p => !down.some(d => p.key === `svc:${d.id}`));
+  const stuckApps = new Set((latest.media?.queue || []).filter(q => q.stuck).map(q => q.app));
+  const probs = (latest.problems || []).filter(p => !down.some(d => p.key === `svc:${d.id}`) && !(stuckApps.has(String(p.key).split(':')[0]) && /:stuck$/.test(p.key || '')));
   const items = [];
   if (owner && down.length) {
     const rs = down.filter(d => d.restartable), names = down.map(d => d.name);
@@ -29,6 +30,10 @@ function build(latest) {
   for (const r of pend.slice(0, 3)) items.push({ key: `req:${r.id}`, sev: 3, kind: 'request', title: `${r.title}${r.seasons?.length ? ` (S${r.seasons.join(', S')})` : ''}`, sub: `Requested by ${r.who || 'someone'} in Jellyseerr`,
     actions: [btn('Approve', { kind: 'approve', id: r.id, name: r.title }), btn('Decline', { kind: 'decline', id: r.id, name: r.title }, true)], snooze: 24 * 60 });
   if (pend.length > 3) items.push({ key: `req:more${pend.length}`, sev: 3, kind: 'request', title: `${pend.length - 3} more request${pend.length - 3 > 1 ? 's' : ''} waiting`, sub: 'Jellyseerr', actions: [btn('See requests', { kind: 'go', tab: 'burrow', sub: 'overview' }, true)] });
+  const stuck = owner ? (latest.media?.queue || []).filter(q => q.stuck) : [];
+  for (const q of stuck.slice(0, 2)) items.push({ key: `stuck:${q.app}:${q.id}`, sev: 3, kind: 'stuck', title: `${q.title} is stuck`, sub: `${q.app === 'sonarr' ? 'Sonarr' : 'Radarr'} · ${q.why || 'not moving'}`,
+    actions: [btn('Search again', { kind: 'research', app: q.app, id: q.id, name: q.title, pc: true }), btn('See downloads', { kind: 'go', tab: 'burrow', sub: 'health' }, true)], snooze: 12 * 60 });
+  if (stuck.length > 2) items.push({ key: `stuck:more${stuck.length}`, sev: 3, kind: 'stuck', title: `${stuck.length - 2} more stuck download${stuck.length - 2 > 1 ? 's' : ''}`, sub: 'Sonarr and Radarr', actions: [btn('See downloads', { kind: 'go', tab: 'burrow', sub: 'health' }, true)], snooze: 12 * 60 });
   const ready = (latest.iron?.timers || []).filter(t => t.endAt && t.endAt <= Date.now());
   if (ready.length) items.push({ key: `timers:${ready.map(t => t.id || t.name).join(',')}:${Math.max(...ready.map(t => t.endAt))}`, sev: 4, kind: 'timers', icon: ready[0].icon, title: `${ready.map(t => t.name).join(' and ')} ${ready.length > 1 ? 'are' : 'is'} ready`, sub: 'Adventurer · farm timers', actions: [btn('Open timers', { kind: 'go', tab: 'home', sub: 'farm' })], snooze: 30 });
   const elig = (latest.wom?.members || []).filter(m => m.suggested && m.suggested !== 'opal');

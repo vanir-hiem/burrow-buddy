@@ -41,6 +41,7 @@
     </div>
     <h2 class="section" id="today-farm">Farm runs <small class="muted">Bidoof taps his foot when they're ready</small></h2>
     <section class="card" id="timercard"><h3><img class="hico px" src="../assets/today/t-farm.png" alt=""> Farm timers <small>Herbs and birdhouses sync from RuneLite</small><span class="h3r"><button class="small ghost edit-only" data-addtimer>+ Add timer</button><button class="small ghost" data-edit="timercard">Edit</button></span></h3><div class="timers" id="timers"></div></section>
+    <section class="card hidden" id="t-slayer"></section>
     <div class="cards2">
       <section class="card" id="dailycard"><h3><img class="hico px" src="../assets/today/t-daily.png" alt=""> Daily chores <small>resets 6 PM Central</small><span class="h3r"><span class="prog" id="prog-daily"></span><button class="small ghost" data-edit="dailycard">Edit</button></span></h3><div id="daily"></div><div class="edit-only addrow"><button class="small ghost" data-addchore="daily">+ Add chore</button></div></section>
       <section class="card" id="weeklycard"><h3><img class="hico px" src="../assets/today/t-weekly.png" alt=""> Weekly <small>resets Tue 6 PM Central</small><span class="h3r"><span class="prog" id="prog-weekly"></span><button class="small ghost" data-edit="weeklycard">Edit</button></span></h3><div id="weekly-iron"></div><div class="edit-only addrow"><button class="small ghost" data-addchore="weekly">+ Add weekly</button></div></section>
@@ -88,6 +89,7 @@
     <div class="sub" id="sub-health">
       <div class="hbanner" id="b-banner"><div><b>Checking…</b></div></div>
       <div id="b-issues"></div>
+      <div class="card hidden" id="b-stuck"></div>
       <h2 class="section">Every service <small class="muted" id="b-svc-sum"></small></h2>
       <div class="grid compact" id="lights"></div>
       <div class="card" data-owner><details><summary><b>System and internet</b> <span class="muted" id="sys-sum"></span></summary><div id="sysinfo"></div><div id="netinfo"><p class="muted">Checking…</p></div></details></div>
@@ -349,6 +351,7 @@
         <section class="card"><div class="ch"><h3>Lowest skills</h3><small>Bidoof is judging (lovingly)</small></div><div id="fe-lowest"></div>
           <div class="ch" style="margin-top:14px"><h3>Top bosses</h3></div><div id="fe-topbosses"></div></section>
       </div>
+      <section class="card hidden" id="ir-slayer"></section>
       <div class="card" id="ir-moments-card"><h3>Recent moments <small>from your RuneLite screenshots and TempleOSRS</small></h3><div id="ir-session" class="muted"></div><div id="ir-moments" class="moments"><p class="muted">Nothing yet. Go get a level!</p></div></div>
     </div>
 
@@ -401,7 +404,8 @@
       </div>
       <div class="setbody">
         <div class="setsec on" id="set-conn">
-          <div class="row" style="margin-top:0;align-items:center"><span class="muted" id="conn-sum" style="flex:1"></span><button class="small ghost" id="conn-all">Test everything</button></div>
+          <div class="row" style="margin-top:0;align-items:center"><span class="muted" id="conn-sum" style="flex:1"></span><button class="small ghost" data-diag>Copy diagnostics</button><button class="small ghost" id="conn-all">Test everything</button></div>
+          <section class="card setupcard hidden" id="setup-card"></section>
           <section class="card phonecard" id="phone-card" data-owner></section>
           <div id="conns"></div>
           <div class="card" data-owner><h3>Your addresses</h3><p class="muted">Where each app lives. Bidoof checks these.</p><div class="form" id="addrs"></div></div>
@@ -429,6 +433,9 @@
                 <div class="acts"><button class="small ghost" data-banner="pick|welcome">Change picture</button><button class="small ghost hidden" data-banner="reset|welcome" id="sp-bn-reset">Use the original</button><small>Wide pictures fit best</small></div></div>
             </div></div></div>
         <div class="setsec" id="set-about"><div class="card" id="upd"></div>
+          <div class="card" id="errs-card"><div class="setup-h"><h3>Recent problems <small id="errs-n"></small></h3><div class="row" style="margin:0"><button class="small ghost" data-diag>Copy diagnostics</button><button class="small ghost hidden" id="errs-clear">Clear</button></div></div>
+            <p class="muted small">Things that went wrong behind the scenes. Keys, tokens and webhook links are never kept here. Copy diagnostics puts a full report on your clipboard to paste wherever you need help.</p><ul class="errs" id="errs"></ul>
+            <p class="small"><button class="linkish" id="setup-show">Show the setup card again</button></p></div>
           <div class="cards2" style="margin:0"><div class="card"><h3>About Bidoof Buddy</h3><div class="kv" id="about"></div><div class="row" id="about-acts"></div></div>
             <div class="card"><h3>Backups</h3><div class="kv" id="bk"></div><p class="muted small">Bidoof copies your settings (never the keys) once a day. Restoring is by hand: close Bidoof and copy a file back over settings.json.</p><div class="row"><button class="small ghost" id="bk-now">Back up now</button><button class="small ghost" id="bk-open">Open the folder</button></div></div></div></div>
         <div class="savebar" id="savebar"><button id="save-config">Save settings</button> <span id="config-note" class="muted"></span></div>
@@ -447,4 +454,5 @@
 <script src="fe.js"></script>
 <script src="settings.js"></script>
 <script src="phone-settings.js"></script>
+<script src="v09.js"></script>
 </body></html>

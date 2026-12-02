@@ -3,6 +3,7 @@ const path = require('path');
 const fs = require('fs');
 
 function logErr(label, err) {
+  try { require('./core/errlog').record(label, err); } catch {}
   try { fs.appendFileSync(path.join(__dirname.includes('app.asar') ? app.getPath('userData') : path.join(__dirname, '..'), 'bidoof-error.log'), `[${new Date().toISOString()}] ${label}: ${(err && err.stack) || err}\n`); } catch {}
 }
 process.on('uncaughtException', (e) => logErr('uncaughtException', e));
@@ -221,7 +222,17 @@ ipcMain.on('buddy:ready', () => {
 });
 
 const SECRET_FIELDS = ['ntfy', 'uptimerobot', 'jellyfin', 'jellyseerr', 'sonarr', 'radarr', 'prowlarr', 'bazarr', 'qbittorrent', 'discord', 'twitchClientId', 'twitchSecret', 'notion', 'butlerWebhook', 'rulesWebhook', 'achievementsWebhook', 'pvmWebhook', 'skillingWebhook', 'announceWebhook', 'eventsWebhook', 'womCode', 'githubToken'];
-ipcMain.handle('panel:invoke', async (_e, ch, arg) => {
+// Every panel call goes through here. Failures (thrown, or an { ok: false } answer) land in Recent problems,
+// except the friendly "set this up first" kind.
+const QUIET_FAIL = /Settings|first\b|Already|already|still running|Nothing newer|Pick a|is gone|Not an approved/;
+ipcMain.handle('panel:invoke', async (e, ch, arg) => {
+  try {
+    const r = await invoke(e, ch, arg);
+    if (r && r.ok === false && r.msg && !QUIET_FAIL.test(r.msg)) require('./core/errlog').record(`Panel: ${ch}`, r.msg);
+    return r;
+  } catch (err) { logErr(`Panel: ${ch}`, err); throw err; }
+});
+async function invoke(_e, ch, arg) {
   switch (ch) {
     case 'config': { const wr = wardrobe(); return { config: config.get(), secretsSet: config.secretNames(), secretFields: SECRET_FIELDS, hats: wr.hats, locked: wr.locked, glasses: GLASSES, mode: config.get().mode }; }
     case 'saveConfig': config.save(arg); sendWear(); return { ok: true };
@@ -230,6 +241,7 @@ ipcMain.handle('panel:invoke', async (_e, ch, arg) => {
     case 'restart': return services.restart(arg);
     case 'approve': return media.approve(arg);
     case 'decline': return media.decline(arg?.id, arg?.reason);
+    case 'research': return media.research(arg?.app, arg?.id);
     case 'serverdoc': return arg?.refresh ? serverdoc.refresh() : serverdoc.view();
     case 'hub': {
       // Clan edits: Notion always, Discord only when you press Update Discord.
@@ -353,6 +365,13 @@ ipcMain.handle('panel:invoke', async (_e, ch, arg) => {
     case 'connTest': return require('./core/conntest').test(arg);
     case 'connTestAll': return require('./core/conntest').testAll(arg);
     case 'connStatus': return require('./core/conntest').all();
+    case 'diagnostics': {
+      const views = {}; for (const k of ['media', 'discord', 'wom', 'temple', 'runelite', 'iron', 'account', 'hub', 'serverdoc', 'update', 'clan', 'stream', 'system', 'network']) if (latest[k] && !Array.isArray(latest[k])) views[k] = latest[k];
+      const text = require('./core/diag').build({ version: app.getVersion(), electron: process.versions.electron, secretFields: SECRET_FIELDS, views });
+      if (arg?.copy !== false) clipboard.writeText(text);
+      return { ok: true, text, msg: 'Copied. Paste it wherever you need it. Keys and webhook links are left out.' };
+    }
+    case 'errs': return arg?.op === 'clear' ? require('./core/errlog').clear() : require('./core/errlog').list();
     case 'appInfo': return { version: app.getVersion(), electron: process.versions.electron, userData: app.getPath('userData'), owner: !isFriend(), backups: config.backups() };
     case 'backup': { try { return { ok: true, ...config.backup(true) }; } catch (e) { return { ok: false, msg: `Couldn't back up: ${e.message}`, ...config.backups() }; } }
     case 'bingo': {
@@ -383,7 +402,7 @@ ipcMain.handle('panel:invoke', async (_e, ch, arg) => {
       return { ok: true, msg: `Started ${arg}` };
     }
   }
-});
+}
 
 function refreshAll() { if (!isFriend()) { services.checkAll(); system.tick(); network.tick(); media.refreshWishlist(); } wom.tick(); account.tick(); }
 
@@ -444,6 +463,7 @@ else {
       wom.start((s) => { toPanel('wom', s); toPanel('wardrobe', wardrobe()); }, (tips) => { latest.tips = tips; toBuddy('tips', tips); });
       wellness.start((s) => toPanel('wellness', s));
       updater.start((s) => toPanel('update', s));
+      require('./core/errlog').watch((l) => toPanel('errs', l)); toPanel('errs', require('./core/errlog').list());
       iron.start((s) => toPanel('iron', s));
       moments.onChange(() => toPanel('moments', moments.list().slice(0, 60)));
       runelite.start((s) => toPanel('runelite', s));

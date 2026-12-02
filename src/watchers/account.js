@@ -129,8 +129,20 @@ function skillHours(rates, skill, a, b) {
   return h;
 }
 function bossHours(rates, boss, kills) { const r = (rates?.ehb || []).find(x => (x.boss || x.metric) === boss); return r?.rate > 0 ? kills / r.rate : null; }
+// Your own rate wins where you set one: slots or kills per hour, or hours for a custom goal.
+const RATE_KINDS = { clog: 'perHour', boss: 'perHour', custom: 'hoursEach' };
+function ownEta(goal, out) {
+  const r = goal.rate; if (!r || !(r.n > 0) || !RATE_KINDS[goal.kind]) return false;
+  const left = goal.kind === 'custom' ? 1 : Math.max(0, (out.need ?? goal.target) - (out.have || 0));
+  out.etaHours = r.unit === 'hoursEach' ? left * r.n : left / r.n; out.ownRate = true; return true;
+}
 function eta(goal, v, out) {
   const rates = store.get('acct.rates', null); if (out.done) return;
+  if (ownEta(goal, out)) {
+    const wk = goal.kind === 'boss' ? v.gains?.week?.bosses?.find(x => x.boss === goal.key)?.kills || 0 : 0;
+    if (wk > 0) out.paceWeeks = Math.max(0, goal.target - (out.have || 0)) / wk;
+    return;
+  }
   if (goal.kind === 'skill') {
     const s = v.skills.find(x => x.skill === goal.key); if (!s) return;
     out.etaHours = skillHours(rates, goal.key, s.xp, xpFor(goal.target));
@@ -196,14 +208,18 @@ function editGoals(arg) {
     if (kind === 'skill') { const s = view.skills?.find(x => x.skill === goal.key); if (s) goal.fromXp = s.xp; }
     list.push(goal);
   }
-  if (arg.update) list = list.map(g => g.id === arg.update.id ? { ...g, ...pickEdit(arg.update) } : g);
+  if (arg.update) list = list.map(g => g.id === arg.update.id ? { ...g, ...pickEdit(arg.update, g) } : g);
   if (arg.remove) list = list.filter(g => g.id !== arg.remove);
   if (arg.toggle) list = list.map(g => g.id === arg.toggle ? { ...g, done: !g.done, doneAt: !g.done ? Date.now() : null } : g);
   if (arg.move) { const i = list.findIndex(g => g.id === arg.move.id), j = i + (arg.move.dir < 0 ? -1 : 1); if (i >= 0 && j >= 0 && j < list.length) [list[i], list[j]] = [list[j], list[i]]; }
   config.save({ iron: { goals: list } });
   const v = { ...view, goals: goalView() }; onView(v); return v;
 }
-function pickEdit(u) { const o = {}; if (u.target != null) o.target = Math.max(1, parseInt(u.target, 10) || 1); if (u.label != null) o.label = String(u.label).slice(0, 80); return o; }
+function pickEdit(u, g) {
+  const o = {}; if (u.target != null) o.target = Math.max(1, parseInt(u.target, 10) || 1); if (u.label != null) o.label = String(u.label).slice(0, 80);
+  if (u.rate !== undefined) { const n = parseFloat(u.rate); o.rate = n > 0 && n < 1e6 && RATE_KINDS[g?.kind] ? { n, unit: RATE_KINDS[g.kind] } : null; }
+  return o;
+}
 
 function celebrate(prevGoals, v) {
   const before = Object.fromEntries((prevGoals || []).map(g => [g.id, g.done]));
@@ -236,4 +252,4 @@ async function updateWom() {
 }
 function start(cb) { onView = cb; if (view?.ready) { view.goals = goalView(); onView(view); } tick(); return setInterval(tick, 20 * 60e3); }
 function get() { return { ...view, goals: goalView() }; }
-module.exports = { start, tick, get, editGoals, updateWom, xpFor, levelFor, SKILLS, _build: build, _progress: progress, _skillHours: skillHours };
+module.exports = { _ownEta: ownEta, _pickEdit: pickEdit, start, tick, get, editGoals, updateWom, xpFor, levelFor, SKILLS, _build: build, _progress: progress, _skillHours: skillHours };

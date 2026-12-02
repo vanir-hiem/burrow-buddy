@@ -17,7 +17,7 @@ async function call(path, { method = 'GET', body } = {}) {
     const data = await res.json().catch(() => null);
     if (!res.ok) {
       const e = new Error(res.status === 401 ? 'Notion says the key is wrong.' : res.status === 404 ? 'Notion can\'t see the hub. Share the page with your integration (••• → Connections).' : `Notion error ${res.status}: ${data?.message || ''}`);
-      e.status = res.status; throw e;
+      e.status = res.status; try { require('./errlog').record(`Notion ${method} ${path.split('?')[0].slice(0, 40)}`, e); } catch {} throw e;
     }
     return data;
   }

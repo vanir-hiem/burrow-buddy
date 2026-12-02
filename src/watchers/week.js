@@ -72,7 +72,7 @@ async function run(arg) {
   const step = async (id, fn) => {
     if (prog[id]?.ok) { out.push({ id, ok: true, msg: 'Already done', skipped: true }); return; }
     try { const msg = await fn(); prog[id] = { ...(prog[id] || {}), ok: true, at: Date.now() }; out.push({ id, ok: true, msg }); }
-    catch (e) { prog[id] = { ...(prog[id] || {}), ok: false, err: e.message }; out.push({ id, ok: false, msg: e.message, help: e.help }); }
+    catch (e) { prog[id] = { ...(prog[id] || {}), ok: false, err: e.message }; try { require('../core/errlog').record(`Run next week: ${id}`, e); } catch {} out.push({ id, ok: false, msg: e.message, help: e.help }); }
     save();
   };
   await step('wom', async () => {
