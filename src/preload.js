@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld('buddy', {
   action: (id) => ipcRenderer.send('buddy:action', id),
   ignoreMouse: (v) => ipcRenderer.send('buddy:ignore-mouse', v),
   onUnhot: (cb) => ipcRenderer.on('buddy:unhot', () => cb()),
+  onSkin: (cb) => ipcRenderer.on('buddy:skin', (_e, p) => cb(p)),
   drag: (dx, dy) => ipcRenderer.send('buddy:drag', { dx, dy }),
   dragEnd: () => ipcRenderer.send('buddy:drag-end')
 });

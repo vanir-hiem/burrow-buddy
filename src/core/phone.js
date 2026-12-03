@@ -195,6 +195,7 @@ async function handle(req, res) {
     if (p === '/' || p === '/index.html') return serveFile(res, 'index.html', ctx.phoneDir);
     if (p === '/manifest.webmanifest') return manifest(req, res);
     if (/^\/(phone\.css|phone\.js|sw\.js|icon-180\.png|icon-512\.png|bidoof\.png)$/.test(p)) return serveFile(res, p.slice(1), ctx.phoneDir);
+    if (p === '/skins.js') return serveFile(res, 'skins.js', path.join(ctx.phoneDir, '..', 'panel')); // 0.10.0 skins, shared with the panel
     const m = p.match(/^\/assets\/([a-z]+)\/(.+)$/);
     if (m && ASSET_DIRS.includes(m[1]) && !m[2].includes('..')) return serveFile(res, decodeURIComponent(m[2]), path.join(ctx.assetsDir, m[1]));
     if (p === '/api/me') {

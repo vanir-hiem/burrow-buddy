@@ -1409,3 +1409,25 @@ document.addEventListener('keydown', (e) => {
   if ((e.ctrlKey || e.metaKey) && /^[1-4]$/.test(e.key)) { e.preventDefault(); const t = ['home', 'burrow', 'clan', 'iron'][+e.key - 1]; if (document.querySelector(`nav [data-tab="${t}"]`)?.offsetParent) showTab(t); }
   if ((e.ctrlKey || e.metaKey) && e.key === ',') { e.preventDefault(); showTab('settings'); }
 });
+
+// ---------- 0.10.0: skins ----------
+// Swatch previews are painted from the skin's own colours with inline styles, which skins don't touch.
+let skinSt = null;
+function paintSkin() {
+  if (!skinSt || !window.BBSkin) return;
+  const S = BBSkin.SKINS, eff = BBSkin.effective(skinSt);
+  $('#skg').innerHTML = Object.entries(S).map(([k, v]) => `<button type="button" data-skin-pick="${k}" class="${k === eff ? 'on' : ''}"><div class="mini" style="background:${v.grad || v.sw[0]}"><i style="background:${v.sw[1]}"></i><u style="background:${v.sw[2]}"></u></div><b>${esc(v.name)}</b><small>${esc(v.note || (v.grad ? 'Gradient · ' + v.mode : 'Solid ' + v.mode))}</small></button>`).join('')
+    + '<button type="button" class="soon" disabled><div class="mini">+</div><b>Make your own</b><small>Coming later</small></button>';
+  const opt = m => Object.entries(S).filter(([, v]) => v.mode === m).map(([k, v]) => `<option value="${k}">${esc(v.name)}</option>`).join('');
+  if (!$('#sk-lt').options.length) { $('#sk-lt').innerHTML = opt('light'); $('#sk-dk').innerHTML = opt('dark'); }
+  $('#sk-lt').value = skinSt.lt; $('#sk-dk').value = skinSt.dk; $('#sk-follow').checked = skinSt.follow; $('#sk-bub').checked = skinSt.bubble;
+  $('#sk-pair').classList.toggle('hidden', !skinSt.follow);
+}
+R.skin = (st) => { skinSt = st; if (window.BBSkin) BBSkin.apply(document, BBSkin.effective(st)); paintSkin(); };
+const setSkin = (p) => api.invoke('setSkin', p).then(R.skin);
+$('#skg').addEventListener('click', e => { const b = e.target.closest('[data-skin-pick]'); if (b) setSkin({ skin: b.dataset.skinPick, skinFollow: false }); });
+$('#sk-follow').addEventListener('change', e => setSkin({ skinFollow: e.target.checked }));
+$('#sk-lt').addEventListener('change', e => setSkin({ skinLight: e.target.value }));
+$('#sk-dk').addEventListener('change', e => setSkin({ skinDark: e.target.value }));
+$('#sk-bub').addEventListener('change', e => setSkin({ bubbleSkin: e.target.checked }));
+api.invoke('skin').then(R.skin);

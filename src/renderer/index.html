@@ -1,29 +1,31 @@
 <!doctype html>
 <html><head><meta charset="utf-8"><title>Bidoof</title>
 <style>
+  :root{--bb-bg:#fff7e6;--bb-ink:#4a3320;--bb-line:#4a3320;--bb-btn:#4a3320;--bb-btxt:#fff7e6} /* 0.10.0: set from the skin */
   html,body{margin:0;height:100%;background:transparent;overflow:hidden;user-select:none;-webkit-user-select:none}
   #stage{position:absolute;inset:0}
   /* 0.9.1: the bubble sits just above Bidoof's head (bottom is set from buddy.js) and only its buttons catch clicks */
-  #bubble{position:absolute;z-index:2;left:50%;bottom:120px;width:max-content;max-width:206px;padding:9px 12px;background:#fff7e6;color:#4a3320;
-    border:3px solid #4a3320;border-radius:10px;font:600 13px/1.35 "Segoe UI",system-ui,sans-serif;text-align:center;
+  #bubble{position:absolute;z-index:2;left:50%;bottom:120px;width:max-content;max-width:206px;padding:9px 12px;background:var(--bb-bg);color:var(--bb-ink);
+    border:3px solid var(--bb-line);border-radius:10px;font:600 13px/1.35 "Segoe UI",system-ui,sans-serif;text-align:center;
     opacity:0;transform:translate(-50%,6px);transition:opacity .2s,transform .2s,bottom .15s;pointer-events:none;box-shadow:3px 3px 0 rgba(0,0,0,.25)}
   #bubble.show{opacity:1;transform:translate(-50%,0)}
   #bubble.show button{pointer-events:auto}
-  #bubble::after{content:"";position:absolute;left:50%;bottom:-11px;margin-left:-8px;border:8px solid transparent;border-top-color:#4a3320;border-bottom:0}
+  #bubble::after{content:"";position:absolute;left:50%;bottom:-11px;margin-left:-8px;border:8px solid transparent;border-top-color:var(--bb-line);border-bottom:0}
   #wrap{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);cursor:pointer}
-  #bubble-x{position:absolute;top:-10px;right:-10px;width:20px;height:20px;padding:0;border-radius:50%;border:2px solid #4a3320;background:#fff7e6;color:#4a3320;font:700 11px/16px "Segoe UI",sans-serif;text-align:center;cursor:pointer;opacity:0;transition:opacity .15s}
+  #bubble-x{position:absolute;top:-10px;right:-10px;width:20px;height:20px;padding:0;border-radius:50%;border:2px solid var(--bb-line);background:var(--bb-bg);color:var(--bb-ink);font:700 11px/16px "Segoe UI",sans-serif;text-align:center;cursor:pointer;opacity:0;transition:opacity .15s}
   #bubble.hov #bubble-x{opacity:1}
-  #bubble-x:hover{background:#4a3320;color:#fff7e6}
+  #bubble-x:hover{background:var(--bb-btn);color:var(--bb-btxt)}
   canvas{display:block;image-rendering:pixelated}
   #zzz{position:absolute;right:4px;bottom:78px;font:700 16px "Segoe UI",sans-serif;color:#7a8cff;opacity:0;pointer-events:none}
   #zzz.on{animation:z 2.4s infinite}
+  #bubble.show ~ #wrap #zzz{display:none} /* 0.10.0: the lower bubble sits where the z Z floats */
   @keyframes z{0%{opacity:0;transform:translate(0,8px)}30%{opacity:1}100%{opacity:0;transform:translate(10px,-18px)}}
   #dot{position:absolute;right:-2px;bottom:6px;width:12px;height:12px;border-radius:50%;border:2px solid #4a3320;background:#6fcf6f}
   #dot.alert{background:#ffd34d}#dot.hurt{background:#ff6b6b}
   #bubble-actions{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
   #bubble-actions:not(:empty){margin-top:7px}
-  #bubble-actions button{font:700 12px "Segoe UI",sans-serif;color:#fff7e6;background:#4a3320;border:0;border-radius:6px;padding:4px 9px;cursor:pointer}
-  #bubble-actions button:hover{background:#7a5232}
+  #bubble-actions button{font:700 12px "Segoe UI",sans-serif;color:var(--bb-btxt);background:var(--bb-btn);border:0;border-radius:6px;padding:4px 9px;cursor:pointer}
+  #bubble-actions button:hover{filter:brightness(1.25)}
   #fx{position:absolute;inset:0;pointer-events:none;overflow:visible}
   .heart{position:absolute;bottom:40%;color:#ff5c8a;font:700 18px sans-serif;opacity:0;animation:heart 2s ease-out forwards;text-shadow:1px 1px 0 #4a3320}
   @keyframes heart{0%{opacity:0;transform:translateY(0) scale(.6)}20%{opacity:1}100%{opacity:0;transform:translateY(-70px) scale(1.1)}}
@@ -35,6 +37,7 @@
   <div id="bubble"><button id="bubble-x" title="Close">✕</button><div id="bubble-text"></div><div id="bubble-actions"></div></div>
   <div id="wrap"><canvas id="cv"></canvas><div id="zzz">z Z</div><div id="dot"></div><div id="fx"></div></div>
 </div>
+<script src="../panel/skins.js"></script>
 <script src="messages.js"></script>
 <script src="buddy.js"></script>
 </body></html>

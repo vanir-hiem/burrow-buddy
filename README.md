@@ -8,6 +8,14 @@ Run **Bidoof-Buddy-Setup-0.7.0.exe** (no admin needed). It adds a desktop and St
 First run asks if you run the server or are a clanmate. Clanmates get the lite edition (clan events, ironman timers, pep talks, and a single "is The Burrow up?" light).
 Uninstall from Windows Settings → Apps. start.bat still works too.
 
+## New in 0.10.0: skins
+
+- **Skins** in Settings → Appearance → Skin: **Bidoof Classic** (the look you know, still the default), **Dark** (neutral charcoal) and four gradients: **Sunrise** and **Lilac** (light), **Dusk** and **Midnight** (dark). Click one and every page changes straight away.
+- **Follow Windows light/dark**: pick one skin for Windows light mode and one for dark mode, and Bidoof switches when Windows does.
+- **Bidoof's bubble** matches the skin. Untick "Bidoof's bubble follows the skin" to keep the cream bubble.
+- **Phone** view uses the same skin as the PC, and so does the tray's Needs you window.
+- "Make your own" skin is coming later.
+
 ## New in 0.9.1: Bidoof's bubble stays out of your way
 
 - **Lower bubble**: Bidoof's speech bubble now sits just above his head (or his hat) instead of floating high above him. It stays put while he hops.

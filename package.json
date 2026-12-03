@@ -1,6 +1,6 @@
 {
   "name": "bidoof-buddy",
-  "version": "0.9.1",
+  "version": "0.10.0",
   "description": "Bidoof, a sleepy pixel-art desktop buddy for The Burrow",
   "main": "src/main.js",
   "scripts": {
