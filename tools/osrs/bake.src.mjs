@@ -17,6 +17,12 @@ const PART_SLOT = { hair: 8, jaw: 11, torso: 4, arms: 6, hands: 9, legs: 7, boot
 const DEFAULT_KITS = { male: { hair: 5, jaw: 10, torso: 18, arms: 26, hands: 33, legs: 36, boots: 42 },
                        female: { hair: 45, jaw: -1, torso: 56, arms: 61, hands: 67, legs: 70, boots: 79 } };
 
+// 0.12.0 player colours: the game swaps these five base colours on the whole player for the picked hair, torso, legs,
+// boots and skin colour. [packed HSL, preview hex] per choice. The first entries of each table are the game's own;
+// the newest choices (and preview colours) come from the Fashionscape plugin's colour lists (BSD-2).
+const COLORS = {"find":[6798,8741,25238,4626,4550],"hair":[[6798,"#5d411d"],[107,"#e3e0e0"],[10283,"#86907c"],[16,"#484444"],[4797,"#d9944e"],[7744,"#d6b964"],[5799,"#a67b3c"],[4634,"#7c5938"],[33697,"#129ca1"],[22433,"#12a118"],[2983,"#b35015"],[54193,"#c618cf"],[8,"#2c2a2a"],[5281,"#796d60"],[10438,"#bbba95"],[3650,"#d99165"],[38214,"#90adca"],[43691,"#3e40ad"],[200,"#b59291"],[571,"#cc655f"],[908,"#571209"],[21830,"#91ca92"],[28946,"#3b584f"],[49835,"#8841b2"],[51526,"#b98dc8"],[43401,"#242543"],[922,"#9b0d05"],[8127,"#f8cb12"],[51080,"#38024a"],[29470,"#1f9b7f"]],"torso":[[8741,"#7b6e32"],[12,"#262323"],[64030,"#752f3b"],[43162,"#3b3b4e"],[7735,"#aa9045"],[8404,"#ada481"],[1701,"#8b3b2a"],[38430,"#2d5272"],[24094,"#2d723e"],[10153,"#a3970d"],[56621,"#83537b"],[4783,"#9d642f"],[1341,"#a17067"],[16578,"#829472"],[35003,"#728c94"],[25239,"#1c6135"],[8,"#101010"],[5281,"#404040"],[10438,"#f8d890"],[3650,"#f8be82"],[38214,"#9696ff"],[43691,"#0000ff"],[200,"#ffbebe"],[571,"#c85032"],[908,"#962800"],[21830,"#c8ffc8"],[28946,"#007878"],[49835,"#960096"],[51526,"#ff96ff"]],"legs":[[25238,"#1c6135"],[8742,"#7b6e32"],[12,"#262323"],[64030,"#752f3b"],[43162,"#3b3b4e"],[7735,"#aa9045"],[8404,"#ada481"],[1701,"#8b3b2a"],[38430,"#2d5272"],[24094,"#2d723e"],[10153,"#a3970d"],[56621,"#83537b"],[4783,"#9d642f"],[1341,"#a17067"],[16578,"#829472"],[35003,"#728c94"],[25239,"#101010"],[8,"#404040"],[5281,"#f8d890"],[10438,"#f8be82"],[3650,"#9696ff"],[38214,"#0000ff"],[43691,"#ffbebe"],[200,"#c85032"],[571,"#962800"],[908,"#c8ffc8"],[21830,"#007878"],[28946,"#960096"],[49835,"#ff96ff"]],"boots":[[4626,"#6f593d"],[11146,"#585808"],[6439,"#797160"],[12,"#413c3c"],[4758,"#81623a"],[10270,"#73726a"]],"skin":[[4550,"#bb8f6a"],[4537,"#a47f5d"],[5681,"#9e7a49"],[5673,"#836e42"],[5790,"#79582a"],[6806,"#644e24"],[8076,"#4c3d09"],[4574,"#d5a985"],[17050,"#007f00"],[0,"#0f0f0f"],[127,"#ffffff"],[33715,"#05989f"],[47545,"#6441a4"],[916,"#7f190d"]]};
+const PARTS_C = ['hair', 'torso', 'legs', 'boots', 'skin'];
+
 // OSRS packed HSL colour -> RGB (same maths the game and the library's exporter use)
 function hslToRgb(hsl) {
   const hue = ((hsl >> 10) & 63) / 64 + 0.5 / 64, sat = ((hsl >> 7) & 7) / 8 + 0.5 / 8, lum = (hsl & 127) / 128;
@@ -62,6 +68,8 @@ async function bake(job) {
   if (!parts.length) throw new Error('Nothing to build: no body parts or gear were found in the game files.');
   const model = new ModelDefinition(); model.rev229 = parts[0].rev229;
   for (const p of parts) model.mergeWith(p);
+  const pc = job.body?.colors || {};
+  PARTS_C.forEach((k, i) => { const c = COLORS[k][pc[k] | 0]; if (c && c[0] !== COLORS.find[i]) model.recolor(COLORS.find[i], c[0]); });
   const V = model.vertexPositionsX.length, F = model.faceVertexIndices1.length;
 
   // faces: indices + colour (alpha 255 = see-through in the game; we drop fully hidden faces)
@@ -105,6 +113,41 @@ async function bake(job) {
   return { ok: true, out: job.out, bytes: out.length, ...header };
 }
 
+// 0.12.0: item pictures (inventory models, turned the way the game shows them) and the body kits you can pick.
+async function icons(job) {
+  const cache = new RSCache(job.cacheDir.endsWith(path.sep) ? job.cacheDir : job.cacheDir + path.sep, () => {});
+  await cache.onload;
+  const res = {}, a = v => (v || 0) * Math.PI * 2 / 2048;
+  for (const id of job.ids || []) {
+    try {
+      const it = await cache.getItem(id), m = await cache.getDef(IndexType.MODELS.id, it.inventoryModel);
+      if (it.recolorToFind) it.recolorToFind.forEach((c, i) => m.recolor(c, it.recolorToReplace[i]));
+      const xa = a(it.xan2d), ya = a(it.yan2d), za = a(it.zan2d), P = [];
+      for (let i = 0; i < m.vertexPositionsX.length; i++) {
+        let x = m.vertexPositionsX[i], y = m.vertexPositionsY[i], z = m.vertexPositionsZ[i], c, s2;
+        c = Math.cos(ya); s2 = Math.sin(ya); [x, z] = [x * c + z * s2, z * c - x * s2];
+        c = Math.cos(za); s2 = Math.sin(za); [x, y] = [x * c + y * s2, y * c - x * s2];
+        c = Math.cos(xa); s2 = Math.sin(xa); [y, z] = [y * c - z * s2, y * s2 + z * c];
+        P.push([Math.round(x), Math.round(y), Math.round(z)]);
+      }
+      const F = [];
+      for (let f = 0; f < m.faceVertexIndices1.length; f++) { if ((m.faceAlphas?.[f] ?? 0) >= 250) continue;
+        F.push([m.faceVertexIndices1[f], m.faceVertexIndices2[f], m.faceVertexIndices3[f], ...hslToRgb(m.faceColors[f] & 0xffff)]); }
+      res[id] = { name: it.name, slot: it.wearPos1, P, F };
+    } catch {}
+  }
+  return { ok: true, icons: res };
+}
+async function kits(job) {
+  const cache = new RSCache(job.cacheDir.endsWith(path.sep) ? job.cacheDir : job.cacheDir + path.sep, () => {});
+  await cache.onload;
+  const out = [];
+  for (let id = 0; id < 400; id++) { let k; try { k = await cache.getDef(IndexType.CONFIGS.id, ConfigType.IDENTKIT.id, id); } catch { continue; }
+    if (k && !k.nonSelectable && k.bodyPartId >= 0 && k.bodyPartId < 14) out.push([id, k.bodyPartId]); }
+  return { ok: true, kits: out, colors: COLORS };
+}
+const run = job => job.mode === 'icons' ? icons(job) : job.mode === 'kits' ? kits(job) : bake(job);
+
 const port = process.parentPort;
-if (port) port.on('message', async (e) => { try { port.postMessage(await bake(e.data)); } catch (err) { port.postMessage({ ok: false, msg: String(err?.message || err) }); } process.exit(0); });
-else if (process.argv[2]) bake(JSON.parse(fs.readFileSync(process.argv[2], 'utf8'))).then(r => { console.log(JSON.stringify({ ...r, anims: Object.keys(r.anims || {}) })); process.exit(0); }, e => { console.error(e); process.exit(1); });
+if (port) port.on('message', async (e) => { try { port.postMessage(await run(e.data)); } catch (err) { port.postMessage({ ok: false, msg: String(err?.message || err) }); } process.exit(0); });
+else if (process.argv[2]) run(JSON.parse(fs.readFileSync(process.argv[2], 'utf8'))).then(r => { console.log(JSON.stringify({ ...r, anims: Object.keys(r.anims || {}), icons: r.icons && Object.keys(r.icons).length, kits: r.kits && r.kits.length })); process.exit(0); }, e => { console.error(e); process.exit(1); });
