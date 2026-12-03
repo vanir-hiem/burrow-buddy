@@ -1051,3 +1051,33 @@ body.popover #q-iron.fe>.fe-info{grid-column:1}
 .ctabs .prog{font-weight:400;font-size:11.5px}
 #chorecard [data-cpane][hidden]{display:none}
 @media (max-width:1100px){.cre .cre-f,.dkc{grid-template-columns:1fr}.eqc .eg{grid-template-columns:1fr}}
+
+/* 0.13.0: Character lives in Settings › Appearance */
+.chtabs{margin:0 0 12px}.chpane{display:none}.chpane.on{display:block}
+.chpane>.card{box-shadow:none;border:0;padding:0;margin:0 0 14px;background:none}
+#chcard .pv{cursor:grab}#char3d.m3{cursor:grab}
+
+/* 0.13.0 Timers: condensed rows, and the Manage grid of every patch */
+#timercard .timers{display:flex;flex-direction:column;gap:6px}
+.tmr{display:grid;grid-template-columns:34px minmax(0,1.4fr) minmax(60px,1fr) auto auto;gap:10px;align-items:center;background:var(--card2);border:1px solid var(--line);border-radius:9px;padding:6px 10px}
+.tmr .art,.tmg .art{width:32px;height:32px;border-radius:7px;background:#1c1512;display:grid;place-items:center}.tmr .art img,.tmg .art img{max-width:28px;max-height:28px;image-rendering:pixelated}
+.tmr .nm b{display:block;font-size:13px}.tmr .nm small{color:var(--muted);font-size:11.5px}
+.tmr.ready{border-color:#3f7a3f;background:linear-gradient(#22321f,#1f2a1c)}.tmr.ready .nm small{color:var(--ok);font-weight:600}.tmr .bt{display:flex;gap:4px}
+.tmgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:6px}.tmg input[type=checkbox]{width:auto;flex:none;margin:0}
+.tmg{display:flex;gap:8px;align-items:center;border:1px dashed var(--line);border-radius:9px;padding:6px 8px;cursor:pointer;opacity:.7}.tmg.on{opacity:1;border-style:solid}
+.tmg .nm{display:flex;flex-direction:column;min-width:0;flex:1}.tmg .nm b{font-size:12.5px}.tmg .nm small{color:var(--muted)}.tmg select{padding:2px 4px;font-size:11.5px;max-width:100%}
+#timercard.editing .timers{display:block}
+
+/* 0.13.0 accounts */
+#acct-list{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}.acct{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:9px;padding:6px 8px}
+.acct.on{border-color:var(--accent,#c9a227)}.acct input{width:150px}.acct .pill{font-size:11px;padding:2px 8px;border-radius:999px;background:var(--card2);color:var(--ok)}
+.acct-add{align-items:center;gap:8px}.acct-add .plus{font-weight:700;color:var(--muted)}.acct-now{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.acctsw{font-size:12px;padding:3px 6px;max-width:150px}#q-iron>.acctsw{position:absolute;right:10px;top:10px;z-index:4}
+#q-iron{position:relative}
+#chcard .seg{display:inline-flex;background:#1c1512;border-radius:8px;padding:2px}
+#chcard .seg button{background:transparent;color:var(--muted);border-radius:6px;padding:5px 12px;box-shadow:none;border:0}
+#chcard .seg button.on{background:#3a2c24;color:var(--ink)}
+#chcard .chtabs{display:flex;gap:4px}
+#chcard .chtabs button{appearance:none;margin:0;font:inherit;font-size:13px;padding:4px 12px;border:1px solid var(--line);border-radius:999px;color:var(--muted);background:transparent;box-shadow:none}
+#chcard .chtabs button.on{border-color:var(--accent);background:var(--card2,#251d19);color:var(--ink)}
+#chcard .chpane>.card>.ch{display:flex;align-items:baseline;gap:8px}#chcard .chpane>.card>.ch h3{margin:0 0 8px}

@@ -1,12 +1,12 @@
-/* Skins (0.10.0): colour themes for the panel, the tray popover, Bidoof's bubble and the phone view.
-   A skin is a set of colours. Bidoof Classic is the original stylesheet, untouched. Every other skin is
+/* Skins (0.10.0): colour themes for the panel, the tray popover, his bubble and the phone view.
+   A skin is a set of colours. Burrow Classic is the original stylesheet, untouched. Every other skin is
    made by re-colouring the page's stylesheets as they load: Classic's warm-brown greys move to the skin's
    hue and lightness, the amber accent can be swapped, and light skins flip dark surfaces to light ones.
    So any style added later is skinned too, with no colour list to keep in sync.
-   Shared by the panel (panel.html), Bidoof's window (renderer/index.html) and the phone (/skins.js). */
+   Shared by the panel (panel.html), the desktop window (renderer/index.html) and the phone (/skins.js). */
 (function (root) {
   const SKINS = {
-    classic:  { name: 'Bidoof Classic', mode: 'dark', note: 'What you have now', sw: ['#1c1512', '#2c221d', '#e0a35a'] },
+    classic:  { name: 'Burrow Classic', mode: 'dark', note: 'What you have now', sw: ['#1c1512', '#2c221d', '#e0a35a'] },
     dark:     { name: 'Dark',     mode: 'dark',  H: 220, S: .04, sw: ['#151617', '#222324', '#e0a35a'] },
     sunrise:  { name: 'Sunrise',  mode: 'light', H: 22,  S: .55, grad: 'linear-gradient(160deg,#fff7ec 0%,#ffe6d2 55%,#ffd3c0 100%)', side: 'rgba(255,240,226,.55)', sw: ['#fff7ec', '#ffd3c0', '#c0601a'] },
     lilac:    { name: 'Lilac',    mode: 'light', H: 262, S: .32, grad: 'linear-gradient(160deg,#fcfaff 0%,#eee6fb 55%,#e1d4f6 100%)', side: 'rgba(244,238,253,.6)', accent: '#7a4fc4', sw: ['#fcfaff', '#e1d4f6', '#7a4fc4'] },
@@ -88,7 +88,7 @@
     return id;
   }
 
-  // Bidoof's speech bubble: [background, text, border, button, button text]. Off = always the cream one.
+  // his speech bubble: [background, text, border, button, button text]. Off = always the cream one.
   const CREAM = ['#fff7e6', '#4a3320', '#4a3320', '#4a3320', '#fff7e6'];
   function bubble(id, follows = true) {
     const sk = SKINS[id];

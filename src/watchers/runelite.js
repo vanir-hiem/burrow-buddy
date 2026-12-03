@@ -31,6 +31,17 @@ function pickProfile(props) {
   const name = rsn().toLowerCase(); const list = Object.entries(ids).map(([id, x]) => ({ id, ...x }));
   return list.find(x => x.displayName?.toLowerCase() === name && x.type === 'STANDARD') || null;
 }
+// 0.13.0: the RuneLite account you logged in last (its Time Tracking or Slayer values were written most recently)
+function lastLogin() {
+  let props; try { props = readProps(); } catch { return null; }
+  const names = {}, at = {};
+  for (const [k, v] of Object.entries(props)) {
+    let m = k.match(/^rsprofile\.rsprofile\.([^.]+)\.displayName$/); if (m) { names[m[1]] = v; continue; }
+    m = k.match(/^(?:timetracking|slayer)\.rsprofile\.([^.]+)\./); if (m) { const t = +String(v).split(':')[1] || 0; if (t > (at[m[1]] || 0)) at[m[1]] = t; }
+  }
+  const best = Object.entries(at).filter(([id]) => names[id]).sort((a, b) => b[1] - a[1])[0];
+  return best ? names[best[0]] : null;
+}
 const val = (props, key) => { const v = props[key]; if (!v) return null; const [a, b] = v.split(':'); return { v: +a, t: +b * 1000 }; };
 // Herb patches that share varbit 4774: Falador, Catherby, Ardougne, Port Phasmatys, Hosidius, Civitas.
 const HERB_PATCHES = { 12083: 'Falador', 11062: 'Catherby', 10548: 'Ardougne', 14391: 'Morytania', 6967: 'Hosidius', 6192: 'Civitas' };
@@ -101,9 +112,9 @@ function parseShot(folder, file) {
   }
 }
 const PARTY = {
-  level: (m) => m.big ? `${m.title}!!! 99! Cape time! Bidoof is doing the dance of his people.` : `${m.title}! *happy Bidoof wiggle*`,
+  level: (m) => m.big ? `${m.title}!!! 99! Cape time! I'm doing the dance of my people.` : `${m.title}! *happy wiggle*`,
   clog: (m) => `${m.item}! Purple loot dance! No GE, no trades, all you.`,
-  pet: () => 'A PET!!! Bidoof is losing his mind. Screenshot it, frame it, tell the clan.',
+  pet: () => 'A PET!!! I\'m losing my mind. Screenshot it, frame it, tell the clan.',
   ca: (m) => `${m.title}. Tasks don't do themselves. Nice.`,
   quest: (m) => `${m.title}. Quest cape inches closer.`,
   boss: (m) => `${m.title}. Milestone kill!`,
@@ -115,7 +126,7 @@ const seenShots = new Set();
 function onShot(full) {
   if (seenShots.has(full)) return; seenShots.add(full);
   let st; try { st = fs.statSync(full); } catch { return; }
-  if (st.mtimeMs < startedAt) return; // only shots taken while Bidoof runs
+  if (st.mtimeMs < startedAt) return; // only shots taken while the app runs
   const rel = path.relative(view.shotsDir, full).split(path.sep); if (rel.length < 2) return;
   const m = parseShot(rel[0], rel[rel.length - 1]); if (!m) return;
   const saved = moments.add({ ...m, at: st.mtimeMs, file: full, source: 'screenshot' });
@@ -177,4 +188,4 @@ function thumb(file, width = 220) {
     return img.resize({ width }).toDataURL();
   } catch { return null; }
 }
-module.exports = { start, tick, view: () => view, thumb, _parseShot: parseShot, _timers: timers, _herbState: herbState, _slayer: slayer, _slayerDone: slayerDone, _pickProfile: pickProfile, _onShot: onShot, _dir: dir };
+module.exports = { lastLogin, start, tick, view: () => view, thumb, _parseShot: parseShot, _timers: timers, _herbState: herbState, _slayer: slayer, _slayerDone: slayerDone, _pickProfile: pickProfile, _onShot: onShot, _dir: dir };

@@ -1,67 +1,16 @@
-// Sprite sheets are PMD-style: frames across, direction rows down (row 0 = facing the viewer). Durations are 1/60s ticks.
-const SCALE = 4;
-const ANIMS = {
-  sleep: { src: 'Sleep', fw: 24, fh: 24, dur: [30, 35], row: 0, box: { x: 1, y: 4, w: 20, h: 17 }, head: [[12,10,4],[12,10,4]] },
-  wake:  { src: 'Wake',  fw: 32, fh: 24, dur: [8, 6, 14, 4, 10], row: 0, box: { x: 4, y: 1, w: 26, h: 18 }, head: [[17,11,5],[17,12,4],[13,12,4],[13,11,4],[17,9,3]] },
-  idle:  { src: 'Idle',  fw: 32, fh: 32, dur: [20, 14, 20, 14], row: 0, box: { x: 8, y: 2, w: 17, h: 23 }, head: [[16,13,2],[16,16,3],[16,13,2],[16,16,3]] },
-  hop:   { src: 'Hop',   fw: 32, fh: 80, dur: [2, 1, 2, 3, 4, 4, 3, 2, 1, 2], row: 0, box: { x: 8, y: 4, w: 17, h: 43 }, head: [[16,40,27],[16,27,19],[16,21,13],[16,17,9],[16,16,8],[16,17,4],[16,15,4],[16,19,8],[16,25,14],[16,40,27]] },
-  nod:   { src: 'Nod',   fw: 32, fh: 32, dur: [4, 8, 10, 8, 4], row: 0, box: { x: 8, y: 3, w: 17, h: 22 }, head: [[16,16,3],[17,15,3],[16,16,3],[17,15,3],[16,16,3]] },
-  hurt:  { src: 'Hurt',  fw: 40, fh: 48, dur: [2, 8], row: 0, box: { x: 11, y: 0, w: 19, h: 30 }, head: [[20,20,9],[20,19,8]], eyeAdj: -2 },
-  pain:  { src: 'Pain',  fw: 32, fh: 40, dur: [4, 1, 1, 1, 2, 1, 4, 2, 2, 2, 2, 2], row: 0, box: { x: 3, y: 0, w: 25, h: 26 }, head: [[15,17,11],[17,12,5],[17,11,4],[17,10,3],[14,11,5],[14,13,7],[14,16,10],[15,16,10],[14,16,10],[15,16,10],[14,16,10],[15,16,10]] },
-  eat:   { src: 'Eat',   fw: 24, fh: 24, dur: [6, 8, 6, 8], row: 0, box: { x: 3, y: 1, w: 19, h: 16 }, head: [[12,9,2],[11,9,1],[12,9,2],[13,9,1]] }
-};
-const TICK = 1000 / 60 * 2; // slow slightly for readability
-const HEADROOM = 9; // sprite px above the tallest frame, so hats fit
-
+// The desktop window: your character (built from the game files RuneLite keeps), the speech bubble, and since 0.13.0 the
+// extras: skill cape emotes, pets walking past, the raids light beam and random event visitors.
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d', { willReadFrequently: true });
 const bubble = document.getElementById('bubble'), bubbleText = document.getElementById('bubble-text'), bubbleActions = document.getElementById('bubble-actions');
 const zzz = document.getElementById('zzz'), dot = document.getElementById('dot'), fx = document.getElementById('fx');
 const wrap = document.getElementById('wrap');
-const imgs = {}, wearImgs = {};
 let cur = null, frame = 0, nextAt = 0, loop = true, onDone = null;
-let STAGE_W = 0, STAGE_H = 0;
-let hitBody = null, hitHat = null; // where Bidoof (and his hat) were last drawn, in canvas px, for click-through
-let wear = { hat: null, glasses: null };
 let tips = []; // personalised lines pushed from the main process (Wise Old Man stats etc.)
-// 0.11.0: the OSRS mascot. When chosen, Bidoof's moods play official OSRS animations on your character instead.
+// Moods (sleep, wake, hop...) play official OSRS animations on your character.
 let M3 = null, mascotCfg = null, extraTimer = 0;
 const MASCOT_MAP = { sleep: 'sit', wake: 'stand', idle: 'idle', hop: 'joy', nod: 'yes', hurt: 'cry', pain: 'block', eat: 'eat' };
 
-function loadImg(src) { return new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; }); }
-async function load() {
-  for (const a of Object.values(ANIMS)) imgs[a.src] = await loadImg(`../assets/sprites/${a.src}.png`);
-  for (const a of Object.values(ANIMS)) { STAGE_W = Math.max(STAGE_W, a.box.w); STAGE_H = Math.max(STAGE_H, a.box.h); }
-  STAGE_W += 8; STAGE_H += 2 + HEADROOM;
-  cv.width = STAGE_W * SCALE; cv.height = STAGE_H * SCALE;
-}
-async function wearImg(kind, name) {
-  if (!name) return null;
-  const key = kind + '-' + name;
-  if (!(key in wearImgs)) wearImgs[key] = await loadImg(`../assets/wear/${key}.png`);
-  return wearImgs[key];
-}
-
-function draw() {
-  if (M3 || !ANIMS[cur]) return;
-  const a = ANIMS[cur], img = imgs[a.src];
-  ctx.clearRect(0, 0, cv.width, cv.height);
-  ctx.imageSmoothingEnabled = false;
-  const b = a.box;
-  const ox = Math.round((STAGE_W - b.w) / 2) - b.x, oy = (STAGE_H - b.h - 1) - b.y; // frame-space -> stage-space offset
-  ctx.drawImage(img, frame * a.fw + b.x, a.row * a.fh + b.y, b.w, b.h, (ox + b.x) * SCALE, (oy + b.y) * SCALE, b.w * SCALE, b.h * SCALE);
-  hitBody = { x: (ox + b.x) * SCALE, y: (oy + b.y) * SCALE, w: b.w * SCALE, h: b.h * SCALE }; hitHat = null;
-  const h = a.head && a.head[frame];
-  if (!h) return;
-  const [hx, hy, crown] = h;
-  const g = wear.glasses && wearImgs['glasses-' + wear.glasses];
-  if (g) {
-    const eyeY = hy - 1 + (a.eyeAdj || 0);
-    ctx.drawImage(g, (ox + hx - Math.floor(g.width / 2)) * SCALE, (oy + eyeY - Math.floor(g.height / 2)) * SCALE, g.width * SCALE, g.height * SCALE);
-  }
-  const t = wear.hat && wearImgs['hats-' + wear.hat];
-  if (t) { hitHat = { x: (ox + hx - Math.floor(t.width / 2)) * SCALE, y: (oy + crown - t.height + 2) * SCALE, w: t.width * SCALE, h: t.height * SCALE }; ctx.drawImage(t, hitHat.x, hitHat.y, hitHat.w, hitHat.h); }
-}
-// 0.9.1: place the bubble's tail just above the top of Bidoof's resting pose (or hat). Hops don't move it.
+// 0.9.1: place the bubble's tail just above the top of his head in the resting pose. Hops don't move it.
 const BUBBLE_GAP = 6, TAIL = 11;
 function placeBubble(name) {
   if (M3) { // from the top of his head in the resting pose (sitting is lower than standing)
@@ -70,20 +19,10 @@ function placeBubble(name) {
     const over = 2 - (window.innerHeight - bottom - bubble.offsetHeight); if (over > 0) bottom = Math.max(0, bottom - over);
     bubble.style.bottom = bottom + 'px'; return;
   }
-  const a = ANIMS[name === 'hop' ? 'idle' : name] || ANIMS.idle, b = a.box;
-  const oy = (STAGE_H - b.h - 1) - b.y;
-  let top = oy + b.y;                                   // stage px from the top of the canvas
-  const h = a.head && a.head[0], t = wear.hat && wearImgs['hats-' + wear.hat];
-  if (h && t) top = Math.min(top, oy + h[2] - t.height + 2);
-  const headY = cv.getBoundingClientRect().top + top * SCALE; // window px
-  let bottom = Math.max(0, window.innerHeight - headY + BUBBLE_GAP + TAIL);
-  // a very long bubble would run off the top of the window: let it come down over his head instead
-  const over = 2 - (window.innerHeight - bottom - bubble.offsetHeight);
-  if (over > 0) bottom = Math.max(0, bottom - over);
-  bubble.style.bottom = bottom + 'px';
+  bubble.style.bottom = '70px'; // nothing built yet
 }
 function play(name, { repeat = true, done = null } = {}) {
-  if (M3) { // Bidoof's mood names map onto official OSRS animations; mascot-only names (dance, wave...) play as they are
+  if (M3) { // mood names map onto official OSRS animations; emote names (dance, wave...) play as they are
     const was = cur; cur = name; loop = repeat; onDone = null; nextAt = Infinity; placeBubble(name);
     zzz.classList.toggle('on', name === 'sleep');
     // 0.12.0: while Discord says you're training, his base loop is that skill (with his best gear), and he doesn't rest
@@ -96,20 +35,7 @@ function play(name, { repeat = true, done = null } = {}) {
     else if (!M3.play(anim, { repeat, done })) done && done();
     return;
   }
-  cur = name; frame = 0; loop = repeat; onDone = done; placeBubble(name);
-  draw(); nextAt = performance.now() + ANIMS[name].dur[0] * TICK;
-  zzz.classList.toggle('on', name === 'sleep');
-}
-function tick(t) {
-  if (cur && t >= nextAt) {
-    const a = ANIMS[cur];
-    if (frame + 1 >= a.dur.length) {
-      if (loop) frame = 0;
-      else { const d = onDone; onDone = null; nextAt = Infinity; if (d) d(); requestAnimationFrame(tick); return; }
-    } else frame++;
-    draw(); nextAt = t + a.dur[frame] * TICK;
-  }
-  requestAnimationFrame(tick);
+  cur = name; placeBubble(name); zzz.classList.toggle('on', name === 'sleep'); if (done) setTimeout(done, 600);
 }
 
 // ---- behaviour ----
@@ -119,7 +45,7 @@ function say(text, ms = 6500, actions = []) {
   bubbleActions.innerHTML = '';
   for (const a of actions) {
     const btn = document.createElement('button'); btn.textContent = a.label;
-    btn.addEventListener('click', (e) => { e.stopPropagation(); window.buddy?.action(a.id); bubble.classList.remove('show', 'hov'); setHot(false); });
+    btn.addEventListener('click', (e) => { e.stopPropagation(); if (a.run) a.run(); else window.buddy?.action(a.id); bubble.classList.remove('show', 'hov'); setHot(false); });
     bubbleActions.appendChild(btn);
   }
   placeBubble(cur || 'idle');
@@ -173,11 +99,6 @@ function onClick() {
   });
   if (wasSleeping) say(pick('wake'), 2500);
 }
-function feed() {
-  clearTimeout(sleepTimer); state = 'awake';
-  play('eat', { repeat: false, done: () => play('eat', { repeat: false, done: () => { play('nod', { repeat: false, done: () => play('idle') }); hearts(3); } }) });
-  say(pick('fed')); scheduleSleep(10000);
-}
 function pet() {
   clearTimeout(sleepTimer); const was = state;
   const go = () => { play('nod', { repeat: false, done: () => play('idle') }); hearts(4); say(pick('pet')); scheduleSleep(9000); };
@@ -187,8 +108,8 @@ function pet() {
 function celebrate() {
   const g = document.createElement('img'); g.src = '../assets/clan/fun/loot-purple.gif'; g.className = 'loot';
   fx.appendChild(g); setTimeout(() => g.remove(), 4200);
-  if (M3) play('cheer', { repeat: false, done: () => play('dance', { repeat: false, done: () => play('idle') }) });
-  else play('hop', { repeat: false, done: () => play('hop', { repeat: false, done: () => play('nod', { repeat: false, done: () => play('idle') }) }) });
+  play('cheer', { repeat: false, done: () => play('dance', { repeat: false, done: () => play('idle') }) });
+  bigBeam(EX.beam?.purple ? 'purple' : 'white');
   hearts(5, '★');
 }
 function tapFoot(n = 3) { play('nod', { repeat: false, done: () => (n > 1 ? tapFoot(n - 1) : play(state === 'hurt' ? 'hurt' : 'idle')) }); }
@@ -198,7 +119,7 @@ function onMood({ mood, message, actions = [], anim }) {
   clearTimeout(sleepTimer);
   if (mood === 'ok') { if (state === 'hurt') state = 'awake'; setDot(''); if (message) say(message, 7000, actions); if (state !== 'sleep') { play('idle'); scheduleSleep(5000); } return; }
   if (mood === 'cheer') {
-    const go = () => { if (!special(anim)) play(anim || 'hop', { repeat: false, done: () => play('idle') }); say(message || cheerLine(), 9000, actions); if (message) hearts(2, '★'); state = 'awake'; scheduleSleep(12000); };
+    const go = () => { if (!special(anim)) play(anim || 'hop', { repeat: false, done: () => play('idle') }); say(message || cheerLine(), 9000, actions); if (message) hearts(2, '★'); if (/\b99\b/.test(message || '')) bigBeam('white'); state = 'awake'; scheduleSleep(12000); };
     if (state === 'sleep') wakeUp(go); else go();
     return;
   }
@@ -222,7 +143,8 @@ function onMood({ mood, message, actions = [], anim }) {
 
 // ---- mouse: click vs drag, right-click menu, click-through elsewhere ----
 let down = null;
-wrap.addEventListener('mousedown', e => { if (e.button === 0 && onBidoof(e.clientX, e.clientY)) down = { x: e.screenX, y: e.screenY, moved: false }; });
+wrap.addEventListener('mousedown', e => { if (e.button === 0 && onHim(e.clientX, e.clientY)) down = { x: e.screenX, y: e.screenY, moved: false }; });
+document.addEventListener('mousedown', e => { const L = e.button === 0 && !down && onLayer(e.clientX, e.clientY); if (L) { e.stopPropagation(); L.click?.(); } });
 window.addEventListener('mousemove', e => {
   if (!down) return;
   const dx = e.screenX - down.x, dy = e.screenY - down.y;
@@ -234,31 +156,22 @@ window.addEventListener('mouseup', e => {
   if (m) { window.buddy?.dragEnd(); track(e.clientX, e.clientY); return; }
   onClick();
 });
-wrap.addEventListener('dblclick', e => { if (onBidoof(e.clientX, e.clientY)) window.buddy?.action('open-panel'); });
-wrap.addEventListener('contextmenu', e => { e.preventDefault(); if (onBidoof(e.clientX, e.clientY)) window.buddy?.action('context-menu'); });
-// 0.9.1 click-through: the window ignores the mouse (Electron still forwards moves to us). Only Bidoof's
+wrap.addEventListener('dblclick', e => { if (onHim(e.clientX, e.clientY)) window.buddy?.action('open-panel'); });
+wrap.addEventListener('contextmenu', e => { e.preventDefault(); if (onHim(e.clientX, e.clientY)) window.buddy?.action('context-menu'); });
+// 0.9.1 click-through: the window ignores the mouse (Electron still forwards moves to us). Only his
 // own pixels, the bubble's buttons and its × catch clicks; the bubble text, padding and empty space never do.
-let hot = false, overBidoof = false, peekTimer = 0, pixelHits = null;
-function onBidoof(x, y) {
-  if (M3) { const r = M3.canvas.getBoundingClientRect(); // his drawn pixels, with a couple of px of margin
-    if (x < r.left || y < r.top || x >= r.right || y >= r.bottom) return false;
-    try { return M3.hit(x - r.left, y - r.top, 2); } catch { return false; } }
-  const r = cv.getBoundingClientRect();
+let hot = false, overHim = false, peekTimer = 0, pixelHits = null;
+function onHim(x, y) {
+  if (!M3) return false;
+  const r = M3.canvas.getBoundingClientRect(); // his drawn pixels, with a couple of px of margin
   if (x < r.left || y < r.top || x >= r.right || y >= r.bottom) return false;
-  const px = (x - r.left) * cv.width / r.width, py = (y - r.top) * cv.height / r.height;
-  // Exact: is there a drawn pixel here, or within one sprite pixel? (Works in Electron; plain browsers block it.)
-  if (pixelHits !== false) try {
-    for (const [dx, dy] of [[0, 0], [-SCALE, 0], [SCALE, 0], [0, -SCALE], [0, SCALE]]) {
-      const qx = Math.floor(px + dx), qy = Math.floor(py + dy);
-      if (qx >= 0 && qy >= 0 && qx < cv.width && qy < cv.height && ctx.getImageData(qx, qy, 1, 1).data[3] > 0) return true;
-    }
-    pixelHits = true; return false;
-  } catch { pixelHits = false; }
-  // Fallback: an oval inside the frame he's drawn in (plus a sprite pixel of margin), and the hat's box.
-  const m = SCALE, B = hitBody, H = hitHat;
-  if (B) { const cx = B.x + B.w / 2, cy = B.y + B.h / 2, rx = B.w / 2 + m, ry = B.h / 2 + m;
-    if (((px - cx) / rx) ** 2 + ((py - cy) / ry) ** 2 <= 1) return true; }
-  return !!(H && px >= H.x - m && px <= H.x + H.w + m && py >= H.y - m && py <= H.y + H.h + m);
+  try { return M3.hit(x - r.left, y - r.top, 2); } catch { return false; }
+}
+// 0.13.0: a pet or visitor under the mouse
+function onLayer(x, y) {
+  for (const k of ['visitor', 'pet', 'follower']) { const L = layers[k]; if (!L?.m) continue; const r = L.m.canvas.getBoundingClientRect();
+    if (x >= r.left && y >= r.top && x < r.right && y < r.bottom) try { if (L.m.hit(x - r.left, y - r.top, 3)) return L; } catch {} }
+  return null;
 }
 function setHot(v) { if (v === hot) return; hot = v; window.buddy?.ignoreMouse(!v); }
 function track(x, y) {
@@ -267,22 +180,23 @@ function track(x, y) {
   bubble.classList.toggle('hov', shown && x >= r.left - 12 && x <= r.right + 12 && y >= r.top - 12 && y <= r.bottom + 4);
   const el = document.elementFromPoint(x, y);
   const onBtn = !!(shown && el && el.closest('#bubble button')) || !!(el && el.closest('#clue.on, #rw.on'));
-  const onB = onBidoof(x, y);
-  if (onB !== overBidoof) {                             // hover "peek" line after resting on him for a moment
-    overBidoof = onB; clearTimeout(peekTimer);
+  const onB = onHim(x, y), onL = !!onLayer(x, y);
+  if (onB !== overHim) {                             // hover "peek" line after resting on him for a moment
+    overHim = onB; clearTimeout(peekTimer);
     if (onB) peekTimer = setTimeout(() => { if (!bubble.classList.contains('show') && state !== 'hurt') window.buddy?.action('peek'); }, 900);
   }
-  wrap.style.cursor = onB ? 'pointer' : 'default';
-  setHot(onBtn || onB);
+  document.body.style.cursor = onB || onL ? 'pointer' : 'default';
+  setHot(onBtn || onB || onL);
 }
 window.addEventListener('mousemove', e => track(e.clientX, e.clientY));
-document.addEventListener('mouseleave', () => { if (!down) { bubble.classList.remove('hov'); overBidoof = false; clearTimeout(peekTimer); setHot(false); } });
-window.buddy?.onUnhot?.(() => { hot = false; bubble.classList.remove('hov'); overBidoof = false; clearTimeout(peekTimer); });
+document.addEventListener('mouseleave', () => { if (!down) { bubble.classList.remove('hov'); overHim = false; clearTimeout(peekTimer); setHot(false); } });
+window.buddy?.onUnhot?.(() => { hot = false; bubble.classList.remove('hov'); overHim = false; clearTimeout(peekTimer); });
 document.getElementById('bubble-x').addEventListener('click', e => { e.stopPropagation(); clearTimeout(bubbleTimer); bubble.classList.remove('show', 'hov'); setHot(false); });
 
-// 0.11.0: switch between Bidoof and the OSRS mascot, and the random "idle extras" (a cute or funny emote now and then)
+// 0.11.0: load his model, and the random "idle extras" (a cute or funny emote now and then)
+let told = false;
 async function setMascot(m) {
-  const prev = mascotCfg; mascotCfg = m || { kind: 'bidoof' };
+  const prev = mascotCfg; mascotCfg = m || { kind: 'none' };
   const want = (mascotCfg.kind === 'osrs' || mascotCfg.kind === 'char') && window.Mascot3D;
   if (want && M3 && prev && prev.ver === mascotCfg.ver && !restModel) M3.set({ look: mascotCfg.look, size: mascotCfg.size, face: mascotCfg.face });
   else if (want) {
@@ -290,10 +204,11 @@ async function setMascot(m) {
     restModel = null; if (M3) { M3.dispose(); M3 = null; }
     if (buf) try { M3 = Mascot3D.create(wrap, buf, mascotCfg); } catch (e) { console.warn('mascot', e); M3 = null; }
   } else if (M3) { M3.dispose(); M3 = null; restModel = null; }
-  cv.style.display = M3 ? 'none' : '';
-  let name = cur || 'sleep'; cur = null; if (name === 'wake' || (!M3 && !ANIMS[name])) name = 'idle'; // mascot-only emotes have no Bidoof sprite
+  cv.style.display = 'none';
+  let name = cur || 'sleep'; cur = null; if (name === 'wake') name = 'idle';
   play(state === 'hurt' ? 'hurt' : name);
-  scheduleExtra();
+  if (!M3 && !told) { told = true; say("Open RuneLite once and log in, so I can build your character from the game files.", 12000); }
+  scheduleExtra(); paintLayers();
 }
 // 0.12.0 rest: he sits down once, then loops a rest animation. Several can be ticked in Settings; he takes turns
 // (each time he rests, or every 10 / 30 minutes). The tea break needs his cup, which is its own small model.
@@ -357,24 +272,81 @@ function scheduleExtra() {
 }
 function idleExtra(pick) {
   if (!M3 || state === 'hurt' || down) return false;
-  const pool = (pick ? [pick] : (mascotCfg.extras || [])).filter(n => M3.has(n)); if (!pool.length) return false;
+  let pool = (pick ? [pick] : (mascotCfg.extras || [])).filter(n => M3.has(n));
+  if (!pick && EX.capeEmotes && M3.has('cape') && !restModel) pool = pool.concat(['cape', 'cape', 'cape']); // 0.13.0: in a skill cape he often shows it off
+  if (!pool.length) return false;
   const n = pool[Math.floor(Math.random() * pool.length)];
   clearTimeout(sleepTimer);
-  wakeUp(() => { state = 'awake'; play(n, { repeat: false, done: () => { play('idle'); scheduleSleep(7000); } }); });
+  const go = () => { state = 'awake'; const big = n === 'cape'; if (big) M3.set({ zoom: 1.7 }); // the cape's tree, anvil or fish needs room: he steps back
+    play(n, { repeat: false, done: () => { if (big) M3?.set({ zoom: 1 }); play('idle'); scheduleSleep(7000); } }); };
+  if (n === 'cape' && restModel) swapModel(null).then(() => wakeUp(go)); else wakeUp(go);
   return true;
 }
 
-async function setWear(w) {
-  wear = { hat: w.hat || null, glasses: w.glasses || null };
-  await wearImg('hats', wear.hat); await wearImg('glasses', wear.glasses);
-  if (cur) { draw(); placeBubble(cur); }
+// ---- 0.13.0 extras: layers next to (or behind) him, each its own small 3D view at his scale ----
+let EX = { capeEmotes: true, pets: [], follower: null, events: true, beam: { mode: 'big' } };
+const stage = document.getElementById('stage'), layers = {}, extraBufs = {};
+async function extraBuf(what) { const k = JSON.stringify(what); if (!extraBufs[k]) { try { extraBufs[k] = await window.buddy?.extraModel?.(what); } catch {} if (!extraBufs[k]) delete extraBufs[k]; } return extraBufs[k]; }
+const tallNow = () => { const b = M3?.info?.bounds; return b ? Math.max(1, b.maxY - Math.min(0, b.minY)) : 0; };
+function dropLayer(k) { const L = layers[k]; if (!L) return; cancelAnimationFrame(L.raf); clearTimeout(L.t); try { L.m?.dispose(); } catch {} L.el.remove(); delete layers[k]; }
+async function addLayer(k, what, { dx = 0, face = 0, behind = false, anim = 'idle' } = {}) {
+  dropLayer(k); if (!M3) return null;
+  const buf = await extraBuf(what); if (!buf || !M3) return null;
+  const el = document.createElement('div'); el.className = 'layer ' + k; if (behind) el.style.zIndex = 0;
+  stage.insertBefore(el, behind ? wrap : bubble);
+  let m; try { m = Mascot3D.create(el, buf, { look: mascotCfg?.look, size: mascotCfg?.size, face, refTall: tallNow() }); } catch (e) { console.warn('layer', e); el.remove(); return null; }
+  m.play(anim); const L = layers[k] = { el, m, x: dx }; el.style.transform = `translateX(calc(-50% + ${dx}px))`; return L;
 }
-
-load().then(async () => {
-  window.__buddy = { play, say, onMood, celebrate, dayMood, onClick, feed, pet, setWear, setMascot, idleExtra, ANIMS, get state() { return state; }, get mascot() { return M3; } };
-  sleep(); requestAnimationFrame(tick);
+const halfW = () => (window.innerWidth / 2);
+// the light beam: behind him, always (white or purple, once unlocked) or for about 20 seconds when something big happens
+async function showBeam(color) { const L = await addLayer('beam', { beam: color }, { behind: true }); if (L) L.color = color; return L; }
+function bigBeam(color) {
+  const b = EX.beam || {}; if (b.mode !== 'big' || !b[color] && !(color === 'purple' && b.white)) return;
+  const c = b[color] ? color : 'white';
+  showBeam(c).then(L => { if (L) L.t = setTimeout(() => { if (layers.beam === L) dropLayer('beam'); }, 20000); });
+}
+function paintBeam() { const b = EX.beam || {}; if ((b.mode === 'white' || b.mode === 'purple') && b[b.mode]) { if (layers.beam?.color !== b.mode) showBeam(b.mode); } else if (layers.beam && !layers.beam.t) dropLayer('beam'); }
+// pets: every 10 to 20 minutes one of yours walks in from the side, says hello, and walks back out. Click it to see who it is.
+let petTimer = 0;
+function schedulePet() { clearTimeout(petTimer); if (!EX.pets?.length) return; petTimer = setTimeout(() => { walkPet(); schedulePet(); }, (10 + Math.random() * 10) * 60e3); }
+async function walkPet(now) {
+  if (!M3 || layers.pet || layers.visitor || state === 'hurt' || (!now && document.hidden)) return;
+  const list = (EX.pets || []).filter(p => p.id !== EX.follower); if (!list.length) return;
+  const p = list[Math.floor(Math.random() * list.length)], fromRight = Math.random() < 0.5, edge = halfW() + 40, stop = fromRight ? 70 : -70;
+  const L = await addLayer('pet', { npc: p.id }, { dx: fromRight ? edge : -edge, face: fromRight ? 90 : -90, anim: 'walk' }); if (!L) return;
+  L.click = () => say(`${p.name}. One of your pets.`, 4000);
+  let x = L.x, dir = fromRight ? -1 : 1, stage2 = 0;
+  const step = () => {
+    if (layers.pet !== L) return;
+    if (stage2 === 0) { x += dir * 1.4; if ((dir < 0 && x <= stop) || (dir > 0 && x >= stop)) { stage2 = 1; L.m.play('idle'); L.m.set({ face: fromRight ? 30 : -30 }); setTimeout(() => { stage2 = 2; dir = -dir; L.m.set({ face: dir < 0 ? 90 : -90 }); L.m.play('walk'); }, 2500); } }
+    else if (stage2 === 2) { x += dir * 1.4; if (Math.abs(x) > edge) { dropLayer('pet'); return; } }
+    L.el.style.transform = `translateX(calc(-50% + ${x}px))`; L.raf = requestAnimationFrame(step);
+  };
+  L.raf = requestAnimationFrame(step);
+}
+function paintFollower() {
+  const p = (EX.pets || []).find(x => x.id === EX.follower);
+  if (!p) { dropLayer('follower'); return; }
+  if (layers.follower?.id === p.id) return;
+  addLayer('follower', { npc: p.id }, { dx: -62, face: 25 }).then(L => { if (L) { L.id = p.id; L.click = () => say(`${p.name} follows you around.`, 4000); } });
+}
+// random events: the visitor stands next to him for 2 minutes. Click them (or the button) for the reward.
+async function visit(ev) {
+  if (!ev || !M3) return;
+  const L = await addLayer('visitor', { npc: ev.npc }, { dx: 72, face: -30 }); if (!L) return;
+  const claim = () => { window.buddy?.action('visitor:' + ev.token); dropLayer('visitor'); bubble.classList.remove('show'); };
+  L.click = claim; L.t = setTimeout(() => { if (layers.visitor === L) { dropLayer('visitor'); } }, 120e3);
+  say(`${ev.name}: "${ev.line}"`, 120e3, [{ label: 'Talk', run: claim }]);
+}
+function paintLayers() { if (!M3) { for (const k of Object.keys(layers)) dropLayer(k); return; } for (const L of Object.values(layers)) try { L.m.set({ look: mascotCfg?.look, size: mascotCfg?.size }); } catch {} paintBeam(); paintFollower(); }
+function setExtras(x) { EX = { ...EX, ...(x || {}) }; paintLayers(); schedulePet(); }
+Promise.resolve().then(async () => {
+  window.__buddy = { play, say, onMood, celebrate, dayMood, onClick, pet, setMascot, idleExtra, walkPet, showBeam, visit, get state() { return state; }, get mascot() { return M3; } };
+  sleep();
   window.buddy?.onMood(onMood);
-  window.buddy?.onWear(setWear);
+  window.buddy?.onExtras?.(setExtras);
+  window.buddy?.onExtrasDo?.(k => { if (k === 'pet') walkPet(true); });
+  window.buddy?.onVisitor?.(visit);
   window.buddy?.onMascot?.(setMascot);
   window.buddy?.onClue?.(onClue);
   window.buddy?.onMascotPlay?.(n => { if (!idleExtra(n) && M3 && M3.has(n)) { state = 'awake'; play(n, { repeat: false, done: () => { play('idle'); scheduleSleep(7000); } }); } });
@@ -384,6 +356,6 @@ load().then(async () => {
   });
   window.buddy?.onTips(t => { tips = Array.isArray(t) ? t : []; });
   window.buddy?.onPeek?.(text => { if (!bubble.classList.contains('show')) say(text, 5000); });
-  window.buddy?.onDo(cmd => { if (cmd === 'celebrate') return onMood({ mood: 'cheer', anim: 'celebrate', message: '*purple loot dance*' }); if (cmd === 'feed') feed(); else if (cmd === 'pet') pet(); else if (cmd === 'cheer') onMood({ mood: 'cheer' }); });
+  window.buddy?.onDo(cmd => { if (cmd === 'celebrate') return onMood({ mood: 'cheer', anim: 'celebrate', message: '*purple loot dance*' }); if (cmd === 'pet') pet(); else if (cmd === 'cheer') onMood({ mood: 'cheer' }); });
   window.buddy?.ready();
 });

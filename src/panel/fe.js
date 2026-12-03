@@ -78,10 +78,10 @@
     const eta = (g) => { if (g.done) return ''; const b = []; if (g.etaHours != null) b.push(`about ${g.etaHours < 1 ? Math.max(1, Math.round(g.etaHours * 60)) + ' min' : g.etaHours < 10 ? g.etaHours.toFixed(1) + ' h' : Math.round(g.etaHours).toLocaleString() + ' h'} ${g.ownRate ? ' at your rate' : ' of efficient play'}`); if (g.paceWeeks != null) b.push(g.paceWeeks < 1 ? 'this week at your current pace' : `${g.paceWeeks < 10 ? g.paceWeeks.toFixed(1) : Math.round(g.paceWeeks)} weeks at this week's pace`); return b.join(' · '); };
     $('#ir-goals').innerHTML = gl.length ? gl.map(g => `<div class="grw ${g.done ? 'done' : ''}">${g.icon ? `<img class="ic px" src="${C}${g.icon}" alt="">` : `<span class="gdot">${g.done ? '✓' : '•'}</span>`}
       <div><div class="t"><b>${esc(g.text)}</b><span>${g.done ? 'done' : esc(cur(g))}</span></div>${pb(g.pct, g.done ? 'ok' : '')}${eta(g) ? `<div class="e">${esc(eta(g))}</div>` : ''}</div>
-      <div class="acts">${g.kind === 'custom' ? `<button class="small ghost" data-gtoggle="${g.id}">${g.done ? 'Undo' : 'Done'}</button>` : ''}${g.need != null && g.kind !== 'quest' && g.kind !== 'diary' ? `<input class="dtinput" data-gtarget="${g.id}" value="${g.need}" title="Target">` : ''}${RATE_LABEL[g.kind] && !g.done ? `<input class="dtinput" data-grate="${g.id}" value="${g.rate?.n ?? ''}" placeholder="${RATE_LABEL[g.kind]}" title="Your own rate (${RATE_LABEL[g.kind]}). Leave empty to use Bidoof's.">` : ''}<button class="small ghost" data-gmove="${g.id}|-1" title="Up">↑</button><button class="small ghost" data-gmove="${g.id}|1" title="Down">↓</button><button class="small ghost" data-gdel="${g.id}" title="Remove">✕</button></div></div>`).join('')
-      : `<p class="muted">No goals yet. Press Edit to add one${next ? `, or Bidoof will keep suggesting <b>${esc(next.text)}</b>` : ''}.</p>`;
+      <div class="acts">${g.kind === 'custom' ? `<button class="small ghost" data-gtoggle="${g.id}">${g.done ? 'Undo' : 'Done'}</button>` : ''}${g.need != null && g.kind !== 'quest' && g.kind !== 'diary' ? `<input class="dtinput" data-gtarget="${g.id}" value="${g.need}" title="Target">` : ''}${RATE_LABEL[g.kind] && !g.done ? `<input class="dtinput" data-grate="${g.id}" value="${g.rate?.n ?? ''}" placeholder="${RATE_LABEL[g.kind]}" title="Your own rate (${RATE_LABEL[g.kind]}). Leave empty to use Burrow Buddy's.">` : ''}<button class="small ghost" data-gmove="${g.id}|-1" title="Up">↑</button><button class="small ghost" data-gmove="${g.id}|1" title="Down">↓</button><button class="small ghost" data-gdel="${g.id}" title="Remove">✕</button></div></div>`).join('')
+      : `<p class="muted">No goals yet. Press Edit to add one${next ? `, or Burrow Buddy will keep suggesting <b>${esc(next.text)}</b>` : ''}.</p>`;
     const open = gl.filter(g => !g.done), est = open.filter(g => g.etaHours != null), sum = est.reduce((a, g) => a + g.etaHours, 0);
-    $('#goaleta').textContent = est.length ? `About ${Math.round(sum).toLocaleString()} hours${est.some(g => g.ownRate) ? '' : ' of efficient play'} to finish ${est.length === open.length ? 'every goal' : `the ${est.length} goals Bidoof can estimate`}.` : '';
+    $('#goaleta').textContent = est.length ? `About ${Math.round(sum).toLocaleString()} hours${est.some(g => g.ownRate) ? '' : ' of efficient play'} to finish ${est.length === open.length ? 'every goal' : `the ${est.length} goals Burrow Buddy can estimate`}.` : '';
     $('#goaleta').classList.toggle('hidden', !est.length);
   }
 
@@ -135,7 +135,7 @@
     const P = data.temple?.pets, have = P?.have || [];
     $('#pets-sub').textContent = P ? `${have.length} of ${P.of}` : '';
     $('#pets').innerHTML = have.length ? have.map(n => `<div title="${esc(n)}"><img class="px" src="${wikiImg(n)}" alt="" data-fefb="${C}icons/clog.png"><span>${esc(n)}</span></div>`).join('')
-      : `<p class="muted small" style="grid-column:1/-1">${P ? 'No pets yet. The grind continues.' : 'Bidoof reads your pets from TempleOSRS once your collection log syncs.'}</p>`;
+      : `<p class="muted small" style="grid-column:1/-1">${P ? 'No pets yet. The grind continues.' : 'Burrow Buddy reads your pets from TempleOSRS once your collection log syncs.'}</p>`;
   }
   function hunt() {
     const L = data.iron?.clog || []; const box = $('#hunt'); if (!box) return;
@@ -181,7 +181,7 @@
     $('#fe-diary').innerHTML = d ? `<table class="diary"><tr><th></th><th>Easy</th><th>Medium</th><th>Hard</th><th>Elite</th></tr>${d.map(a => { const ic = DI[Object.keys(DI).find(k => a.area.toLowerCase().startsWith(k))]; return `<tr><td class="ar">${ic ? px(F + ic + '.png') : ''}<a class="lnk" data-url="${wikiPage(a.area + ' Diary')}">${esc(a.area)}</a></td>${a.tiers.map(t => t.done ? '<td class="ok">✓</td>' : `<td class="${t.got ? 'part' : 'none'}" title="${t.got}/${t.of} tasks">${t.of ? `${t.got}/${t.of}` : '-'}<span class="plus" data-dgoal="${esc(a.area)}|${t.tier}" title="Make it a goal">+</span></td>`).join('')}</tr>`; }).join('')}</table>
       <p class="muted small" style="margin:8px 0 0">Green is done, a number is tasks so far. Press + on a tier to make it a goal.</p>`
       : `<p class="muted">${esc(v.errors?.wikisync || 'No WikiSync data yet.')}</p>`;
-    $('#fe-ca').innerHTML = v.ca ? `<div class="minis3"><div><b>${num(v.ca.count)}</b><span>tasks done</span></div></div><p class="muted small" style="margin:8px 0 0">WikiSync gives Bidoof which tasks are done but not your points, so the tier isn't shown yet. <a class="lnk" data-url="${wikiPage('Combat Achievements')}">Points on the wiki</a></p>`
+    $('#fe-ca').innerHTML = v.ca ? `<div class="minis3"><div><b>${num(v.ca.count)}</b><span>tasks done</span></div></div><p class="muted small" style="margin:8px 0 0">WikiSync gives Burrow Buddy which tasks are done but not your points, so the tier isn't shown yet. <a class="lnk" data-url="${wikiPage('Combat Achievements')}">Points on the wiki</a></p>`
       : '<p class="muted">No combat achievement data from WikiSync yet.</p>';
   }
 

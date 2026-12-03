@@ -1,4 +1,4 @@
-// Bidoof on your phone (approved phone mock-up v1). Talks only to Bidoof on Homebase through /api.
+// Burrow Buddy on your phone (approved phone mock-up v1). Talks only to Burrow Buddy on Homebase through /api.
 // Same pages, words and look as the desktop app: Today, The Burrow, Clan, Adventurer, plus Activity.
 (() => {
   'use strict';
@@ -42,22 +42,22 @@
   const ic = (k, cls = 'fi') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${F[k]}</svg>`;
   const JF = '<svg class="jf" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .002C8.826.002-1.398 18.537.16 21.666c1.56 3.129 22.14 3.094 23.682 0C25.384 18.573 15.177 0 12 0zm7.76 18.949c-1.008 2.028-14.493 2.05-15.514 0C3.224 16.9 9.92 4.755 12.003 4.755c2.081 0 8.77 12.166 7.759 14.196zM12 9.198c-1.054 0-4.446 6.15-3.93 7.189.518 1.04 7.348 1.027 7.86 0 .511-1.027-2.874-7.19-3.93-7.19z"/></svg>';
 
-  // ---------- talking to Bidoof ----------
+  // ---------- talking to Burrow Buddy ----------
   async function api(path, body) {
-    const opt = body === undefined ? { credentials: 'same-origin', cache: 'no-store' } : { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'Content-Type': 'application/json', 'X-Bidoof': '1' }, body: JSON.stringify(body) };
+    const opt = body === undefined ? { credentials: 'same-origin', cache: 'no-store' } : { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'Content-Type': 'application/json', 'X-Burrow Buddy': '1' }, body: JSON.stringify(body) };
     const r = await fetch(path, opt);
     let j = null; try { j = await r.json(); } catch {}
     if (r.status === 401 && j?.needPin) { gate('pin'); throw new Error('pin'); }
     if (r.status === 401) { gate('pair'); throw new Error('pair'); }
     if (r.status === 429) throw new Error(j?.msg || 'Slow down a little.');
-    if (!r.ok && !j) throw new Error(`Bidoof said ${r.status}`);
+    if (!r.ok && !j) throw new Error(`Burrow Buddy said ${r.status}`);
     return j || {};
   }
   let toastT = null;
   function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 3200); }
   async function act(op, args = {}, quiet) {
     try { const r = await api('/api/do', { op, ...args }); if (r.state) { S = r.state; offline = false; render(); } if (!quiet || !r.ok) toast(r.msg || (r.ok ? 'Done.' : 'That didn\'t work.')); return r; }
-    catch (e) { if (e.message !== 'pin' && e.message !== 'pair') toast(e.message === 'Failed to fetch' ? 'Can\'t reach Bidoof right now.' : e.message); return { ok: false }; }
+    catch (e) { if (e.message !== 'pin' && e.message !== 'pair') toast(e.message === 'Failed to fetch' ? 'Can\'t reach Burrow Buddy right now.' : e.message); return { ok: false }; }
   }
 
   // ---------- state ----------
@@ -70,7 +70,7 @@
   let pairCode = null;
   function gate(kind, extra = {}) {
     clearInterval(pollT); $('#screen').hidden = true; $('#tabbar').hidden = true; closeSheet();
-    const g = $('#gate'), head = `<img class="px bid" src="/bidoof.png" alt=""><h1>Bidoof Buddy</h1><div class="sum">Life is good here.</div>`;
+    const g = $('#gate'), head = `<img class="bid" src="/head.png" alt=""><h1>Burrow Buddy</h1><div class="sum">Life is good here.</div>`;
     if (kind === 'pair') {
       g.innerHTML = `${head}<div class="card"><div class="ch">${ic('lock', 'hico2')}<h3>Pair this phone</h3></div>
         <p class="muted">On your PC, open <b>Settings → Connections → Phone</b> and press <b>Pair a phone</b>. Scan the code with your camera. It works once and runs out in 5 minutes.</p>
@@ -79,7 +79,7 @@
         <label for="g-pin">PIN</label><input id="g-pin" class="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="••••">
         <label for="g-name">Name this phone</label><input id="g-name" maxlength="40" value="${esc(store.get('bb.name', isIOS ? 'My iPhone' : 'My phone'))}">
         <button class="big" id="g-go">Pair</button><div class="err" id="g-err"></div></div>
-        <p class="foot2">Bidoof only answers phones you paired. Keys and passwords never leave your PC.</p>`;
+        <p class="foot2">Burrow Buddy only answers phones you paired. Keys and passwords never leave your PC.</p>`;
       $('#g-go').onclick = async () => {
         const code = pairCode || ($('#g-code').value || '').trim(), pin = $('#g-pin').value.trim(), name = $('#g-name').value.trim();
         if (!code) return ($('#g-err').textContent = 'Scan the code on your PC, or type it here.');
@@ -93,24 +93,24 @@
           if (r.h) history.replaceState(null, '', `/?h=${r.h}`);
           if (!standalone()) return gate('install', { name: r.name });
           boot();
-        } catch (e) { $('#g-err').textContent = e.message === 'Failed to fetch' ? 'Can\'t reach Bidoof. Is Homebase on?' : e.message; $('#g-go').disabled = false; }
+        } catch (e) { $('#g-err').textContent = e.message === 'Failed to fetch' ? 'Can\'t reach Burrow Buddy. Is Homebase on?' : e.message; $('#g-go').disabled = false; }
       };
       $(pairCode ? '#g-pin' : '#g-code').focus?.();
     } else if (kind === 'install') {
       g.innerHTML = `${head}<div class="card"><div class="ch">${ic('ok', 'hico2')}<h3>Paired: ${esc(extra.name || 'this phone')}</h3></div>
         <div class="steps"><div><i>${ic('check')}</i>Scanned the code</div><div><i>${ic('check')}</i>PIN checked</div><div class="on"><i>3</i><span>Now press <b>Share</b> below, then <b>Add to Home Screen</b></span></div></div>
-        <p class="muted" style="margin-top:10px">Open Bidoof from the new icon from now on. It opens like an app and stays signed in. The link works once, within the hour.</p>
+        <p class="muted" style="margin-top:10px">Open Burrow Buddy from the new icon from now on. It opens like an app and stays signed in. The link works once, within the hour.</p>
         <button class="big g" id="g-here">Use it here in Safari instead</button></div>`;
       $('#g-here').onclick = () => boot();
     } else if (kind === 'pin') {
-      g.innerHTML = `${head}<div class="card"><div class="ch">${ic('lock', 'hico2')}<h3>Your PIN</h3></div><p class="muted">Bidoof asks once a day on this phone.</p>
+      g.innerHTML = `${head}<div class="card"><div class="ch">${ic('lock', 'hico2')}<h3>Your PIN</h3></div><p class="muted">Burrow Buddy asks once a day on this phone.</p>
         <input id="g-pin" class="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="••••"><button class="big" id="g-go">Unlock</button><div class="err" id="g-err"></div></div>
         <p class="foot2">Forgot it? Set a new PIN on your PC in Settings → Connections → Phone.</p>`;
       const go = async () => {
         const pin = $('#g-pin').value.trim(); if (!pin) return;
         $('#g-go').disabled = true;
         try { const r = await api('/api/pin', { pin }); if (r.ok) return boot(); $('#g-err').textContent = r.msg; $('#g-pin').value = ''; if (r.locked) return gate('locked', { until: r.locked }); }
-        catch (e) { $('#g-err').textContent = e.message === 'Failed to fetch' ? 'Can\'t reach Bidoof. Is Homebase on?' : e.message; }
+        catch (e) { $('#g-err').textContent = e.message === 'Failed to fetch' ? 'Can\'t reach Burrow Buddy. Is Homebase on?' : e.message; }
         $('#g-go').disabled = false;
       };
       $('#g-go').onclick = go; $('#g-pin').onkeydown = (e) => { if (e.key === 'Enter') go(); }; $('#g-pin').focus();
@@ -118,7 +118,7 @@
       g.innerHTML = `${head}<div class="card"><div class="ch">${ic('lock', 'hico2')}<h3>Locked for a bit</h3></div><p class="muted">5 wrong PINs in a row. Try again ${until(extra.until || Date.now() + 9e5)}.</p><button class="big g" id="g-go">Try again</button></div>`;
       $('#g-go').onclick = () => boot();
     } else if (kind === 'down') {
-      g.innerHTML = `${head}<div class="card"><div class="ch">${ic('wifioff', 'hico2')}<h3>Can't reach Bidoof</h3></div><p class="muted">Homebase might be off or asleep, or Bidoof isn't running. Phone alerts from ntfy still come through.</p><button class="big g" id="g-go">Try again</button></div>`;
+      g.innerHTML = `${head}<div class="card"><div class="ch">${ic('wifioff', 'hico2')}<h3>Can't reach Burrow Buddy</h3></div><p class="muted">Homebase might be off or asleep, or Burrow Buddy isn't running. Phone alerts from ntfy still come through.</p><button class="big g" id="g-go">Try again</button></div>`;
       $('#g-go').onclick = () => boot();
     }
   }
@@ -153,7 +153,7 @@
     const last = Math.max(0, ...(S.burrow?.services || []).map(s => s.checkedAt || 0)) || S.at;
     return `<div class="ph-head"><div class="ph-top">${back ? `<a class="back" data-go="${back[1]}">‹ ${esc(back[0])}</a>` : `<div class="eyebrow">${eyebrow}</div>`}${back ? '' : `<a class="bell" data-go="activity" aria-label="Activity">${ic('bell')}${(S.activity || []).some(a => a.t > store.get('bb.seen', 0)) ? '<i></i>' : ''}</a>`}</div>
       <h1>${esc(title)}</h1><div class="sum">${summary}</div>
-      ${button ? `<div class="chk"><span>Checked ${esc(ago(last))}</span><button class="g sm" data-op="${button[1]}">${esc(button[0])}</button></div>` : ''}</div>${offline ? `<div class="offline">${ic('wifioff')}Can't reach Bidoof right now. Showing what it last said.</div>` : ''}`;
+      ${button ? `<div class="chk"><span>Checked ${esc(ago(last))}</span><button class="g sm" data-op="${button[1]}">${esc(button[0])}</button></div>` : ''}</div>${offline ? `<div class="offline">${ic('wifioff')}Can't reach Burrow Buddy right now. Showing what it last said.</div>` : ''}`;
   }
   const needSummary = (n) => (!S.needs.known && S.owner ? 'Checking everything…' : n ? `<b>${n} thing${n > 1 ? 's' : ''} need${n > 1 ? '' : 's'} you.</b> Everything else is fine.` : 'Nothing needs you. Rare. Enjoy it.');
   const NEED_ICON = { down: ic('alert', 'ni bad'), problem: ic('alert', 'ni'), rank: img('today/need-rank.png'), rules: img('clan/icons/flag.png'), request: ic('film', 'ni acc'), promo: img('today/need-rank.png'), week: img('today/ev-botw.png') };
@@ -167,7 +167,7 @@
     const sn = i.snooze ? `<button class="sm g" data-snooze="${esc(i.key)}|${i.snooze}">${i.snooze >= 1440 ? 'Tomorrow' : i.snooze >= 60 ? 'Snooze 1 h' : 'Snooze 30 min'}</button>` : '';
     return `<div class="need s${i.sev}"><div class="ic">${needIcon(i)}</div><div class="nt"><b>${esc(i.title)}</b><div class="s">${esc(i.sub)}${i.since ? ` · since ${esc(ago(i.since))}` : ''}</div><div class="acts">${sn}${(i.actions || []).map(a => needBtn(a, i)).join('')}</div></div></div>`;
   }
-  function needsCard(items, title = 'Needs you', empty = 'All clear. Bidoof is going back to napping.') {
+  function needsCard(items, title = 'Needs you', empty = 'All clear. Burrow Buddy is going back to napping.') {
     return `<section class="card"><div class="ch"><h3>${esc(title)}</h3>${S.needs.snoozed && title === 'Needs you' ? `<small class="r">${S.needs.snoozed} snoozed</small>` : ''}</div>${items.length ? items.map(needRow).join('') : `<div class="allclear">${esc(empty)}</div>`}</section>`;
   }
 
@@ -233,7 +233,7 @@
       + needsCard(S.needs.items)
       + feStrip()
       + (S.owner ? discordCard() + jellyfinCard() : '')
-      + `<section class="card" id="today-farm"><div class="ch">${img('today/t-farm.png', 'hico px')}<h3>Farm runs</h3><small>Bidoof taps his foot when they're ready</small></div>${timerRows()}</section>`
+      + `<section class="card" id="today-farm"><div class="ch">${img('today/t-farm.png', 'hico px')}<h3>Farm runs</h3><small>he taps his foot when they're ready</small></div>${timerRows()}</section>`
       + `<section class="card"><div class="ch">${img('today/t-daily.png', 'hico px')}<h3>Daily chores</h3><small>resets 6 PM</small><span class="r rs o">${choreCount('daily')}</span></div>${choreRows('daily')}</section>`;
   }
 
@@ -281,7 +281,7 @@
   const HINT = { text: 'Plain words work best. Discord markdown is fine.', when: 'e.g. Sat 7 PM Central', where: 'e.g. Clan Corp world 444', who: 'Their RSN or Discord name', prize: 'e.g. 10M of supplies', ends: 'e.g. Sunday 8 PM', how: 'React below to enter.' };
   function clanNeeds() {
     const items = S.needs.items.filter(i => CLAN_KEYS.test(i.key)).map(i => i.kind === 'promo' ? { ...i, actions: [{ label: 'See who', kind: 'go', tab: 'clan', sub: 'members' }] } : i);
-    if (S.owner && !S.clan.weekSet) items.push({ key: 'week', sev: 2, kind: 'week', title: 'Next week\'s BOTW and SOTW aren\'t set', sub: 'Weeks start Sunday 8 PM Central. Bidoof has picks ready.', actions: [{ kind: 'pc' }] });
+    if (S.owner && !S.clan.weekSet) items.push({ key: 'week', sev: 2, kind: 'week', title: 'Next week\'s BOTW and SOTW aren\'t set', sub: 'Weeks start Sunday 8 PM Central. Burrow Buddy has picks ready.', actions: [{ kind: 'pc' }] });
     return items;
   }
   function clan() {
@@ -298,7 +298,7 @@
       body = `<section class="card"><div class="ch">${img('today/qa-announce.png', 'hico px')}<h3>Post to the clan</h3><small>write it, preview it, then confirm</small></div>
           <div class="qa">${Object.entries(POST_TYPES).map(([k, t]) => `<button data-compose="${k}">${img(t.icon)}<span>${esc(t.label)}<small>${esc(t.sub)}</small></span></button>`).join('')}</div>
           <p class="muted" style="font-size:12.5px;margin:10px 0 0">Nothing posts before you press Post on the last step. BOTW and SOTW competitions are set up on your PC.</p></section>
-        <section class="card"><div class="ch"><h3>Posted lately</h3></div>${c.post.posted.map(p => `<div class="row">${img(POST_TYPES[p.kind]?.icon || 'today/qa-announce.png', 'px ri')}<div class="tx"><b>${esc(p.title)}</b><small>${esc(p.channel)}</small></div><span class="w">${agoS(p.at)}</span></div>`).join('') || '<div class="empty">Nothing posted from Bidoof yet.</div>'}</section>`;
+        <section class="card"><div class="ch"><h3>Posted lately</h3></div>${c.post.posted.map(p => `<div class="row">${img(POST_TYPES[p.kind]?.icon || 'today/qa-announce.png', 'px ri')}<div class="tx"><b>${esc(p.title)}</b><small>${esc(p.channel)}</small></div><span class="w">${agoS(p.at)}</span></div>`).join('') || '<div class="empty">Nothing posted from Burrow Buddy yet.</div>'}</section>`;
     } else {
       body = `<section class="card"><div class="ch">${img('today/need-rank.png', 'hico px')}<h3>Promotions</h3><small>months are a minimum; activity decides</small></div>
           ${c.members.map(m => `<div class="row"><div class="tx"><b>${esc(m.name)}</b><small>${m.days != null ? `${m.days} days in the clan · ` : ''}ready for ${esc(m.suggested)}</small></div></div>`).join('') || '<div class="empty">Nobody is due a rank-up right now.</div>'}</section>
@@ -353,10 +353,10 @@
       out += `<div class="fd"><div class="ic">${feedIcon(a)}</div><div><b>${esc(a.title)}</b><small>${esc(a.message || '')}</small></div><span class="w">${dn === 'Today' ? agoS(a.t) : new Date(a.t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span></div>`;
     }
     store.set('bb.seen', Date.now());
-    return header('', 'Activity', 'Everything Bidoof noticed, newest first.', { button: null, back: [view.from === 'activity' ? 'Today' : ({ today: 'Today', burrow: 'The Burrow', clan: 'Clan', fe: 'Adventurer' }[view.from] || 'Today'), view.from || 'today'] })
+    return header('', 'Activity', 'Everything Burrow Buddy noticed, newest first.', { button: null, back: [view.from === 'activity' ? 'Today' : ({ today: 'Today', burrow: 'The Burrow', clan: 'Clan', fe: 'Adventurer' }[view.from] || 'Today'), view.from || 'today'] })
       + `<div class="chips">${[['all', 'All'], ['burrow', 'Burrow'], ['clan', 'Clan'], ['fe', 'Adventurer'], ['phone', 'From phone']].map(([k, l]) => `<a class="${actFilter === k ? 'on' : ''}" data-filter="${k}">${l}</a>`).join('')}</div>`
-      + (out || '<div class="empty" style="padding:12px 2px">Nothing here since Bidoof started.</div>')
-      + `<p class="foot2">Bidoof keeps the newest 60 here. The weekly recap is on your PC.</p>
+      + (out || '<div class="empty" style="padding:12px 2px">Nothing here since Burrow Buddy started.</div>')
+      + `<p class="foot2">Burrow Buddy keeps the newest 60 here. The weekly recap is on your PC.</p>
       <p style="text-align:center;margin-top:24px"><button class="sm g" data-forget>${ic('out')} Remove this phone</button></p>`;
   }
 
@@ -405,13 +405,13 @@
   async function restart(id, label) {
     const s = (S.burrow?.services || []).find(x => x.id === id); const name = s?.name || id;
     const jf = /jellyfin/i.test(id), tv = /ersatz/i.test(id);
-    const ok = await confirmSheet({ title: `${label || `Restart ${name}`}?`, text: `Bidoof restarts ${name} on Homebase, the same as pressing ${label || 'Restart'} on your PC.`,
+    const ok = await confirmSheet({ title: `${label || `Restart ${name}`}?`, text: `Burrow Buddy restarts ${name} on Homebase, the same as pressing ${label || 'Restart'} on your PC.`,
       rows: [['What', `Restart ${name.replace(/\s*\(.*\)$/, '')}`], ['Where', 'Homebase'], ['Takes', 'about 30 seconds'], ['Who notices', jf && watchers() ? `${watchers()} watching Jellyfin right now` : tv ? 'Anyone on live TV' : 'Nobody should notice']],
       button: label || `Restart ${name.replace(/\s*\(.*\)$/, '')}`, foot: `Logged in Activity as "Restarted ${name} from your phone".` });
     if (ok) act('restart', { id });
   }
   async function restartAll(a) {
-    const ok = await confirmSheet({ title: `Restart ${a.ids.length} apps?`, text: 'Bidoof restarts each one on Homebase, one after the other.', rows: [['What', (a.names || a.ids).join(', ')], ['Where', 'Homebase'], ['Takes', 'about a minute'], ['Who notices', watchers() ? `${watchers()} watching Jellyfin right now` : 'Nobody should notice']],
+    const ok = await confirmSheet({ title: `Restart ${a.ids.length} apps?`, text: 'Burrow Buddy restarts each one on Homebase, one after the other.', rows: [['What', (a.names || a.ids).join(', ')], ['Where', 'Homebase'], ['Takes', 'about a minute'], ['Who notices', watchers() ? `${watchers()} watching Jellyfin right now` : 'Nobody should notice']],
       button: 'Restart all', foot: 'Logged in Activity as "Restarted apps from your phone".' });
     if (ok) act('restartAll', { ids: a.ids });
   }
@@ -421,8 +421,8 @@
       const ok = await confirmSheet({ title: `Approve ${r.title}?`, rows: [['What', `${r.title}${r.type === 'tv' ? ' (series)' : ' (movie)'}`], ['Asked by', r.who || 'someone'], ['Then', r.type === 'tv' ? 'Sonarr starts finding it' : 'Radarr starts finding it']], button: 'Approve', foot: `Logged in Activity as "Approved ${r.title} from your phone".` });
       if (ok) act('approve', { id });
     } else {
-      const res = await confirmSheet({ title: `Deny ${r.title}?`, text: `${r.who || 'They'} won't get it. Add a reason if you like; Bidoof keeps it so you can tell them.`, rows: [['Asked by', r.who || 'someone']],
-        extra: '<label for="dn-r">Reason (optional)</label><textarea id="dn-r" data-val maxlength="300" placeholder="e.g. Already on the server as another name"></textarea>', button: 'Deny', foot: 'Jellyseerr has no reason field, so the reason stays in Bidoof.' });
+      const res = await confirmSheet({ title: `Deny ${r.title}?`, text: `${r.who || 'They'} won't get it. Add a reason if you like; Burrow Buddy keeps it so you can tell them.`, rows: [['Asked by', r.who || 'someone']],
+        extra: '<label for="dn-r">Reason (optional)</label><textarea id="dn-r" data-val maxlength="300" placeholder="e.g. Already on the server as another name"></textarea>', button: 'Deny', foot: 'Jellyseerr has no reason field, so the reason stays in Burrow Buddy.' });
       if (res) act('decline', { id, reason: res.value || '' });
     }
   }
@@ -461,7 +461,7 @@
     el.querySelector('[data-prev]').onclick = async () => {
       const d = read(); if (!String(d.title || d.text || '').trim()) return toast('Write something first.');
       const r = await act('preview', { kind, hook: t.hook, ...d }, true); if (!r.ok) return;
-      const ok = await confirmSheet({ title: `Post this in ${ch?.name || 'Discord'}?`, rows: [['Where', ch?.name || '?'], ['Pings', d.everyone ? '@everyone' : 'Nobody'], ['As', 'Bidoof (webhook)']], extra: preview(r.body), button: 'Post', foot: 'This is exactly what Discord will show. Logged in Activity.' });
+      const ok = await confirmSheet({ title: `Post this in ${ch?.name || 'Discord'}?`, rows: [['Where', ch?.name || '?'], ['Pings', d.everyone ? '@everyone' : 'Nobody'], ['As', 'Burrow Buddy (webhook)']], extra: preview(r.body), button: 'Post', foot: 'This is exactly what Discord will show. Logged in Activity.' });
       if (!ok) return composer(kind, d);
       const p = await act('post', { kind, hook: t.hook, ...d });
       if (p.ok) { store.set(`bb.draft.${kind}`, {}); } else composer(kind, d);
@@ -471,7 +471,7 @@
     if (!b) return '';
     const e = b.embeds?.[0] || {}, col = e.color != null ? `#${e.color.toString(16).padStart(6, '0')}` : 'var(--accent)';
     const md = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
-    return `<div class="dpv"><div class="who">${esc(b.username || 'Bidoof')}<small>APP</small></div>${b.content ? `<div>${md(b.content)}</div>` : ''}
+    return `<div class="dpv"><div class="who">${esc(b.username || 'Burrow Buddy')}<small>APP</small></div>${b.content ? `<div>${md(b.content)}</div>` : ''}
       <div class="emb" style="border-color:${col}">${e.title ? `<b>${esc(e.title)}</b>` : ''}${e.description ? `<div>${md(e.description)}</div>` : ''}${e.fields?.length ? `<div class="flds">${e.fields.map(f => `<div><span>${esc(f.name)}</span>${esc(f.value)}</div>`).join('')}</div>` : ''}</div></div>`;
   }
 
@@ -491,7 +491,7 @@
     if (t.dataset.chore) { e.stopPropagation(); const [kind, id, done] = t.dataset.chore.split('|'); const c = (S.iron?.[kind] || []).find(x => x.id === id); if (c) { c.done = done === '1'; render(); } return act('chore', { kind, id, done: done === '1' }, true); }
     if (t.dataset.compose) return composer(t.dataset.compose);
     if (t.dataset.forget != null) {
-      const ok = await confirmSheet({ title: 'Remove this phone?', text: 'It stops seeing Bidoof until you pair it again from your PC.', button: 'Remove this phone' });
+      const ok = await confirmSheet({ title: 'Remove this phone?', text: 'It stops seeing Burrow Buddy until you pair it again from your PC.', button: 'Remove this phone' });
       if (ok) { try { await api('/api/forget', {}); } catch {} S = null; gate('pair'); }
       return;
     }

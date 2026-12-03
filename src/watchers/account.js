@@ -11,7 +11,7 @@ const HISCORE = { regular: 'hiscore_oldschool', ironman: 'hiscore_oldschool_iron
 const SKILLS = ['attack', 'defence', 'strength', 'hitpoints', 'ranged', 'prayer', 'magic', 'cooking', 'woodcutting', 'fletching', 'fishing', 'firemaking', 'crafting', 'smithing', 'mining', 'herblore', 'agility', 'thieving', 'slayer', 'farming', 'runecraft', 'hunter', 'construction', 'sailing'];
 const NOT_BOSSES = /league|deadman|bounty|clue|last man|lms|pvp arena|soul wars|rifts|colosseum glory|collections logged/i;
 const DIARY_TIERS = ['Easy', 'Medium', 'Hard', 'Elite'];
-const UA = { 'User-Agent': 'BidoofBuddy (personal desktop app)' };
+const UA = { 'User-Agent': 'BurrowBuddy (personal desktop app)' };
 
 const XP = [0, 0]; { let pts = 0; for (let l = 1; l < 127; l++) { pts += Math.floor(l + 300 * Math.pow(2, l / 7)); XP[l + 1] = Math.floor(pts / 4); } }
 const xpFor = (lvl) => XP[Math.max(1, Math.min(126, lvl))];

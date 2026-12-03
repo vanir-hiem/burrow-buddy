@@ -25,7 +25,7 @@ function build(a) {
   if (kind === 'give') fields.push({ name: 'How to enter', value: clean(a.how || 'React below to enter.', 200) });
   const embed = { title: clean(a.title, 200) || undefined, description: clean(a.text, 3500) || undefined, color: COLORS[kind], fields: fields.length ? fields : undefined };
   const content = [a.everyone ? '@everyone' : '', kind === 'shout' && a.who ? `Shoutout to **${clean(a.who, 60)}**!` : ''].filter(Boolean).join(' ') || undefined;
-  return { content, username: 'Bidoof', embeds: [embed], allowed_mentions: { parse: a.everyone ? ['everyone'] : [] } };
+  return { content, username: 'Burrow Buddy', embeds: [embed], allowed_mentions: { parse: a.everyone ? ['everyone'] : [] } };
 }
 async function post(a) {
   if (!CHANNELS[a.hook]) return { ok: false, msg: 'Pick a channel.' };

@@ -1,17 +1,19 @@
 <!doctype html>
-<html><head><meta charset="utf-8"><title>Bidoof</title>
+<html><head><meta charset="utf-8"><title>Burrow Buddy</title>
 <style>
   :root{--bb-bg:#fff7e6;--bb-ink:#4a3320;--bb-line:#4a3320;--bb-btn:#4a3320;--bb-btxt:#fff7e6} /* 0.10.0: set from the skin */
   html,body{margin:0;height:100%;background:transparent;overflow:hidden;user-select:none;-webkit-user-select:none}
   #stage{position:absolute;inset:0}
-  /* 0.9.1: the bubble sits just above Bidoof's head (bottom is set from buddy.js) and only its buttons catch clicks */
+  /* 0.9.1: the bubble sits just above his head (bottom is set from buddy.js) and only its buttons catch clicks */
   #bubble{position:absolute;z-index:2;left:50%;bottom:120px;width:max-content;max-width:206px;padding:9px 12px;background:var(--bb-bg);color:var(--bb-ink);
     border:3px solid var(--bb-line);border-radius:10px;font:600 13px/1.35 "Segoe UI",system-ui,sans-serif;text-align:center;
     opacity:0;transform:translate(-50%,6px);transition:opacity .2s,transform .2s,bottom .15s;pointer-events:none;box-shadow:3px 3px 0 rgba(0,0,0,.25)}
   #bubble.show{opacity:1;transform:translate(-50%,0)}
   #bubble.show button{pointer-events:auto}
   #bubble::after{content:"";position:absolute;left:50%;bottom:-11px;margin-left:-8px;border:8px solid transparent;border-top-color:var(--bb-line);border-bottom:0}
-  #wrap{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);cursor:pointer}
+  #wrap{position:absolute;z-index:1;left:50%;bottom:6px;transform:translateX(-50%);cursor:pointer}
+  /* 0.13.0: pets, visitors and the light beam stand beside (or behind) him */
+  .layer{position:absolute;z-index:1;left:50%;bottom:6px;pointer-events:none}.layer canvas{display:block}
   #bubble-x{position:absolute;top:-10px;right:-10px;width:20px;height:20px;padding:0;border-radius:50%;border:2px solid var(--bb-line);background:var(--bb-bg);color:var(--bb-ink);font:700 11px/16px "Segoe UI",sans-serif;text-align:center;cursor:pointer;opacity:0;transition:opacity .15s}
   #bubble.hov #bubble-x{opacity:1}
   #bubble-x:hover{background:var(--bb-btn);color:var(--bb-btxt)}
@@ -54,7 +56,7 @@
   <div id="bubble"><button id="bubble-x" title="Close">✕</button><div id="bubble-text"></div><div id="bubble-actions"></div></div>
   <div id="clue" title="Click to open"><img alt="Clue scroll"><b></b></div>
   <div id="rw"><button class="x" title="Close">X</button><h4></h4><div class="g"></div><p class="n"></p><p class="v"></p></div>
-  <div id="wrap"><canvas id="cv"></canvas><div id="zzz">z Z</div><div id="dot"></div><div id="fx"></div></div>
+  <div id="wrap"><canvas id="cv" style="display:none"></canvas><div id="zzz">z Z</div><div id="dot"></div><div id="fx"></div></div>
 </div>
 <script src="../panel/skins.js"></script>
 <script src="messages.js"></script>

@@ -1,4 +1,4 @@
-// Your Clan Discord: a read-only bot (its own token) that tells Bidoof when things happen.
+// Your Clan Discord: a read-only bot (its own token) that tells the app when things happen.
 // Needs these Privileged Gateway Intents switched on in the Discord Developer Portal: Server Members, Message Content, Presence.
 const config = require('../core/config');
 const notify = require('../core/notify');
@@ -140,7 +140,7 @@ function view_() { return view; }
 async function readChannel(channelId, limit = 30) {
   if (!ready || !client) throw new Error('The Discord bot isn\'t connected yet. Add its token in Settings and give it a minute.');
   const ch = await client.channels.fetch(channelId).catch(() => null);
-  if (!ch) throw new Error('The bot can\'t see that channel. Give the Bidoof bot View Channel and Read Message History there.');
+  if (!ch) throw new Error('The bot can\'t see that channel. Give the bot View Channel and Read Message History there.');
   const msgs = [...(await ch.messages.fetch({ limit })).values()].sort((a, b) => a.createdTimestamp - b.createdTimestamp);
   return msgs.map(m => ({ id: m.id, at: m.createdTimestamp, authorId: m.author.id, author: m.author.username, bot: m.author.bot, webhookId: m.webhookId || null,
     content: m.content, embeds: m.embeds.map(e => e.toJSON()), attachments: [...m.attachments.values()].map(a => ({ url: a.url, name: a.name, type: a.contentType, size: a.size })),

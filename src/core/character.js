@@ -99,7 +99,7 @@ function presence(acts) { // acts: Discord activities of the owner
 }
 
 // ---- saved state
-const blank = () => ({ mins: {}, area: {}, boss: {}, bossClues: {}, levels: {}, made: false, look: null, idle: null, clues: { held: [], opened: {}, finds: {}, last: null }, rest: null, last: null });
+const blank = () => ({ events: {}, mins: {}, area: {}, boss: {}, bossClues: {}, levels: {}, made: false, look: null, idle: null, clues: { held: [], opened: {}, finds: {}, last: null }, rest: null, last: null });
 function S() { const s = store.get('char', null) || blank(); for (const [k, v] of Object.entries(blank())) if (s[k] == null) s[k] = v; return s; }
 const save = s => store.set('char', s);
 let realSkills = () => ({});
@@ -111,6 +111,7 @@ function unlocks(s = S()) {
   const lv = appLevels(s), out = STARTER.map(([id, , slot, why]) => [id, slot, why]);
   for (const [sk, list] of Object.entries(GEAR)) for (const [id, req, slot] of list) if (unlocked(sk, req, s, lv)) out.push([id, slot, `${cap(sk)} ${req}`]);
   for (const o of OUTFITS) if (outfitDone(o, s)) for (const [id, slot] of o.items) out.push([id, slot, o.name]);
+  for (const id of Object.keys(s.events || {})) { const it = EVENT_SLOTS[id]; if (it != null) out.push([+id, it, 'Random event']); }
   for (const [id, n] of Object.entries(s.clues.finds)) { const slot = slotOfFind(+id); if (n > 0 && slot >= 0) out.push([+id, slot, `${cap(tierOfFind(+id))} clue`]); }
   return out;
 }
@@ -170,6 +171,12 @@ function tick(mins = 1) {
   for (const o of got) events({ type: 'outfit', key: o.key, name: o.name, items: o.items.map(x => x[0]) });
   return ups;
 }
+// 0.13.0 random events: a clue from the Mysterious Old Man, a lamp's 10 minutes, outfit pieces
+const EVENT_SLOTS = { 6182: 0, 6180: 4, 6181: 7, 25129: 0, 25131: 4, 25133: 7, 25135: 9, 25137: 10, 6188: 0 };
+function giveClue(tier) { const s = S(); if (s.clues.held.length >= 5) return false; s.clues.held.push({ tier, at: Date.now(), boss: null }); save(s); events({ type: 'clue', tier, item: (TIERS.find(t => t[0] === tier) || TIERS[0])[1] }); return true; }
+function addMins(skill, m) { if (!SKILLS.includes(skill)) return null; const s = S(), before = levelOf(skill, s.mins[skill]); s.mins[skill] = (s.mins[skill] || 0) + m; save(s); const after = levelOf(skill, s.mins[skill]); if (after > before) events({ type: 'level', skill, level: after, items: [] }); return after; }
+const eventItems = () => Object.keys(S().events || {}).map(Number);
+function giveEventItem(id) { const s = S(); s.events = { ...(s.events || {}), [id]: Date.now() }; save(s); }
 // open the oldest clue you're holding: mostly coins and junk, sometimes a wearable, very rarely 3rd age
 function openClue(rng = Math.random) {
   const s = S(), c = s.clues.held.shift(); if (!c) return { ok: false, msg: 'No clue scroll to open.' };
@@ -195,6 +202,7 @@ function setLook(p) {
   const s = S(), k = p?.kits || {}, c = p?.colors || {}, kits = {}, colors = {};
   for (const n of ['hair', 'jaw', 'torso', 'arms', 'hands', 'legs', 'boots']) if (Number.isInteger(k[n]) && k[n] >= -1 && k[n] < 1000) kits[n] = k[n];
   for (const n of ['hair', 'torso', 'legs', 'boots', 'skin']) if (Number.isInteger(c[n]) && c[n] >= 0 && c[n] < 40) colors[n] = c[n];
+  if (!p?.female && kits.jaw === -1) kits.jaw = 14; // 0.13.0: clean-shaven chin, not a hole
   s.look = { female: !!p?.female, kits, colors }; s.made = true; save(s); return s.look;
 }
 function setIdle(eq) {
@@ -207,9 +215,10 @@ const look = (s = S()) => s.look || (() => { const b = mascot.body(); return { f
 // ---- models for the desktop window: idle look, each activity's gear, the tea cup. Built when first needed, cached by content.
 const dir = () => path.join(app.getPath('userData'), 'mascot', 'char');
 const IDLE_ANIMS = () => ({ ...mascot.ANIMS, doze: 7746 });
+const extras = require('./extras');
 function jobFor(key, s = S()) {
   const body = look(s), idle = (s.idle || Array(14).fill(-1)).slice();
-  if (key === 'idle') return { body, eq: idle, anims: IDLE_ANIMS() };
+  if (key === 'idle') return extras.withCape({ body, eq: idle, anims: IDLE_ANIMS() }); // 0.13.0: plus the worn skill cape's emote
   if (key === 'cup') { const eq = idle.slice(); eq[3] = 7732; eq[5] = -1; return { body, eq, anims: { idle: 808, rest: 3703 } }; }
   if (key === 'preview') return { body, eq: [], anims: { idle: 808 } };
   const skill = key.replace(/^act-/, ''), eq = bestFor(skill, s);
@@ -236,14 +245,14 @@ const modelKey = () => (now.skill ? `act-${now.skill}` : 'idle');
 // ---- item pictures and body kits from the game files (cached on disk; rebuilt when the game updates)
 let iconCache = null, kitCache = null;
 const ALL_IDS = () => [...new Set([...Object.values(GEAR).flat().map(x => x[0]), ...STARTER.map(x => x[0]), ...TIERS.flatMap(t => [t[1], t[2]]),
-  ...Object.values(RARE).flat().map(x => x[0]), ...AGE.map(x => x[0]), ...JUNK.map(x => x[0]), ...OUTFITS.flatMap(o => o.items.map(x => x[0])), 7732, 6568, 1704])];
+  ...Object.values(RARE).flat().map(x => x[0]), ...AGE.map(x => x[0]), ...JUNK.map(x => x[0]), ...OUTFITS.flatMap(o => o.items.map(x => x[0])), 7732, 6568, 1704, ...extras.ITEM_IDS, ...require('../watchers/iron').CROP_IDS()])];
 async function cached(name, job) {
   const cache = mascot.findCache(); if (!cache) return null;
   const f = path.join(dir(), `${name}.json`);
-  try { const d = JSON.parse(fs.readFileSync(f, 'utf8')); if (d.cache === cache.mtime && d.v === 4) return d.data; } catch {}
+  try { const d = JSON.parse(fs.readFileSync(f, 'utf8')); if (d.cache === cache.mtime && d.v === 5) return d.data; } catch {}
   const r = await mascot.run({ ...job, cacheDir: cache.dir }); if (!r.ok) return null;
   const data = name === 'icons' ? r.icons : { kits: r.kits, colors: r.colors };
-  try { fs.mkdirSync(dir(), { recursive: true }); fs.writeFileSync(f, JSON.stringify({ v: 4, cache: cache.mtime, data })); } catch {}
+  try { fs.mkdirSync(dir(), { recursive: true }); fs.writeFileSync(f, JSON.stringify({ v: 5, cache: cache.mtime, data })); } catch {}
   return data;
 }
 async function icons() { return iconCache || (iconCache = await cached('icons', { mode: 'icons', ids: ALL_IDS() })); }
@@ -273,5 +282,5 @@ function init(o = {}) {
   if (o.onChange) onChange = o.onChange; if (o.events) events = o.events;
   if (o.realSkills) realSkills = o.realSkills; if (o.womGains) wom = o.womGains;
 }
-module.exports = { init, presence, tick, openClue, setLook, setIdle, unlocks, bestFor, actAnim, appLevels, levelOf, minsFor, view, model, modelKey, jobFor,
+module.exports = { init, presence, tick, openClue, giveClue, addMins, eventItems, giveEventItem, setLook, setIdle, unlocks, bestFor, actAnim, appLevels, levelOf, minsFor, view, model, modelKey, jobFor,
   icons, kits, current: () => ({ ...now }), REST, SKILLS, REAL, GEAR, OUTFITS, TF, _state: S, _save: save };

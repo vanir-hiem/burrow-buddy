@@ -1,7 +1,7 @@
-// Bidoof phone app: keeps the app shell so it opens (and says "can't reach Bidoof") even when Homebase is off.
+// Burrow Buddy phone app: keeps the app shell so it opens (and says "can't reach Burrow Buddy") even when Homebase is off.
 // Live data (/api) is never cached.
-const CACHE = 'bidoof-shell-2';
-const SHELL = ['/', '/phone.css', '/skins.js', '/phone.js', '/bidoof.png', '/icon-180.png', '/assets/fonts/runescape-uf-fixed.ttf'];
+const CACHE = 'burrow-shell-3';
+const SHELL = ['/', '/phone.css', '/skins.js', '/phone.js', '/head.png', '/icon-180.png', '/assets/fonts/runescape-uf-fixed.ttf'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {})); self.skipWaiting(); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {

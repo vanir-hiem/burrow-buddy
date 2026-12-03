@@ -1,5 +1,5 @@
 // One place every watcher reports to. Handles mute, quiet hours, cooldowns, Windows toasts, the alert feed
-// and Bidoof's mood. Problems (outages) are tracked by key so Bidoof stays hurt until every one clears.
+// and the desktop character's mood. Problems (outages) are tracked by key so he stays hurt until every one clears.
 const { Notification } = require('electron');
 const config = require('./config');
 const store = require('./store');
@@ -20,7 +20,7 @@ async function ntfy(title, message, { tags = 'warning', priority = 4 } = {}) {
     return res.ok ? { ok: true, msg: 'Sent! Check your phone.' } : { ok: false, msg: `ntfy said HTTP ${res.status}` };
   } catch (e) { return { ok: false, msg: `Couldn't reach ntfy: ${e.message}` }; }
 }
-function ntfyTest() { return ntfy('Bidoof test', 'If you can read this, phone alerts work. *happy Bidoof noises*', { tags: 'beaver,white_check_mark', priority: 3 }); }
+function ntfyTest() { return ntfy('Burrow Buddy test', 'If you can read this, phone alerts work. *happy noises*', { tags: 'beaver,white_check_mark', priority: 3 }); }
 
 function wire({ toBuddy, toPanel, openPanel }) { buddySend = toBuddy; panelSend = toPanel; onClickToast = openPanel; }
 
@@ -77,7 +77,7 @@ function problem(key, title, message, actions = []) {
   const c = config.get();
   if (quietNow() && !c.quietHours.allowOutages) return;
   buddySend('mood', { mood: 'hurt', message: `${title}: ${message}`, actions });
-  toast(`Bidoof: ${title}`, message);
+  toast(`Burrow Buddy: ${title}`, message);
 }
 function resolve(key, happyMsg) {
   if (!problems.has(key)) return;

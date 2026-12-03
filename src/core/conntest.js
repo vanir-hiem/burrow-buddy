@@ -51,9 +51,9 @@ const CHECKS = {
     return v.shotsDir && fs.existsSync(v.shotsDir) ? 'Timers and screenshots found' : 'Timers found, no screenshots folder yet';
   },
   async githubToken() {
-    const r = await get('https://api.github.com/repos/vanir-hiem/bidoof-buddy', { headers: { Authorization: `Bearer ${need('githubToken')}`, 'User-Agent': 'BidoofBuddy' } });
-    if (r.status === 401) throw new Error('GitHub says the token is wrong or expired'); if (r.status === 404 || r.status === 403) throw new Error('The token can\'t see the bidoof-buddy repo. Give it Contents: read on that repo');
-    if (!r.ok) throw new Error(`GitHub answered ${r.status}`); return 'Can read the bidoof-buddy repo';
+    const r = await get('https://api.github.com/repos/vanir-hiem/bidoof-buddy', { headers: { Authorization: `Bearer ${need('githubToken')}`, 'User-Agent': 'BurrowBuddy' } });
+    if (r.status === 401) throw new Error('GitHub says the token is wrong or expired'); if (r.status === 404 || r.status === 403) throw new Error('The token can\'t see the app\'s repo. Give it Contents: read on that repo');
+    if (!r.ok) throw new Error(`GitHub answered ${r.status}`); return 'Can read the app\'s repo';
   },
   async rulesWebhook() {
     const r = http(await get(need('rulesWebhook')), 'Discord');

@@ -6,13 +6,13 @@
   const LS = { get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
   const owner = () => !document.body.classList.contains('friend');
 
-  // ---------- F1. Set up Bidoof ----------
+  // ---------- F1. Set up Burrow Buddy ----------
   // Each step points at the rows that already exist on Connections, so there's one place to paste things.
   const set = (id, kind) => connState(id, kind).text !== 'Not set up';
   const STEPS = [
     { id: 'rsn', name: 'Your RSN', rows: ['wom'], done: () => !!cfgVal('owner.rsn'), gives: 'Levels, gains, goal ETAs, collection log and clan ranks.' },
     { id: 'runelite', name: 'RuneLite', rows: ['runelite'], done: () => !!(data.runelite?.profile || cfgVal('paths.runelite')), gives: 'Farm and birdhouse timers, Slayer task, play sessions and screenshot Moments.' },
-    { id: 'github', name: 'Updates', rows: ['githubToken'], done: () => set('githubToken', 'secret'), gives: 'Bidoof tells you when a new version is out and installs it when you press Install.' },
+    { id: 'github', name: 'Updates', rows: ['githubToken'], done: () => set('githubToken', 'secret'), gives: 'Burrow Buddy tells you when a new version is out and installs it when you press Install.' },
     { id: 'burrow', name: 'The Burrow apps', rows: ['jellyfin', 'jellyseerr', 'sonarr', 'radarr'], own: true, done: () => ['jellyfin', 'jellyseerr', 'sonarr', 'radarr'].every(i => set(i, 'secret')), gives: 'Who\'s watching, requests to approve, the download queue and stuck downloads.' },
     { id: 'discord', name: 'Discord bot', rows: ['discord'], own: true, done: () => set('discord', 'secret'), gives: 'Server health, new members and mod notes. Read only.' },
     { id: 'notion', name: 'Notion', rows: ['notion'], own: true, done: () => set('notion', 'secret'), gives: 'Keeps the Discord Hub page and its weekly line up to date.' },
@@ -35,7 +35,7 @@
       return;
     }
     const next = left[0];
-    el.innerHTML = `<div class="setup-h"><h3>Set up Bidoof <small>${n} of ${list.length} done</small></h3><button class="small ghost" data-setup-hide>Hide this</button></div>
+    el.innerHTML = `<div class="setup-h"><h3>Set up Burrow Buddy <small>${n} of ${list.length} done</small></h3><button class="small ghost" data-setup-hide>Hide this</button></div>
       <div class="setup-bar"><i style="width:${Math.round(100 * n / list.length)}%"></i></div>
       <ol class="setup-steps">${st.map(s => `<li class="${s.ok ? 'done' : s.skipped ? 'skipped' : s === next ? 'next' : ''}"><span class="sdot ${s.ok ? 'ok' : 'idle'}"></span>
         <div><b>${esc(s.name)}</b><span class="muted">${esc(s.gives)}</span></div>
@@ -65,7 +65,7 @@
     const el = $('#errs'); if (!el) return;
     $('#errs-n').textContent = list.length ? `${list.length}` : '';
     el.innerHTML = list.length ? list.slice(0, 30).map(e => `<li><div><b>${esc(e.where)}</b><span class="muted small">${esc(when(e.last))}${e.count > 1 ? ` · ${e.count} times` : ''}</span></div><div class="errmsg">${esc(e.msg)}</div></li>`).join('')
-      : '<li class="muted">Nothing has gone wrong lately. Bidoof is suspicious but pleased.</li>';
+      : '<li class="muted">Nothing has gone wrong lately. Burrow Buddy is suspicious but pleased.</li>';
     $('#errs-clear').classList.toggle('hidden', !list.length);
   }
   R.errs = (l) => { data.errs = l; paintErrs(l); };
@@ -133,7 +133,7 @@
   async function research(key, btn) {
     const [app, id] = key.split(':'); const q = (data.media?.queue || []).find(x => x.app === app && String(x.id) === id); if (!q) return toast('That download is gone already.');
     const ok = await confirmSheet({ where: `${app === 'sonarr' ? 'Sonarr' : 'Radarr'} · download queue`, title: `Search again for ${q.title}`,
-      body: `<div>Bidoof will remove this download from qBittorrent (the half-downloaded files go too), block this release so it isn't picked again, and ask ${app === 'sonarr' ? 'Sonarr' : 'Radarr'} to search for another copy.</div><div class="muted">${esc(q.why || q.status || '')}</div>`, button: 'Remove and search again' });
+      body: `<div>Burrow Buddy will remove this download from qBittorrent (the half-downloaded files go too), block this release so it isn't picked again, and ask ${app === 'sonarr' ? 'Sonarr' : 'Radarr'} to search for another copy.</div><div class="muted">${esc(q.why || q.status || '')}</div>`, button: 'Remove and search again' });
     if (!ok) return;
     if (btn) { btn.disabled = true; btn.textContent = 'Working…'; }
     const r = await api.invoke('research', { app, id: +id });

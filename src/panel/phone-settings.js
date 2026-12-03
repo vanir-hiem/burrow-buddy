@@ -13,7 +13,7 @@
     if (!v) return;
     const p = v.pairing || {}, c = v.caddy || {};
     const state = v.enabled ? (v.running ? '<span class="pill on">on</span>' : '<span class="pill bad">not running</span>') : '<span class="pill">off</span>';
-    box.innerHTML = `<div class="ch">${PHONE}<h3>Phone</h3>${state}<small>Bidoof on your iPhone, from anywhere</small><div class="r"><button class="small${v.enabled ? ' ghost' : ''}" data-ph="toggle">${v.enabled ? 'Turn off' : 'Turn on'}</button></div></div>
+    box.innerHTML = `<div class="ch">${PHONE}<h3>Phone</h3>${state}<small>Burrow Buddy on your iPhone, from anywhere</small><div class="r"><button class="small${v.enabled ? ' ghost' : ''}" data-ph="toggle">${v.enabled ? 'Turn off' : 'Turn on'}</button></div></div>
       ${v.error ? `<p class="warnline">${esc(v.error)}</p>` : ''}
       <div class="pcgrid"><div>
         <div class="pkv"><span>Address</span><b>${esc(v.address)}</b><button class="small ghost" data-copy="${esc(v.address)}">Copy</button></div>
@@ -29,7 +29,7 @@
         <div class="pperm"><span class="sdot bad"></span>Change Settings or keys, edit Notion, rules or ranks, promote, run BOTW/SOTW (PC only)</div>
       </div>
       <div class="qrbox">${p.active ? `<div class="qr">${p.qr}</div><b>Scan with the iPhone camera</b><small>Or type <b class="code">${esc(p.typed)}</b> in the app. Works once, runs out in <span id="ph-left">${left(p.exp)}</span>.</small><button class="small ghost" data-ph="cancel">Cancel</button>`
-        : `<div class="qr empty">${PHONE}</div><b>Pair a phone</b><small>${!v.enabled ? 'Turn the phone app on first.' : !v.pinSet ? 'Set a PIN first.' : !c.added ? 'Set up Caddy first so the phone can reach Bidoof.' : 'Shows a one-time code to scan.'}</small><button class="small" data-ph="pair" ${v.enabled && v.running && v.pinSet ? '' : 'disabled'}>Pair a phone</button>`}</div></div>`;
+        : `<div class="qr empty">${PHONE}</div><b>Pair a phone</b><small>${!v.enabled ? 'Turn the phone app on first.' : !v.pinSet ? 'Set a PIN first.' : !c.added ? 'Set up Caddy first so the phone can reach Burrow Buddy.' : 'Shows a one-time code to scan.'}</small><button class="small" data-ph="pair" ${v.enabled && v.running && v.pinSet ? '' : 'disabled'}>Pair a phone</button>`}</div></div>`;
     clearInterval(tick);
     if (p.active) tick = setInterval(() => { const el = $('#ph-left'); if (!el || p.exp < Date.now()) { clearInterval(tick); load(); return; } el.textContent = left(p.exp); }, 1000);
   }
@@ -39,7 +39,7 @@
     const op = t.dataset.ph;
     if (op === 'pinopen') { pinOpen = !pinOpen; paint(); $('#ph-pin')?.focus(); return; }
     if (op === 'pinsave') { const a = $('#ph-pin').value, b = $('#ph-pin2').value; if (a !== b) return toast('The two PINs don\'t match.'); t.disabled = true; const r = await load({ op: 'pin', pin: a }); if (r?.ok !== false) pinOpen = false; paint(); return; }
-    if (op === 'remove' && !window.confirm('Remove this phone? It has to be paired again to see Bidoof.')) return;
+    if (op === 'remove' && !window.confirm('Remove this phone? It has to be paired again to see Burrow Buddy.')) return;
     if (op === 'caddy' && !window.confirm('Add the phone address to Caddy and reload it? A backup of the Caddyfile is kept next to it.')) return;
     t.disabled = true; const old = t.textContent; if (op === 'caddy') t.textContent = 'Setting up…';
     try { await load(op === 'toggle' ? { op: 'enable', on: !v.enabled } : op === 'remove' ? { op: 'remove', id: t.dataset.id } : { op }); }

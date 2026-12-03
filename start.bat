@@ -1,10 +1,10 @@
 @echo off
 cd /d "%~dp0"
-title Bidoof Buddy
+title Burrow Buddy
 
 where node >nul 2>nul
 if errorlevel 1 (
-  echo Node.js is not installed. Bidoof needs it to run.
+  echo Node.js is not installed. Burrow Buddy needs it to run.
   echo.
   where winget >nul 2>nul
   if errorlevel 1 (
@@ -21,7 +21,7 @@ if errorlevel 1 (
 )
 
 if not exist node_modules\discord.js (
-  echo Installing Bidoof's dependencies, one to two minutes...
+  echo Installing Burrow Buddy's dependencies, one to two minutes...
   call npm install --no-audit --no-fund
   if errorlevel 1 (
     echo.
@@ -43,13 +43,13 @@ if not exist "node_modules\electron\path.txt" (
   )
 )
 
-echo Starting Bidoof... you can minimize this window.
-call npm start > bidoof-run.log 2>&1
+echo Starting Burrow Buddy... you can minimize this window.
+call npm start > burrow-run.log 2>&1
 if errorlevel 1 (
   echo.
-  echo Bidoof crashed. Log saved to bidoof-run.log, last lines:
+  echo Burrow Buddy crashed. Log saved to burrow-run.log, last lines:
   echo ------------------------------------------------------
-  powershell -NoProfile -Command "Get-Content bidoof-run.log -Tail 25"
+  powershell -NoProfile -Command "Get-Content burrow-run.log -Tail 25"
   echo ------------------------------------------------------
   pause
 )

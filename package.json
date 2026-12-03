@@ -1,7 +1,7 @@
 {
   "name": "bidoof-buddy",
-  "version": "0.12.1",
-  "description": "Bidoof, a sleepy pixel-art desktop buddy for The Burrow",
+  "version": "0.13.0",
+  "description": "Burrow Buddy: your OSRS character on the desktop, watching The Burrow and cheering the ironman grind",
   "main": "src/main.js",
   "scripts": {
     "start": "electron ."
@@ -14,7 +14,7 @@
   },
   "build": {
     "appId": "burrow.bidoof.buddy",
-    "productName": "Bidoof Buddy",
+    "productName": "Burrow Buddy",
     "directories": {
       "output": "dist"
     },

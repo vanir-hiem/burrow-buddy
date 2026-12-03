@@ -68,7 +68,7 @@ const MONTHLY = [
   'Clan: promotion check (jade 2 months, red topaz 3 months, if active)',
   'Free space on D: well above 100 GB',
   'Delete old game repacks / installers you no longer need',
-  'C:\\Users\\you\\Burrow Backups\\Streams has every recording from D:\\Media\\Streams (Bidoof checks this too)',
+  'C:\\Users\\you\\Burrow Backups\\Streams has every recording from D:\\Media\\Streams (Burrow Buddy checks this too)',
   'Task Scheduler → Burrow: all six boot tasks Running'
 ];
 function monthKey() { return new Date().toLocaleDateString('en-CA').slice(0, 7); }

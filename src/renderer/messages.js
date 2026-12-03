@@ -1,4 +1,4 @@
-// Bidoof's voice: cozy, kind, "Life is good here." Plus a lot of Old School RuneScape, because the boss is an Ironman.
+// His voice: cozy, kind, "Life is good here." Plus a lot of Old School RuneScape, because the boss is an Ironman.
 window.MESSAGES = {
   cheer: [
     "Life is good here.",
@@ -31,12 +31,12 @@ window.MESSAGES = {
     "Remember to stamina before you sprint across Gielinor.",
     "Your seed vault is a treasure chest. Plant something!",
     "Ironman tip: never sell the seeds. Never.",
-    "Ever seen a Bidoof smith? No? That's what you're for.",
+    "Ever seen me smith? No? That's what you're for.",
     "GZ in advance on whatever you're grinding. I believe in you.",
     "Wintertodt warms the soul. And the Firemaking level.",
     "Daily reminder: check your sandstone, flax and pure essence dailies!",
     "Tempoross is just fishing with extra steps. You've got this.",
-    "A Bidoof never skips leg day. Agility laps, Iron!"
+    "Never skip leg day. Agility laps, Iron!"
   ],
   morning: ["Good morning! Servers are cozy, and so am I. Time for a birdhouse run?",
             "Morning, Iron! Herbs grew overnight. Go get 'em."],
@@ -44,12 +44,12 @@ window.MESSAGES = {
           "Even ironmen need sleep. The servers and I have it covered."],
   wake: ["Hm? Oh! Hi!", "I was dreaming of berries. Hi!", "*yawn* Hey, boss.", "Did someone say loot beam?"],
   fed: ["Mmm! Better than a shark.", "Om nom. +10 hitpoints!", "Berry acquired. Ironman approved: you grew it yourself.", "Delicious. I'd rate this a purple."],
-  pet: ["Hehe. That's the good stuff.", "Bidoof +1 happiness!", "Petting a Bidoof: 100% drop rate on joy.", "You're my favourite human. Don't tell the others."],
+  pet: ["Hehe. That's the good stuff.", "+1 happiness!", "Pets: 100% drop rate on joy.", "You're my favourite human. Don't tell the others."],
   ok: ["All quiet. Back to napping.", "Everything's green. Zzz..."],
   alert: ["Heads up!"],
   hurt: ["Uh oh. Something needs you."],
-  sleepy: ["*yawn* ...is it bedtime yet?", "Mmh. Five more minutes.", "My eyes are doing the Zulrah thing. Bed soon?", "Sleepy Bidoof, sleepy servers. Well, the servers aren't. I am."],
-  weekend: ["WEEKEND! Raid? Clue? Herb run? All three?", "It's the weekend, Iron. Big grind or big nap, both valid.", "Weekend vibes. Any clanmates on for a Barrows trip?", "Saturday energy! Or Sunday. Bidoof can't read calendars."],
+  sleepy: ["*yawn* ...is it bedtime yet?", "Mmh. Five more minutes.", "My eyes are doing the Zulrah thing. Bed soon?", "Sleepy me, sleepy servers. Well, the servers aren't. I am."],
+  weekend: ["WEEKEND! Raid? Clue? Herb run? All three?", "It's the weekend, Iron. Big grind or big nap, both valid.", "Weekend vibes. Any clanmates on for a Barrows trip?", "Saturday energy! Or Sunday. I can't read calendars."],
   stretch: ["*stretch* Okay, back to napping.", "Just checking on things. All good.", "*sniff sniff* Smells like a herb run.", "Hm? Nothing. Carry on."]
 };
 window.pick = (k) => { const a = window.MESSAGES[k] || window.MESSAGES.cheer; return a[Math.floor(Math.random() * a.length)]; };

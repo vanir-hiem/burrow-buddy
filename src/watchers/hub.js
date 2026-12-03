@@ -1,7 +1,7 @@
-// Keeps the Clan tab in step with the "Your Clan: Discord Hub" page in Notion, and carries edits made in Bidoof
+// Keeps the Clan tab in step with the "Your Clan: Discord Hub" page in Notion, and carries edits made in the app
 // back to Notion (always) and to Discord (when you press "Update Discord").
 // - To-dos database: checked every 30 s. Hub page: checked every 60 s and re-read when Notion says it changed.
-// - Discord: the Ranking System embed in #get-roles was sent by the burrow butler webhook, so Bidoof edits it in
+// - Discord: the Ranking System embed in #get-roles was sent by the burrow butler webhook, so the app edits it in
 //   place with that webhook (encrypted 'butlerWebhook' secret). Reactions stay. Nothing posts on its own.
 const config = require('../core/config');
 const store = require('../core/store');
@@ -207,7 +207,7 @@ async function current() {
   const id = POSTS().ranking;
   if (config.secret('butlerWebhook')) {
     const msg = await dfetch(`${hook()}/messages/${id}`);
-    if (!/Ranking/i.test(msg.embeds?.[0]?.title || '')) throw new Error(`Message ${id} isn't the Ranking System post, so Bidoof left it alone.`);
+    if (!/Ranking/i.test(msg.embeds?.[0]?.title || '')) throw new Error(`Message ${id} isn't the Ranking System post, so it was left alone.`);
     return { source: 'discord', embeds: msg.embeds, content: msg.content };
   }
   const code = refs().code.ranking; if (!code) throw new Error('No webhook yet, and the Ranking System JSON isn\'t in Notion.');
@@ -241,8 +241,8 @@ function discardPending() { store.set('hub.discordPending', {}); push({}); retur
 
 // ---------- Rules (#rules-and-access) ----------
 // The 7 rules messages were posted by X personally, and nobody (bot or webhook) can edit another person's
-// message. So once, on X's button press, Bidoof reposts them exactly (text, code blocks, images) through a
-// webhook for #rules-and-access. From then on rule edits update that post in place. Bidoof never deletes:
+// message. So once, on X's button press, the app reposts them exactly (text, code blocks, images) through a
+// webhook for #rules-and-access. From then on rule edits update that post in place. It never deletes:
 // X removes the old messages and moves the Carl-bot homies reaction role to the new access message.
 const RULES_CH = () => cfg().rulesChannel || '000000000000000002';
 const GUILD = () => config.get().discord?.guildId || '000000000000000001';
@@ -283,7 +283,7 @@ async function dpost(url, form) {
     if (!res.ok) throw new Error(res.status === 401 || res.status === 404 ? 'Discord says that webhook doesn\'t exist. Copy its URL again from Server Settings → Integrations → Webhooks.' : `Discord error ${res.status}: ${data?.message || ''}`);
     return data;
   }
-  throw new Error('Discord kept saying "slow down". Try again in a minute; Bidoof carries on where it stopped.');
+  throw new Error('Discord kept saying "slow down". Try again in a minute; it carries on where it stopped.');
 }
 async function rulesRepost() {
   let posts = rulesPosts();
@@ -340,7 +340,7 @@ function patchRules(content, changes) {
 }
 async function rulesPreview() {
   const p = rulesPosts(), pending = store.get('hub.rulesPending', []);
-  if (p?.state !== 'done' || !p.main) return { ok: false, msg: 'Repost the rules through Bidoof first.' };
+  if (p?.state !== 'done' || !p.main) return { ok: false, msg: 'Repost the rules through Burrow Buddy first.' };
   const msg = await dfetch(`${rulesHook()}/messages/${p.main}`);
   const out = patchRules(msg.content, pending), b = msg.content.split('\n'), a = out.content.split('\n');
   // Line diff (longest common subsequence) so an added rule shows as one added line.
@@ -357,7 +357,7 @@ async function rulesPreview() {
 async function rulesApply() {
   const p = rulesPosts(), pending = store.get('hub.rulesPending', []);
   if (!pending.length) return { ok: true, msg: 'Discord already matches.' };
-  if (p?.state !== 'done' || !p.main) return { ok: false, msg: 'Repost the rules through Bidoof first.' };
+  if (p?.state !== 'done' || !p.main) return { ok: false, msg: 'Repost the rules through Burrow Buddy first.' };
   const url = rulesHook(), msg = await dfetch(`${url}/messages/${p.main}`), out = patchRules(msg.content, pending);
   if (out.content.length > 2000) return { ok: false, msg: 'The rules would be over Discord\'s 2,000 character limit. Shorten one and try again.' };
   await dfetch(`${url}/messages/${p.main}`, { method: 'PATCH', body: JSON.stringify({ content: out.content, allowed_mentions: { parse: [] } }) });

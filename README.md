@@ -1,12 +1,27 @@
-# Bidoof Buddy
+# Burrow Buddy
 
-A sleepy pixel-art Bidoof who lives in your Windows system tray, cheers you on (with a lot of ironman advice),
-and keeps an eye on The Burrow: Jellyfin and friends, the Discord server, the clan and your streams.
+Your own OSRS character on the Windows desktop, built from the game files RuneLite keeps on your PC. It lives in the system tray,
+cheers you on (with a lot of ironman advice), and keeps an eye on The Burrow: Jellyfin and friends, the Discord server, the clan and your streams.
+(It used to be called Bidoof Buddy. Your settings and keys carry over.)
 
 ## Install it
-Run **Bidoof-Buddy-Setup-0.7.0.exe** (no admin needed). It adds a desktop and Start menu shortcut and keeps your settings and keys from the start.bat version.
+Run **Burrow-Buddy-Setup-0.13.0.exe** (no admin needed). It replaces Bidoof Buddy if you have it, adds a desktop and Start menu shortcut and keeps your settings and keys.
 First run asks if you run the server or are a clanmate. Clanmates get the lite edition (clan events, ironman timers, pep talks, and a single "is The Burrow up?" light).
 Uninstall from Windows Settings → Apps. start.bat still works too.
+
+## New in 0.13.0: Burrow Buddy, with cape emotes, pets, light beams, random events and more than one account
+
+- **New name**: Bidoof Buddy is now **Burrow Buddy**. The app and tray picture is your character's head, drawn from the game files. The Bidoof sprite, his hats, glasses and berries are gone. Your settings folder stays where it was, so nothing is lost.
+- **Character fixes**: no more pink in some hairstyles (the game recolours that part from a second colour list; the app now uses a shade of the hair colour you picked). The beard list starts with **Clean shaven** instead of a None that left a hole under the chin. Fire and infernal capes show their real colours, the stray black or white triangle on some capes is gone, and capes no longer poke through the body.
+- **No more spinning**: the character stands still. Drag him left or right to turn him. Turn it back on under Settings › Appearance › Mascot › **Turn slowly**. The Change button on the Today character is gone (your own picture is still under Settings › Appearance › Your own pictures).
+- **Character moved to Settings › Appearance**, with three tabs: Make your character, Dress him (double-click a worn item to take it off) and Skilling outfits. Adventurer's Overview links there.
+- **Right-click him on the desktop**: pick My character or Real look (and which Inventory Setup), play his cape emote or any emote, pets, the light beam, start a farm timer, change his size, or hide him for an hour.
+- **Skill cape emotes**: in a skill cape (or quest, diary or max cape) he does its official emote now and then, with its graphic, stepping back so it fits.
+- **Pets**: the pets in your collection log walk past every 10 to 20 minutes, stop to say hello and walk back. Click one to see who it is, or pick one to follow him around.
+- **Light beam**: the raids loot beam shines down on him. White unlocks at your first 99, purple with a rare clue find or a new pet. It shows for about 20 seconds when something big happens, or always, or never.
+- **Random events**: every hour or two (never while you're playing or streaming) a visitor turns up: the Genie, the Mysterious Old Man, the Sandwich lady, the Drunken Dwarf, the Freaky Forester and more. Click them within 2 minutes. The Genie's lamp gives 10 minutes of a skill you pick (in app), the Old Man brings a clue scroll, some bring food, and now and then you get a piece of their outfit to wear (lederhosen, beekeeper, frog mask).
+- **Timers and Tasks**: every patch type (allotments, flowers, herbs, hops, bushes, trees, fruit trees, hardwoods, coral nurseries, cactus, seaweed, mushroom, belladonna, grapes, calquat, celastrus, crystal tree, spirit tree, redwood, Hespori, anima and birdhouses), each with what's planted and its picture. Rows are condensed, and **Manage** picks which show on Today. Grow times are from the OSRS Wiki. Herbs and birdhouses still sync from RuneLite.
+- **More than one account**: Settings › Account lists your OSRS accounts; add one with its RSN and type. Switch on the account page, the Today card or the tray. Playing now follows the RuneLite account you logged in last. Each account has its own character, levels, unlocks, clue scrolls, farm timers, goals and stats; your existing data is your first account.
 
 ## New in 0.12.1: your changes after trying 0.12.0
 

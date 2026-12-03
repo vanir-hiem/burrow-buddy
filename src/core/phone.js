@@ -1,11 +1,11 @@
-// Bidoof on your phone: a small web server for the phone app (src/phone). Off until you turn it on in
+// Burrow Buddy on your phone: a small web server for the phone app (src/phone). Off until you turn it on in
 // Settings → Connections → Phone. It only listens on this PC (127.0.0.1); Caddy brings it the HTTPS traffic
 // from buddy.example.duckdns.org.
 //
 // Safety rules:
 // - A phone has to be paired with a one-time QR code (or typed code) from the PC, plus the PIN.
 // - The PIN is asked once a day on each phone. 5 wrong tries lock that phone for 15 minutes and ping ntfy.
-// - Only the actions listed in ACTIONS exist. Bidoof's panel commands are never reachable from here.
+// - Only the actions listed in ACTIONS exist. The panel's commands are never reachable from here.
 // - Keys, tokens, webhook URLs and file paths never go to the phone (see phoneview.js).
 // - Every phone action shows in Activity ("from your phone").
 const http = require('http');
@@ -132,7 +132,7 @@ function serveFile(res, rel, root) {
 function manifest(req, res) {
   const d = whoIs(req); let start = '/';
   if (d) for (const [code, h] of handoffs) if (h.device === d.id && h.exp > Date.now()) { start = `/?h=${code}`; break; }
-  send(res, 200, { name: 'Bidoof Buddy', short_name: 'Bidoof', start_url: start, scope: '/', display: 'standalone', background_color: '#1c1512', theme_color: '#1c1512',
+  send(res, 200, { name: 'Burrow Buddy', short_name: 'Burrow Buddy', start_url: start, scope: '/', display: 'standalone', background_color: '#1c1512', theme_color: '#1c1512',
     icons: [{ src: '/icon-180.png', sizes: '180x180', type: 'image/png' }, { src: '/icon-512.png', sizes: '512x512', type: 'image/png' }] }, { 'Content-Type': 'application/manifest+json' });
 }
 
@@ -141,9 +141,9 @@ const svcName = (id) => ctx.config.get().services.find(s => s.id === id)?.name |
 const ACTIONS = {
   async check() { ctx.refresh(); return { ok: true, msg: 'Checking everything now.' }; },
   async restart(a) {
-    const s = ctx.config.get().services.find(x => x.id === a.id && x.restart); if (!s) return { ok: false, msg: 'Bidoof can\'t restart that.' };
-    const r = await ctx.services.restart(s.id), msg = r.ok ? `${s.name} is restarting. Bidoof checks it again in 20 seconds.` : scrub(r.msg);
-    log(`Restarted ${s.name} from your phone`, r.ok ? 'Bidoof checks it again in 20 seconds.' : msg, r.ok ? 'info' : 'warn'); return { ok: r.ok, msg };
+    const s = ctx.config.get().services.find(x => x.id === a.id && x.restart); if (!s) return { ok: false, msg: 'The app can\'t restart that.' };
+    const r = await ctx.services.restart(s.id), msg = r.ok ? `${s.name} is restarting. Checking it again in 20 seconds.` : scrub(r.msg);
+    log(`Restarted ${s.name} from your phone`, r.ok ? 'Checking it again in 20 seconds.' : msg, r.ok ? 'info' : 'warn'); return { ok: r.ok, msg };
   },
   async restartAll(a) {
     const ids = (Array.isArray(a.ids) ? a.ids : []).slice(0, 20).filter(id => ctx.config.get().services.some(x => x.id === id && x.restart));
@@ -194,7 +194,7 @@ async function handle(req, res) {
   if (req.method === 'GET') {
     if (p === '/' || p === '/index.html') return serveFile(res, 'index.html', ctx.phoneDir);
     if (p === '/manifest.webmanifest') return manifest(req, res);
-    if (/^\/(phone\.css|phone\.js|sw\.js|icon-180\.png|icon-512\.png|bidoof\.png)$/.test(p)) return serveFile(res, p.slice(1), ctx.phoneDir);
+    if (/^\/(phone\.css|phone\.js|sw\.js|icon-180\.png|icon-512\.png|head\.png)$/.test(p)) return serveFile(res, p.slice(1), ctx.phoneDir);
     if (p === '/skins.js') return serveFile(res, 'skins.js', path.join(ctx.phoneDir, '..', 'panel')); // 0.10.0 skins, shared with the panel
     const m = p.match(/^\/assets\/([a-z]+)\/(.+)$/);
     if (m && ASSET_DIRS.includes(m[1]) && !m[2].includes('..')) return serveFile(res, decodeURIComponent(m[2]), path.join(ctx.assetsDir, m[1]));
@@ -211,7 +211,7 @@ async function handle(req, res) {
     return send(res, 404, { ok: false });
   }
   if (req.method !== 'POST' || !p.startsWith('/api/')) return send(res, 405, { ok: false });
-  if (!sameSite(req)) return send(res, 403, { ok: false, msg: 'Open Bidoof from your Home Screen.' });
+  if (!sameSite(req)) return send(res, 403, { ok: false, msg: 'Open Burrow Buddy from your Home Screen.' });
   const a = await body(req); if (!a) return send(res, 400, { ok: false });
 
   if (p === '/api/pair' || p === '/api/handoff') {
@@ -230,7 +230,7 @@ async function handle(req, res) {
     const match = live && (eq(code, pairing.qr.toUpperCase()) || eq(code.replace(/-/g, ''), pairing.typed));
     if (!match) {
       pairFails.push(Date.now());
-      if (pairFails.length === 5) { log('Someone keeps trying to pair a phone', 'Pairing is paused for 15 minutes. If this wasn\'t you, it\'s safe to ignore.', 'warn'); ctx.notify.ntfy('Bidoof: pairing tries', 'Several wrong pairing codes. Pairing is paused for 15 minutes.', { tags: 'lock', priority: 4 }); }
+      if (pairFails.length === 5) { log('Someone keeps trying to pair a phone', 'Pairing is paused for 15 minutes. If this wasn\'t you, it\'s safe to ignore.', 'warn'); ctx.notify.ntfy('Burrow Buddy: pairing tries', 'Several wrong pairing codes. Pairing is paused for 15 minutes.', { tags: 'lock', priority: 4 }); }
       return send(res, 200, { ok: false, msg: live ? 'That code doesn\'t match. Check the code on your PC.' : 'That code ran out. Press Pair a phone on your PC again.' });
     }
     if (!pinOk(a.pin)) {
@@ -250,7 +250,7 @@ async function handle(req, res) {
     if (pinOk(a.pin)) { touch(d.id, { pinAt: Date.now(), fails: 0, lockUntil: 0, lastSeen: Date.now() }); return send(res, 200, { ok: true }); }
     const fails = (d.fails || 0) + 1, lock = fails >= 5;
     touch(d.id, { fails: lock ? 0 : fails, lockUntil: lock ? Date.now() + LOCK_MS : 0 });
-    if (lock) { log(`${d.name} locked for 15 minutes`, '5 wrong PINs in a row.', 'warn'); ctx.notify.ntfy('Bidoof: phone locked', `${d.name}: 5 wrong PINs. Locked for 15 minutes.`, { tags: 'lock', priority: 4 }); }
+    if (lock) { log(`${d.name} locked for 15 minutes`, '5 wrong PINs in a row.', 'warn'); ctx.notify.ntfy('Burrow Buddy: phone locked', `${d.name}: 5 wrong PINs. Locked for 15 minutes.`, { tags: 'lock', priority: 4 }); }
     return send(res, 200, { ok: false, locked: lock ? Date.now() + LOCK_MS : null, msg: lock ? 'Wrong PIN 5 times. Locked for 15 minutes.' : `Wrong PIN. ${5 - fails} ${5 - fails === 1 ? 'try' : 'tries'} left.` });
   }
   if (p === '/api/forget') { saveDevices(devices().filter(x => x.id !== d.id)); log(`${d.name} was removed`, 'Removed from the phone itself.'); return send(res, 200, { ok: true }, { 'Set-Cookie': clearCookie }); }
@@ -258,7 +258,7 @@ async function handle(req, res) {
   if (p === '/api/do') {
     if (limited(ip, 'do', 40)) return send(res, 429, { ok: false, msg: 'Slow down a little.' });
     const fn = Object.prototype.hasOwnProperty.call(ACTIONS, a.op) ? ACTIONS[a.op] : null;
-    if (!fn) return send(res, 400, { ok: false, msg: 'Bidoof can\'t do that from a phone.' });
+    if (!fn) return send(res, 400, { ok: false, msg: 'That can\'t be done from a phone.' });
     try { const r = await fn(a); return send(res, 200, { ...r, state: ctx.view() }); }
     catch (e) { return send(res, 200, { ok: false, msg: scrub(e.message) }); }
   }
@@ -283,7 +283,7 @@ function init(c) { ctx = c; return start(); }
 // ---------- Settings card ----------
 function caddyBlock() {
   const host = (() => { try { return new URL(cfg().address).host; } catch { return 'buddy.example.duckdns.org'; } })();
-  return `# Bidoof Buddy on your phone. Bidoof only listens on this PC; Caddy brings it the HTTPS traffic.\n${host} {\n\tencode gzip\n\treverse_proxy 127.0.0.1:${cfg().port}\n}\n`;
+  return `# Burrow Buddy on your phone. The app only listens on this PC; Caddy brings it the HTTPS traffic.\n${host} {\n\tencode gzip\n\treverse_proxy 127.0.0.1:${cfg().port}\n}\n`;
 }
 function caddyFile() { return ctx.config.get().paths?.caddyfile || path.join(process.env.USERPROFILE || 'C:\\Users\\you', 'Desktop', 'The Burrow', 'services', 'Caddy', 'Caddyfile'); }
 function caddyState() {
@@ -317,7 +317,7 @@ function view() {
 }
 async function op(a = {}) {
   if (!ctx) return view();
-  if (a.op === 'enable') { ctx.config.save({ phone: { enabled: !!a.on } }); await start(); log(a.on ? 'Phone app turned on' : 'Phone app turned off', a.on ? cfg().address : 'Phones can\'t reach Bidoof until you turn it back on.'); }
+  if (a.op === 'enable') { ctx.config.save({ phone: { enabled: !!a.on } }); await start(); log(a.on ? 'Phone app turned on' : 'Phone app turned off', a.on ? cfg().address : 'Phones can\'t reach the app until you turn it back on.'); }
   if (a.op === 'address') {
     let u; try { u = new URL(String(a.address || '')); } catch { return { ...view(), ok: false, msg: 'That doesn\'t look like an address.' }; }
     if (u.protocol !== 'https:') return { ...view(), ok: false, msg: 'The address must start with https://' };

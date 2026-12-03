@@ -29,13 +29,11 @@
   let sel = 'woodcutting';
   function onIronSub(s) {
     const appable = ['overview', 'skills', 'bosses', 'clog'].includes(s), app = mode === 'app' && appable && !!V;
-    const ab = $('#fe-mode [data-m=app]'); if (ab) { ab.disabled = s === 'progress' || s === 'char'; ab.title = s === 'progress' ? 'Quests, diaries and combat achievements only exist in game' : ab.title; }
-    $('#fe-mode')?.classList.toggle('hidden', s === 'char');
+    const ab = $('#fe-mode [data-m=app]'); if (ab) { ab.disabled = s === 'progress'; ab.title = s === 'progress' ? 'Quests, diaries and combat achievements only exist in game' : ab.title; }
     document.querySelectorAll('.isub').forEach(x => x.classList.toggle('appmode', app));
     $('#isub-app').classList.toggle('hidden', !app);
     if (s === 'progress') document.querySelectorAll('#fe-mode button').forEach(b => b.classList.toggle('on', b.dataset.m === 'game'));
     else document.querySelectorAll('#fe-mode button').forEach(b => b.classList.toggle('on', b.dataset.m === mode));
-    if (s === 'char') charTab();
     if (app) $('#isub-app').innerHTML = s === 'skills' ? appSkills() : s === 'bosses' ? appBosses() : s === 'clog' ? appClog() : appOverview();
   }
   window.onIronSub = onIronSub;
@@ -49,7 +47,7 @@
       ['Gear unlocked', `${g.got}<small>/${g.all}</small>`, SK('smithing')], ['Clues opened', opened(), SK('hunter')], ['Rare finds', findsN(), SK('thieving')]];
     return `<section class="card"><div class="ch"><h3>In app</h3><small>what this app tracks itself, from time seen on your Discord status</small></div>
       <div class="apptiles">${tiles.map(([n, v, i]) => `<div><img class="px" src="${i}" alt=""><b>${v}</b><span>${n}</span></div>`).join('')}</div>
-      <div class="muted small" style="margin-top:8px">${nowLine()}${V.last ? ` · last seen playing ${ago(V.last.at)}` : ''}</div></section>
+      <div class="muted small" style="margin-top:8px">${nowLine()}${V.last ? ` · last seen playing ${ago(V.last.at)}` : ''} · <button class="linkish" data-chgo="make">Make and dress your character</button> <span class="muted">(Settings › Appearance)</span></div></section>
       <div class="cards2"><section class="card"><div class="ch"><h3>Highest levels</h3><small>click one for its gear</small></div>${top.map(s => `<div class="applv" data-appsk="${s.skill}"><img class="px" src="${SK(s.skill)}" alt=""><b>${cap(s.skill)} ${s.level}</b><span class="muted small">${hm(s.mins)} played</span>${pbar(s.mins / s.to99 * 100)}</div>`).join('')}</section>
       <section class="card"><div class="ch"><h3>Clue scrolls</h3><small>about one per ${V.everyClue} minutes of play</small></div>${clueTiers()}</section></div>`;
   }
@@ -80,7 +78,7 @@
   document.addEventListener('click', async (e) => {
     const s = e.target.closest('[data-appsk]'); if (s) { sel = s.dataset.appsk; if (curSub() !== 'skills') showIronSub('skills'); else onIronSub('skills'); return; }
     if (e.target.closest('[data-openclue]')) { const r = await api.invoke('charOpenClue'); if (r?.ok) toast(r.rare ? `${iname(r.rare)}! ${r.wearable ? 'Unlocked to wear.' : 'Into the log.'}` : `${cap(r.tier)} casket: ${r.worth.toLocaleString()} coins of junk.`); return; }
-    if (e.target.closest('[data-cc-go]')) { e.stopPropagation(); showTab('iron'); showIronSub('char'); }
+    if (e.target.closest('[data-cc-go]')) { e.stopPropagation(); openChar('make'); }
   });
 
   // ---------- Today: Adventurer card switch and character ----------
@@ -105,7 +103,7 @@
       <div class="fe-b">
         ${goal(ic(6568), 'Max cape', `${maxP.toFixed(1)}%`, maxP, 'skills')}
         ${goal(ic(6739), 'Gear unlocked', `${g.got} / ${g.all}`, g.got / Math.max(1, g.all) * 100, 'clog')}
-        ${goal(ic(outfits[0]?.items[0].id || 12013), 'Skill outfits', `${outfits.length} / ${nOut}${outfits.length ? ' · ' + outfits.map(o => o.name.split(' ')[0]).join(', ') : ''}`, outfits.length / nOut * 100, 'char')}
+        ${goal(ic(outfits[0]?.items[0].id || 12013), 'Skill outfits', `${outfits.length} / ${nOut}${outfits.length ? ' · ' + outfits.map(o => o.name.split(' ')[0]).join(', ') : ''}`, outfits.length / nOut * 100, 'outfits')}
         ${goal(ic(2801), 'Clue finds', `${opened()} opened · ${findsN()} rare`, null, 'clog')}
       </div>
       <div class="fe-a2"><div class="fe-wk"><div class="wkh">${V.now?.skill ? nowLine() : 'Highest levels'} <span>${V.now?.skill && V.now.since ? 'for ' + hm((Date.now() - V.now.since) / 60e3) : 'from your Discord status'}</span></div><div class="wkg">
@@ -116,7 +114,7 @@
         <div class="pname">${lastFind ? esc(iname(lastFind.rare)) : V.clues.held.length ? `${V.clues.held.length} to open` : 'None yet'}</div>
         <div class="psub">${lastFind ? `${cap(lastFind.tier)} clue · ${ago(lastFind.at)}` : V.clues.held.length ? '<button class="small" data-openclue>Open one</button> or click the scroll on the desktop' : `About one every ${V.everyClue} minutes of play`}</div></div></div></div>`;
   }
-  document.addEventListener('click', (e) => { const g = e.target.closest('[data-feapp]'); if (!g) return; e.stopPropagation(); showTab('iron'); setMode('app'); showIronSub(g.dataset.feapp); }, true);
+  document.addEventListener('click', (e) => { const g = e.target.closest('[data-feapp]'); if (!g) return; e.stopPropagation(); if (g.dataset.feapp === 'outfits') { openChar('outfits'); return; } showTab('iron'); setMode('app'); showIronSub(g.dataset.feapp); }, true);
   // the character stands on the Adventurer card (and on Adventurer's Overview, the same stage moves there)
   let feM = null, feTurn = 0, feEmote = 0;
   async function mountFeChar() {
@@ -127,12 +125,40 @@
     const st = $('#fe-stage'), h = Math.max(200, Math.min(320, (st?.clientHeight || 260) - 6)), w = Math.max(150, Math.min(220, st?.clientWidth || 180));
     Mascot3D.SIZES.FE = [w, h];
     try { feM = Mascot3D.create(el, buf, { look: 'smooth', size: 'FE', face: 20 }); feM.play('idle'); } catch { return false; }
+    if (mode === 'app') setTimeout(() => brandHead(buf, buf.byteLength), 1500);
     const calm = () => document.body.classList.contains('calm');
     feEmote = setInterval(() => { if (!feM || calm() || document.hidden || $('#fe-stage')?.classList.contains('has-custom')) return; const n = ['wave', 'yes', 'dance', 'yawn', 'flex'].filter(x => feM.has(x)); if (n.length) feM.play(n[Math.floor(Math.random() * n.length)], { repeat: false, done: () => feM?.play('idle') }); }, 14000);
-    let f = 20; feTurn = setInterval(() => { if (!feM || calm() || document.hidden) return; f = (f + 2) % 360; feM.set({ face: f > 180 ? f - 360 : f }); }, 90);
+    // 0.13.0: no spinning unless Settings › Mascot › Turn slowly is on; drag him to turn him
+    el._face = 20; const slow = (await api.invoke('mascot'))?.mascot?.turn === true;
+    if (slow) feTurn = setInterval(() => { if (!feM || calm() || document.hidden || el._drag) return; let f = (el._face + 2 + 540) % 360 - 180; el._face = f; feM.set({ face: f }); }, 90);
+    dragTurn(el, () => feM);
     return true;
   }
   function unmountFeChar(keep) { clearInterval(feTurn); clearInterval(feEmote); if (feM) { feM.dispose(); feM = null; } if (!keep) $('#char3d')?.classList.remove('m3'); }
+  // drag left / right to turn the character (works on any stage that holds a Mascot3D view)
+  function dragTurn(el, get) {
+    if (el._dragOn) return; el._dragOn = true; let x0 = null, f0 = 0;
+    el.addEventListener('pointerdown', (e) => { if (!get() || e.button !== 0) return; x0 = e.clientX; f0 = el._face || 0; el._drag = false; });
+    el.addEventListener('pointermove', (e) => { if (x0 == null) return; const dx = e.clientX - x0; if (!el._drag && Math.abs(dx) < 4) return;
+      if (!el._drag) { el._drag = true; try { el.setPointerCapture(e.pointerId); } catch {} el.style.cursor = 'grabbing'; }
+      const f = ((f0 + dx * 1.2 + 540) % 360 + 360) % 360 - 180; el._face = f; get()?.set({ face: f }); });
+    const up = () => { x0 = null; el.style.cursor = ''; setTimeout(() => { el._drag = false; }, 0); };
+    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    el.title = el.title || 'Drag to turn';
+  }
+  window.dragTurn = dragTurn;
+  // 0.13.0: the app's own picture (top-left, the tray and the window) is your character's head, drawn from the game files
+  let headFor = null;
+  async function brandHead(buf, key) {
+    if (!buf || !window.Mascot3D || headFor === key) return; headFor = key;
+    Mascot3D.SIZES.HEAD = [480, 480];
+    const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:-9999px;top:0'; document.body.appendChild(host);
+    try { const h = Mascot3D.create(host, buf, { look: 'smooth', size: 'HEAD', face: 15 }); await new Promise(r => setTimeout(r, 300));
+      const cv = h.canvas, c2 = document.createElement('canvas'); c2.width = c2.height = 64;
+      c2.getContext('2d').drawImage(cv, cv.width * 0.40, cv.height * 0.17, cv.width * 0.2, cv.height * 0.2, 0, 0, 64, 64);
+      const url = c2.toDataURL(); h.dispose(); const b = $('#brand img'); if (b) b.src = url; api.invoke('brandIcon', url);
+    } catch {} host.remove();
+  }
   window.mountFeChar = mountFeChar; window.unmountFeChar = unmountFeChar;
 
   // ---------- Today: My character card ----------
@@ -208,7 +234,7 @@
   const kitsFor = (part, female) => K.kits.filter(([, p]) => p === part + (female ? 7 : 0)).map(([id]) => id);
   async function charTab() {
     if (!K) { const r = await api.invoke('charKits'); if (!r?.ok) { $('#cre-pv').innerHTML = `<p class="muted small">${esc(r?.msg || "Couldn't read the game files.")}</p>`; return; } K = r; }
-    if (!look) { saved = JSON.parse(JSON.stringify(K.look || { female: false, kits: {}, colors: {} })); look = JSON.parse(JSON.stringify(saved)); }
+    if (!look) { saved = JSON.parse(JSON.stringify(K.look || { female: false, kits: {}, colors: {} })); if (!saved.female && saved.kits?.jaw === -1) saved.kits.jaw = 14; look = JSON.parse(JSON.stringify(saved)); }
     paintCre(); paintEq(); preview();
   }
   function paintCre() {
@@ -217,7 +243,9 @@
     // 0.12.1: dropdowns instead of arrows. The game has no names for the styles, so they're Option 1, 2, …
     $('#cre-opts').innerHTML = PARTS.map(([k, n, p]) => { const list = kitsFor(p, f), cur = look.kits[k] ?? DEFK[s][k], none = k === 'jaw';
       if (!list.length && !none) return '';
-      const opts = (none ? [`<option value="-1">None</option>`] : []).concat(list.map((id, i) => `<option value="${id}">Option ${i + 1}</option>`));
+      // 0.13.0: a man with no beard kit shows a hole under the chin; the game's clean-shaven chin is kit 14
+      const shave = none && !f, rest = shave ? list.filter(id => id !== 14) : list;
+      const opts = (shave ? [`<option value="14">Clean shaven</option>`] : none ? [`<option value="-1">None</option>`] : []).concat(rest.map((id, i) => `<option value="${id}">Option ${i + 1}</option>`));
       if (cur >= 0 && !list.includes(cur)) opts.push(`<option value="${cur}">Yours</option>`);
       return `<span class="lb">${k === 'jaw' && f ? 'Jaw' : n}</span><select data-kitsel="${k}" aria-label="${n}">${opts.join('')}</select>`; }).join('');
     PARTS.forEach(([k]) => { const el = document.querySelector(`[data-kitsel="${k}"]`); if (el) el.value = String(look.kits[k] ?? DEFK[s][k]); });
@@ -237,7 +265,7 @@
       $('#cre-pv').querySelectorAll('p').forEach(p => p.remove());
       clearInterval(preSpin); if (preM) preM.dispose();
       try { preM = Mascot3D.create($('#cre-pv'), r.data, { look: 'smooth', size: 'L', face: 0 }); preM.play('idle'); } catch { return; }
-      let f = 0; preSpin = setInterval(() => { if (!document.body.classList.contains('calm')) { f = (f + 3) % 360; preM?.set({ face: f }); } }, 80);
+      const pv = $('#cre-pv'); pv._face = 0; dragTurn(pv, () => preM);
     }, 300);
   }
   document.addEventListener('click', async (e) => {
@@ -290,17 +318,34 @@
   api.invoke('mascot').then(v => { desk = v?.mascot?.kind || 'bidoof'; paintDesk(); }).catch(() => {});
   const oldMz = R.mascot; R.mascot = (v) => { oldMz?.(v); if (v?.mascot) { desk = v.mascot.kind || 'bidoof'; paintDesk(); } };
   document.addEventListener('click', async (e) => { const b = e.target.closest('#dk-pick [data-mz-kind]'); if (!b) return; e.stopPropagation(); desk = b.dataset.mzKind; paintDesk();
-    const r = await api.invoke('setMascot', { kind: desk }); if (r?.view) R.mascot(r.view); if (r?.ok === false && r.msg) toast(r.msg); else toast(desk === 'osrs' ? 'Your real look is on the desktop.' : desk === 'char' ? 'Your character is on the desktop.' : 'Bidoof is back on the desktop.'); }, true);
+    const r = await api.invoke('setMascot', { kind: desk }); if (r?.view) R.mascot(r.view); if (r?.ok === false && r.msg) toast(r.msg); else toast(desk === 'osrs' ? 'Your real look is on the desktop.' : 'Your character is on the desktop.'); }, true);
   document.addEventListener('click', (e) => {
     const c = e.target.closest('[data-eqchip]'); if (c) { chip = c.dataset.eqchip; paintEq(); return; }
     const s = e.target.closest('[data-eqslot]'); if (s) { wsel = +s.dataset.eqslot; q = ''; $('#eq-q').value = ''; chip = 'All'; paintEq(); return; }
-    const it = e.target.closest('[data-eqid]'); if (it) { const id = +it.dataset.eqid, sl = +it.dataset.eqs; worn[sl] = worn[sl] === id ? -1 : id; paintEq();
-      clearTimeout(eqT); eqT = setTimeout(async () => { const r = await api.invoke('charIdle', worn); if (r?.view) V = r.view; setTimeout(() => window.TodayAvatar?.remount?.(), 1500); }, 600); }
+    const it = e.target.closest('[data-eqid]'); if (it) { const id = +it.dataset.eqid, sl = +it.dataset.eqs; if (e.detail > 1) return; worn[sl] = worn[sl] === id ? -1 : id; paintEq(); saveIdle(); }
   });
   $('#eq-q')?.addEventListener('input', (e) => { q = e.target.value.trim().toLowerCase(); paintEq(); });
 
+  // 0.13.0: the Character card lives in Settings › Appearance, with three sub-tabs
+  let chPane = 'make';
+  function showCh(k) { chPane = k; document.querySelectorAll('#ch-tabs [data-ch]').forEach(b => b.classList.toggle('on', b.dataset.ch === k));
+    document.querySelectorAll('#chcard .chpane').forEach(x => x.classList.toggle('on', x.dataset.chp === k)); charTab(); }
+  function openChar(k = 'make') { showTab('settings'); window.showSet?.('appearance'); showCh(k); setTimeout(() => $('#chcard')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); }
+  const charOpen = () => $('#tab-settings')?.classList.contains('on') && $('#set-appearance')?.classList.contains('on');
+  window.openChar = openChar; window.onCharSettings = () => { if (charOpen()) charTab(); };
+  document.addEventListener('click', (e) => { const b = e.target.closest('#ch-tabs [data-ch]'); if (b) { showCh(b.dataset.ch); return; }
+    const g = e.target.closest('[data-chgo]'); if (g) { e.preventDefault(); e.stopPropagation(); openChar(g.dataset.chgo); } }, true);
+  // double-click a worn item (or a worn one in the list) to take it off
+  document.addEventListener('dblclick', (e) => {
+    const sl = e.target.closest('#eq-worn [data-eqslot]'), it = e.target.closest('#eq-list [data-eqid]');
+    const slot = sl ? +sl.dataset.eqslot : it && worn?.[+it.dataset.eqs] === +it.dataset.eqid ? +it.dataset.eqs : null;
+    if (slot == null || !worn || !(worn[slot] > 0)) return;
+    const was = worn[slot]; worn[slot] = -1; paintEq(); saveIdle(); toast(`Took off ${iname(was)}.`);
+  });
+  function saveIdle() { clearTimeout(eqT); eqT = setTimeout(async () => { const r = await api.invoke('charIdle', worn); if (r?.view) V = r.view; setTimeout(() => window.TodayAvatar?.remount?.(), 1500); }, 600); }
+
   // ---------- data ----------
-  R.char = (v) => { if (!v) return; V = v; todayFe(); charCard(); const s = curSub(); if ($('#tab-iron').classList.contains('on') && (mode === 'app' || s === 'char')) { if (s === 'char') paintEq(); else onIronSub(s); } };
+  R.char = (v) => { if (!v) return; V = v; todayFe(); charCard(); const s = curSub(); if (charOpen()) paintEq(); if ($('#tab-iron').classList.contains('on') && mode === 'app') onIronSub(s); };
   Promise.all([api.invoke('char'), api.invoke('charIcons')]).then(([v, icons]) => { ICONS = icons || {}; R.char(v); onIronSub(curSub()); });
   const oldAcc = R.account; R.account = (v) => { oldAcc?.(v); todayFe(); };
   todayFe();
