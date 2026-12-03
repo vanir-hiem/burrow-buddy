@@ -8,6 +8,18 @@ Run **Bidoof-Buddy-Setup-0.7.0.exe** (no admin needed). It adds a desktop and St
 First run asks if you run the server or are a clanmate. Clanmates get the lite edition (clan events, ironman timers, pep talks, and a single "is The Burrow up?" light).
 Uninstall from Windows Settings → Apps. start.bat still works too.
 
+## New in 0.12.1: your changes after trying 0.12.0
+
+- **Today, Adventurer card**: In game and In app now take exactly the same space, so nothing moves when you switch. **In game** shows your real look (your body and an Inventory Setup), **In app** shows the character you made.
+- **Timers and Tasks**: farm timers and your Slayer task are one card. Boss tasks (Vorkath, Zulrah, Cerberus and the rest) show as **Boss task**.
+- **Chores**: Daily and Weekly are one card with two tabs. Old saved layouts move over by themselves.
+- **Make your character**: dropdown lists instead of arrows (Option 1, Option 2 and so on, since the game doesn't name the styles; colours have names). **Copy my real look** copies your body and colours only, never gear.
+- **Hair fix**: a helmet hides your hair, so the game saves none. The app now remembers the last hair it saw, or uses your made character's hair or the game's default, so nobody comes out bald.
+- **Dress him / Dress her** follows the body type you pick, and so does the rest of the wording.
+- **Skilling outfits by time in their area**: nothing is handed out at level 1 any more. Pyromancer (3 h Firemaking at Wintertodt), Prospector (3 h Mining at the Motherlode Mine), Graceful (4 h Agility on the rooftop courses), Angler (3 h at Fishing Trawler), Lumberjack (3 h Woodcutting in Morytania or Temple Trekking), Farmer's (3 h Farming at the Tithe Farm) and Rogue (2 h Thieving in the Rogues' Den), read from RuneLite's Discord status. Progress shows under Adventurer → Character.
+- **Equipment screen**: laid out like the game's Worn Equipment tab with the game's own slot pictures; long names end in "…" instead of running out of the box.
+- **On the desktop**: pick **Real look (In game)** or **My character (In app)** under Adventurer → Character or Settings → Appearance → Mascot.
+
 ## New in 0.12.0: your own character, levelled by playing
 
 - **My character** (Settings → Appearance → Mascot): a character that earns levels, gear and clue scrolls from the time your **Discord status** shows you playing. RuneLite's Discord plugin puts "Training: Woodcutting" or the boss you're at in your status; the app's Discord bot sees it (Presence permission).

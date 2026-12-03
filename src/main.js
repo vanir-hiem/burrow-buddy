@@ -192,6 +192,10 @@ function startCharacter() {
         if (config.get().mascot?.kind === 'char') toBuddy('mood', { mood: 'cheer', anim: 'joy', message: `${sk} level ${e.level}!${names.length ? ` ${names.slice(-1)[0]} unlocked.` : ''}` });
         store.log('charLevel', { skill: e.skill, level: e.level }); if (e.items.length) charChanged();
       }
+      if (e.type === 'outfit') { // 0.12.1: an outfit earned by time in its area
+        if (config.get().mascot?.kind === 'char') toBuddy('mood', { mood: 'cheer', anim: 'joy', message: `${e.name} unlocked!` });
+        store.log('charOutfit', { key: e.key }); charChanged();
+      }
       if (e.type === 'clue') toBuddy('clue', { held: character.view().clues.held, tier: e.tier });
       toPanel('char', character.view());
     }
@@ -351,9 +355,12 @@ async function invoke(_e, ch, arg) {
     // 0.12.0 your character
     case 'char': return character.view();
     case 'charIcons': return (await character.icons()) || {};
-    case 'charKits': { const k = await character.kits(); const b = mascot.body(); return k ? { ok: true, ...k, look: character.view().look, real: { female: b.female, kits: b.kits, colors: b.colors || {}, source: b.source } } : { ok: false, msg: "Couldn't read the game files. Open RuneLite once and log in, then try again." }; }
+    case 'charKits': { const k = await character.kits(); const b = mascot.body(); return k ? { ok: true, ...k, look: character.view().look, real: { female: b.female, kits: b.kits, colors: b.colors || {}, source: b.source, filled: b.filled || [] } } : { ok: false, msg: "Couldn't read the game files. Open RuneLite once and log in, then try again." }; }
     case 'charPreview': { const look = arg || {}, r = await character.model('preview', { body: { female: !!look.female, kits: look.kits || {}, colors: look.colors || {} }, eq: [], anims: { idle: 808, wave: 863 } });
       return r.ok ? { ok: true, data: mascot.data(r.file) } : r; }
+    case 'realModelData': { // 0.12.1: In game on the Adventurer card shows your real look (built once if needed)
+      if (!mascot.view().built) { const r = await buildMascot(); if (!r.ok) return null; }
+      return mascot.data(); }
     case 'charModelData': { const r = await character.model('idle'); return r.ok ? mascot.data(r.file) : null; }
     case 'todayLayout': if (Array.isArray(arg)) store.set('today.layout', arg.filter(x => x && typeof x.id === 'string').slice(0, 20).map(x => ({ id: x.id.slice(0, 20), w: x.w === 2 ? 2 : 1, hidden: !!x.hidden }))); else if (arg === 'reset') store.set('today.layout', null); return store.get('today.layout', null);
     case 'charLook': { const look = character.setLook(arg); charChanged(); return { ok: true, look, view: character.view() }; }

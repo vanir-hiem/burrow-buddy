@@ -83,15 +83,23 @@
   });
 
   // ---------- G4. Slayer task ----------
+  // 0.12.1: boss tasks (Konar, Duradel and the rest can hand out bosses) get their own label and the boss picture
+  const BOSS_TASK = /^(abyssal sire|alchemical hydra|araxxor|artio|barrows|callisto|calvar.?ion|cerberus|chaos elemental|chaos fanatic|commander zilyana|crazy archaeologist|dagannoth kings|duke sucellus|general graardor|giant mole|grotesque guardians|kalphite queen|king black dragon|kraken|kree.?arra|k.?ril tsutsaroth|phantom muspah|sarachnis|scorpia|scurrius|spindel|thermonuclear smoke devil|the leviathan|the whisperer|vardorvis|venenatis|vet.?ion|vorkath|zulrah)/i;
+  const BOSS_ART = { vorkath: 'vorkath', 'alchemical hydra': 'hydra', "kree'arra": 'kree-arra', barrows: 'barrows-brothers' };
+  const isBossTask = (t) => BOSS_TASK.test(t || '');
+  window.isBossTask = isBossTask;
   function slayerHtml(s) {
     if (!s?.task) return '';
-    const pct = s.initial ? Math.round(100 * (s.initial - s.left) / s.initial) : null;
-    return `<div class="slayer"><img src="../assets/clan/skills/slayer.png" alt=""><div><b>${esc(s.task)}</b><span class="muted">${s.left > 0 ? `${s.left} left${s.initial ? ` of ${s.initial}` : ''}` : 'Done! Back to the master.'}${s.streak != null ? ` · streak ${s.streak}` : ''}${s.points != null ? ` · ${s.points} points` : ''}</span>
+    const pct = s.initial ? Math.round(100 * (s.initial - s.left) / s.initial) : null, k = Object.keys(BOSS_ART).find(x => s.task.toLowerCase().startsWith(x));
+    return `<div class="slayer"><img src="../assets/clan/${k ? 'bosses/' + BOSS_ART[k] : 'skills/slayer'}.png" alt=""><div><b>${esc(s.task)}</b><span class="muted">${s.left > 0 ? `${s.left} left${s.initial ? ` of ${s.initial}` : ''}` : 'Done! Back to the master.'}${s.streak != null ? ` · streak ${s.streak}` : ''}${s.points != null ? ` · ${s.points} points` : ''}</span>
       ${pct != null ? `<div class="setup-bar"><i style="width:${pct}%"></i></div>` : ''}</div></div>`;
   }
   function paintSlayer() {
     const s = data.runelite?.slayer;
-    for (const id of ['#t-slayer', '#ir-slayer']) { const el = $(id); if (!el) continue; el.innerHTML = s?.task ? `<h3>Slayer task</h3>${slayerHtml(s)}` : ''; el.classList.toggle('hidden', !s?.task); }
+    const head = isBossTask(s?.task) ? 'Boss task' : 'Slayer task';
+    const el = $('#ir-slayer'); if (el) { el.innerHTML = s?.task ? `<h3>${head}</h3>${slayerHtml(s)}` : ''; el.classList.toggle('hidden', !s?.task); }
+    // Today's Timers and Tasks card always shows the task row
+    const t = $('#t-slayer'); if (t) t.innerHTML = `<div class="tk"><span class="lbl">${s?.task ? head : 'Slayer and boss task'}</span>${s?.task ? slayerHtml(s) : '<p class="muted small" style="margin:0">No task right now. Get one from a Slayer master and it shows up here (RuneLite\'s Slayer plugin).</p>'}</div>`;
   }
   wrap('runelite', paintSlayer); paintSlayer();
 
