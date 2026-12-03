@@ -22,6 +22,11 @@ const DEFAULT_KITS = { male: { hair: 5, jaw: 10, torso: 18, arms: 26, hands: 33,
 // the newest choices (and preview colours) come from the Fashionscape plugin's colour lists (BSD-2).
 const COLORS = {"find":[6798,8741,25238,4626,4550],"hair":[[6798,"#5d411d"],[107,"#e3e0e0"],[10283,"#86907c"],[16,"#484444"],[4797,"#d9944e"],[7744,"#d6b964"],[5799,"#a67b3c"],[4634,"#7c5938"],[33697,"#129ca1"],[22433,"#12a118"],[2983,"#b35015"],[54193,"#c618cf"],[8,"#2c2a2a"],[5281,"#796d60"],[10438,"#bbba95"],[3650,"#d99165"],[38214,"#90adca"],[43691,"#3e40ad"],[200,"#b59291"],[571,"#cc655f"],[908,"#571209"],[21830,"#91ca92"],[28946,"#3b584f"],[49835,"#8841b2"],[51526,"#b98dc8"],[43401,"#242543"],[922,"#9b0d05"],[8127,"#f8cb12"],[51080,"#38024a"],[29470,"#1f9b7f"]],"torso":[[8741,"#7b6e32"],[12,"#262323"],[64030,"#752f3b"],[43162,"#3b3b4e"],[7735,"#aa9045"],[8404,"#ada481"],[1701,"#8b3b2a"],[38430,"#2d5272"],[24094,"#2d723e"],[10153,"#a3970d"],[56621,"#83537b"],[4783,"#9d642f"],[1341,"#a17067"],[16578,"#829472"],[35003,"#728c94"],[25239,"#1c6135"],[8,"#101010"],[5281,"#404040"],[10438,"#f8d890"],[3650,"#f8be82"],[38214,"#9696ff"],[43691,"#0000ff"],[200,"#ffbebe"],[571,"#c85032"],[908,"#962800"],[21830,"#c8ffc8"],[28946,"#007878"],[49835,"#960096"],[51526,"#ff96ff"]],"legs":[[25238,"#1c6135"],[8742,"#7b6e32"],[12,"#262323"],[64030,"#752f3b"],[43162,"#3b3b4e"],[7735,"#aa9045"],[8404,"#ada481"],[1701,"#8b3b2a"],[38430,"#2d5272"],[24094,"#2d723e"],[10153,"#a3970d"],[56621,"#83537b"],[4783,"#9d642f"],[1341,"#a17067"],[16578,"#829472"],[35003,"#728c94"],[25239,"#101010"],[8,"#404040"],[5281,"#f8d890"],[10438,"#f8be82"],[3650,"#9696ff"],[38214,"#0000ff"],[43691,"#ffbebe"],[200,"#c85032"],[571,"#962800"],[908,"#c8ffc8"],[21830,"#007878"],[28946,"#960096"],[49835,"#ff96ff"]],"boots":[[4626,"#6f593d"],[11146,"#585808"],[6439,"#797160"],[12,"#413c3c"],[4758,"#81623a"],[10270,"#73726a"]],"skin":[[4550,"#bb8f6a"],[4537,"#a47f5d"],[5681,"#9e7a49"],[5673,"#836e42"],[5790,"#79582a"],[6806,"#644e24"],[8076,"#4c3d09"],[4574,"#d5a985"],[17050,"#007f00"],[0,"#0f0f0f"],[127,"#ffffff"],[33715,"#05989f"],[47545,"#6441a4"],[916,"#7f190d"]]};
 const PARTS_C = ['hair', 'torso', 'legs', 'boots', 'skin'];
+// 0.13.0: newer hair, beard and torso kits also use a second shade the game swaps from its own (unshipped) tables:
+// 55232 (a bright pink stand-in, which is why some hairstyles came out pink) and 9104 (torso trim). We swap them for
+// a shade of the picked colour instead: [stand-in, colour it follows, hue/sat/lum change from the picked colour].
+const SECOND = [[55232, 'hair', 0, 0, -4], [9104, 'torso', 0, 3, -21]];
+const hsl = (c, ds, dl) => { const h = (c >> 10) & 63, s = Math.max(0, Math.min(7, ((c >> 7) & 7) + ds)), l = Math.max(2, Math.min(126, (c & 127) + dl)); return (h << 10) | (s << 7) | l; };
 
 // OSRS packed HSL colour -> RGB (same maths the game and the library's exporter use)
 function hslToRgb(hsl) {
@@ -34,6 +39,12 @@ function hslToRgb(hsl) {
   return [f(r), f(g), f(b)];
 }
 
+async function texColors(cache, ft) {
+  const out = new Map(); if (!ft) return out;
+  for (const t of new Set(ft)) { if (!(t >= 0)) continue; try { const d = await cache.getDef(IndexType.TEXTURES.id, 0, t); if (d?.field1777 > 0) out.set(t, d.field1777); } catch {} }
+  return out;
+}
+
 async function bake(job) {
   const t0 = Date.now(), log = [];
   const cache = new RSCache(job.cacheDir.endsWith(path.sep) ? job.cacheDir : job.cacheDir + path.sep, () => {});
@@ -42,6 +53,7 @@ async function bake(job) {
   const kits = { ...DEFAULT_KITS[female ? 'female' : 'male'], ...(job.body?.kits || {}) };
   const eq = Array.isArray(job.eq) ? job.eq : [];
   const parts = [], used = new Set(), hidden = new Set(), worn = [];
+  const pc = job.body?.colors || {};
   const getModel = async id => cache.getDef(IndexType.MODELS.id, id);
   for (let slot = 0; slot < 14; slot++) {
     const id = eq[slot]; if (!(id >= 0)) continue;
@@ -54,6 +66,7 @@ async function bake(job) {
     for (const m of ms) {
       if (it.recolorToFind) it.recolorToFind.forEach((c, i) => m.recolor(c, it.recolorToReplace[i]));
       if (off && m === ms[0]) m.translate(0, -off, 0);   // the game lifts some worn items a little
+      if (slot === 1) m.isCape = true;
       parts.push(m);
     }
     used.add(slot); worn.push({ slot, id, name: it.name });
@@ -63,26 +76,64 @@ async function bake(job) {
     const slot = PART_SLOT[part], kid = kits[part];
     if (!(kid >= 0) || used.has(slot) || hidden.has(slot)) continue;
     let kit; try { kit = await cache.getDef(IndexType.CONFIGS.id, ConfigType.IDENTKIT.id, kid); } catch (e) { log.push(`kit ${kid}: ${e}`); continue; }
-    for (const mid of kit.models || []) { const m = await getModel(mid); if (kit.recolorToFind) kit.recolorToFind.forEach((c, i) => m.recolor(c, kit.recolorToReplace[i])); parts.push(m); }
+    for (const mid of kit.models || []) { const m = await getModel(mid); if (kit.recolorToFind) kit.recolorToFind.forEach((c, i) => m.recolor(c, kit.recolorToReplace[i]));
+      for (const [from, k, , ds, dl] of SECOND) { const pick = COLORS[k][pc[k] | 0]?.[0] ?? COLORS.find[PARTS_C.indexOf(k)]; if (k === 'torso' && !(pc.torso | 0)) continue; m.recolor(from, hsl(pick, ds, dl)); }
+      parts.push(m); }
   }
   if (!parts.length) throw new Error('Nothing to build: no body parts or gear were found in the game files.');
   const model = new ModelDefinition(); model.rev229 = parts[0].rev229;
-  for (const p of parts) model.mergeWith(p);
-  const pc = job.body?.colors || {};
+  let capeFaces = null; // 0.13.0: which faces are the cape, so the window can keep it from clipping into the body
+  for (const p of parts) { const f0 = model.faceVertexIndices1?.length || 0; model.mergeWith(p); if (p.isCape) capeFaces = [capeFaces?.[0] ?? f0, model.faceVertexIndices1.length]; }
   PARTS_C.forEach((k, i) => { const c = COLORS[k][pc[k] | 0]; if (c && c[0] !== COLORS.find[i]) model.recolor(COLORS.find[i], c[0]); });
-  const V = model.vertexPositionsX.length, F = model.faceVertexIndices1.length;
+  return pack(cache, model, job, { t0, log, worn, female, capeFaces });
+}
+
+// the model, its colours and every wanted animation frame, written as one compact file for the window
+async function pack(cache, model, job, { t0, log, worn = [], female = false, capeFaces = null, kind }) {
+  const Vp = model.vertexPositionsX.length, F = model.faceVertexIndices1.length;
+  // 0.13.0: graphics that play with an animation (the tree, anvil or fish of a skill cape emote). Each is its own model
+  // with its own animation from the game files; outside its animation its points sit hidden inside him.
+  const fx = [];
+  for (const [name, sid] of Object.entries(job.fx || {})) {
+    try {
+      // an object instead of a number is a plain model that shows the whole time (the light beam, like the ones over loot in raids)
+      const sd = typeof sid === 'object' ? { modelId: sid.model, recolorToFind: sid.recolor?.map(x => x[0]), recolorToReplace: sid.recolor?.map(x => x[1]), animationId: -1, always: true }
+        : await cache.getDef(IndexType.CONFIGS.id, ConfigType.SPOTANIM.id, sid);
+      const gm = await cache.getDef(IndexType.MODELS.id, sd.modelId);
+      if (sd.recolorToFind) sd.recolorToFind.forEach((c, i) => gm.recolor(c, sd.recolorToReplace[i]));
+      const rx = (sd.resizeX || 128) / 128, ry = (sd.resizeY || 128) / 128;
+      if (rx !== 1 || ry !== 1) for (let i = 0; i < gm.vertexPositionsX.length; i++) { gm.vertexPositionsX[i] *= rx; gm.vertexPositionsY[i] *= ry; gm.vertexPositionsZ[i] *= rx; }
+      const a = sd.animationId >= 0 ? await gm.loadAnimation(cache, sd.animationId, false, false) : null;
+      fx.push({ name, always: !!sd.always, model: gm, at: 0, frames: a?.vertexData?.length ? a.vertexData : [gm.vertexPositionsX.map((x, i) => [x, -gm.vertexPositionsY[i], -gm.vertexPositionsZ[i]])], lengths: a?.lengths || [1] });
+    } catch (e) { log.push(`graphic ${name} (${sid}): ${e.message || e}`); }
+  }
+  let V = Vp; for (const g of fx) { g.at = V; V += g.model.vertexPositionsX.length; }
+  let hide = [0, 0, 0]; { let y = 0; for (let i = 0; i < Vp; i++) y -= model.vertexPositionsY[i]; hide = [0, Math.round(y / Math.max(1, Vp)), 0]; }
+  // which graphic frame shows at a given time (in client ticks) into its animation
+  const fxAt = (g, t) => { let acc = 0; for (let j = 0; j < g.frames.length; j++) { acc += Math.max(1, g.lengths[j] | 0); if (t < acc) return g.frames[j]; } return null; };
 
   // faces: indices + colour (alpha 255 = see-through in the game; we drop fully hidden faces)
-  const idx = [], col = [];
+  // 0.13.0: textured faces (fire cape lava, infernal cape, some gear) keep white as their colour; the game draws them with
+  // a picture instead. We use that picture's average colour from the game files, so they no longer come out white or black.
+  const tex = await texColors(cache, model.faceTextures), idx = [], col = [], cape = [];
   for (let f = 0; f < F; f++) {
     const a = model.faceAlphas?.[f] ?? 0; if (a >= 250) continue;
+    if (model.faceRenderTypes?.[f] === 2) continue; // 0.13.0: the game never draws these (the big black or white triangle on some capes)
     idx.push(model.faceVertexIndices1[f], model.faceVertexIndices2[f], model.faceVertexIndices3[f]);
-    const [r, g, b] = hslToRgb(model.faceColors[f] & 0xffff); col.push(r, g, b, 255 - (a & 255));
+    const t = model.faceTextures?.[f], c = t >= 0 && tex.has(t) ? tex.get(t) : model.faceColors[f] & 0xffff;
+    const [r, g, b] = hslToRgb(c); col.push(r, g, b, 255 - (a & 255));
+    if (capeFaces && f >= capeFaces[0] && f < capeFaces[1]) cape.push(idx.length / 3 - 1);
   }
+  for (const g of fx) { const m = g.model, gt = await texColors(cache, m.faceTextures);
+    for (let f = 0; f < m.faceVertexIndices1.length; f++) { const a = m.faceAlphas?.[f] ?? 0; if (a >= 250 || m.faceRenderTypes?.[f] === 2) continue;
+      idx.push(m.faceVertexIndices1[f] + g.at, m.faceVertexIndices2[f] + g.at, m.faceVertexIndices3[f] + g.at);
+      const t = m.faceTextures?.[f], c = t >= 0 && gt.has(t) ? gt.get(t) : m.faceColors[f] & 0xffff; const [r, gg, b] = hslToRgb(c); col.push(r, gg, b, 255 - (a & 255)); } }
   // frames: every frame of every wanted animation, as whole-model positions (deduplicated)
   const frames = [], frameKey = new Map(), anims = {};
-  const addFrame = (key, verts) => { if (frameKey.has(key)) return frameKey.get(key); const i = frames.length;
-    const a = new Int16Array(V * 3); for (let v = 0; v < V; v++) { a[v * 3] = verts[v][0]; a[v * 3 + 1] = verts[v][1]; a[v * 3 + 2] = verts[v][2]; }
+  const addFrame = (key, verts, name, t) => { if (frameKey.has(key)) return frameKey.get(key); const i = frames.length;
+    const a = new Int16Array(V * 3); for (let v = 0; v < Vp; v++) { a[v * 3] = verts[v][0]; a[v * 3 + 1] = verts[v][1]; a[v * 3 + 2] = verts[v][2]; }
+    for (const g of fx) { const gv = g.always ? g.frames[0] : g.name === name ? fxAt(g, t) : null, n = g.model.vertexPositionsX.length;
+      for (let v = 0; v < n; v++) { const p = gv ? gv[v] : hide; a[(g.at + v) * 3] = p[0]; a[(g.at + v) * 3 + 1] = p[1]; a[(g.at + v) * 3 + 2] = p[2]; } }
     frames.push(a); frameKey.set(key, i); return i; };
   // the still pose is the model as built. Frames come out y-up (the game's y points down), so match that.
   addFrame('base', model.vertexPositionsX.map((x, i) => [x, -model.vertexPositionsY[i], -model.vertexPositionsZ[i]]));
@@ -93,15 +144,16 @@ async function bake(job) {
       // frameStep: when the game loops this animation it goes back only this many frames (the sit emote
       // sits down once, then loops just the seated part). 0 = loop from the start.
       let step = 0; try { const seq = (await cache.getFile(IndexType.CONFIGS.id, ConfigType.SEQUENCE.id, id)).def; if (seq.frameStep > 0 && seq.frameStep < vertexData.length) step = seq.frameStep; } catch {}
-      anims[name] = { id, frames: vertexData.map((v, i) => addFrame(`${id}:${i}`, v)), lengths: lengths.map(l => Math.max(1, l | 0)), step };
+      const L = lengths.map(l => Math.max(1, l | 0)); let t = 0;
+      anims[name] = { id, frames: vertexData.map((v, i) => { const k = addFrame(fx.some(g => g.name === name) ? `${name}:${id}:${i}` : `${id}:${i}`, v, name, t); t += L[i]; return k; }), lengths: L, step };
     } catch (e) { log.push(`anim ${name} (${id}): ${e.message || e}`); }
   }
   // bounds of the standing pose (first idle frame), for framing and the bubble
   const ref = frames[anims.idle ? anims.idle.frames[0] : 0];
   let minY = Infinity, maxY = -Infinity, minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
-  for (let v = 0; v < V; v++) { const x = ref[v * 3], y = ref[v * 3 + 1], z = ref[v * 3 + 2];
+  for (let v = 0; v < Vp; v++) { const x = ref[v * 3], y = ref[v * 3 + 1], z = ref[v * 3 + 2];
     minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z); }
-  const header = { v: 1, V, T: idx.length / 3, nFrames: frames.length, anims, bounds: { minX, maxX, minY, maxY, minZ, maxZ }, worn, female, built: new Date().toISOString(), ms: Date.now() - t0, log };
+  const header = { v: 1, kind, V, T: idx.length / 3, cape, nFrames: frames.length, anims, bounds: { minX, maxX, minY, maxY, minZ, maxZ }, worn, female, built: new Date().toISOString(), ms: Date.now() - t0, log };
   const h = Buffer.from(JSON.stringify(header));
   const pad = (4 - ((8 + h.length) % 4)) % 4;
   const bufs = [Buffer.from('BBM1'), Buffer.alloc(4), h, Buffer.alloc(pad), Buffer.from(new Uint32Array(idx).buffer), Buffer.from(Uint8Array.from(col).buffer)];
@@ -138,6 +190,23 @@ async function icons(job) {
   }
   return { ok: true, icons: res };
 }
+// 0.13.0: an NPC (your pets, random event visitors) with its own walk and stand animations
+async function npc(job) {
+  const t0 = Date.now(), log = [];
+  const cache = new RSCache(job.cacheDir.endsWith(path.sep) ? job.cacheDir : job.cacheDir + path.sep, () => {});
+  await cache.onload;
+  const d = await cache.getDef(IndexType.CONFIGS.id, ConfigType.NPC.id, job.id);
+  if (!d?.models?.length) throw new Error(`NPC ${job.id} has no model.`);
+  const model = new ModelDefinition(); let first = true;
+  for (const mid of d.models) { const m = await cache.getDef(IndexType.MODELS.id, mid); if (first) { model.rev229 = m.rev229; first = false; } model.mergeWith(m); }
+  if (d.recolorToFind) d.recolorToFind.forEach((c, i) => model.recolor(c, d.recolorToReplace[i]));
+  const sx = (d.widthScale || 128) / 128, sy = (d.heightScale || 128) / 128;
+  if (sx !== 1 || sy !== 1) for (let i = 0; i < model.vertexPositionsX.length; i++) { model.vertexPositionsX[i] = Math.round(model.vertexPositionsX[i] * sx); model.vertexPositionsY[i] = Math.round(model.vertexPositionsY[i] * sy); model.vertexPositionsZ[i] = Math.round(model.vertexPositionsZ[i] * sx); }
+  const anims = { idle: d.standingAnimation, walk: d.walkingAnimation, ...(job.anims || {}) };
+  for (const k of Object.keys(anims)) if (!(anims[k] >= 0)) delete anims[k];
+  const r = await pack(cache, model, { ...job, anims }, { t0, log, kind: 'npc' });
+  return { ...r, name: d.name, scale: [sx, sy] };
+}
 async function kits(job) {
   const cache = new RSCache(job.cacheDir.endsWith(path.sep) ? job.cacheDir : job.cacheDir + path.sep, () => {});
   await cache.onload;
@@ -146,7 +215,7 @@ async function kits(job) {
     if (k && !k.nonSelectable && k.bodyPartId >= 0 && k.bodyPartId < 14) out.push([id, k.bodyPartId]); }
   return { ok: true, kits: out, colors: COLORS };
 }
-const run = job => job.mode === 'icons' ? icons(job) : job.mode === 'kits' ? kits(job) : bake(job);
+const run = job => job.mode === 'npc' ? npc(job) : job.mode === 'icons' ? icons(job) : job.mode === 'kits' ? kits(job) : bake(job);
 
 const port = process.parentPort;
 if (port) port.on('message', async (e) => { try { port.postMessage(await run(e.data)); } catch (err) { port.postMessage({ ok: false, msg: String(err?.message || err) }); } process.exit(0); });

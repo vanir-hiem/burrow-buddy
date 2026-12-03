@@ -48,3 +48,58 @@ edit('loaders/KitLoader.js', '''                    def.chatheadModels[opcode - 
 # No worker pool: Bidoof reads a handful of files, on its own background process.
 edit('CacheRequester.js', 'this.workerPool = new WorkerPool(8);', 'this.workerPool = null; // Bidoof: no worker threads')
 print('patched')
+
+# 0.13.0: NPCs (pets and random events). The library's NPC reader is older than the current game files, so this
+# replaces it with a reader that follows RuneLite's current NpcLoader (BSD-2): only the parts Bidoof uses are kept,
+# everything else is read and skipped so the following fields line up.
+p = R + 'loaders/NpcLoader.js'
+s = open(p).read()
+a = s.find('    handleOpcode(def, opcode, dataview) {')
+b = s.index('\n    }\n', a) + 7 if a >= 0 else 0
+s = s[:a] + '''    handleOpcode(def, opcode, dv) {
+        const u8 = () => dv.readUint8(), u16 = () => dv.readUint16(), i32 = () => dv.readInt32(), str = () => dv.readString();
+        if (opcode == 0) return;
+        if (opcode == 1) { const n = u8(); def.models = []; for (let i = 0; i < n; i++) def.models.push(u16()); }
+        else if (opcode == 2) def.name = str();
+        else if (opcode == 12) def.size = u8();
+        else if (opcode == 13) def.standingAnimation = u16();
+        else if (opcode == 14) def.walkingAnimation = u16();
+        else if (opcode == 15 || opcode == 16 || opcode == 18) u16();
+        else if (opcode == 17) { def.walkingAnimation = u16(); u16(); u16(); u16(); }
+        else if (opcode >= 30 && opcode < 35) { const t = str(); if (!def.actions) def.actions = []; def.actions[opcode - 30] = t.toLowerCase() == 'hidden' ? undefined : t; }
+        else if (opcode == 40) { const n = u8(); def.recolorToFind = []; def.recolorToReplace = []; for (let i = 0; i < n; i++) { def.recolorToFind.push(u16()); def.recolorToReplace.push(u16()); } }
+        else if (opcode == 41) { const n = u8(); def.retextureToFind = []; def.retextureToReplace = []; for (let i = 0; i < n; i++) { def.retextureToFind.push(u16()); def.retextureToReplace.push(u16()); } }
+        else if (opcode == 42) u16();
+        else if (opcode == 60) { const n = u8(); for (let i = 0; i < n; i++) u16(); }
+        else if (opcode == 61) { const n = u8(); def.models = []; for (let i = 0; i < n; i++) def.models.push(i32()); }
+        else if (opcode == 62) { const n = u8(); for (let i = 0; i < n; i++) i32(); }
+        else if (opcode >= 74 && opcode <= 79) u16();
+        else if (opcode == 93 || opcode == 99 || opcode == 107 || opcode == 109 || opcode == 111 || opcode == 122 || opcode == 123 || opcode == 129 || opcode == 130 || opcode == 145 || opcode == 147) { if (opcode == 122) def.isFollower = true; }
+        else if (opcode == 95) def.combatLevel = u16();
+        else if (opcode == 97) def.widthScale = u16();
+        else if (opcode == 98) def.heightScale = u16();
+        else if (opcode == 100 || opcode == 101) dv.readInt8();
+        else if (opcode == 102) { const bf = u8(); for (let i = 0; i < 8; i++) if (bf & (1 << i)) { dv.readBigSmart2(); dv.readUnsignedShortSmartMinusOne(); } }
+        else if (opcode == 103 || opcode == 114 || opcode == 116 || opcode == 124 || opcode == 126 || opcode == 146) u16();
+        else if (opcode == 115 || opcode == 117) { u16(); u16(); u16(); u16(); }
+        else if (opcode == 106 || opcode == 118) { u16(); u16(); if (opcode == 118) u16(); const n = u8(); for (let i = 0; i <= n; i++) u16(); }
+        else if (opcode == 249) { const n = u8(); for (let i = 0; i < n; i++) { const isStr = u8() == 1; dv.readUint24(); if (isStr) str(); else i32(); } }
+        else if (opcode == 251) { u8(); u8(); str(); }
+        else if (opcode == 252) { u8(); u16(); u16(); i32(); i32(); str(); }
+        else if (opcode == 253) { u8(); u16(); u16(); u16(); i32(); i32(); str(); }
+        else throw new Error('NPC ' + def.id + ': unknown field ' + opcode);
+    }
+''' + s[b:] if 'unknown field' not in s else s
+open(p, 'w').write(s)
+print('patched npcs')
+
+# 0.13.0: spot animations (the graphics of skill cape emotes) now store 32-bit model ids (opcode 3), and some name
+# themselves (opcode 9 is a debug name) or turn off clicking (opcode 10). Same as RuneLite's SpotAnimLoader.
+edit('loaders/SpotAnimLoader.js', '''        } else if (opcode == 4) {
+            def.resizeX = dataview.readUint16();''', '''        } else if (opcode == 3) {
+            def.modelId = dataview.readInt32();
+        } else if (opcode == 10) {
+            def.clickable = false;
+        } else if (opcode == 4) {
+            def.resizeX = dataview.readUint16();''')
+print('patched spot anims')
