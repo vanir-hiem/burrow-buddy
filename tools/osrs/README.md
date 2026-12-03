@@ -15,4 +15,4 @@ npx esbuild bake.src.mjs --bundle --platform=node --format=cjs --minify --legal-
 ```
 
 `stub.cjs` is `module.exports = {};` (drawing sprites, downloading caches and worker threads aren't used).
-No game files are shipped: Bidoof reads the cache RuneLite already keeps on the PC.
+No game files are shipped: Burrow Buddy reads the cache RuneLite already keeps on the PC.

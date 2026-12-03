@@ -12,9 +12,9 @@ const DEFAULTS = {
   toasts: true,
   wear: { hat: null, glasses: null, seasonal: true },
   ui: { banners: true, calm: false, textSize: 'normal', trayPopover: true }, // Settings → Appearance
-  // 0.11.0 desktop mascot: Bidoof, or your OSRS character built from the game files RuneLite keeps (Settings → Appearance → Mascot).
+  // 0.11.0 desktop mascot (0.13.0: your own character, or your real look) built from the game files RuneLite keeps (Settings → Appearance → Mascot).
   // 0.12.0: kind 'char' = your own character (levels and gear from Discord play time); rest = rest animations he takes turns with.
-  mascot: { kind: 'bidoof', setup: '', look: 'pixel', size: 'M', face: 20, every: '3-8', extras: ['dance', 'jig', 'yawn', 'laugh', 'flex', 'shrug', 'cheer'], rest: ['sit'], restEvery: '10', restAfter: 5 },
+  mascot: { kind: 'char', setup: '', look: 'pixel', size: 'M', face: 20, every: '3-8', extras: ['dance', 'jig', 'yawn', 'laugh', 'flex', 'shrug', 'cheer'], rest: ['sit'], restEvery: '10', restAfter: 5 },
   pollSeconds: 60,
   mode: null, // 'owner' runs the server watchers, 'friend' is the clanmate edition. Asked on first run.
   autoHeal: { enabled: true, afterMinutes: 5, cooldownMinutes: 30, skip: ['qbittorrent', 'vlcstream', 'protonvpn'] },
@@ -23,7 +23,7 @@ const DEFAULTS = {
   requestsUrl: 'https://requests.example.duckdns.org',
   friendTimeoutSec: 45, // the public address loops through the router from Homebase and can stall ~15 s
   ntfy: { server: 'https://ntfy.sh', afterMinutes: 3 }, // phone alerts; the topic is stored encrypted as the 'ntfy' secret
-  // Bidoof on your phone (Settings → Connections → Phone). Listens on 127.0.0.1 only; Caddy serves the address over HTTPS.
+  // Burrow Buddy on your phone (Settings → Connections → Phone). Listens on 127.0.0.1 only; Caddy serves the address over HTTPS.
   // The PIN is stored encrypted as the 'phonePin' secret (scrypt hash), paired phones in state.json (token hashes only).
   phone: { enabled: false, port: 8737, address: 'https://buddy.example.duckdns.org' },
   streamsBackup: 'C:\\Users\\you\\Burrow Backups\\Streams',
@@ -81,6 +81,7 @@ const DEFAULTS = {
 
 let file, secretFile, cfg, secrets = {};
 function merge(base, over) {
+  if (over === null) return null; // 0.13.0: null clears a saved list or group (Back to the defaults)
   if (Array.isArray(base)) return Array.isArray(over) ? over : base;
   if (base && typeof base === 'object') {
     const out = { ...base };
@@ -122,7 +123,7 @@ function setSecrets(patch) {
 }
 function secretNames() { return Object.keys(secrets); }
 // Nightly copy of settings.json (never secrets.bin) into userData/backups, keeping the last 14.
-// Restoring is manual: copy a file back over settings.json while Bidoof is closed.
+// Restoring is manual: copy a file back over settings.json while Burrow Buddy is closed.
 const KEEP = 14;
 function backupDir() { return path.join(path.dirname(file), 'backups'); }
 function backups() {

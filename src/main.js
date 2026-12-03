@@ -40,10 +40,12 @@ const phone = require('./core/phone');
 const phoneview = require('./core/phoneview');
 const clanpost = require('./core/clanpost');
 const mascot = require('./core/mascot');
+const extras = require('./core/extras');
+const accounts = require('./core/accounts');
 const character = require('./core/character');
 const isFriend = () => config.get().mode === 'friend';
 
-const WIN_W = 260, WIN_H = 320; // 0.9.1: was 300 x 380
+const WIN_W = 440, WIN_H = 320; // 0.9.1: was 300 x 380. 0.13.0: wider, so pets and visitors fit beside him
 let win, panel, tray;
 const latest = {}; // last payload per topic, so a freshly opened panel gets everything
 
@@ -52,10 +54,12 @@ function createBuddy() {
   const wa = screen.getPrimaryDisplay().workArea;
   let saved = store.get('window', null);
   if (saved && !store.get('windowV2')) {   // 0.9.1: window got smaller; keep his feet on the same spot
-    saved = { x: saved.x + (300 - WIN_W) / 2, y: saved.y + (380 - WIN_H) };
+    saved = { x: saved.x + (300 - 260) / 2, y: saved.y + (380 - WIN_H) };
     store.set('window', saved);
   }
   store.set('windowV2', true);
+  if (saved && !store.get('windowV3')) { saved = { x: saved.x - (440 - 260) / 2, y: saved.y }; store.set('window', saved); } // 0.13.0: keep him on the same spot
+  store.set('windowV3', true);
   const onScreen = saved && screen.getAllDisplays().some(d => saved.x >= d.bounds.x - 50 && saved.x < d.bounds.x + d.bounds.width && saved.y >= d.bounds.y - 50 && saved.y < d.bounds.y + d.bounds.height);
   win = new BrowserWindow({
     width: WIN_W, height: WIN_H,
@@ -73,11 +77,12 @@ function openPanel(tab) {
   const saved = store.get('panelBounds', null);
   const fits = saved && screen.getAllDisplays().some(d => { const a = d.workArea; return saved.x >= a.x - 40 && saved.y >= a.y - 40 && saved.x + 200 <= a.x + a.width && saved.y + 100 <= a.y + a.height; });
   panel = new BrowserWindow({
-    ...(fits ? saved : { width: 1180, height: 820 }), minWidth: 860, minHeight: 560, title: 'Bidoof Buddy', backgroundColor: SKIN_BG[effectiveSkin()] || '#1c1512', autoHideMenuBar: true,
+    ...(fits ? saved : { width: 1180, height: 820 }), minWidth: 860, minHeight: 560, title: 'Burrow Buddy', backgroundColor: SKIN_BG[effectiveSkin()] || '#1c1512', autoHideMenuBar: true,
     icon: path.join(__dirname, 'assets', 'tray', 'tray32.png'),
     webPreferences: { preload: path.join(__dirname, 'panel', 'preload.js'), contextIsolation: true, nodeIntegration: false }
   });
   panel.loadFile(path.join(__dirname, 'panel', 'panel.html'));
+  setBrand(savedBrand());
   panel.webContents.once('did-finish-load', () => { for (const [k, v] of Object.entries(latest)) panel.webContents.send('panel:data', k, v); if (tab) panel.webContents.send('panel:tab', tab); });
   let boundsTimer = null; const keep = () => { clearTimeout(boundsTimer); boundsTimer = setTimeout(() => { if (panel && !panel.isDestroyed() && !panel.isMaximized() && !panel.isMinimized()) store.set('panelBounds', panel.getBounds()); }, 600); };
   panel.on('resize', keep); panel.on('move', keep);
@@ -92,9 +97,10 @@ function toPanel(topic, payload) {
 let popover = null;
 function togglePopover() {
   if (popover && !popover.isDestroyed()) { if (popover.isVisible()) { popover.hide(); return; } placePopover(); popover.show(); popover.focus(); return; }
-  popover = new BrowserWindow({ width: 420, height: 560, show: false, frame: false, resizable: false, skipTaskbar: true, alwaysOnTop: true, backgroundColor: SKIN_BG[effectiveSkin()] || '#1c1512', title: 'Bidoof Buddy popover',
+  popover = new BrowserWindow({ width: 420, height: 560, show: false, frame: false, resizable: false, skipTaskbar: true, alwaysOnTop: true, backgroundColor: SKIN_BG[effectiveSkin()] || '#1c1512', title: 'Burrow Buddy popover',
     webPreferences: { preload: path.join(__dirname, 'panel', 'preload.js'), contextIsolation: true, nodeIntegration: false } });
   popover.loadFile(path.join(__dirname, 'panel', 'panel.html'), { query: { popover: '1' } });
+  setBrand(savedBrand());
   popover.webContents.once('did-finish-load', () => { for (const [k, v] of Object.entries(latest)) popover.webContents.send('panel:data', k, v); placePopover(); popover.show(); popover.focus(); });
   popover.on('blur', () => { if (popover && !popover.webContents.isDevToolsOpened()) popover.hide(); });
   popover.on('closed', () => { popover = null; });
@@ -130,18 +136,18 @@ nativeTheme.on('updated', () => { if (skinState().follow) sendSkin(); });
 // 0.11.0 mascot: the desktop window gets the settings plus a version (the build time), so it reloads after a rebuild
 function mascotState() {
   const m = config.get().mascot || {}, built = mascot.view().built;
-  if (m.kind === 'char') { // 0.12.0: your own character; the model follows what Discord says you're doing
-    if (!charModel.file) return { ...m, kind: 'bidoof', ver: 0 };
+  if (m.kind !== 'osrs') { // 0.12.0: your own character; the model follows what Discord says you're doing (0.13.0: the only other choice is your real look)
+    if (!charModel.file) return { ...m, kind: built ? 'osrs' : 'none', ver: built?.at || 0 };
     const cur = character.current();
     return { ...m, kind: 'char', model: charModel.key, ver: path.basename(charModel.file), activity: charModel.key.startsWith('act-') ? cur.skill : null };
   }
-  return { ...m, kind: m.kind === 'osrs' && built ? 'osrs' : 'bidoof', ver: built?.at || 0 };
+  return { ...m, kind: built ? 'osrs' : 'none', ver: built?.at || 0 };
 }
 // 0.12.0 character models: build the one for what you're doing now, then tell the desktop window
 const charModel = { key: null, file: null };
 let charBusy = null;
 async function refreshChar() {
-  if (config.get().mascot?.kind !== 'char') return;
+  if (config.get().mascot?.kind === 'osrs') return;
   const key = character.modelKey();
   const r = await character.model(key);
   if (!r.ok) { require('./core/errlog').record('Character', r.msg); if (!charModel.file && key !== 'idle') return refreshChar.idle(); return; }
@@ -158,22 +164,7 @@ async function buildMascot(setup) {
   sendMascot(); return { ...r, view: mascot.view() };
 }
 function sendWear() { toBuddy('wear', currentWear()); toPanel('wear', { ...config.get().wear, effective: currentWear() }); }
-const HATS = [['none', 'No hat'], ['party', 'Party hat'], ['tophat', 'Top hat'], ['beanie', 'Beanie'], ['cowboy', 'Cowboy hat'], ['crown', 'Crown'], ['santa', 'Santa hat'], ['wizard', 'Wizard hat'], ['helm', 'Iron helm'], ['flower', 'Flower']];
-const GLASSES = [['none', 'No glasses'], ['sunglasses', 'Sunglasses'], ['aviators', 'Aviators'], ['hearts', 'Heart shades'], ['3d', '3D glasses'], ['nerd', 'Nerd glasses']];
-// Milestone hats: earned, not given. Locked ones show in the panel with what unlocks them.
-const UNLOCKS = [
-  ['graceful', 'Graceful hood', 'Crown 10 BOTW/SOTW champions', () => Object.keys(store.get('wom.crowned', {})).length >= 10],
-  ['slayer', 'Slayer helm', 'Reach 55 Slayer (same as the real one)', () => (wom.view().player?.slayer || 0) >= 55],
-  ['bluephat', 'Blue partyhat', 'Feed or pet Bidoof 100 times', () => store.get('care.count', 0) >= 100]
-];
-function wardrobe() {
-  const got = store.get('wear.unlocked', {});
-  for (const [id, label, how, test] of UNLOCKS) {
-    let ok = false; try { ok = test(); } catch {}
-    if (ok && !got[id]) { got[id] = Date.now(); store.set('wear.unlocked', got); notify.say('cheer', 'New hat unlocked!', `${label}: ${how.toLowerCase()}. Right-click me to wear it.`, { anim: 'celebrate', toast: true }); }
-  }
-  return { hats: [...HATS, ...UNLOCKS.filter(([id]) => got[id]).map(([id, l]) => [id, l])], locked: UNLOCKS.filter(([id]) => !got[id]).map(([id, l, how]) => ({ id, label: l, how })) };
-}
+function wardrobe() { return { hats: [], locked: [] }; } // 0.13.0: the old hats and glasses are gone
 function setWear(patch) { config.save({ wear: patch }); sendWear(); }
 
 // ---------- actions (bubble buttons, toasts, panel) ----------
@@ -212,6 +203,7 @@ async function doAction(id) {
   if (id.startsWith('approve:')) { const r = await media.approve(id.slice(8)); notify.say(r.ok ? 'cheer' : 'warn', 'Jellyseerr', r.msg, { category: 'jellyseerr' }); return r; }
   if (id.startsWith('open:')) { const svc = config.get().services.find(s => s.id === id.slice(5)); if (svc?.web) shell.openExternal(svc.web); return; }
   if (id === 'peek') return peek();
+  if (id.startsWith('visitor:')) return claimVisitor(id.slice(8));
   if (id.startsWith('iron-timer:')) { const [, t, v] = id.split(':'); iron.startTimer(t, v); notify.say('info', 'Timer started', `${iron.TIMERS[t]?.name || t}: I'll tell you when it's ready.`, { category: 'iron' }); return; }
   if (id.startsWith('copy:')) { clipboard.writeText(id.slice(5)); notify.say('info', 'Copied', id.slice(5), {}); return; }
 }
@@ -232,30 +224,92 @@ function peek() {
   if (!lines.length) lines.push('All quiet in The Burrow.');
   toBuddy('peek', lines.join('\n'));
 }
+// 0.13.0: right-click him. Who's on the desktop, his emotes, pets, the light beam and farm timers.
+const EVENTS_SIZE = [['S', 'Small'], ['M', 'Medium'], ['L', 'Large']];
 function buddyMenu() {
-  const w = config.get().wear;
+  const m = config.get().mascot || {}, kind = mascotState().kind, ex = extrasState(), sets = mascot.setups(), built = mascot.view().built;
+  const setMz = (p) => invoke(null, 'setMascot', p).catch(e => logErr('mascot', e));
+  const anims = new Set(kind === 'osrs' ? built?.anims || [] : Object.keys(character.jobFor('idle').anims || {}));
   return Menu.buildFromTemplate([
-    { label: 'Feed a berry', click: () => { toBuddy('do', 'feed'); careCount(); wellness.care('feed'); } },
-    { label: ['osrs', 'char'].includes(config.get().mascot?.kind) ? 'Pet him' : 'Pet Bidoof', click: () => { toBuddy('do', 'pet'); careCount(); wellness.care('pet'); } },
+    { label: 'My character (In app)', type: 'radio', checked: kind !== 'osrs', click: () => setMz({ kind: 'char' }) },
+    { label: 'Real look (In game)', type: 'radio', checked: kind === 'osrs', submenu: [{ label: 'No gear (just your body)', type: 'radio', checked: kind === 'osrs' && !m.setup, click: () => setMz({ kind: 'osrs', setup: '' }) },
+      ...sets.map(n => ({ label: n.name, type: 'radio', checked: kind === 'osrs' && m.setup === n.name, click: () => setMz({ kind: 'osrs', setup: n.name }) }))] },
+    { type: 'separator' },
+    { label: 'Cape emote', enabled: anims.has('cape'), click: () => toBuddy('mascot-play', 'cape') },
+    { label: 'Emote', submenu: mascot.view().extras.map(([k, n]) => ({ label: n, click: () => toBuddy('mascot-play', k) })) },
+    { label: 'Pets', submenu: ex.pets.length ? [{ label: 'Walk past now', click: () => toBuddy('extras-do', 'pet') }, { type: 'separator' },
+      { label: 'No follower', type: 'radio', checked: !ex.follower, click: () => setMz({ follower: 0 }) },
+      ...ex.pets.map(p => ({ label: `${p.name} follows him`, type: 'radio', checked: ex.follower === p.id, click: () => setMz({ follower: p.id }) }))]
+      : [{ label: 'No pets in your collection log yet', enabled: false }] },
+    { label: 'Light beam', submenu: [['big', 'Only when something big happens'], ['white', 'Always: white'], ['purple', 'Always: purple'], ['off', 'Off']].map(([k, n]) => ({ label: n + (k === 'white' && !ex.beam.white ? ' (unlocks at your first 99)' : k === 'purple' && !ex.beam.purple ? ' (unlocks with a rare clue find or a new pet)' : ''),
+      type: 'radio', checked: ex.beam.mode === k, enabled: k === 'big' || k === 'off' || ex.beam[k], click: () => setMz({ beam: k }) })) },
+    { label: 'Start a farm timer', submenu: iron.view().patches.filter(t => !t.custom).map(t => t.crops?.length > 1
+      ? { label: t.name, submenu: t.crops.map(([n, mm]) => ({ label: `${n} (${mm >= 1440 ? Math.round(mm / 144) / 10 + ' days' : mm >= 120 ? Math.round(mm / 6) / 10 + ' h' : mm + ' min'})`, click: () => doAction(`iron-timer:${t.id}:${n}`) })) }
+      : { label: `${t.name} (${t.mins >= 1440 ? Math.round(t.mins / 144) / 10 + ' days' : t.mins >= 120 ? Math.round(t.mins / 6) / 10 + ' h' : t.mins + ' min'})`, click: () => doAction(`iron-timer:${t.id}`) }) },
     { label: 'Say something', click: () => toBuddy('do', 'cheer') },
+    { label: 'Size', submenu: EVENTS_SIZE.map(([k, n]) => ({ label: n, type: 'radio', checked: (m.size || 'M') === k, click: () => setMz({ size: k }) })) },
     { type: 'separator' },
-    { label: 'Hats', submenu: wardrobe().hats.map(([id, label]) => ({ label, type: 'radio', checked: (w.hat || 'none') === id, click: () => setWear({ hat: id === 'none' ? null : id }) })) },
-    { label: 'Glasses', submenu: GLASSES.map(([id, label]) => ({ label, type: 'radio', checked: (w.glasses || 'none') === id, click: () => setWear({ glasses: id === 'none' ? null : id }) })) },
-    { label: 'Seasonal hats when no hat is chosen', type: 'checkbox', checked: w.seasonal, click: (i) => setWear({ seasonal: i.checked }) },
-    { label: 'Farm timers', submenu: Object.entries(iron.TIMERS).map(([id, t]) => t.variants
-      ? { label: t.name, submenu: Object.entries(t.variants).map(([v, m]) => ({ label: `${v} (${Math.round(m / 6) / 10} h)`, click: () => doAction(`iron-timer:${id}:${v}`) })) }
-      : { label: `${t.name} (${t.mins >= 120 ? Math.round(t.mins / 6) / 10 + ' h' : t.mins + ' min'})`, click: () => doAction(`iron-timer:${id}`) }) },
-    { type: 'separator' },
-    { label: 'Open control panel', click: () => openPanel() },
-    { label: 'Hide Bidoof', click: () => win?.hide() }
+    { label: 'Open Burrow Buddy', click: () => openPanel() },
+    { label: `Hide ${himHer()} for an hour`, click: () => hideFor(60) }
   ]);
 }
+const himHer = () => (character.view().look?.female ? 'her' : 'him');
+let hideT = 0;
+function hideFor(mins) { win?.hide(); clearTimeout(hideT); hideT = setTimeout(() => win?.show(), mins * 60e3); }
+
+// ---------- 0.13.0 desktop extras: pets, the light beam, random events ----------
+let petList = [];
+function extrasState() {
+  const m = config.get().mascot || {}, v = character.view();
+  const real99 = (account.get().skills || []).filter(x => x.skill !== 'overall' && x.level >= 99).length;
+  const rareFinds = Object.values(v.clues?.finds || {}).reduce((a, x) => a + x, 0), petsN = (latest.temple?.pets?.have || []).length;
+  const u = extras.beamUnlocks({ count99: v.count99, real99, rareFinds, pets: petsN });
+  const mode = ['big', 'white', 'purple', 'off'].includes(m.beam) ? m.beam : 'big';
+  return { capeEmotes: m.capeEmotes !== false, pets: m.pets === false ? [] : petList, petsOn: m.pets !== false, follower: petList.some(p => p.id === m.follower) ? m.follower : null,
+    events: m.events !== false, turn: m.turn === true, beam: { mode: (mode === 'white' && !u.white) || (mode === 'purple' && !u.purple) ? 'big' : mode, white: u.white, purple: u.purple } };
+}
+async function refreshPets() { try { petList = await extras.pets(latest.temple?.pets?.have || []); } catch (e) { logErr('pets', e); } sendExtras(); }
+function sendExtras() { const st = extrasState(); toBuddy('extras', st); toPanel('extras', st); }
+// a visitor every hour or two, only while you're not playing or streaming
+let visitor = null, visitT = 0;
+function scheduleVisitor() { clearTimeout(visitT); visitT = setTimeout(() => { tryVisitor(); scheduleVisitor(); }, (60 + Math.random() * 60) * 60e3); }
+function tryVisitor(force) {
+  const st = extrasState(); if (!force && (!st.events || character.current().skill || latest.stream?.live || !win?.isVisible())) return false;
+  visitor = extras.pickEvent(); toBuddy('visitor', visitor); return true;
+}
+async function claimVisitor(token) {
+  const ev = visitor; if (!ev || ev.token !== token || Date.now() - ev.at > 3 * 60e3) return; visitor = null;
+  const r = extras.reward(ev, character); store.log('randomEvent', { npc: ev.npc, reward: r.kind });
+  if (r.kind === 'lamp') {
+    const skills = character.SKILLS.map(sk => ({ label: sk[0].toUpperCase() + sk.slice(1), click: () => { const lv = character.addMins(sk, 10); toBuddy('mood', { mood: 'cheer', anim: 'joy', message: `10 minutes of ${sk} added${lv ? ` (level ${lv})` : ''}. Thanks, ${ev.name}!` }); toPanel('char', character.view()); } }));
+    toBuddy('mood', { mood: 'ok', message: r.msg }); Menu.buildFromTemplate([{ label: 'Rub the lamp: pick a skill', enabled: false }, { type: 'separator' }, ...skills]).popup({ window: win });
+    return;
+  }
+  toBuddy('mood', { mood: 'cheer', anim: r.kind === 'food' ? 'eat' : 'joy', message: r.msg });
+  if (r.kind === 'item') charChanged(); toPanel('char', character.view());
+}
+// models for the desktop: a pet or visitor (NPC), or the beam
+ipcMain.handle('buddy:extra-model', async (_e, what) => {
+  const r = what?.beam ? await extras.beamModel(what.beam) : await extras.npcModel(+what?.npc);
+  return r.ok ? mascot.data(r.file) : null;
+});
+// 0.13.0: switching accounts reloads everything that belongs to one account
+const later = (f) => Promise.resolve().then(f).catch(e => logErr('account switch', e));
+function switchedAccount(a, why) {
+  toPanel('accounts', accounts.view());
+  if (why === 'runelite') notify.say('info', 'Playing now', `Switched to ${a.rsn}, the account RuneLite logged in last.`, { category: 'iron' });
+  later(() => account.tick()); later(() => wom.tick()); later(() => temple.tick()); later(() => runelite.tick());
+  toPanel('iron', iron.view()); charChanged(); later(refreshPets);
+  if (config.get().mascot?.kind === 'osrs') later(() => buildMascot());
+}
+const acctMenu = () => { const v = accounts.view(); return v.list.length > 1 ? [{ label: 'Playing now', submenu: v.list.map(a => ({ label: a.rsn || 'No RSN yet', type: 'radio', checked: a.id === v.active, click: () => accounts.switchTo(a.id) })) }] : []; };
 function trayMenu() {
   const c = config.get();
   return Menu.buildFromTemplate([
+    ...acctMenu(),
     { label: 'Open control panel', click: () => openPanel() },
     { label: 'Check for updates', click: () => { openPanel('update'); updater.check({ quiet: true }); } },
-    { label: win?.isVisible() ? 'Hide Bidoof' : 'Show Bidoof', click: () => (win.isVisible() ? win.hide() : win.show()) },
+    { label: win?.isVisible() ? `Hide ${himHer()}` : `Show ${himHer()}`, click: () => (win.isVisible() ? win.hide() : win.show()) },
     ...(isFriend() ? [] : [{ label: 'Going live? Pre-flight check', click: () => openPanel('stream') }, { label: 'Log it (mod log)…', click: () => openPanel('modlog') }]),
     { type: 'separator' },
     { label: 'Mute friendly alerts (outages still show)', type: 'checkbox', checked: c.muted, click: (i) => { config.save({ muted: i.checked }); } },
@@ -272,20 +326,26 @@ function trayMenu() {
     { label: 'Quit', click: () => app.quit() }
   ]);
 }
+function setBrand(img) {
+  if (!img || img.isEmpty()) return;
+  tray?.setImage(img.resize({ width: 16, height: 16, quality: 'best' }));
+  for (const w of [panel, popover]) if (w && !w.isDestroyed()) w.setIcon(img.resize({ width: 32, height: 32, quality: 'best' }));
+}
+const savedBrand = () => { try { const f = path.join(app.getPath('userData'), 'brand.png'); return fs.existsSync(f) ? nativeImage.createFromPath(f) : null; } catch { return null; } };
 function buildTray() {
   tray = new Tray(nativeImage.createFromPath(path.join(__dirname, 'assets', 'tray', 'tray16.png')));
-  tray.setToolTip('Bidoof Buddy');
+  tray.setToolTip('Burrow Buddy'); setBrand(savedBrand());
   tray.on('click', () => (config.get().ui?.trayPopover === false ? openPanel() : togglePopover()));
   tray.on('right-click', () => tray.popUpContextMenu(trayMenu()));
 }
 function careCount() { store.set('care.count', store.get('care.count', 0) + 1); }
 function updateTrayTooltip() {
   const p = notify.getProblems();
-  tray?.setToolTip(p.length ? `Bidoof: ${p.length} problem${p.length > 1 ? 's' : ''} — ${p[0].title}` : 'Bidoof: all green');
+  tray?.setToolTip(p.length ? `Burrow Buddy: ${p.length} problem${p.length > 1 ? 's' : ''} — ${p[0].title}` : 'Burrow Buddy: all green');
 }
 
 // ---------- IPC ----------
-// 0.9.1: the buddy window only takes the mouse over Bidoof or a bubble button. Windows sometimes misses the
+// 0.9.1: the buddy window only takes the mouse over him or a bubble button. Windows sometimes misses the
 // "mouse left" event on a see-through window, so while it takes the mouse we check the cursor every 100 ms
 // and hand clicks back to the desktop as soon as it is outside the window.
 let mouseWatch = null;
@@ -312,9 +372,9 @@ ipcMain.handle('buddy:mascot-data', async (_e, key) => {
 ipcMain.handle('buddy:clue-open', () => { const r = character.openClue(); if (r.ok) { toPanel('char', character.view()); if (r.wearable) charChanged(); } return r; });
 ipcMain.handle('buddy:icons', async (_e, ids) => { const all = (await character.icons()) || {}; return Object.fromEntries((ids || []).filter(i => all[i]).map(i => [i, all[i]])); });
 ipcMain.on('buddy:ready', () => {
-  sendWear(); toBuddy('skin', skinState()); toBuddy('mascot', mascotState()); if (latest.tips) toBuddy('tips', latest.tips);
+  toBuddy('skin', skinState()); toBuddy('mascot', mascotState()); toBuddy('extras', extrasState()); if (latest.tips) toBuddy('tips', latest.tips);
   try { const h = character.view().clues.held; if (h.length) toBuddy('clue', { held: h }); } catch {}
-  const p = notify.getProblems(); // anything that broke before Bidoof finished loading
+  const p = notify.getProblems(); // anything that broke before the app finished loading
   if (p.length) toBuddy('mood', { mood: 'hurt', message: `${p[0].title}: ${p[0].message}`, actions: p[0].actions });
 });
 
@@ -331,12 +391,21 @@ ipcMain.handle('panel:invoke', async (e, ch, arg) => {
 });
 async function invoke(_e, ch, arg) {
   switch (ch) {
-    case 'config': { const wr = wardrobe(); return { config: config.get(), secretsSet: config.secretNames(), secretFields: SECRET_FIELDS, hats: wr.hats, locked: wr.locked, glasses: GLASSES, mode: config.get().mode }; }
+    case 'config': { const wr = wardrobe(); return { config: config.get(), secretsSet: config.secretNames(), secretFields: SECRET_FIELDS, hats: wr.hats, locked: wr.locked, glasses: [], mode: config.get().mode }; }
     case 'saveConfig': config.save(arg); sendWear(); sendSkin(); return { ok: true };
     case 'skin': return skinState();
+    case 'brandIcon': { // 0.13.0: your character's head becomes the tray and window picture
+      if (typeof arg !== 'string' || !arg.startsWith('data:image/png;base64,') || arg.length > 200e3) return { ok: false };
+      const img = nativeImage.createFromDataURL(arg); if (img.isEmpty()) return { ok: false };
+      try { fs.writeFileSync(path.join(app.getPath('userData'), 'brand.png'), img.toPNG()); } catch {}
+      setBrand(img); return { ok: true }; }
     case 'mascot': return mascot.view();
+    case 'extras': if (arg?.visitor) return { ok: tryVisitor(true) }; if (arg?.pet) { toBuddy('extras-do', 'pet'); return { ok: true }; } return extrasState();
     case 'setMascot': { const p = arg || {}, m = {};
-      if (['bidoof', 'osrs', 'char'].includes(p.kind)) m.kind = p.kind;
+      if (['osrs', 'char'].includes(p.kind)) m.kind = p.kind;
+      for (const k of ['turn', 'capeEmotes', 'pets', 'events']) if (typeof p[k] === 'boolean') m[k] = p[k]; // 0.13.0
+      if (['big', 'white', 'purple', 'off'].includes(p.beam)) m.beam = p.beam;
+      if (Number.isInteger(p.follower) && p.follower >= 0) m.follower = p.follower || null;
       if (Array.isArray(p.rest)) { const r = p.rest.filter(x => ['sit', 'cup', 'doze'].includes(x)); m.rest = r.length ? r : ['sit']; }
       if (['each', '10', '30'].includes(p.restEvery)) m.restEvery = p.restEvery;
       if ([2, 5, 10].includes(+p.restAfter)) m.restAfter = +p.restAfter;
@@ -346,7 +415,7 @@ async function invoke(_e, ch, arg) {
       if (Number.isFinite(+p.face)) m.face = Math.max(-180, Math.min(180, Math.round(+p.face)));
       if (['off', '3-8', '10-20', '1-2'].includes(p.every)) m.every = p.every;
       if (Array.isArray(p.extras)) m.extras = p.extras.filter(x => Object.prototype.hasOwnProperty.call(mascot.ANIMS, x)).slice(0, 20);
-      config.save({ mascot: m });
+      config.save({ mascot: m }); if (['turn', 'capeEmotes', 'pets', 'events', 'beam', 'follower'].some(k => k in m)) sendExtras();
       const needBuild = (m.kind === 'osrs' && !mascot.view().built) || ('setup' in m && config.get().mascot.kind === 'osrs');
       if (needBuild) return buildMascot();
       if (m.kind === 'char') { await refreshChar(); return { ok: true, view: mascot.view() }; }
@@ -366,12 +435,12 @@ async function invoke(_e, ch, arg) {
     case 'charLook': { const look = character.setLook(arg); charChanged(); return { ok: true, look, view: character.view() }; }
     case 'charIdle': { character.setIdle(arg); charChanged(); return { ok: true, view: character.view() }; }
     case 'charOpenClue': { const r = character.openClue(); if (r.ok) { toPanel('char', character.view()); if (r.wearable) charChanged(); toBuddy('clue', { held: character.view().clues.held }); } return r; }
-    case 'mascotPlay': if (Object.prototype.hasOwnProperty.call(mascot.ANIMS, arg)) toBuddy('mascot-play', arg); return { ok: true };
+    case 'mascotPlay': if (arg === 'cape' || Object.prototype.hasOwnProperty.call(mascot.ANIMS, arg)) toBuddy('mascot-play', arg); return { ok: true };
     case 'setSkin': { const p = arg || {}, ui = {};
       for (const k of ['skin', 'skinLight', 'skinDark']) if (SKIN_IDS.includes(p[k])) ui[k] = p[k];
       for (const k of ['skinFollow', 'bubbleSkin']) if (typeof p[k] === 'boolean') ui[k] = p[k];
       config.save({ ui }); sendSkin(); return skinState(); }
-    case 'saveSecrets': config.setSecrets(arg); return { ok: true, secretsSet: config.secretNames(), note: 'Saved. Restart Bidoof (tray → Quit, then start.bat) so the Discord bot picks up a new token.' };
+    case 'saveSecrets': config.setSecrets(arg); return { ok: true, secretsSet: config.secretNames(), note: 'Saved. Restart Burrow Buddy (tray → Quit, then start it again) so the Discord bot picks up a new token.' };
     case 'action': return doAction(arg);
     case 'restart': return services.restart(arg);
     case 'approve': return media.approve(arg);
@@ -399,7 +468,7 @@ async function invoke(_e, ch, arg) {
       } catch (e) { return { ok: false, msg: e.message }; }
     }
     case 'banner': {
-      // BOTW / SOTW banner art. Pick a picture, Bidoof keeps a copy; "reset" goes back to the built-in one.
+      // BOTW / SOTW banner art. Pick a picture, the app keeps a copy; "reset" goes back to the built-in one.
       const KINDS = ['botw', 'sotw', 'welcome', 'ranks', 'members'], kind = KINDS.includes(arg?.kind) ? arg.kind : 'botw', banners = { ...(config.get().clan.banners || {}) };
       if (arg?.op === 'pick') {
         const r = await dialog.showOpenDialog(panel, { title: { welcome: 'Pick the Clan welcome picture', ranks: 'Pick the Ranks picture', members: 'Pick the Members picture' }[kind] || `Pick the ${kind.toUpperCase()} banner`, properties: ['openFile'], filters: [{ name: 'Pictures', extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp'] }] });
@@ -417,7 +486,7 @@ async function invoke(_e, ch, arg) {
     }
     case 'charModel': { const f = config.get().iron.characterModel || path.join(__dirname, 'assets', 'adventurer.glb'); try { return fs.readFileSync(f); } catch { return null; } }
     case 'avatar': {
-      // Today avatar: X's own picture, GIF, video or .glb in place of the spinning 3D model. Bidoof keeps a copy.
+      // Today avatar: X's own picture, GIF, video or .glb in place of the 3D model. The app keeps a copy.
       const ui = config.get().ui || {}, MAX = 40 * 1024 * 1024;
       const MIME = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.mp4': 'video/mp4', '.webm': 'video/webm' };
       if (arg?.op === 'pick') {
@@ -479,13 +548,22 @@ async function invoke(_e, ch, arg) {
       if (arg.chore) return iron.chore(arg.kind, arg.chore, arg.done);
       if (arg.clog) return iron.clog(arg.clog);
       if (arg.edit) return iron.edit(arg.edit);
+      if (arg.patch) return iron.setPatch(arg.patch);
       return iron.view();
+    }
+    case 'accounts': {
+      if (arg?.add) return accounts.add(arg.add);
+      if (arg?.edit) return accounts.edit(arg.edit);
+      if (arg?.remove) return accounts.remove(arg.remove);
+      if (arg?.switch) return { ok: true, view: accounts.switchTo(arg.switch) };
+      if (typeof arg?.auto === 'boolean') { config.save({ accountAuto: arg.auto }); accounts.auto(); return { ok: true, view: accounts.view() }; }
+      return accounts.view();
     }
     case 'account': {
       if (arg?.goals) return account.editGoals(arg.goals);
       if (arg?.updateWom) return account.updateWom();
       if (arg?.refresh) return account.tick();
-      if (arg?.who) { config.save({ owner: { rsn: String(arg.who.rsn || '').trim().slice(0, 12), accountType: ['regular', 'ironman', 'hardcore', 'ultimate'].includes(arg.who.type) ? arg.who.type : 'ironman' } }); return account.tick(); }
+      if (arg?.who) { config.save({ owner: { rsn: String(arg.who.rsn || '').trim().slice(0, 12), accountType: ['regular', 'ironman', 'hardcore', 'ultimate'].includes(arg.who.type) ? arg.who.type : 'ironman' } }); accounts.edit({ id: accounts.activeId(), rsn: config.get().owner.rsn, type: config.get().owner.accountType }); toPanel('accounts', accounts.view()); return account.tick(); }
       return account.get();
     }
     case 'clan': {
@@ -541,7 +619,7 @@ async function invoke(_e, ch, arg) {
 
 function refreshAll() { if (!isFriend()) { services.checkAll(); system.tick(); network.tick(); media.refreshWishlist(); } wom.tick(); account.tick(); }
 
-// Bidoof on your phone: owner edition only, off until turned on in Settings → Connections → Phone.
+// Burrow Buddy on your phone: owner edition only, off until turned on in Settings → Connections → Phone.
 function startPhone() {
   phone.init({
     config, store, notify, services, media, iron, account, clanpost, needs, latest, refresh: refreshAll,
@@ -553,7 +631,7 @@ function startPhone() {
 
 // First run: owner (runs the server) or clanmate edition.
 function askMode() {
-  const r = dialog.showMessageBoxSync({ type: 'question', title: 'Bidoof Buddy', message: 'Hi, I\'m Bidoof! Do you run The Burrow server on this PC?',
+  const r = dialog.showMessageBoxSync({ type: 'question', title: 'Burrow Buddy', message: 'Hi, I\'m Burrow Buddy! Do you run The Burrow server on this PC?',
     detail: 'Pick "I run the server" to watch Jellyfin, Discord and the rest. Pick "I\'m a clanmate" for the lite edition: clan events, ironman timers and pep talks.',
     buttons: ['I run the server', 'I\'m a clanmate'], defaultId: 0, cancelId: 0 });
   config.save(r === 1 ? { mode: 'friend', owner: { rsn: '', discordName: '' } } : { mode: 'owner' });
@@ -586,7 +664,7 @@ else {
           const obs = !!(s.preflight || []).find(x => x.id === 'obs')?.ok;
           if (obsWas === false && obs) {
             if (panel && !panel.isDestroyed() && panel.isVisible()) openPanel('stream');
-            else notify.say('info', 'OBS is open', 'Going live? Bidoof has your pre-flight check ready.', { category: 'stream', actions: [{ label: 'Pre-flight', id: 'open-panel:stream' }] });
+            else notify.say('info', 'OBS is open', 'Going live? Your pre-flight check is ready.', { category: 'stream', actions: [{ label: 'Pre-flight', id: 'open-panel:stream' }] });
           }
           obsWas = obs;
         });
@@ -602,15 +680,18 @@ else {
       iron.start((s) => toPanel('iron', s));
       moments.onChange(() => toPanel('moments', moments.list().slice(0, 60)));
       runelite.start((s) => toPanel('runelite', s));
-      temple.start((s) => toPanel('temple', s));
+      temple.start((s) => { const n = (latest.temple?.pets?.have || []).length; toPanel('temple', s); if ((s?.pets?.have || []).length !== n || !petList.length) refreshPets(); });
+      scheduleVisitor(); setTimeout(refreshPets, 20e3);
       try { config.backup(); } catch {} setInterval(() => { try { config.backup(); } catch {} }, 6 * 3600e3);
+      accounts.init({ onSwitch: switchedAccount, lastSeen: () => runelite.lastLogin() }); toPanel('accounts', accounts.view());
+      accounts.auto(); setInterval(() => { try { accounts.auto(); } catch (e) { logErr('accounts', e); } }, 60e3);
       account.start((s) => toPanel('account', s));
       startCharacter();
       clan.start((s) => toPanel('clan', s));
       if (process.argv.includes('--panel')) openPanel(process.argv.includes('--tab') ? process.argv[process.argv.indexOf('--tab') + 1] : undefined);
       toPanel('monthly', recap.monthly());
       if (store.get('recap.last')) toPanel('recap', store.get('recap.last'));
-      if (!store.get('welcomed')) { store.set('welcomed', true); setTimeout(() => notify.say('cheer', 'Hi, I\'m Bidoof!', isFriend() ? 'Click me for pep talks, right-click for hats, snacks and farm timers. Add your RSN in Settings so I can cheer your gains.' : 'Click me for pep talks, right-click for hats and snacks. Open the control panel to plug in your servers.', { actions: [{ label: 'Open panel', id: 'open-panel:settings' }] }), 4000); }
+      if (!store.get('welcomed')) { store.set('welcomed', true); setTimeout(() => notify.say('cheer', 'Hi, I\'m Burrow Buddy!', isFriend() ? 'Click me for pep talks, right-click me for emotes, pets and farm timers. Add your RSN in Settings so I can cheer your gains.' : 'Click me for pep talks, right-click me for emotes, pets and farm timers. Open the control panel to plug in your servers.', { actions: [{ label: 'Open panel', id: 'open-panel:settings' }] }), 4000); }
     } catch (e) { logErr('startup', e); }
   }).catch((e) => logErr('whenReady', e));
   app.on('window-all-closed', (e) => e.preventDefault());

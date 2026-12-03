@@ -11,7 +11,8 @@ function init() {
 let saveTimer = null;
 function flush() { try { fs.writeFileSync(file, JSON.stringify(state)); } catch {} }
 function get(k, d) { return k in state ? state[k] : d; }
-function set(k, v) { state[k] = v; clearTimeout(saveTimer); saveTimer = setTimeout(flush, 500); return v; }
+// 0.13.0: setting undefined forgets a key
+function set(k, v) { if (v === undefined) delete state[k]; else state[k] = v; clearTimeout(saveTimer); saveTimer = setTimeout(flush, 500); return v; }
 function log(type, data = {}) {
   try { fs.appendFileSync(logFile, JSON.stringify({ t: Date.now(), type, ...data }) + '\n'); } catch {}
 }

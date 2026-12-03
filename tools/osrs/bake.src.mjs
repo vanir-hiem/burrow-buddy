@@ -1,4 +1,4 @@
-// Bidoof Buddy 0.11.0: builds the OSRS mascot from the game cache that RuneLite keeps on this PC.
+// Burrow Buddy (0.11.0): builds the OSRS mascot from the game cache that RuneLite keeps on this PC.
 // Runs on its own background process (Electron utilityProcess), so the app never waits on it.
 // Puts the player together the way the game does (body kits + worn items, keeping each vertex's
 // animation label), applies official animations, and writes one compact file for the desktop window.
@@ -207,6 +207,23 @@ async function npc(job) {
   const r = await pack(cache, model, { ...job, anims }, { t0, log, kind: 'npc' });
   return { ...r, name: d.name, scale: [sx, sy] };
 }
+// 0.13.0: one plain model (the raids light beam), recoloured, with no animation. Shown behind the character.
+async function plain(job) {
+  const t0 = Date.now(), log = [];
+  const cache = new RSCache(job.cacheDir.endsWith(path.sep) ? job.cacheDir : job.cacheDir + path.sep, () => {});
+  await cache.onload;
+  const m = await cache.getDef(IndexType.MODELS.id, job.id), model = new ModelDefinition(); model.rev229 = m.rev229; model.mergeWith(m);
+  for (const [f, r] of job.recolor || []) model.recolor(f, r);
+  return pack(cache, model, { ...job, anims: {} }, { t0, log, kind: 'model' });
+}
+// 0.13.0: every pet that can follow you (NPCs the game marks as followers), so a pet's name from your collection log finds its model
+async function followers(job) {
+  const cache = new RSCache(job.cacheDir.endsWith(path.sep) ? job.cacheDir : job.cacheDir + path.sep, () => {});
+  await cache.onload;
+  const all = await cache.getAllDefs(IndexType.CONFIGS.id, ConfigType.NPC.id), out = [];
+  for (const d of Object.values(all)) if (d?.isFollower && d.name && d.name !== 'null' && d.models?.length) out.push([d.id, d.name]);
+  return { ok: true, followers: out };
+}
 async function kits(job) {
   const cache = new RSCache(job.cacheDir.endsWith(path.sep) ? job.cacheDir : job.cacheDir + path.sep, () => {});
   await cache.onload;
@@ -215,8 +232,8 @@ async function kits(job) {
     if (k && !k.nonSelectable && k.bodyPartId >= 0 && k.bodyPartId < 14) out.push([id, k.bodyPartId]); }
   return { ok: true, kits: out, colors: COLORS };
 }
-const run = job => job.mode === 'npc' ? npc(job) : job.mode === 'icons' ? icons(job) : job.mode === 'kits' ? kits(job) : bake(job);
+const run = job => job.mode === 'npc' ? npc(job) : job.mode === 'model' ? plain(job) : job.mode === 'followers' ? followers(job) : job.mode === 'icons' ? icons(job) : job.mode === 'kits' ? kits(job) : bake(job);
 
 const port = process.parentPort;
 if (port) port.on('message', async (e) => { try { port.postMessage(await run(e.data)); } catch (err) { port.postMessage({ ok: false, msg: String(err?.message || err) }); } process.exit(0); });
-else if (process.argv[2]) run(JSON.parse(fs.readFileSync(process.argv[2], 'utf8'))).then(r => { console.log(JSON.stringify({ ...r, anims: Object.keys(r.anims || {}), icons: r.icons && Object.keys(r.icons).length, kits: r.kits && r.kits.length })); process.exit(0); }, e => { console.error(e); process.exit(1); });
+else if (process.argv[2]) run(JSON.parse(fs.readFileSync(process.argv[2], 'utf8'))).then(r => { console.log(JSON.stringify({ ...r, anims: Object.keys(r.anims || {}), icons: r.icons && Object.keys(r.icons).length, kits: r.kits && r.kits.length, followers: r.followers })); process.exit(0); }, e => { console.error(e); process.exit(1); });

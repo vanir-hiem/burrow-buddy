@@ -1,4 +1,4 @@
-/* Bidoof on your phone. Same tokens, wording and OSRS look as the approved desktop pages (0.8.5). */
+/* Burrow Buddy on your phone. Same tokens, wording and OSRS look as the approved desktop pages (0.8.5). */
 @font-face{font-family:"RuneScape UF";src:url(/assets/fonts/runescape-uf-fixed.ttf) format("truetype");font-display:swap}
 :root{--bg:#1c1512;--side:#241b17;--card:#2c221d;--card2:#251d19;--line:#3d3029;--line2:#4a3a31;--ink:#f6ead8;--muted:#bfae98;--dim:#8f7f6d;--accent:#e0a35a;--ok:#6fcf6f;--warn:#ffd34d;--bad:#ff6b6b;--osrs-y:#ffff00;--osrs-o:#ff981f;
   --safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px)}

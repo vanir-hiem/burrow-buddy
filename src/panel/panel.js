@@ -17,7 +17,7 @@ function healthbar() {
   $('#healthbar').className = `healthbar ${!known ? '' : bad ? 'bad' : 'good'}`;
   $('#healthbar').innerHTML = !known ? '<span class="dot unknown"></span><b>Checking services…</b>'
     : bad ? `<span class="dot down"></span><b>${bad} thing${bad > 1 ? 's' : ''} need${bad > 1 ? '' : 's'} a look</b><span class="muted">${down.length ? `Down: ${esc(down.slice(0, 4).map(d => d.name).join(', '))}${down.length > 4 ? ` +${down.length - 4} more` : ''}` : ''}</span>${down.length > 4 ? '<button class="small ghost" data-act="open-panel:burrow">Fix a problem guide</button>' : restartable.slice(0, 3).map(d => `<button class="small" data-restart="${d.id}">Restart ${esc(d.name)}</button>`).join('')}`
-    : `<span class="dot up"></span><b>All ${known} services fine</b><span class="muted">Bidoof is napping on the job.</span>`;
+    : `<span class="dot up"></span><b>All ${known} services fine</b><span class="muted">Burrow Buddy is napping on the job.</span>`;
   shellStatus(known, bad, down);
 }
 // Sidebar and Today header reflect the same health numbers.
@@ -82,7 +82,7 @@ const R = {
     window.Today?.jf(m);
     if (!document.activeElement?.closest?.('#nowplaying')) $('#nowplaying').innerHTML = m.nowPlaying?.length ? `<table>${m.nowPlaying.map(p => `<tr><td><b>${esc(p.user)}</b></td><td>${esc(p.title)}</td><td class="muted">${esc(p.client)}${p.paused ? ' · paused' : ''}${p.transcoding ? ' · transcoding' : ''}</td><td style="text-align:right">${p.id ? `<button class="small ghost" data-jfmsg="${esc(p.id)}" title="${p.canMessage ? 'Pops up on their screen' : 'This app may not show messages'}">💬 Message</button>` : ''}</td></tr>
       <tr class="jfmsg-row" id="jfm-${esc(p.id)}" hidden><td colspan="4"><div class="row" style="margin:0"><input data-jftext="${esc(p.id)}" maxlength="300" placeholder="Message to ${esc(p.user)}'s screen, e.g. Movie night in 10!"><button class="small" data-jfsend="${esc(p.id)}">Send</button><span class="muted" data-jfnote="${esc(p.id)}"></span></div>
-        <div class="chips" style="margin-top:6px">${['Movie night starts in 10!', 'Server restarting in 5 minutes, sorry!', 'Enjoy the show 🍿', 'Goodnight from Bidoof'].map(q => `<span class="chip click" data-jfquick="${esc(p.id)}|${esc(q)}">${esc(q)}</span>`).join('')}</div></td></tr>`).join('')}</table>`
+        <div class="chips" style="margin-top:6px">${['Movie night starts in 10!', 'Server restarting in 5 minutes, sorry!', 'Enjoy the show 🍿', 'Goodnight from the Burrow'].map(q => `<span class="chip click" data-jfquick="${esc(p.id)}|${esc(q)}">${esc(q)}</span>`).join('')}</div></td></tr>`).join('')}</table>`
       : `<p class="muted">${m.lastError?.['jellyfin-sessions'] ? esc(m.lastError['jellyfin-sessions']) : 'Nobody is watching right now.'}</p>`;
     $('#pending').innerHTML = m.pending?.length ? `<div class="reqs">${m.pending.map(r => `<div class="req" data-req="${r.id}">
         ${r.poster ? `<img class="req-poster" src="${esc(r.poster)}" alt="">` : `<div class="req-poster none">${r.type === 'tv' ? '📺' : '🎬'}</div>`}
@@ -139,7 +139,7 @@ const R = {
         ${r.health.worst.length ? `<p class="muted">Lowest uptime: ${r.health.worst.map(w => `${esc(w.id)} ${w.pct}%`).join(' · ')}</p>` : ''}</div>
       <div class="cards2"><div class="card"><h3>⚔️ Discord</h3><div class="stat"><b>${r.discord.joins}</b><span>new members</span></div><div class="stat"><b>${r.discord.messages}</b><span>messages</span></div></div>
       <div class="card"><h3>🔴 Stream</h3><div class="stat"><b>${r.stream.count}</b><span>streams</span></div><div class="stat"><b>${Math.round(r.stream.mins / 6) / 10}</b><span>hours live</span></div><div class="stat"><b>${r.stream.peak}</b><span>peak viewers</span></div></div></div>
-      <p class="muted">Bidoof was fed or petted ${r.bidoof.care} times. He says thanks.</p>`;
+      <p class="muted">He was petted ${r.bidoof.care} times. He says thanks.</p>`;
   }
 };
 api.onData((topic, payload) => { data[topic] = payload; R[topic]?.(payload); });
@@ -224,7 +224,7 @@ async function loadSettings() {
   const ah = cfg.autoHeal;
   $('#autoheal').innerHTML = `<label>Restart things that stay down</label><input type="checkbox" id="ah-on" ${ah.enabled ? 'checked' : ''} style="flex:none;width:auto">
     <label>After (minutes down)</label><input id="ah-after" value="${ah.afterMinutes}"><label>Then wait before trying again (minutes)</label><input id="ah-cool" value="${ah.cooldownMinutes}">
-    <div class="muted" style="grid-column:1/-1;font-size:12px">Bidoof only auto-restarts when your internet is up, and never touches ${esc(ah.skip.join(', '))}.</div>`;
+    <div class="muted" style="grid-column:1/-1;font-size:12px">Burrow Buddy only auto-restarts when your internet is up, and never touches ${esc(ah.skip.join(', '))}.</div>`;
   const q = cfg.quietHours;
   $('#quiet').innerHTML = `<label>Enabled</label><input type="checkbox" data-q="enabled" ${q.enabled ? 'checked' : ''} style="flex:none;width:auto">
     <label>From (hour, 0-23)</label><input data-q="start" value="${q.start}"><label>Until</label><input data-q="end" value="${q.end}">
@@ -384,7 +384,7 @@ const CLAN_ICON = (name) => {
   document.querySelectorAll('#clan-nav button').forEach(b => b.addEventListener('click', () => showClanSub(b.dataset.csub)));
   document.addEventListener('click', (e) => { const t = e.target.closest('[data-csubgo]'); if (t) showClanSub(t.dataset.csubgo); });
 
-  // Built-in guide, then your Bidoof edits, then the Notion hub (the source of truth) on top.
+  // Built-in guide, then your Burrow Buddy edits, then the Notion hub (the source of truth) on top.
   function compose(v) {
     const g = JSON.parse(JSON.stringify(BASE)), o = v?.overrides || {}, c = v?.clan;
     if (c?.facts?.length) g.facts = c.facts; else if (o.facts) g.facts = o.facts;
@@ -455,7 +455,7 @@ const CLAN_ICON = (name) => {
   const todoRow = (key) => ([t, d], i) => `<label class="check" style="align-items:flex-start"><input type="checkbox" data-clantodo="${key}${i}" ${localStorage.getItem(`ct.${key}${i}`) === '1' ? 'checked' : ''}> <span><b>${esc(t)}</b><br><span class="muted">${esc(d)}</span></span></label>`;
   function paintTodos() {
     const v = hubView, live = v?.todos?.length && v.hasKey;
-    $('#c-hubline').innerHTML = !v?.hasKey ? `Showing Bidoof's built-in list. <a class="lnk" data-tab-go="settings">Add a Notion key</a> to sync with your hub.`
+    $('#c-hubline').innerHTML = !v?.hasKey ? `Showing Burrow Buddy's built-in list. <a class="lnk" data-tab-go="settings">Add a Notion key</a> to sync with your hub.`
       : v.error && v.error !== 'nokey' ? `⚠️ ${esc(v.error)}` : v.at ? `🟢 Synced with Notion ${esc(ago(v.at))}` : 'Reading your hub…';
     if (!live) { $('#c-todo').innerHTML = G.todo.map(todoRow('t')).join(''); $('#c-done').innerHTML = G.done.map(d => `<span class="chip yes">✓ ${esc(d)}</span>`).join(''); }
     else {
@@ -486,7 +486,7 @@ const CLAN_ICON = (name) => {
   function form(sec) {
     if (sec === 'basics') return `<div id="ce-rows">${G.facts.map(([k, v]) => `<div class="row ce-row">${field('k', k, 'Label')}${field('v', v, 'Value')}<button class="small ghost" data-ce-del>✕</button></div>`).join('')}</div><button class="small ghost" data-ce-add>+ Add a line</button>`;
     if (sec === 'newpeople') return `<label>Carl-bot welcome message <small class="muted">({user} becomes their name)</small></label>${field('greeting', G.greeting, '', true)}
-      <label>Goodbye message</label>${field('leave', G.leave)}<label>What onboarding asks (your notes, shown in Bidoof)</label>${field('onboarding', G.onboarding, '', true)}`;
+      <label>Goodbye message</label>${field('leave', G.leave)}<label>What onboarding asks (your notes, shown in Burrow Buddy)</label>${field('onboarding', G.onboarding, '', true)}`;
     if (sec === 'ranks') return G.ranks.map(r => `<div class="ce-row" data-id="${r.id}" data-was="${esc(r.what)}" data-name="${esc(r.name)}"><b>${dimg(r.id, `ranks/${r.id}.png`)} ${esc(r.name)}</b><div class="row">${field('what', r.what, 'What it is (shows in Discord)')}${field('how', r.how, 'How to earn it')}</div></div>`).join('');
     if (sec === 'promotions') return `<label>The rule <small class="muted">(your Notion hub)</small></label>${field('rule', G.promoRule, 'e.g. The months are a minimum, activity decides', true)}
       <label>Steps</label><div id="ce-rows">${G.promoRules.map(s => `<div class="row ce-row">${field('s', s)}<button class="small ghost" data-ce-del>✕</button></div>`).join('')}</div><button class="small ghost" data-ce-add>+ Add a step</button>`;
@@ -505,7 +505,7 @@ const CLAN_ICON = (name) => {
     if (sec === 'chain') return { chain: rows.map(r => ({ name: r.dataset.name, was: r.dataset.was, purpose: f(r, 'purpose'), heldBy: f(r, 'held') })) };
   }
   const DISCORD_NOTE = { ranks: 'Changes to "what it is" go to the Ranking System post in #get-roles.', specialty: 'Requirements go to the Ranking System post in #get-roles.', chain: '"What they do" goes to the Ranking System post in #get-roles.',
-    newpeople: 'Carl-bot and Discord Onboarding can\'t be changed by a bot, so after saving Bidoof gives you copy buttons.', basics: 'Saved to the Overview table in your Notion hub.', rules: 'Saved to the Rules list in your Notion hub. Once Bidoof has reposted the rules, changes wait for you to press Update Discord on Rules & mod.', promotions: 'The rule goes to your Notion hub. Steps stay in Bidoof.' };
+    newpeople: 'Carl-bot and Discord Onboarding can\'t be changed by a bot, so after saving Burrow Buddy gives you copy buttons.', basics: 'Saved to the Overview table in your Notion hub.', rules: 'Saved to the Rules list in your Notion hub. Once Burrow Buddy has reposted the rules, changes wait for you to press Update Discord on Rules & mod.', promotions: 'The rule goes to your Notion hub. Steps stay in Burrow Buddy.' };
   let editing = null;
   document.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-cedit]');
@@ -517,9 +517,9 @@ const CLAN_ICON = (name) => {
   $('#ce-save').addEventListener('click', async () => {
     const sec = editing, data = collect(sec, $('#ce-body')); $('#ce-save').disabled = true; $('#ce-out').textContent = 'Saving…';
     const r = await api.invoke('hub', { op: 'edit', section: sec, data }); $('#ce-save').disabled = false;
-    const where = { saved: 'Saved to Bidoof and your Notion hub ✓', partly: 'Saved to Bidoof. Notion only took part of it:', offline: 'Saved to Bidoof. Notion couldn\'t be reached, so try Refresh on Bots & setup later.', nokey: 'Saved to Bidoof. Add a Notion key in Settings and edits go to your hub too.' }[r?.notion] || (r?.msg ? '⚠️ ' + r.msg : 'Saved.');
+    const where = { saved: 'Saved to Burrow Buddy and your Notion hub ✓', partly: 'Saved to Burrow Buddy. Notion only took part of it:', offline: 'Saved to Burrow Buddy. Notion couldn\'t be reached, so try Refresh on Bots & setup later.', nokey: 'Saved to Burrow Buddy. Add a Notion key in Settings and edits go to your hub too.' }[r?.notion] || (r?.msg ? '⚠️ ' + r.msg : 'Saved.');
     let html = `<div>${esc(where)}</div>${(r?.notes || []).map(n => `<div class="muted">${esc(n)}</div>`).join('')}`;
-    if (r?.rules) html += `<div class="note">${hubView?.rulesPosts?.state === 'done' ? 'Rule changes are waiting in the card at the top of Rules &amp; mod. Press Update Discord there.' : 'Discord still has your original rules post. Use "Let Bidoof edit the rules post" on Rules &amp; mod once, then these changes can go to Discord.'}</div>`;
+    if (r?.rules) html += `<div class="note">${hubView?.rulesPosts?.state === 'done' ? 'Rule changes are waiting in the card at the top of Rules &amp; mod. Press Update Discord there.' : 'Discord still has your original rules post. Use "Let Burrow Buddy edit the rules post" on Rules &amp; mod once, then these changes can go to Discord.'}</div>`;
     if (r?.discord) html += `<div class="note">${r.discord} change${r.discord > 1 ? 's' : ''} ready for Discord. Check them in the card at the top of Ranks &amp; roles, then press Update Discord.</div>`;
     if (sec === 'rules') { /* nothing extra */ }
     if (sec === 'newpeople') html += `<div class="row"><button class="small" data-copytext="${esc(data.greeting)}">Copy welcome message</button><button class="small ghost" data-url="https://carl.gg/dashboard/000000000000000001/welcome">Open Carl-bot welcome</button>
@@ -549,7 +549,7 @@ const CLAN_ICON = (name) => {
     if (!pv?.ok) { $('#cd-out').textContent = '⚠️ ' + (pv?.msg || 'Could not build the preview.'); return; }
     const ok = await confirmSheet({ where: 'Discord · #get-roles · burrow butler webhook', title: `Edit the "${pv.title || 'Ranking System'}" post`,
       body: pv.changed.length ? pv.changed.map(c => `<div class="dline old">− ${readable(c.before)}</div><div class="dline new">+ ${readable(c.after)}</div>`).join('') : '<div>Already matches. Nothing to send.</div>',
-      note: 'The Notion hub copy updates too. Bidoof edits the existing message and never deletes one.', button: 'Post to #get-roles', disabled: !pv.changed.length });
+      note: 'The Notion hub copy updates too. Burrow Buddy edits the existing message and never deletes one.', button: 'Post to #get-roles', disabled: !pv.changed.length });
     if (!ok) return;
     e.target.textContent = 'Updating…'; const r = await api.invoke('hub', { op: 'apply' });
     e.target.textContent = 'Review & post'; $('#cd-out').textContent = r?.ok ? '✅ ' + r.msg : '⚠️ ' + (r?.msg || 'Failed.');
@@ -586,7 +586,7 @@ const CLAN_ICON = (name) => {
     if (done && !p.finished && !$('#rm-out').dataset.after) { $('#rm-out').dataset.after = '1'; $('#rm-out').innerHTML = afterSteps({ count: p.items.length, access: p.access, old: p.items.map(x => x.from), accessLink: p.access ? `https://discord.com/channels/000000000000000001/000000000000000002/${p.access}` : null }); }
     $('#rm-hint').innerHTML = hubView?.hasRulesHook ? (p?.state === 'partial' ? `Stopped part way last time (${p.items.length} posted). Repost carries on from there.` : '') : 'No #rules-and-access webhook in Settings yet.';
     $('#c-rulesdiscord').classList.toggle('hidden', !(done && pend.length));
-    $('#c-rulesstate').innerHTML = done && p.finished ? `Bidoof manages the rules post now. <button class="small ghost" data-rmreset>Start over</button>` : '';
+    $('#c-rulesstate').innerHTML = done && p.finished ? `Burrow Buddy manages the rules post now. <button class="small ghost" data-rmreset>Start over</button>` : '';
     $('#rd-summary').textContent = pend.length ? `${pend.length} rule change${pend.length > 1 ? 's' : ''} waiting.` : '';
   }
   let scanned = null;
@@ -601,7 +601,7 @@ const CLAN_ICON = (name) => {
   });
   $('#rm-go').addEventListener('click', async (e) => {
     const ok = await confirmSheet({ where: 'Discord · #rules-and-access · webhook', title: `Repost ${scanned?.length || ''} messages`, body: $('#rm-out').innerHTML,
-      note: 'Bidoof posts copies through the webhook. Your originals stay until you delete them.', button: `Post ${scanned?.length || ''} messages` });
+      note: 'Burrow Buddy posts copies through the webhook. Your originals stay until you delete them.', button: `Post ${scanned?.length || ''} messages` });
     if (!ok) return;
     e.target.disabled = true; e.target.textContent = 'Posting…';
     const r = await api.invoke('hub', { op: 'rulesRepost' }); e.target.textContent = 'Repost them through the webhook'; e.target.disabled = false;
@@ -612,15 +612,15 @@ const CLAN_ICON = (name) => {
     return `<div>✅ Reposted ${r.count} messages. Three things left, all yours:</div><ol class="steps">
       <li>Carl-bot reaction role: carl.gg → Reaction roles → add the clan emoji → <b>homies</b> on the new access message${r.access ? ` (ID <code>${esc(r.access)}</code> <button class="small ghost" data-copytext="${esc(r.access)}">Copy ID</button>)` : ''}. Remove the old one.</li>
       <li>React to the new access message with the clan emoji so people have something to click.</li>
-      <li>Delete your ${r.old.length} old messages in #rules-and-access (Bidoof never deletes). People keep the homies role they already have.</li></ol>
+      <li>Delete your ${r.old.length} old messages in #rules-and-access (Burrow Buddy never deletes). People keep the homies role they already have.</li></ol>
       <div class="row">${r.accessLink ? `<button class="small" data-url="${esc(r.accessLink)}">Open the new access message</button>` : ''}<button class="small ghost" data-url="https://carl.gg/dashboard/000000000000000001/reactionroles">Open Carl-bot reaction roles</button><button class="small ghost" id="rm-finished">I've done these</button></div>
-      <details style="margin-top:8px"><summary class="muted">Posted in the wrong place?</summary><p class="muted">Delete the copies Bidoof posted there, fix the webhook's channel (Server Settings → Integrations → Webhooks → set it to #rules-and-access), then start over. Your original messages are still in #rules-and-access, so Bidoof copies those again.</p>
+      <details style="margin-top:8px"><summary class="muted">Posted in the wrong place?</summary><p class="muted">Delete the copies Burrow Buddy posted there, fix the webhook's channel (Server Settings → Integrations → Webhooks → set it to #rules-and-access), then start over. Your original messages are still in #rules-and-access, so Burrow Buddy copies those again.</p>
         <button class="small ghost" id="rm-reset">Start over</button></details>`;
   }
   document.addEventListener('click', async (e) => {
     if (e.target.id === 'rm-finished') api.invoke('hub', { op: 'rulesFinished' });
     if (e.target.id === 'rm-reset' || e.target.matches('[data-rmreset]')) {
-      if (!await confirmSheet({ where: 'Bidoof only (nothing is posted or deleted)', title: 'Start the rules repost over', body: '<div>Bidoof forgets which messages it posted, so you can repost from your originals.</div>', button: 'Start over' })) return;
+      if (!await confirmSheet({ where: 'Burrow Buddy only (nothing is posted or deleted)', title: 'Start the rules repost over', body: '<div>Burrow Buddy forgets which messages it posted, so you can repost from your originals.</div>', button: 'Start over' })) return;
       await api.invoke('hub', { op: 'rulesReset' }); delete $('#rm-out').dataset.after; $('#rm-out').innerHTML = '<div class="muted">Reset. Fix the webhook\'s channel if needed, then Check the current posts and Repost.</div>'; scanned = null; $('#rm-go').disabled = true;
     }
   });
@@ -700,7 +700,7 @@ R.iron = (v) => {
   $('#timers').innerHTML = v.timers.map(t => {
     const left = t.endAt ? t.endAt - Date.now() : null, ready = left != null && left <= 0;
     const pct = t.endAt ? Math.min(100, 100 - (left / ((t.variant && t.variants ? t.variants[t.variant] : t.mins) * 60e3)) * 100) : 0;
-    const start = t.variants ? `<select data-tvar="${t.id}">${Object.entries(t.variants).map(([k, m]) => `<option ${k === (t.variant || 'Yew') ? 'selected' : ''} value="${k}">${k} (${hm(m * 60e3)})</option>`).join('')}</select><button class="small" data-tstart="${t.id}">${t.endAt ? 'Restart' : 'Start'}</button>`
+    const start = t.variants ? `<select data-tvar="${t.id}">${Object.entries(t.variants).map(([k, m]) => `<option ${k === (t.variant || t.crop) ? 'selected' : ''} value="${k}">${k} (${hm(m * 60e3)})</option>`).join('')}</select><button class="small" data-tstart="${t.id}">${t.endAt ? 'Restart' : 'Start'}</button>`
       : `<button class="small" data-tstart="${t.id}">${t.endAt ? 'Restart' : 'Start'}</button>`;
     return `<div class="timer ${ready ? 'ready' : ''}"><img class="ico" src="${art}${t.icon}"><div class="grow"><b>${esc(t.name)}${t.variant ? ` <span class="muted">${esc(t.variant)}</span>` : ''}</b>
       <div class="muted">${t.source ? `<span class="srcbadge" title="Read from RuneLite's Time Tracking">from ${esc(t.source)}</span> ` : ''}${ready ? '✅ Ready! Go go go' : t.endAt ? `${hm(left)} left · ready ${new Date(t.endAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : `${hm(t.mins * 60e3)} grow time`}</div>
@@ -916,7 +916,7 @@ setTimeout(() => window.TodayAvatar?.remount?.()); // 0.12.0: your character, or
     if (at) {
       const lan = (G.lanUrl.match(/http:\/\/[\d.]+/) || ['http://192.168.1.10'])[0];
       G.apps = at.rows.filter(r => r[0]).map(([app, port, job, notes]) => { const old = orig.apps.find(a => sim(a[0], app) >= 0.5); const p = String(port || '').match(/^\d{2,5}$/);
-        return [app, [job, notes].filter(Boolean).join(' · '), old?.[2] || (p ? `${lan}:${p[0]}/` : null)]; }).concat(orig.apps.filter(a => /bidoof/i.test(a[0])));
+        return [app, [job, notes].filter(Boolean).join(' · '), old?.[2] || (p ? `${lan}:${p[0]}/` : null)]; }).concat(orig.apps.filter(a => /burrow buddy|bidoof/i.test(a[0])));
     }
     const tt = table(sec(doc, /troubleshoot/i));
     if (tt) G.problems = tt.rows.filter(r => r[0]).map(([symptom, cause, fix]) => {
@@ -959,7 +959,7 @@ setTimeout(() => window.TodayAvatar?.remount?.()); // 0.12.0: your character, or
 
 
 // ---------- U1 shell: sidebar shortcuts and sub-tabs that fold into "More" ----------
-$('#brand').addEventListener('click', () => showTab('bidoof'));
+$('#brand').addEventListener('click', () => showTab('home'));
 $('#nav-bell').addEventListener('click', () => showTab('recap'));
 $('#nav-health').addEventListener('click', () => { showTab('burrow'); window.showSub?.('fix'); });
 function fitSubnav(nav) {
@@ -1027,7 +1027,7 @@ async function renderNeeds() {
   window.onNeeds?.(show);
   const color = (sev) => sev === 0 ? 'var(--bad)' : sev === 1 ? 'var(--warn)' : sev <= 3 ? 'var(--accent)' : 'var(--ok)';
   $('#needs').innerHTML = show.length ? show.map(i => `<div class="need"><span class="need-bar" style="background:${color(i.sev)}"></span><div class="need-text"><b>${esc(i.title)}</b><span class="muted">${esc(i.sub)}</span></div><div class="need-act">${i.snooze ? `<button class="small ghost" data-snooze="${esc(i.key)}|${i.snooze}" title="Hide this for a while">${i.snooze >= 1440 ? 'Tomorrow' : i.snooze >= 60 ? 'Snooze 1 h' : 'Snooze 30 min'}</button>` : ''}${i.actions}</div></div>`).join('')
-    : `<div class="need-empty">${known || !owner ? 'All clear. Bidoof is going back to napping.' : 'Checking everything…'}</div>`;
+    : `<div class="need-empty">${known || !owner ? 'All clear. Burrow Buddy is going back to napping.' : 'Checking everything…'}</div>`;
   $('#needs-sub').textContent = hiddenN ? `${hiddenN} snoozed · ` + 'most urgent first' : 'Most urgent first';
   const n = show.length, cnt = $('#nav-count'); cnt.textContent = n; cnt.classList.toggle('hidden', !n);
   if (known || !owner) $('#today-line').textContent = n ? `${n} thing${n > 1 ? 's' : ''} need${n > 1 ? '' : 's'} you. Everything else is fine.` : 'Nothing needs you. Rare. Enjoy it.';
@@ -1058,7 +1058,7 @@ function paintFeed() {
     const d = dayLabel(f.t); if (d !== last) { html += `<div class="fday">${esc(d)}</div>`; last = d; }
     html += `<div class="fitem ${esc(f.level || '')}"><span class="fdot"></span><div><b>${esc(f.title)}</b> ${esc(f.message || '')}<div class="muted">${new Date(f.t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</div></div></div>`;
   }
-  $('#feed').innerHTML = html || '<p class="muted">Nothing yet. Bidoof will jot things down as they happen.</p>';
+  $('#feed').innerHTML = html || '<p class="muted">Nothing yet. Burrow Buddy will jot things down as they happen.</p>';
   const unseen = (data.feed || []).filter(f => f.t > feedSeen()).length, b = $('#bell-count');
   b.textContent = unseen > 99 ? '99+' : unseen; b.classList.toggle('hidden', !unseen);
 }
@@ -1095,7 +1095,7 @@ document.addEventListener('click', async (e) => {
   const t = e.target.closest('[data-decline]'); if (!t) return;
   const r = (data.media?.pending || []).find(x => String(x.id) === t.dataset.decline) || { title: 'this request', who: 'someone' };
   const reason = await confirmSheet({ where: 'Jellyseerr', title: `Decline ${r.title}?`, body: `<p>${esc(r.who)} asked for it${r.at ? ` ${ago(r.at)}` : ''}. Jellyseerr will mark it declined and tell them.</p>`,
-    field: { label: 'Reason (optional, only you and your note see it)', placeholder: 'e.g. Already on Netflix, or too big for the drive' }, note: 'Jellyseerr has no reason field, so Bidoof gives you a note to send them.', button: 'Decline' });
+    field: { label: 'Reason (optional, only you and your note see it)', placeholder: 'e.g. Already on Netflix, or too big for the drive' }, note: 'Jellyseerr has no reason field, so Burrow Buddy gives you a note to send them.', button: 'Decline' });
   if (reason === null) return;
   t.disabled = true; const res = await api.invoke('decline', { id: t.dataset.decline, reason });
   if (!res.ok) { t.disabled = false; alertNote(t, res.msg); return; }
@@ -1127,7 +1127,7 @@ document.addEventListener('click', async (e) => {
   const m = (data.moments || data.runelite?.moments || []).find(x => x.id === t.dataset.mshare); if (!m) return;
   const img = m.file && thumbs.get(m.file);
   const note = await confirmSheet({ where: 'Discord · #achievements', title: 'Share this moment?', body: `${img ? `<img class="sheet-img" src="${img}" alt="">` : ''}<p><b>${esc(data.account?.rsn || 'Adventurer')}</b>: ${esc(m.title)}</p>`,
-    field: { label: 'Add a line (optional)', placeholder: 'e.g. Finally!!' }, note: m.sharedAt ? `You already shared this ${ago(m.sharedAt)}.` : 'Posts once, as Bidoof, with the screenshot.', button: 'Post to #achievements' });
+    field: { label: 'Add a line (optional)', placeholder: 'e.g. Finally!!' }, note: m.sharedAt ? `You already shared this ${ago(m.sharedAt)}.` : 'Posts once, as Burrow Buddy, with the screenshot.', button: 'Post to #achievements' });
   if (note === null) return;
   t.disabled = true; const r = await api.invoke('moments', { share: m.id, note }); t.disabled = false;
   if (r.ok) { t.textContent = 'Shared ✓'; toast(r.msg); } else alertNote(t, r.msg);
@@ -1193,7 +1193,7 @@ document.addEventListener('click', async (e) => {
 document.addEventListener('click', async (e) => {
   const t = e.target.closest('[data-promote]'); if (!t) return;
   const [name, rank] = t.dataset.promote.split('|'); window.__prRank = rank;
-  const ok = await confirmSheet({ where: 'Notion · Mod Log', title: `Promote ${name} to ${rank}?`, body: `<label class="sheet-field">New rank<select id="pr-rank"><option ${rank === 'jade' ? 'selected' : ''}>jade</option><option ${rank === 'red topaz' ? 'selected' : ''}>red topaz</option></select></label>`, note: 'Bidoof logs it and takes them off the list until their next rank. You change the rank in game and in Discord.', button: 'Log the promotion' });
+  const ok = await confirmSheet({ where: 'Notion · Mod Log', title: `Promote ${name} to ${rank}?`, body: `<label class="sheet-field">New rank<select id="pr-rank"><option ${rank === 'jade' ? 'selected' : ''}>jade</option><option ${rank === 'red topaz' ? 'selected' : ''}>red topaz</option></select></label>`, note: 'Burrow Buddy logs it and takes them off the list until their next rank. You change the rank in game and in Discord.', button: 'Log the promotion' });
   if (!ok) return;
   const chosen = window.__prRank || rank; t.disabled = true; const r = await api.invoke('promote', { name, rank: chosen });
   if (r.ok) { t.textContent = 'Done ✓'; toast(r.msg); } else { t.disabled = false; alertNote(t, r.msg); }
@@ -1226,7 +1226,7 @@ R.update = (u) => {
   const L = u.latest, avail = u.state === 'available' || (u.state === 'error' && L && L.version !== u.current && L.asset);
   box.classList.toggle('upd-ready', !!avail);
   box.innerHTML = `<div class="upd-head"><div><b>${u.state === 'available' ? `Version ${esc(L.version)} is ready` : u.state === 'uptodate' ? 'Up to date' : u.state === 'downloading' ? 'Downloading…' : u.state === 'installing' ? 'Installing…' : 'Updates'}</b>
-      <div class="muted small">${avail ? `Found on GitHub${u.checkedAt ? ` ${ago(u.checkedAt)}` : ''}. Bidoof restarts once to install it. You have ${esc(u.current || '?')}.` : `You have ${esc(u.current || '?')}${u.checkedAt ? ` · checked ${ago(u.checkedAt)}` : ''}`}</div></div>
+      <div class="muted small">${avail ? `Found on GitHub${u.checkedAt ? ` ${ago(u.checkedAt)}` : ''}. Burrow Buddy restarts once to install it. You have ${esc(u.current || '?')}.` : `You have ${esc(u.current || '?')}${u.checkedAt ? ` · checked ${ago(u.checkedAt)}` : ''}`}</div></div>
       <div class="row" style="margin:0">${avail ? `<button class="small" id="upd-install">Install and restart</button>` : ''}<button class="small ghost" id="upd-check" ${u.state === 'checking' || u.state === 'downloading' ? 'disabled' : ''}>Check now</button></div></div>
     ${u.msg ? `<div class="${u.state === 'error' ? 'warnline' : 'muted'}">${esc(u.msg)}${u.state === 'nokey' ? ' <a class="lnk" data-setgo="conn">Open Connections</a>' : ''}</div>` : ''}
     ${u.progress != null && u.state === 'downloading' ? bar(u.progress) : ''}
@@ -1236,7 +1236,7 @@ R.update = (u) => {
 document.addEventListener('click', async (e) => {
   if (e.target.closest('#upd-check')) { R.update({ ...(data.update || {}), state: 'checking', msg: 'Checking GitHub…' }); R.update(await api.invoke('update', { op: 'check' })); }
   if (e.target.closest('#upd-install')) {
-    const L = data.update?.latest; const ok = await confirmSheet({ where: 'GitHub · bidoof-buddy releases', title: `Install ${L.version}?`, body: `<p>Bidoof downloads the installer (${Math.round((L.asset?.size || 0) / 1e6)} MB), checks its SHA-256, then closes and reopens on the new version. Settings and keys stay.</p>`, button: 'Install' });
+    const L = data.update?.latest; const ok = await confirmSheet({ where: 'GitHub · app releases', title: `Install ${L.version}?`, body: `<p>Burrow Buddy downloads the installer (${Math.round((L.asset?.size || 0) / 1e6)} MB), checks its SHA-256, then closes and reopens on the new version. Settings and keys stay.</p>`, button: 'Install' });
     if (ok) { const r = await api.invoke('update', { op: 'install' }); if (!r.ok) toast(r.msg); }
   }
   const s = e.target.closest('[data-setgo]'); if (s) { showTab('settings'); showSet(s.dataset.setgo); }
@@ -1254,6 +1254,7 @@ function showSet(k) {
   document.querySelectorAll('.setmenu button').forEach(b => b.classList.toggle('on', b.dataset.set === k));
   document.querySelectorAll('.setsec').forEach(x => x.classList.toggle('on', x.id === `set-${k}`));
   $('#savebar').classList.toggle('hidden', k === 'conn' || k === 'about' || k === 'account');
+  if (k === 'appearance') setTimeout(() => window.onCharSettings?.());
   if (k === 'about') api.invoke('update').then(R.update);
   if (k === 'about') api.invoke('appInfo').then(a => window.onAbout?.(a));
 }
@@ -1273,7 +1274,7 @@ const CONN_GROUPS = [
     ['qbittorrent', 'qBittorrent', 'secret', 'Your Web UI password. The Web UI address goes under Your addresses below.'],
     ['uptimerobot', 'UptimeRobot (optional)', 'secret', 'uptimerobot.com → add an HTTPS monitor for your friend URL → My Settings → API Settings → Read-only API key. Shows what friends see from outside.']]],
   ['Discord', [
-    ['discord', 'Bidoof bot', 'secret', 'discord.com/developers → New Application → Bot → Reset Token. Turn on all 3 Privileged Gateway Intents. Invite with permissions 66560 (view channels and read history only). Restart Bidoof after changing it.'],
+    ['discord', 'Burrow Buddy bot', 'secret', 'discord.com/developers → New Application → Bot → Reset Token. Turn on all 3 Privileged Gateway Intents. Invite with permissions 66560 (view channels and read history only). Restart Burrow Buddy after changing it.'],
     ['butlerWebhook', 'burrow butler webhook', 'secret', 'Server Settings → Integrations → Webhooks → burrow butler → Copy Webhook URL. Its channel must be #get-roles. Only used when you confirm a post.'],
     ['rulesWebhook', '#rules-and-access webhook', 'secret', 'Server Settings → Integrations → Webhooks → New Webhook, channel #rules-and-access, Copy Webhook URL. Only used when you confirm a post.'],
     ['achievementsWebhook', '#achievements webhook', 'secret', 'Same steps, channel #achievements. Only used when you press Share on a Moment.'],
@@ -1284,12 +1285,12 @@ const CONN_GROUPS = [
   ['Notion', [
     ['notion', 'Discord Hub sync', 'secret', 'notion.so/profile/integrations → New integration (Internal) → copy the secret. Then on the Discord Hub page: ••• → Connections → add it.']]],
   ['OSRS', [
-    ['wom', 'Wise Old Man', 'cfg:owner.rsn', 'Your RSN. Bidoof reads your levels and gains from Wise Old Man.'],
+    ['wom', 'Wise Old Man', 'cfg:owner.rsn', 'Your RSN. Burrow Buddy reads your levels and gains from Wise Old Man.'],
     ['temple', 'TempleOSRS', 'auto', 'Collection log by category, plus Temple\'s EHP and EHB. Uses your RSN. Sync it in game with the TempleOSRS plugin.'],
     ['runelite', 'RuneLite folder', 'cfg:paths.runelite', 'Read only. Farm and birdhouse timers from Time Tracking, and new screenshots become Moments.'],
-    ['womCode', 'WOM group verification code', 'secret', 'The code you got when the clan group was made on Wise Old Man. Lets Bidoof create the weekly competitions. Only used when you press Run next week.']]],
+    ['womCode', 'WOM group verification code', 'secret', 'The code you got when the clan group was made on Wise Old Man. Lets Burrow Buddy create the weekly competitions. Only used when you press Run next week.']]],
   ['This PC', [
-    ['githubToken', 'Updates (GitHub token)', 'secret', 'github.com → Settings → Developer settings → Fine-grained tokens → Generate. Repository access: only vanir-hiem/bidoof-buddy. Permissions: Contents, Read-only. Bidoof only reads releases with it.'],
+    ['githubToken', 'Updates (GitHub token)', 'secret', 'github.com → Settings → Developer settings → Fine-grained tokens → Generate. Repository access: only vanir-hiem/bidoof-buddy. Permissions: Contents, Read-only. Burrow Buddy only reads releases with it.'],
     ['ntfy', 'Phone alerts (ntfy)', 'secret', 'Install the free ntfy app, subscribe to a long random topic only you know, and paste the same name here. Test sends a real alert.'],
     ['twitchClientId', 'Twitch client ID', 'secret', 'dev.twitch.tv/console → Register Your Application → Client ID.'],
     ['twitchSecret', 'Twitch client secret', 'secret', 'Same app → New Secret.'],
@@ -1367,7 +1368,6 @@ function paletteCommands(q) {
   [['conn', 'Connections'], ['account', 'Account'], ['alerts', 'Alerts'], ['appearance', 'Appearance'], ['about', 'About']].forEach(([k, l]) => go(l, 'Settings', () => { showTab('settings'); showSet(k); }, k === 'conn' ? 'keys tokens webhook notion test address' : k === 'account' ? 'rsn name ironman wise old man' : k === 'alerts' ? 'quiet hours restart auto-heal reminders' : k === 'appearance' ? 'motion banners text' : ''));
   go('Show activity', 'Activity', () => openDrawer(), 'feed bell notifications');
   go('Weekly recap', 'Activity', () => showTab('recap'));
-  go('Visit Bidoof', 'Bidoof', () => showTab('bidoof'), 'hats wardrobe feed pet');
   go('Check everything now', 'Action', () => $('#refresh').click(), 'refresh');
   if (owner) {
     go('Copy the friend watch link', 'Action', () => $('#b-copy-url').click(), 'invite');
@@ -1389,7 +1389,7 @@ function openPalette() {
   w.innerHTML = `<div class="pal" role="dialog" aria-label="Command palette"><div class="pal-in">🔍<input id="pal-q" placeholder="Jump to a page or run something: restart, goals, rules, copy link…" autocomplete="off"><kbd>Esc</kbd></div><div class="pal-list" id="pal-list" role="listbox"></div></div>`;
   document.body.appendChild(w);
   const q = $('#pal-q'), paint = () => { palList = paletteCommands(q.value); palSel = Math.min(palSel, Math.max(0, palList.length - 1));
-    $('#pal-list').innerHTML = palList.length ? palList.map((c, i) => `<button type="button" role="option" class="pal-item${i === palSel ? ' on' : ''}" data-pal="${i}"><span>${esc(c.label)}</span><small>${esc(c.where)}</small></button>`).join('') : '<div class="muted pal-none">No match. Bidoof looked under every rock.</div>';
+    $('#pal-list').innerHTML = palList.length ? palList.map((c, i) => `<button type="button" role="option" class="pal-item${i === palSel ? ' on' : ''}" data-pal="${i}"><span>${esc(c.label)}</span><small>${esc(c.where)}</small></button>`).join('') : '<div class="muted pal-none">No match. Burrow Buddy looked under every rock.</div>';
     $('#pal-list .on')?.scrollIntoView({ block: 'nearest' }); };
   const run = (i) => { const c = palList[i]; closePalette(); if (c) c.fn(); };
   q.addEventListener('input', () => { palSel = 0; paint(); });
@@ -1438,9 +1438,9 @@ const mzAgo = (t) => { const m = Math.round((Date.now() - t) / 60e3); return m <
 
 function paintMascot(v) {
   if (!v || !v.mascot) return; mzV = v; const m = v.mascot, osrs = m.kind === 'osrs', mine = m.kind === 'char';
-  $('#mz-pick').innerHTML = `<button type="button" data-mz-kind="bidoof" class="${!osrs && !mine ? 'on' : ''}"><div class="mini"><img src="../phone/bidoof.png" alt=""></div><b>Bidoof</b><small>The original</small></button>`
-    + `<button type="button" data-mz-kind="osrs" class="${osrs ? 'on' : ''}"><div class="mini"><img src="../assets/clan/icons/ironman-helm.png" alt=""></div><b>Real look (In game)</b><small>${v.built ? esc(v.built.setup || 'No gear') + ' · ' + v.built.anims.length + ' animations' : 'Your body and an Inventory Setup'}</small></button>`
-    + `<button type="button" data-mz-kind="char" class="${mine ? 'on' : ''}"><div class="mini"><img src="../assets/clan/skills/woodcutting.png" alt=""></div><b>My character (In app)</b><small>The one you made, with gear from your play time</small></button>`;
+  const mine2 = !osrs; // 0.13.0: Burrow Buddy is gone, so My character is the default
+  $('#mz-pick').innerHTML = `<button type="button" data-mz-kind="osrs" class="${osrs ? 'on' : ''}"><div class="mini"><img src="../assets/clan/icons/ironman-helm.png" alt=""></div><b>Real look (In game)</b><small>${v.built ? esc(v.built.setup || 'No gear') + ' · ' + v.built.anims.length + ' animations' : 'Your body and an Inventory Setup'}</small></button>`
+    + `<button type="button" data-mz-kind="char" class="${mine2 ? 'on' : ''}"><div class="mini"><img src="../assets/clan/skills/woodcutting.png" alt=""></div><b>My character (In app)</b><small>The one you made, with gear from your play time</small></button>`;
   const b = v.built, st = [];
   if (v.building) st.push('<b>Building your character…</b> a few seconds.');
   else if (!v.runelite) st.push("RuneLite isn't on this PC, so there's nothing to build from yet.");
@@ -1448,13 +1448,13 @@ function paintMascot(v) {
   else if (osrs && b) st.push(`Built ${mzAgo(b.at)}${b.setup ? ' in your <b>' + esc(b.setup) + '</b> setup' : ''}. Body: ${b.body ? 'your own (from Fashionscape)' : 'the default'}; skin and hair colours are the defaults.`);
   if (b?.log?.length) st.push(`<span class="warn">${b.log.length} part${b.log.length > 1 ? 's' : ''} couldn't be read: ${esc(b.log.slice(0, 2).join('; '))}</span>`);
   $('#mz-status').innerHTML = st.join(' ');
-  $('#mz-opts').classList.toggle('hidden', !osrs && !mine);
+  $('#mz-opts').classList.remove('hidden');
   document.querySelectorAll('#mz-opts .mz-osrs').forEach(x => x.classList.toggle('hidden', !osrs));
-  document.querySelectorAll('#mz-opts .mz-char').forEach(x => x.classList.toggle('hidden', !mine));
+  document.querySelectorAll('#mz-opts .mz-char').forEach(x => x.classList.toggle('hidden', osrs));
   const RN = { sit: 'Sit on the ground', cup: 'Tea break', doze: 'Doze off' }, rest = m.rest || ['sit'];
   $('#mz-rest').innerHTML = Object.entries(RN).map(([k, n]) => `<label><input type="checkbox" data-mz-rest="${k}" ${rest.includes(k) ? 'checked' : ''}>${n}</label>`).join('');
   $('#mz-restafter').value = String(m.restAfter || 5); $('#mz-restevery').value = m.restEvery || '10';
-  if (mine) $('#mz-status').innerHTML = "Your own character. He trains what Discord says you're training, in his best gear for it; otherwise he wears the look you picked.";
+  if (!osrs) $('#mz-status').innerHTML = "Your own character. He trains what Discord says you're training, in his best gear for it; otherwise he wears the look you picked.";
   const sel = $('#mz-setup'); sel.innerHTML = '<option value="">No gear (just your body)</option>' + v.setups.map(n => `<option>${esc(n)}</option>`).join('');
   sel.value = v.setups.includes(m.setup) ? m.setup : ''; sel.disabled = v.building; $('#mz-build').disabled = v.building || !v.cache;
   document.querySelectorAll('#mz-look button').forEach(x => x.classList.toggle('on', x.dataset.v === m.look));
@@ -1476,7 +1476,25 @@ $('#mz-every').addEventListener('change', e => setMascot({ every: e.target.value
 $('#mz-rest').addEventListener('change', () => { const r = [...document.querySelectorAll('[data-mz-rest]:checked')].map(x => x.dataset.mzRest); if (!r.length) { toast('Pick at least one.'); paintMascot(mzV); return; } setMascot({ rest: r }); });
 $('#mz-restafter').addEventListener('change', e => setMascot({ restAfter: +e.target.value }));
 $('#mz-restevery').addEventListener('change', e => setMascot({ restEvery: e.target.value }));
-document.addEventListener('click', e => { if (e.target.closest('[data-isubgo-char]')) { showTab('iron'); showIronSub('char'); } });
 $('#mz-extras').addEventListener('change', () => setMascot({ extras: [...document.querySelectorAll('[data-mz-extra]:checked')].map(x => x.dataset.mzExtra) }));
 $('#mascotcard').addEventListener('click', e => { const b = e.target.closest('[data-mz-play]'); if (b) { e.preventDefault(); api.invoke('mascotPlay', b.dataset.mzPlay); } });
 api.invoke('mascot').then(paintMascot);
+// 0.13.0 extras: turn, cape emotes, pets, random events, light beam
+function paintExtras(x) {
+  if (!x) return; $('#mz-turn').checked = !!x.turn; $('#mz-cape').checked = x.capeEmotes !== false; $('#mz-pets').checked = x.petsOn !== false; $('#mz-events').checked = x.events !== false;
+  $('#mz-petn').textContent = x.pets?.length ? `· ${x.pets.length} from your collection log` : '· none in your collection log yet';
+  $('#mz-follower').innerHTML = '<option value="0">None</option>' + (x.pets || []).map(p => `<option value="${p.id}" ${p.id === x.follower ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
+  const b = x.beam || {}; $('#mz-beam').value = b.mode || 'big';
+  $('#mz-beam [value=white]').disabled = !b.white; $('#mz-beam [value=purple]').disabled = !b.purple;
+  $('#mz-beamnote').textContent = !b.white ? 'White unlocks at your first 99, purple with a rare clue find or a new pet.' : !b.purple ? 'Purple unlocks with a rare clue find or a new pet.' : '';
+}
+R.extras = paintExtras; api.invoke('extras').then(paintExtras);
+const setEx = (p) => setMascot(p).then(() => api.invoke('extras').then(paintExtras));
+$('#mz-turn').addEventListener('change', e => setEx({ turn: e.target.checked }).then(() => window.TodayAvatar?.remount?.()));
+$('#mz-cape').addEventListener('change', e => setEx({ capeEmotes: e.target.checked }));
+$('#mz-pets').addEventListener('change', e => setEx({ pets: e.target.checked }));
+$('#mz-events').addEventListener('change', e => setEx({ events: e.target.checked }));
+$('#mz-follower').addEventListener('change', e => setEx({ follower: +e.target.value }));
+$('#mz-beam').addEventListener('change', e => setEx({ beam: e.target.value }));
+$('#mz-petnow').addEventListener('click', () => api.invoke('extras', { pet: true }));
+$('#mz-visit').addEventListener('click', () => api.invoke('extras', { visitor: true }));

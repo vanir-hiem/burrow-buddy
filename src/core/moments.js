@@ -22,7 +22,7 @@ async function share(id, note = '') {
   const rsn = config.get().owner?.rsn || 'Adventurer';
   const content = `**${rsn}**: ${m.title}${note ? `\n${String(note).slice(0, 300)}` : ''}`;
   const form = new FormData();
-  form.append('payload_json', JSON.stringify({ content, username: 'Bidoof', allowed_mentions: { parse: [] } }));
+  form.append('payload_json', JSON.stringify({ content, username: 'Burrow Buddy', allowed_mentions: { parse: [] } }));
   if (m.file) { try { form.append('files[0]', new Blob([fs.readFileSync(m.file)], { type: 'image/png' }), path.basename(m.file)); } catch {} }
   try {
     const r = await fetch(url + (url.includes('?') ? '&' : '?') + 'wait=true', { method: 'POST', body: form, signal: AbortSignal.timeout(20000) });

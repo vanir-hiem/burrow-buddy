@@ -14,7 +14,7 @@ const IRON_SKILL_TIPS = {
   construction: (l) => `Construction ${l}: Mahogany Homes is the ironman's best friend.`,
   herblore: (l) => `Herblore ${l}: you'll want those herb runs feeding your potions.`,
   slayer: (l) => `Slayer ${l}: tasks are the ironman money printer. Go get assigned!`,
-  agility: (l) => `Agility ${l}: rooftop laps, marks of grace, graceful set. Run, Bidoof, run!`,
+  agility: (l) => `Agility ${l}: rooftop laps, marks of grace, graceful set. Run, run, run!`,
   thieving: (l) => `Thieving ${l}: Ardougne knights or the cloak... coin pouches are calling.`,
   runecraft: (l) => `Runecraft ${l}. I know. I KNOW. GotR makes it bearable, promise.`,
   mining: (l) => `Mining ${l}: Motherlode Mine is cozy, and you need ore for smithing anyway.`,
@@ -53,7 +53,7 @@ async function player() {
     notify.say('cheer', 'New collection log slot' + (n > 1 ? 's' : '') + '!', `+${n} clog slot${n > 1 ? 's' : ''} (${clogs} total). *purple loot dance* Self-found, as is tradition.`, { anim: 'celebrate', toast: true, category: 'iron' });
   }
   const new99 = prev ? list.filter(x => x.level >= 99 && (prev.levels?.[x.skill] || 0) < 99) : [];
-  for (const x of new99) notify.say('cheer', `99 ${x.skill}!!!`, `You maxed ${x.skill}, the Iron way. Cape time! Bidoof is crying a little.`, { anim: 'celebrate', toast: true, category: 'iron' });
+  for (const x of new99) notify.say('cheer', `99 ${x.skill}!!!`, `You maxed ${x.skill}, the Iron way. Cape time! I'm crying a little.`, { anim: 'celebrate', toast: true, category: 'iron' });
   store.set('wom.prevPlayer', { clogs: clogs || prev?.clogs || 0, levels: Object.fromEntries(list.map(x => [x.skill, x.level])) });
   view.player.clogs = clogs > 0 ? clogs : null;
   const tips = lowest.map(s => (IRON_SKILL_TIPS[s.skill] || ((l) => `${s.skill} ${l}: a little progress every day!`))(s.level));

@@ -35,7 +35,7 @@ window.CLAN = {
   ],
   promoRules: [
     'The months are a minimum, not an automatic promotion. Being active is what decides it.',
-    'Check once a month (Bidoof reminds you on the first Saturday). The Members tab lists who is eligible.',
+    'Check once a month (Burrow Buddy reminds you on the first Saturday). The Members tab lists who is eligible.',
     'Change the rank in game: Clan settings → Members → pick the player → set the rank.',
     'Say congrats in Discord. People love seeing their name.'
   ],
@@ -75,7 +75,7 @@ window.CLAN = {
     'Copy the competition ID (the number in its web address).',
     'Fill in the form below and press "Make Discohook JSON". Paste it into Discohook and send it with the burrow butler webhook.',
     'Make a Discord Scheduled Event with the same times so people get a reminder.',
-    'When it ends, Bidoof tells you the winner. Press "Copy crown command" and paste it in Discord.'
+    'When it ends, Burrow Buddy tells you the winner. Press "Copy crown command" and paste it in Discord.'
   ],
   crown: '/temprole add @winner 7d BOTW Champion',
   bossIdeas: ['barrows-brothers', 'vorkath', 'hydra', 'zalcano', 'tempoross', 'hespori', 'herbiboar', 'kree-arra', 'nex'],
@@ -103,7 +103,7 @@ window.CLAN = {
     { icon: '😤', title: 'Two members are arguing', steps: ['Post a calm "let\'s take a breather" in the channel.', 'If it keeps going, give both a short timeout (10 minutes is plenty).', 'Talk to each one in DMs later. Usually it\'s a misunderstanding.'] },
     { icon: '📣', title: 'Someone is spamming or mass-pinging', steps: ['Timeout first, ask questions later.', 'Use Carl-bot to clean up: type /purge user @name 50 in that channel.', 'Turn on the mention-spam rule below so it can\'t happen again.'] },
     { icon: '🚪', title: 'A new person can\'t see any channels', steps: ['They need to react with the clan emoji under the rules in #rules-and-access. That gives the homies role.', 'If they did, check they got the role (right-click them → Roles).', 'Still stuck? Give the role by hand.'] },
-    { icon: '🔕', title: 'Stream alerts didn\'t post', steps: ['Open Pingcord\'s dashboard and check the Twitch alert is still on #stream-alerts.', 'Make sure Pingcord still has permission to post there.', 'The Stream tab shows whether Bidoof saw you go live.'] },
+    { icon: '🔕', title: 'Stream alerts didn\'t post', steps: ['Open Pingcord\'s dashboard and check the Twitch alert is still on #stream-alerts.', 'Make sure Pingcord still has permission to post there.', 'The Stream tab shows whether Burrow Buddy saw you go live.'] },
     { icon: '👑', title: 'BOTW/SOTW winner needs their crown', steps: ['Go to the Events tab. When a competition ends there is a "Copy crown command" button.', 'Paste it in any channel. Carl-bot removes the role after 7 days on its own.'], tip: 'Never give champion roles by hand. They won\'t come off.' }
   ],
   automod: [
@@ -132,7 +132,7 @@ window.CLAN = {
     { icon: 'icons/flag.png', name: 'EazyAutodelete', job: 'Cleans up old messages in busy channels.' },
     { icon: 'icons/pub.png', name: 'Lofi Boy', job: 'Music in voice chat.' },
     { icon: 'icons/compass.png', name: 'Burrow_tv', job: 'The 24/7 Throwbacks stream in Discord.' },
-    { icon: 'fun/capybara.gif', name: 'Bidoof', job: 'Reads along quietly and tells you what happened. Never posts.' }
+    { icon: 'fun/capybara.gif', name: 'Burrow Buddy', job: 'Reads along quietly and tells you what happened. Never posts.' }
   ],
   todo: [
     ['Slim down Mod Chat', '12 channels for a small team. Merge #admin-notes, #organization and #embeds, and #mod-log with #log-channel.'],

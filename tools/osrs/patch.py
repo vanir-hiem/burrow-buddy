@@ -45,12 +45,12 @@ edit('loaders/KitLoader.js', '''                    def.chatheadModels[opcode - 
                     if (def.chatheadModels == undefined) def.chatheadModels = [];
                     def.chatheadModels[opcode - 70] = dataview.readInt32();
                 } else {''')
-# No worker pool: Bidoof reads a handful of files, on its own background process.
-edit('CacheRequester.js', 'this.workerPool = new WorkerPool(8);', 'this.workerPool = null; // Bidoof: no worker threads')
+# No worker pool: the app reads a handful of files, on its own background process.
+edit('CacheRequester.js', 'this.workerPool = new WorkerPool(8);', 'this.workerPool = null; // Burrow Buddy: no worker threads')
 print('patched')
 
 # 0.13.0: NPCs (pets and random events). The library's NPC reader is older than the current game files, so this
-# replaces it with a reader that follows RuneLite's current NpcLoader (BSD-2): only the parts Bidoof uses are kept,
+# replaces it with a reader that follows RuneLite's current NpcLoader (BSD-2): only the parts the app uses are kept,
 # everything else is read and skipped so the following fields line up.
 p = R + 'loaders/NpcLoader.js'
 s = open(p).read()

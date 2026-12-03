@@ -8,7 +8,7 @@ const zlib = require('zlib');
 const config = require('./config');
 const store = require('./store');
 
-// Official animation ids (names from RuneLite's AnimationID list). Bidoof's moods map onto these in buddy.js.
+// Official animation ids (names from RuneLite's AnimationID list). His moods map onto these in buddy.js.
 const ANIMS = {
   idle: 808, sitDown: 10053, sit: 10061, stand: 12514, yes: 855, joy: 2109, wave: 863, cheer: 862, eat: 829,
   cry: 194, block: 424, think: 857, yawn: 2111, dance: 866, jig: 2106, spin: 2107, headbang: 2108, laugh: 861,
@@ -114,7 +114,7 @@ let queue = Promise.resolve(), building = null;
 function run(job, ms = 120e3) {
   const go = () => new Promise((resolve) => {
     let done = false; const finish = (r) => { if (done) return; done = true; clearTimeout(t); resolve(r); };
-    const child = utilityProcess.fork(path.join(__dirname, 'osrs-bake.js'), [], { serviceName: 'Bidoof mascot builder', stdio: 'ignore' });
+    const child = utilityProcess.fork(path.join(__dirname, 'osrs-bake.js'), [], { serviceName: 'Burrow Buddy character builder', stdio: 'ignore' });
     const t = setTimeout(() => { try { child.kill(); } catch {} finish({ ok: false, msg: `Building took too long (over ${Math.round(ms / 60e3)} minutes).` }); }, ms);
     child.on('message', finish);
     child.on('exit', (code) => finish({ ok: false, msg: `The builder stopped (code ${code}).` }));
@@ -127,7 +127,7 @@ function build(opts = {}) {
   const m = config.get().mascot || {}, cache = findCache();
   if (!cache) return Promise.resolve({ ok: false, msg: "Couldn't find the game files. Open RuneLite once and log in, then try again." });
   const want = String(opts.setup ?? m.setup ?? '').trim(), set = want ? setups().find(s => s.name === want) : null;
-  const job = { cacheDir: cache.dir, out: outFile(), body: body(), eq: set ? set.eq : [], anims: ANIMS };
+  const job = require('./extras').withCape({ cacheDir: cache.dir, out: outFile(), body: body(), eq: set ? set.eq : [], anims: ANIMS }); // 0.13.0: plus the cape's emote
   building = run(job).then((r) => {
     building = null;
     if (r.ok) store.set('mascot.built', { at: Date.now(), setup: set?.name || '', worn: r.worn, anims: Object.keys(r.anims || {}), bytes: r.bytes, ms: r.ms, log: r.log, body: job.body.source });

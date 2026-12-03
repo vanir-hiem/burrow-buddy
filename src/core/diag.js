@@ -10,7 +10,7 @@ const when = (t) => t ? new Date(t).toLocaleString('en-US', { month: 'short', da
 function build({ version, electron, secretFields = [], views = {} } = {}) {
   const c = config.get(); const set = new Set(config.secretNames());
   const L = [];
-  L.push(`Bidoof Buddy ${version} (${c.mode || 'owner'} edition), Electron ${electron}, ${os.type()} ${os.release()} ${os.arch()}`);
+  L.push(`Burrow Buddy ${version} (${c.mode || 'owner'} edition), Electron ${electron}, ${os.type()} ${os.release()} ${os.arch()}`);
   L.push(`Report made ${new Date().toISOString()}`);
   L.push('', '== Keys and links (set or not, never the value) ==');
   L.push(secretFields.map(n => `${n}: ${set.has(n) ? 'set' : 'not set'}`).join(', '));

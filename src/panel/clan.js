@@ -8,7 +8,7 @@
     const box = $('#c-needs'); if (!box) return;
     const items = (list || []).filter(i => CLAN_KEYS.test(i.key));
     const comps = data.wom?.competitions || [];
-    if (data.wom && !comps.some(c => !c.ended && !c.ongoing)) items.push({ key: 'week', sev: 2, title: "Next week's BOTW and SOTW aren't set", sub: 'Weeks start Sunday 8 PM Central. Bidoof has picks ready.', actions: '<button class="small" data-csubgo="events" data-scrollto="wk-card">Set them up</button>' });
+    if (data.wom && !comps.some(c => !c.ended && !c.ongoing)) items.push({ key: 'week', sev: 2, title: "Next week's BOTW and SOTW aren't set", sub: 'Weeks start Sunday 8 PM Central. Burrow Buddy has picks ready.', actions: '<button class="small" data-csubgo="events" data-scrollto="wk-card">Set them up</button>' });
     const color = (sev) => sev <= 1 ? 'var(--warn)' : sev <= 3 ? 'var(--accent)' : 'var(--ok)';
     box.innerHTML = items.length ? items.map(i => `<div class="need"><span class="need-bar" style="background:${color(i.sev)}"></span><div class="need-text"><b>${esc(i.title)}</b><span class="muted">${esc(i.sub || '')}</span></div><div class="need-act">${i.actions || ''}</div></div>`).join('')
       : '<div class="need-empty">Nothing in the clan needs you. Go get some kills.</div>';
@@ -54,7 +54,7 @@
     const fields = [kind === 'event' && d.when && ['When', d.when], kind === 'event' && d.where && ['Where', d.where], kind === 'give' && d.prize && ['Prize', d.prize], kind === 'give' && d.ends && ['Ends', d.ends], kind === 'give' && ['How to enter', d.how || 'React below to enter.']].filter(Boolean);
     const top = [d.everyone ? '<span class="ment">@everyone</span>' : '', kind === 'shout' && d.who ? `Shoutout to <b>${esc(d.who)}</b>!` : ''].filter(Boolean).join(' ');
     const chan = chans.find(c => c.hook === d.hook);
-    $('#cmp-prev').innerHTML = `<span class="chn">${esc(chan?.name || '')}</span><div class="who"><img src="../assets/tray/tray32.png" alt=""><div><b>Bidoof</b><span class="bot">APP</span><span class="dtime">Today at ${new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span></div></div>
+    $('#cmp-prev').innerHTML = `<span class="chn">${esc(chan?.name || '')}</span><div class="who"><img src="../assets/tray/tray32.png" alt=""><div><b>Burrow Buddy</b><span class="bot">APP</span><span class="dtime">Today at ${new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span></div></div>
       ${top ? `<div>${top}</div>` : ''}<div class="emb" style="--c:${color}">${d.title ? `<h5>${esc(d.title)}</h5>` : ''}${d.text ? `<p>${md(d.text)}</p>` : (!d.title ? '<p class="muted">Start typing on the left.</p>' : '')}
       ${fields.length ? `<div class="f">${fields.map(([k, v]) => `<div><b>${esc(k)}</b><br>${esc(v)}</div>`).join('')}</div>` : ''}</div>`;
     $('#cmp-note').textContent = chan && !chan.ready ? `Add the ${chan.name} webhook in Settings > Connections to post.` : '';

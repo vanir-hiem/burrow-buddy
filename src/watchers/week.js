@@ -49,7 +49,7 @@ function preview(arg) {
     steps: [
       { id: 'wom', label: 'Create both Wise Old Man competitions in your group', ready: has('womCode'), need: 'the WOM group verification code' },
       { id: 'post', label: 'Post the announcements in #pvm and #skilling with the banners', ready: has('pvmWebhook') && has('skillingWebhook'), need: 'the #pvm and #skilling webhooks' },
-      { id: 'events', label: 'Create the Discord Scheduled Events', ready: has('discord'), need: 'the Bidoof bot token (and its Create Events permission)' },
+      { id: 'events', label: 'Create the Discord Scheduled Events', ready: has('discord'), need: 'the bot token (and its Create Events permission)' },
       { id: 'notion', label: 'Update the BOTW/SOTW line in your Notion hub', ready: has('notion'), need: 'the Notion key' }
     ],
     messages: { botw: message(p, p.botw, prog.wom?.botw), sotw: message(p, p.sotw, prog.wom?.sotw) }
@@ -104,7 +104,7 @@ async function run(arg) {
       const r = await req(`https://discord.com/api/v10/guilds/${GUILD}/scheduled-events`, { method: 'POST', headers: { Authorization: `Bot ${token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: ev.n ? `${ev.title} #${ev.n}` : ev.title, privacy_level: 2, entity_type: 3, scheduled_start_time: new Date(p.start).toISOString(), scheduled_end_time: new Date(p.end).toISOString(),
           entity_metadata: { location: prog.wom?.[k] ? `https://wiseoldman.net/competitions/${prog.wom[k]}` : 'Wise Old Man' }, description: `${ev.kind}: ${ev.name}. Tracked on Wise Old Man. Good luck Burrow!` }) })
-        .catch(e => { const x = new Error(e.status === 403 ? 'The bot isn\'t allowed to create events yet.' : `Discord said ${e.message}`); if (e.status === 403) x.help = 'Server Settings → Roles → the Bidoof bot\'s role → turn on Create Events. Or make them by hand: Events → Create Event, with the times shown above.'; throw x; });
+        .catch(e => { const x = new Error(e.status === 403 ? 'The bot isn\'t allowed to create events yet.' : `Discord said ${e.message}`); if (e.status === 403) x.help = 'Server Settings → Roles → the app bot\'s role → turn on Create Events. Or make them by hand: Events → Create Event, with the times shown above.'; throw x; });
       prog.events[k] = r?.id; save();
     }
     return 'Both events are on the server';

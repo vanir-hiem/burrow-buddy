@@ -37,7 +37,7 @@
       <div class="fe-b2" id="fe-pet">${petHtml()}</div>`;
   }
   function petHtml() {
-    if (!pet) return '<div class="pet"><div class="petinfo"><div class="pt"><b>Latest pet</b></div><div class="psub">No pet screenshots yet. RuneLite saves one in its Pets folder when you get one. Bidoof is manifesting.</div></div></div>';
+    if (!pet) return '<div class="pet"><div class="petinfo"><div class="pt"><b>Latest pet</b></div><div class="psub">No pet screenshots yet. RuneLite saves one in its Pets folder when you get one. Burrow Buddy is manifesting.</div></div></div>';
     const p = pet.pet, wiki = p.name ? `https://oldschool.runescape.wiki/images/${encodeURIComponent(p.name.replace(/ /g, '_'))}_(follower).png` : null;
     const art = wiki ? `<img src="${wiki}" alt="${esc(p.name)}" data-fallback="${p.shot ? 'shot' : 'pet'}">` : p.shot ? `<img class="shot" src="${p.shot}" alt="Pet screenshot">` : img('pet-fallback.png');
     return `<div class="pet"><div class="petstage">${art}</div><div class="petinfo"><div class="pt"><b>Latest pet</b><span>${pet.count} pet${pet.count === 1 ? '' : 's'} logged</span></div>
@@ -144,24 +144,34 @@
   const ICON_OPTS = [['skills/farming.png', 'Farming'], ['skills/hunter.png', 'Hunter'], ['skills/herblore.png', 'Herblore'], ['skills/woodcutting.png', 'Woodcutting'], ['skills/crafting.png', 'Crafting'], ['icons/diary.png', 'Diary'], ['icons/event.png', 'Calendar']];
   const editing = (id) => $(`#${id}`)?.classList.contains('editing');
   const hm = (ms) => { const mm = Math.max(0, Math.round(ms / 60e3)); return mm >= 60 ? `${Math.floor(mm / 60)}h ${mm % 60}m` : `${mm}m`; };
+  // 0.13.0: condensed rows for the patches you switched on, each with its crop's picture from the game files.
+  // Manage lists every patch type: switch it on for Today and pick what's planted there.
+  let cropPics = null;
+  const pic = (t) => { const id = t.item, g = cropPics?.[id]; return id && g && window.ItemIcon ? `<img class="crop" src="${ItemIcon.draw(g, id)}" alt="">` : `<img src="../assets/clan/${t.icon}" alt="">`; };
+  if (window.api) api.invoke('charIcons').then(g => { cropPics = g || {}; if (data.iron) timers(data.iron); }).catch(() => {});
+  const dur = (mm) => mm >= 1440 ? `${Math.floor(mm / 1440)}d ${Math.round((mm % 1440) / 60)}h` : mm >= 60 ? `${Math.floor(mm / 60)}h${mm % 60 ? ` ${mm % 60}m` : ''}` : `${mm}m`;
   function timers(v) {
     const art = '../assets/clan/';
     if (editing('timercard')) {
-      $('#timers').innerHTML = v.timers.map(t => `<div class="tm edit" data-tid="${esc(t.id)}"><div class="top"><div class="art"><img src="${art}${t.icon}" alt=""></div><div class="ed"><input data-tf="name" value="${esc(t.name)}" maxlength="60" aria-label="Name"></div></div>
+      const P = v.patches || v.timers;
+      $('#timers').innerHTML = `<div class="tmgrid">${P.filter(t => !t.custom).map(t => `<label class="tmg ${t.on ? 'on' : ''}" data-pid="${esc(t.id)}"><input type="checkbox" data-pon ${t.on ? 'checked' : ''}><span class="art">${pic(t)}</span><span class="nm"><b>${esc(t.name)}</b>
+          ${t.crops?.length > 1 ? `<select data-pcrop aria-label="What's planted">${t.crops.map(([n, mm]) => `<option value="${esc(n)}" ${n === t.crop ? 'selected' : ''}>${esc(n)} (${dur(mm)})</option>`).join('')}</select>` : `<small>${dur(t.mins)}</small>`}</span></label>`).join('')}</div>
+        <div class="label" style="margin-top:12px">Your own timers</div>`
+        + v.timers.filter(t => t.custom).concat(P.filter(t => t.custom && !v.timers.some(x => x.id === t.id))).map(t => `<div class="tm edit" data-tid="${esc(t.id)}"><div class="top"><div class="art"><img src="${art}${t.icon}" alt=""></div><div class="ed"><input data-tf="name" value="${esc(t.name)}" maxlength="60" aria-label="Name"></div></div>
         <div class="ed two"><input data-tf="h" type="number" min="0" max="168" value="${Math.floor(t.mins / 60)}" aria-label="Hours"> h <input data-tf="m" type="number" min="0" max="59" value="${t.mins % 60}" aria-label="Minutes"> m</div>
-        <div class="ed two"><select data-tf="icon" aria-label="Picture">${ICON_OPTS.map(([f, l]) => `<option value="${f}" ${f === t.icon ? 'selected' : ''}>${l}</option>`).join('')}</select><button class="small ghost del" data-tdel title="Remove">Remove</button></div>
-        ${t.variants ? '<div class="muted" style="font-size:11px">Types are picked when you start it.</div>' : ''}</div>`).join('')
-        + `<div class="tm addbox"><button class="small" data-tsave>Save timers</button><button class="small ghost" data-reset="timers">Back to the defaults</button></div>`;
+        <div class="ed two"><select data-tf="icon" aria-label="Picture">${ICON_OPTS.map(([f, l]) => `<option value="${f}" ${f === t.icon ? 'selected' : ''}>${l}</option>`).join('')}</select><button class="small ghost del" data-tdel title="Remove">Remove</button></div></div>`).join('')
+        + `<div class="tm addbox"><button class="small" data-tsave>Save your timers</button><button class="small ghost" data-reset="timers">Back to the defaults</button></div>`;
       return;
     }
-    $('#timers').innerHTML = v.timers.map(t => {
+    const list = v.timers;
+    $('#timers').innerHTML = list.length ? list.map(t => {
       const left = t.endAt ? t.endAt - Date.now() : null, ready = left != null && left <= 0;
       const full = ((t.variant && t.variants ? t.variants[t.variant] : t.mins) || t.mins) * 60e3, p = t.endAt ? Math.min(100, 100 - (left / full) * 100) : 0;
-      const sel = t.variants ? `<select data-tvar="${t.id}">${Object.entries(t.variants).map(([k, mm]) => `<option ${k === (t.variant || Object.keys(t.variants)[0]) ? 'selected' : ''} value="${k}">${k}${new Set(Object.values(t.variants)).size > 1 ? ` (${hm(mm * 60e3)})` : ''}</option>`).join('')}</select>` : '';
-      return `<div class="tm ${ready ? 'ready' : t.endAt ? 'run' : ''}"><div class="top"><div class="art"><img src="${art}${t.icon}" alt=""></div><div><b>${esc(t.name)}${t.variant ? ` <span class="muted">${esc(t.variant)}</span>` : ''}</b>
-        <div class="st">${ready ? 'Ready! Go go go' : t.endAt ? `${hm(left)} left · ${new Date(t.endAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : `${hm(t.mins * 60e3)} grow time`}</div></div>${t.source ? `<span class="src" title="Read from RuneLite's Time Tracking">${esc(t.source)}</span>` : ''}</div>
-        ${t.endAt ? pb(p) : ''}<div class="bt">${sel}<button class="small" data-tstart="${t.id}">${t.endAt ? 'Restart' : 'Start'}</button>${t.endAt ? `<button class="small ghost" data-tstop="${t.id}">Clear</button>` : ''}</div></div>`;
-    }).join('');
+      const crop = t.variant || t.crop;
+      return `<div class="tmr ${ready ? 'ready' : t.endAt ? 'run' : ''}"><span class="art">${pic(t)}</span><span class="nm"><b>${esc(t.name)}</b><small>${crop && crop !== t.name ? esc(crop) + ' · ' : ''}${ready ? 'Ready! Go go go' : t.endAt ? `${hm(left)} left · ${new Date(t.endAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : dur(t.mins)}</small></span>
+        <span class="pbw">${t.endAt ? pb(p) : ''}</span>${t.source ? `<span class="src" title="Read from RuneLite's Time Tracking">${esc(t.source)}</span>` : ''}
+        <span class="bt">${ready ? `<button class="small" data-tstop="${t.id}">Done</button>` : `<button class="small" data-tstart="${t.id}">${t.endAt ? 'Restart' : 'Start'}</button>`}${t.endAt ? `<button class="small ghost" data-tstop="${t.id}" title="Clear">✕</button>` : ''}</span></div>`;
+    }).join('') : '<p class="muted">No timers on Today. Press Manage to pick some.</p>';
   }
   function chores(v, kind) {
     const list = v[kind], box = $(kind === 'daily' ? '#daily' : '#weekly-iron'), card = kind === 'daily' ? 'dailycard' : 'weeklycard';
@@ -175,6 +185,9 @@
     box.innerHTML = list.map(c => `<label class="chore ${c.done ? 'done' : ''}"><input type="checkbox" data-chore="${c.id}" data-kind="${kind}" ${c.done ? 'checked' : ''}><span class="bx">${c.done ? '✓' : ''}</span><span><span class="nm">${esc(c.name)}</span>${c.why ? `<span class="why">${esc(c.why)}</span>` : ''}</span></label>`).join('') || '<p class="muted">Nothing here. Press Edit to add some.</p>';
   }
   const paintIron = (v) => { if (!v) return; timers(v); chores(v, 'daily'); chores(v, 'weekly'); };
+  document.addEventListener('change', async (e) => { const row = e.target.closest('[data-pid]'); if (!row) return;
+    const id = row.dataset.pid, arg = e.target.matches('[data-pon]') ? { id, on: e.target.checked } : e.target.matches('[data-pcrop]') ? { id, crop: e.target.value } : null; if (!arg) return;
+    row.classList.toggle('on', row.querySelector('[data-pon]').checked); const v = await api.invoke('iron', { patch: arg }); data.iron = v; R.iron(v); });
   const _iron = R.iron; R.iron = (v) => { _iron(v); paintIron(v); };
   setInterval(() => { if (data.iron && $('#tab-home').classList.contains('on') && !document.querySelector('#tab-home .editing')) timers(data.iron); }, 30e3);
 
@@ -182,11 +195,11 @@
   const readChores = (kind) => [...document.querySelectorAll(`${kind === 'daily' ? '#daily' : '#weekly-iron'} [data-cid]`)].map(el => ({ id: el.dataset.cid, name: el.querySelector('[data-cf=name]').value, why: el.querySelector('[data-cf=why]').value }));
   document.addEventListener('click', async (e) => {
     const t = e.target.closest('[data-edit],[data-addtimer],[data-tdel],[data-tsave],[data-reset],[data-addchore],[data-cdel],[data-csave]'); if (!t) return;
-    if (t.dataset.edit) { const c = $(`#${t.dataset.edit}`), on = c.classList.toggle('editing'); t.textContent = on ? 'Done' : 'Edit'; paintIron(data.iron); return; }
+    if (t.dataset.edit) { const c = $(`#${t.dataset.edit}`), on = c.classList.toggle('editing'); t.textContent = on ? 'Done' : t.dataset.edit === 'timercard' ? 'Manage' : 'Edit'; paintIron(data.iron); return; }
     if (t.dataset.addtimer != null) { data.iron.timers = [...readTimers().map(x => ({ ...data.iron.timers.find(y => y.id === x.id), ...x })), { id: '', name: 'New timer', mins: 60, icon: 'skills/farming.png' }]; timers(data.iron); return; }
     if (t.dataset.tdel != null) { t.closest('[data-tid]').remove(); return; }
-    if (t.dataset.tsave != null) { const v = await api.invoke('iron', { edit: { timers: readTimers() } }); $('#timercard').classList.remove('editing'); $('[data-edit=timercard]').textContent = 'Edit'; R.iron(v); toast('Timers saved'); return; }
-    if (t.dataset.reset) { const k = t.dataset.reset, card = k === 'timers' ? 'timercard' : `${k}card`; const v = await api.invoke('iron', { edit: { reset: k } }); $(`#${card}`).classList.remove('editing'); $(`[data-edit=${card}]`).textContent = 'Edit'; R.iron(v); toast('Back to Bidoof\'s defaults'); return; }
+    if (t.dataset.tsave != null) { const v = await api.invoke('iron', { edit: { timers: readTimers() } }); $('#timercard').classList.remove('editing'); $('[data-edit=timercard]').textContent = 'Manage'; R.iron(v); toast('Timers saved'); return; }
+    if (t.dataset.reset) { const k = t.dataset.reset, card = k === 'timers' ? 'timercard' : `${k}card`; const v = await api.invoke('iron', { edit: { reset: k } }); $(`#${card}`).classList.remove('editing'); $(`[data-edit=${card}]`).textContent = 'Edit'; R.iron(v); toast('Back to the defaults'); return; }
     if (t.dataset.addchore) { const k = t.dataset.addchore; data.iron[k] = [...readChores(k), { id: '', name: '', why: '' }]; chores(data.iron, k); document.querySelector(`${k === 'daily' ? '#daily' : '#weekly-iron'} [data-cid=""] input`)?.focus(); return; }
     if (t.dataset.cdel != null) { t.closest('[data-cid]').remove(); return; }
     if (t.dataset.csave) { const k = t.dataset.csave; const v = await api.invoke('iron', { edit: { [k]: readChores(k).filter(c => c.name.trim()) } }); const card = k === 'daily' ? 'dailycard' : 'weeklycard'; $(`#${card}`).classList.remove('editing'); $(`[data-edit=${card}]`).textContent = 'Edit'; R.iron(v); toast('Saved'); }

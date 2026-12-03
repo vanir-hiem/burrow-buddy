@@ -1,6 +1,6 @@
 // TempleOSRS: collection log by category, plus Temple's EHP/EHB. Read only.
 // Temple says which items Adventurer has. The full item list per page comes from RuneLite's Collection Log
-// plugin file, so Bidoof can show what's still missing and offer those as goals.
+// plugin file, so the app can show what's still missing and offer those as goals.
 const fs = require('fs');
 const path = require('path');
 const config = require('../core/config');
@@ -9,7 +9,7 @@ const moments = require('../core/moments');
 const { http } = require('../core/util');
 
 const API = 'https://templeosrs.com/api';
-const UA = { 'User-Agent': 'BidoofBuddy (personal desktop app)' };
+const UA = { 'User-Agent': 'BurrowBuddy (personal desktop app)' };
 const rsn = () => config.get().owner?.rsn || '';
 let onView = () => {};
 let view = store.get('temple.cache', null) || { ready: false };

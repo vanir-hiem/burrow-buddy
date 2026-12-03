@@ -5,8 +5,8 @@ const notify = require('../core/notify');
 const store = require('../core/store');
 const fs = require('fs');
 const { processes } = require('../core/util');
-const BEDTIME = ['It\'s past 1 AM. Even Bidoof logs out eventually. Bed?', 'Late night grind detected. Your bank will still be there tomorrow. Sleep!', 'Tired brains misclick. Misclicks kill Hardcores. Go to bed, Iron.'];
-const SAVED = ['Saved! The fangame grows. I approve.', 'Another save in the Bidoof game. Am I the main character yet?', 'Fangame progress! I\'m telling everyone I know (Bidoof).', 'Nice save. Remember to back that up, the way you back up The Burrow.'];
+const BEDTIME = ['It\'s past 1 AM. Even I log out eventually. Bed?', 'Late night grind detected. Your bank will still be there tomorrow. Sleep!', 'Tired brains misclick. Misclicks kill Hardcores. Go to bed, Iron.'];
+const SAVED = ['Saved! The fangame grows. I approve.', 'Another fangame save. Am I in it yet?', 'Fangame progress! I\'m telling everyone I know.', 'Nice save. Remember to back that up, the way you back up The Burrow.'];
 
 let activeSince = Date.now(), lastBreak = Date.now(), lastWater = Date.now(), fangameMinsToday = 0, fangameDay = '';
 const view = { activeMins: 0, streak: 0, fangameToday: 0, happiness: 0 };
@@ -35,7 +35,7 @@ async function tick() {
     if (fangameMinsToday === 15) {
       const days = store.get('fangame.days', []); if (!days.includes(fangameDay)) { days.push(fangameDay); store.set('fangame.days', days.slice(-400)); }
       const s = streak();
-      notify.say('cheer', 'Fangame streak!', s > 1 ? `Day ${s} in a row working on the Bidoof fangame. I'm honoured.` : 'You worked on the fangame today. A Bidoof game! For me?!', { category: 'wellness', anim: 'hop' });
+      notify.say('cheer', 'Fangame streak!', s > 1 ? `Day ${s} in a row working on your fangame. I'm honoured.` : 'You worked on the fangame today. Love to see it.', { category: 'wellness', anim: 'hop' });
     }
   }
   // bedtime nudge (once a night, gets past quiet hours because it's for you)
@@ -73,7 +73,7 @@ function onSave() {
   const k = `fangame.saves.${today()}`; const n = store.set(k, store.get(k, 0) + 1);
   const first = markDevDay();
   view.savesToday = n; view.streak = streak(); onView(view);
-  if (first) { const s = streak(); notify.say('cheer', 'Fangame streak!', s > 1 ? `Day ${s} in a row working on the Bidoof fangame. I'm honoured.` : 'First fangame save today. A Bidoof game! For me?!', { category: 'wellness', anim: 'hop' }); lastSaveCheer = Date.now(); return; }
+  if (first) { const s = streak(); notify.say('cheer', 'Fangame streak!', s > 1 ? `Day ${s} in a row working on your fangame. I'm honoured.` : 'First fangame save today. Love to see it.', { category: 'wellness', anim: 'hop' }); lastSaveCheer = Date.now(); return; }
   if (Date.now() - lastSaveCheer > 45 * 60e3) { lastSaveCheer = Date.now(); notify.say('info', 'Fangame', SAVED[Math.floor(Math.random() * SAVED.length)], { category: 'wellness' }); }
 }
 function start(cb) { onView = cb; tick(); watchFangame(); return setInterval(tick, 60e3); }

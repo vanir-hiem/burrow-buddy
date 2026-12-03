@@ -1,4 +1,4 @@
-// 0.11.0: draws the OSRS mascot in Bidoof's see-through window. Bundled with esbuild + three 0.170.0 into
+// 0.11.0: draws the OSRS mascot in the see-through desktop window. Bundled with esbuild + three 0.170.0 into
 // src/renderer/mascot3d.js (see tools/mascot3d/README.md). Input is the file built by src/core/osrs-bake.js.
 // Only official OSRS animations play: each frame is a whole-model pose baked from the game's own animation data.
 import { WebGLRenderer, Scene, OrthographicCamera, HemisphereLight, DirectionalLight, BufferGeometry, BufferAttribute,
@@ -29,7 +29,7 @@ window.Mascot3D = { SIZES, create(host, buf, opts = {}) {
     for (const f of frames) for (const v of cv) f[v * 3 + 2] += push;
     M.capeDone = true;
   }
-  const st = { look: opts.look || 'pixel', size: SIZES[opts.size] ? opts.size : 'M', face: +opts.face || 0 };
+  const st = { look: opts.look || 'pixel', size: SIZES[opts.size] ? opts.size : 'M', face: +opts.face || 0, zoom: +opts.zoom || 1 };
   let renderer, cv, w, h;
   const scene = new Scene();
   scene.add(new HemisphereLight(0xfff4e6, 0x3a2a1e, 1.9));
@@ -59,7 +59,7 @@ window.Mascot3D = { SIZES, create(host, buf, opts = {}) {
   // 0.13.0: pets pass the player's height (refTall) so they come out at their real size next to him, standing on the floor (0)
   const B = opts.refTall ? { ...H.bounds, minY: Math.min(0, H.bounds.minY) } : H.bounds, tall = opts.refTall || (B.maxY - B.minY);
   function frame() {
-    const scale = (h * 0.74) / tall;                 // css px per model unit
+    const scale = (h * 0.74) / tall / st.zoom;       // css px per model unit (0.13.0: zoom > 1 steps back, for big cape emotes)
     const hw = w / 2 / scale, top = B.minY + (h * 0.95) / scale, bottom = B.minY - (h * 0.05) / scale;
     cam.left = -hw; cam.right = hw; cam.top = top; cam.bottom = bottom; cam.updateProjectionMatrix();
     cam.position.set(0, 0, 1000); cam.lookAt(0, 0, 0);
@@ -71,9 +71,9 @@ window.Mascot3D = { SIZES, create(host, buf, opts = {}) {
     renderer = new WebGLRenderer({ antialias: st.look !== 'pixel', alpha: true, preserveDrawingBuffer: true, powerPreference: 'low-power' });
     renderer.outputColorSpace = SRGBColorSpace; renderer.setClearColor(0, 0);
     renderer.setPixelRatio(st.look === 'pixel' ? 0.25 : Math.min(2, window.devicePixelRatio || 1));
-    renderer.setSize(w, h); cv = renderer.domElement; cv.className = 'mascot3d';
+    renderer.setSize(w, h); cv = renderer.domElement; cv.className = 'mascot3d' + (opts.cls ? ' ' + opts.cls : '');
     cv.style.imageRendering = st.look === 'pixel' ? 'pixelated' : 'auto';
-    host.prepend(cv); frame(); dirty = true;
+    opts.append ? host.append(cv) : host.prepend(cv); frame(); dirty = true;
   }
   // playback
   let cur = null, fi = 0, nextAt = 0, onDone = null, loop = true, dirty = true, shown = -1, stop = false;
