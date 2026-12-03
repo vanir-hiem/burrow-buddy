@@ -12,7 +12,10 @@ contextBridge.exposeInMainWorld('buddy', {
   onSkin: (cb) => ipcRenderer.on('buddy:skin', (_e, p) => cb(p)),
   onMascot: (cb) => ipcRenderer.on('buddy:mascot', (_e, p) => cb(p)),
   onMascotPlay: (cb) => ipcRenderer.on('buddy:mascot-play', (_e, p) => cb(p)),
-  mascotData: () => ipcRenderer.invoke('buddy:mascot-data'),
+  mascotData: (key) => ipcRenderer.invoke('buddy:mascot-data', key),
+  onClue: (cb) => ipcRenderer.on('buddy:clue', (_e, p) => cb(p)),
+  clueOpen: () => ipcRenderer.invoke('buddy:clue-open'),
+  icons: (ids) => ipcRenderer.invoke('buddy:icons', ids),
   drag: (dx, dy) => ipcRenderer.send('buddy:drag', { dx, dy }),
   dragEnd: () => ipcRenderer.send('buddy:drag-end')
 });

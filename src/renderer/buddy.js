@@ -86,8 +86,13 @@ function play(name, { repeat = true, done = null } = {}) {
   if (M3) { // Bidoof's mood names map onto official OSRS animations; mascot-only names (dance, wave...) play as they are
     const was = cur; cur = name; loop = repeat; onDone = null; nextAt = Infinity; placeBubble(name);
     zzz.classList.toggle('on', name === 'sleep');
+    // 0.12.0: while Discord says you're training, his base loop is that skill (with his best gear), and he doesn't rest
+    const training = !!(mascotCfg?.activity && M3.has('act'));
+    if (training && (name === 'idle' || name === 'sleep')) { zzz.classList.remove('on'); M3.play('act'); return; }
+    if (restModel && name !== 'sleep') { swapModel(null).then(() => { if (cur === name) play(name, { repeat, done }); }); return; }
     const anim = MASCOT_MAP[name] || name;
-    if (name === 'sleep' && was !== 'sleep' && M3.has('sitDown')) M3.play('sitDown', { repeat: false, done: () => { if (cur === 'sleep') M3.play('sit'); } });
+    if (name === 'sleep' && was !== 'sleep') rest();
+    else if (name === 'sleep' && restModel) M3.play('rest');
     else if (!M3.play(anim, { repeat, done })) done && done();
     return;
   }
@@ -131,7 +136,7 @@ function hearts(n = 3, ch = '♥') {
 }
 function setDot(k) { dot.className = k || ''; }
 function sleep() { state = 'sleep'; setDot(''); bubble.classList.remove('show'); play('sleep'); }
-function scheduleSleep(ms = 9000) { clearTimeout(sleepTimer); sleepTimer = setTimeout(() => { if (state === 'awake') sleep(); }, ms); }
+function scheduleSleep(ms = 9000) { clearTimeout(sleepTimer); if (M3 && mascotCfg?.restAfter) ms = Math.max(ms, mascotCfg.restAfter * 60e3); sleepTimer = setTimeout(() => { if (state === 'awake') sleep(); }, ms); }
 function wakeUp(then) {
   if (state !== 'sleep') return then && then();
   state = 'awake';
@@ -261,7 +266,7 @@ function track(x, y) {
   const r = bubble.getBoundingClientRect(), shown = bubble.classList.contains('show');
   bubble.classList.toggle('hov', shown && x >= r.left - 12 && x <= r.right + 12 && y >= r.top - 12 && y <= r.bottom + 4);
   const el = document.elementFromPoint(x, y);
-  const onBtn = !!(shown && el && el.closest('#bubble button'));
+  const onBtn = !!(shown && el && el.closest('#bubble button')) || !!(el && el.closest('#clue.on, #rw.on'));
   const onB = onBidoof(x, y);
   if (onB !== overBidoof) {                             // hover "peek" line after resting on him for a moment
     overBidoof = onB; clearTimeout(peekTimer);
@@ -278,18 +283,72 @@ document.getElementById('bubble-x').addEventListener('click', e => { e.stopPropa
 // 0.11.0: switch between Bidoof and the OSRS mascot, and the random "idle extras" (a cute or funny emote now and then)
 async function setMascot(m) {
   const prev = mascotCfg; mascotCfg = m || { kind: 'bidoof' };
-  const want = mascotCfg.kind === 'osrs' && window.Mascot3D;
-  if (want && M3 && prev && prev.ver === mascotCfg.ver) M3.set({ look: mascotCfg.look, size: mascotCfg.size, face: mascotCfg.face });
+  const want = (mascotCfg.kind === 'osrs' || mascotCfg.kind === 'char') && window.Mascot3D;
+  if (want && M3 && prev && prev.ver === mascotCfg.ver && !restModel) M3.set({ look: mascotCfg.look, size: mascotCfg.size, face: mascotCfg.face });
   else if (want) {
     let buf = null; try { buf = await window.buddy?.mascotData?.(); } catch {}
-    if (M3) { M3.dispose(); M3 = null; }
+    restModel = null; if (M3) { M3.dispose(); M3 = null; }
     if (buf) try { M3 = Mascot3D.create(wrap, buf, mascotCfg); } catch (e) { console.warn('mascot', e); M3 = null; }
-  } else if (M3) { M3.dispose(); M3 = null; }
+  } else if (M3) { M3.dispose(); M3 = null; restModel = null; }
   cv.style.display = M3 ? 'none' : '';
   let name = cur || 'sleep'; cur = null; if (name === 'wake' || (!M3 && !ANIMS[name])) name = 'idle'; // mascot-only emotes have no Bidoof sprite
   play(state === 'hurt' ? 'hurt' : name);
   scheduleExtra();
 }
+// 0.12.0 rest: he sits down once, then loops a rest animation. Several can be ticked in Settings; he takes turns
+// (each time he rests, or every 10 / 30 minutes). The tea break needs his cup, which is its own small model.
+let restModel = null, restIdx = 0, restAt = 0, restPick = null;
+function nextRest() {
+  const list = (mascotCfg?.rest || ['sit']).filter(r => r === 'sit' || mascotCfg.kind === 'char');
+  const every = mascotCfg?.restEvery || '10', soon = Date.now() - restAt < 5000; // a settings refresh re-sends him to rest: keep the same one
+  const fresh = !soon && (every === 'each' || !restPick || Date.now() - restAt > (+every || 10) * 60e3);
+  if (fresh || !list.includes(restPick)) { restPick = list[restIdx++ % (list.length || 1)] || 'sit'; restAt = Date.now(); }
+  return restPick;
+}
+function rest() {
+  const r = nextRest(); zzz.classList.toggle('on', r !== 'cup');
+  if (r === 'cup') { swapModel('cup').then(ok => { if (cur !== 'sleep') return; if (ok && M3.has('rest')) M3.play('rest'); else sitDown(); }); return; }
+  if (r === 'doze' && M3.has('doze')) { M3.play('doze'); return; }
+  sitDown();
+}
+function sitDown() { if (M3.has('sitDown')) M3.play('sitDown', { repeat: false, done: () => { if (cur === 'sleep') M3.play('sit'); } }); else M3.play('sit'); }
+const modelBufs = {};
+async function swapModel(key) { // key null = back to his normal model
+  if ((restModel || null) === key || !M3) return true;
+  let buf = null; try { buf = key ? (modelBufs[key] ||= await window.buddy?.mascotData?.(key)) : await window.buddy?.mascotData?.(); } catch {}
+  if (!buf) { if (key) delete modelBufs[key]; return false; }
+  try { const n = Mascot3D.create(wrap, buf, mascotCfg); M3.dispose(); M3 = n; restModel = key; return true; } catch (e) { console.warn('mascot', e); return false; }
+}
+
+// 0.12.0 clue scrolls: one lies next to him while you hold it; click it for the casket
+const clueEl = document.getElementById('clue'), rw = document.getElementById('rw');
+const TIER_ITEM = { easy: 2677, medium: 2801, hard: 2722, elite: 12073, master: 19835 };
+let clueHeld = [], afterReward = null;
+async function icon(id) { try { const g = await window.buddy?.icons?.([id]); return window.ItemIcon ? ItemIcon.draw(g?.[id], id) : ''; } catch { return ''; } }
+async function onClue(p) {
+  const had = clueHeld.length; clueHeld = p?.held || [];
+  clueEl.classList.toggle('on', clueHeld.length > 0); clueEl.querySelector('b').textContent = clueHeld.length > 1 ? clueHeld.length : '';
+  if (clueHeld.length) clueEl.querySelector('img').src = await icon(TIER_ITEM[clueHeld[0]]);
+  if (p?.tier && clueHeld.length > had) say(`Ooh, a clue scroll (${p.tier})! Click it to open.`, 7000);
+}
+async function openClue() {
+  const r = await window.buddy?.clueOpen?.(); if (!r?.ok) return;
+  clueHeld = clueHeld.slice(1); onClue({ held: clueHeld });
+  const ids = [...new Set([r.casket, ...r.items.map(i => i.id)])], g = await window.buddy?.icons?.(ids) || {}, pic = id => window.ItemIcon ? ItemIcon.draw(g[id], id) : '';
+  const t = r.tier[0].toUpperCase() + r.tier.slice(1);
+  rw.querySelector('h4').innerHTML = `<img src="${pic(r.casket)}"> ${t} Treasure Trail`;
+  rw.querySelector('.g').innerHTML = r.items.map(i => `<div class="c ${i.rare ? 'rare' : ''}" title="${(g[i.id]?.name || '').replace(/"/g, '')}">${i.qty > 1 ? `<b>${i.qty.toLocaleString()}</b>` : ''}<img src="${pic(i.id)}"></div>`).join('');
+  rw.querySelector('.n').innerHTML = `You have completed <span>${r.count}</span> ${r.tier} Treasure Trails.`;
+  rw.querySelector('.v').innerHTML = `Your treasure is worth around <span>${r.worth.toLocaleString()}</span> coins!`;
+  rw.classList.add('on'); bubble.classList.remove('show');
+  const name = r.rare ? g[r.rare]?.name || 'Something shiny' : null;
+  afterReward = r.third ? `3RD AGE?! ${name}! Unlocked!` : r.rare ? (r.wearable ? `${name}! That one's wearable. Unlocked!` : `${name}! Into the log it goes.`) : 'Junk again. Next one, maybe.';
+  if (r.rare) { clearTimeout(sleepTimer); wakeUp(() => { state = 'awake'; play('cheer', { repeat: false, done: () => { play('idle'); scheduleSleep(9000); } }); }); }
+}
+function closeReward() { rw.classList.remove('on'); setHot(false); if (afterReward) { say(afterReward, 6000); afterReward = null; } }
+clueEl.addEventListener('click', e => { e.stopPropagation(); openClue(); });
+rw.querySelector('.x').addEventListener('click', e => { e.stopPropagation(); closeReward(); });
+
 function scheduleExtra() {
   clearTimeout(extraTimer);
   const m = mascotCfg; if (!M3 || !m || m.every === 'off') return;
@@ -317,6 +376,7 @@ load().then(async () => {
   window.buddy?.onMood(onMood);
   window.buddy?.onWear(setWear);
   window.buddy?.onMascot?.(setMascot);
+  window.buddy?.onClue?.(onClue);
   window.buddy?.onMascotPlay?.(n => { if (!idleExtra(n) && M3 && M3.has(n)) { state = 'awake'; play(n, { repeat: false, done: () => { play('idle'); scheduleSleep(7000); } }); } });
   window.buddy?.onSkin?.(st => { // 0.10.0: bubble colours follow the skin (unless turned off)
     if (!window.BBSkin) return; const c = BBSkin.bubble(BBSkin.effective(st), st.bubble !== false);

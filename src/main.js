@@ -351,9 +351,11 @@ async function invoke(_e, ch, arg) {
     // 0.12.0 your character
     case 'char': return character.view();
     case 'charIcons': return (await character.icons()) || {};
-    case 'charKits': { const k = await character.kits(); return k ? { ok: true, ...k, look: character.view().look } : { ok: false, msg: "Couldn't read the game files. Open RuneLite once and log in, then try again." }; }
+    case 'charKits': { const k = await character.kits(); const b = mascot.body(); return k ? { ok: true, ...k, look: character.view().look, real: { female: b.female, kits: b.kits, colors: b.colors || {}, source: b.source } } : { ok: false, msg: "Couldn't read the game files. Open RuneLite once and log in, then try again." }; }
     case 'charPreview': { const look = arg || {}, r = await character.model('preview', { body: { female: !!look.female, kits: look.kits || {}, colors: look.colors || {} }, eq: [], anims: { idle: 808, wave: 863 } });
       return r.ok ? { ok: true, data: mascot.data(r.file) } : r; }
+    case 'charModelData': { const r = await character.model('idle'); return r.ok ? mascot.data(r.file) : null; }
+    case 'todayLayout': if (Array.isArray(arg)) store.set('today.layout', arg.filter(x => x && typeof x.id === 'string').slice(0, 20).map(x => ({ id: x.id.slice(0, 20), w: x.w === 2 ? 2 : 1, hidden: !!x.hidden }))); else if (arg === 'reset') store.set('today.layout', null); return store.get('today.layout', null);
     case 'charLook': { const look = character.setLook(arg); charChanged(); return { ok: true, look, view: character.view() }; }
     case 'charIdle': { character.setIdle(arg); charChanged(); return { ok: true, view: character.view() }; }
     case 'charOpenClue': { const r = character.openClue(); if (r.ok) { toPanel('char', character.view()); if (r.wearable) charChanged(); toBuddy('clue', { held: character.view().clues.held }); } return r; }

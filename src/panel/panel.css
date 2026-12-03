@@ -925,3 +925,79 @@ main::-webkit-scrollbar{width:10px}main::-webkit-scrollbar-track{background:tran
 .mzmoods{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:4px}.mzmoods td{padding:5px 4px;border-top:1px solid var(--line)}
 .mzmoods td:first-child{font-weight:600;width:130px}.mzmoods td:last-child{text-align:right;width:70px}
 #mz-setup{max-width:260px}#mz-face{accent-color:var(--accent)}
+
+/* ---------- 0.12.0: your in-app character ---------- */
+/* In game / In app switch: top left of the Adventurer card (beside the character), and on the Adventurer tabs row */
+#q-iron.fe{position:relative}
+.modetog,#fe-mode{display:flex;background:#1f1814;border:1px solid var(--line2);border-radius:999px;padding:2px;z-index:4}
+.modetog{position:absolute;left:8px;top:8px}
+#fe-mode{margin-left:auto;align-self:center}
+.modetog button,#fe-mode button{background:transparent;color:var(--muted);font:600 11.5px "Segoe UI",sans-serif;padding:3px 10px;border-radius:999px;border:0}
+.modetog button.on,#fe-mode button.on{background:#3a2c24;color:var(--ink);box-shadow:inset 0 0 0 1px var(--accent)}
+#fe-mode button:disabled{opacity:.4;cursor:not-allowed}
+.isub.appmode{display:none!important}
+.isub-app .card{margin-bottom:14px}
+/* the character on the Adventurer card: drawn at its own size, standing at the bottom */
+.fe-stage .char3d.m3{display:flex;align-items:flex-end;justify-content:center}
+.fe-stage .char3d.m3 canvas{position:relative!important;inset:auto;width:auto!important;height:auto!important}
+.petstage img.big{width:72px;height:64px;image-rendering:pixelated}
+/* In app pages */
+.apptiles{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}.apptiles>div{background:var(--card2);border-radius:8px;padding:8px 10px;display:grid;grid-template-columns:22px 1fr;column-gap:8px;align-items:center}
+.apptiles img{grid-row:span 2;width:20px;height:20px}.apptiles b{font-size:18px;line-height:1.1}.apptiles b small{font-size:11px;color:var(--muted)}.apptiles span{font-size:11.5px;color:var(--muted)}
+.applv{display:grid;grid-template-columns:22px 1fr auto;gap:2px 8px;align-items:center;padding:6px 0;border-top:1px solid #352a24;cursor:pointer}.applv .pb{grid-column:2/-1}.applv img{width:20px;height:20px}
+.tiers5{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;text-align:center;font-size:12px}.tiers5>div{background:var(--card2);border-radius:8px;padding:6px 4px}.tiers5 img{width:36px;height:32px;image-rendering:pixelated;display:block;margin:0 auto 2px}.tiers5 b{display:block}.tiers5 span{color:var(--muted);font-size:11px}
+.skwrap2{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:start}
+.skg2{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:#3e3529;border:2px solid #1a140e;padding:6px;border-radius:6px}
+.skc2{display:grid;grid-template-columns:26px 1fr;align-items:center;background:#2e271f;border:1px solid #1a140e;padding:4px 6px;cursor:pointer;font:16px "RuneScape UF",monospace;color:var(--osrs-y);text-shadow:1px 1px 0 #000}
+.skc2 img{width:22px;height:22px;grid-row:span 2}.skc2 small{font:11px "Segoe UI",sans-serif;color:var(--muted);text-shadow:none}.skc2.on{outline:2px solid var(--accent)}
+.skd2 h4{display:flex;gap:8px;align-items:center;margin:0 0 8px;font-size:15px}.skd2 h4 img{width:22px;height:22px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:12.5px;margin-bottom:6px}.kv span{color:var(--muted)}
+.strip,.logg{display:flex;flex-wrap:wrap;gap:4px}
+.strip .it,.logg .it{position:relative;width:42px;height:38px;background:#2e271f;border:1px solid #1a140e;border-radius:4px;display:grid;place-items:center}
+.strip .it img,.logg .it img{width:36px;height:32px;image-rendering:pixelated}
+.strip .it.lock img,.logg .it.lock img{filter:grayscale(1) brightness(.45)}
+.strip .it.next{outline:2px solid var(--accent)}
+.strip .it .h{position:absolute;left:2px;top:0;font:12px "RuneScape UF",monospace;color:var(--osrs-y);text-shadow:1px 1px 0 #000}
+/* Character tab: make him */
+.cre .cg{display:grid;grid-template-columns:200px 1fr;gap:14px}
+.cre .pv{position:relative;height:260px;border-radius:10px;background:radial-gradient(ellipse at 50% 78%,#4a3220 0%,#2a1f19 60%,#221a15 100%);display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
+.cre .pv.busy::after{content:"Building…";position:absolute;top:8px;left:8px;font-size:11px;color:var(--muted)}
+.cre .pv p{position:absolute;inset:auto 10px 10px}
+.cre .opt{display:grid;grid-template-columns:62px 26px 1fr 26px;gap:6px;align-items:center;margin:4px 0;font-size:12.5px}
+.cre .opt .lb{color:var(--muted)}.cre .opt>span:not(.lb){text-align:center}
+.cre .ar{padding:2px 0;background:#3a2c24;color:var(--ink);border:1px solid var(--line2);border-radius:5px}
+.cre .opt.sw{grid-template-columns:62px 1fr}.cre .opt.sw div{display:flex;flex-wrap:wrap;gap:3px}
+.cre .opt.sw i{width:14px;height:14px;border-radius:3px;border:1px solid #1a140e;cursor:pointer}.cre .opt.sw i.on{outline:2px solid var(--ink);outline-offset:1px}
+#cre-sex{display:inline-flex;margin-bottom:6px}
+/* Character tab: dress him */
+.eqc .sr input{width:100%}
+.eqc .chips{margin:8px 0}.eqc .chips button{font-size:11.5px;padding:3px 10px;border-radius:999px;background:transparent;color:var(--muted);border:1px solid var(--line2)}.eqc .chips button.on{background:var(--accent);color:#2a1a0e;border-color:var(--accent)}
+.eqc .eg{display:grid;grid-template-columns:190px 1fr;gap:12px}
+.eqc .worn{position:relative;width:190px;height:240px;background:#3e3529;border:2px solid #1a140e;border-radius:6px}
+.eqc .sl{position:absolute;width:38px;height:36px;background:#2e271f;border:1px solid #1a140e;border-radius:4px;display:grid;place-items:center;cursor:pointer}
+.eqc .sl img{width:36px;height:32px;image-rendering:pixelated}.eqc .sl span{font-size:8.5px;color:#7a6a55}.eqc .sl.sel{outline:2px solid var(--accent)}
+.eq-sl{font-weight:600;margin-bottom:6px}
+.eqlist{max-height:250px;overflow:auto;display:grid;gap:3px}
+.eqi{display:grid;grid-template-columns:40px 1fr auto;gap:8px;align-items:center;padding:3px 6px;border-radius:6px;cursor:pointer;font-size:12.5px}
+.eqi:hover{background:var(--card2)}.eqi.on{background:#3a2c24}.eqi img{width:36px;height:32px;image-rendering:pixelated}.eqi small{display:block;color:var(--muted);font-size:11px}.eqi .st{font-size:11px;color:var(--accent)}
+.eqc .auto{margin-top:10px}
+.howl{margin:0;padding-left:18px;display:grid;gap:4px}
+/* Today: cards you can arrange */
+.arrbar{display:flex;align-items:center;gap:10px;margin:4px 0 8px;font-size:12.5px}.arrbar .r{margin-left:auto;display:flex;gap:6px}
+.hiddenlist{display:flex;gap:6px;flex-wrap:wrap}.hiddenlist button{font-size:11.5px;padding:2px 9px;border-radius:999px;border-style:dashed}
+body:not(.arr) .hiddenlist{display:none}
+.mods{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start;margin-bottom:22px}
+.mod{min-width:0;position:relative}.mod[data-w="2"]{grid-column:1/-1}.mod[hidden]{display:none}
+.mod .card{margin-bottom:0}.mod>.card+.card{margin-top:14px}.mod>h2.section{margin-top:0}
+.mod .qcard{display:flex;flex-direction:column}
+.modbar{display:none;align-items:center;gap:8px;background:#3a2c24;border:1px solid var(--accent);border-bottom:0;border-radius:10px 10px 0 0;padding:5px 10px;font-size:12.5px}
+.modbar .grip{cursor:grab;color:var(--muted);letter-spacing:-2px}.modbar .mb-r{margin-left:auto;display:flex;gap:4px}.modbar button{padding:2px 8px;font-size:11.5px}
+body.arr .modbar{display:flex}
+body.arr .mod>.card,body.arr .mod>section{border-top-left-radius:0;border-top-right-radius:0;outline:1px solid var(--accent);pointer-events:none;opacity:.85}
+body.arr .mod>h2.section{display:none}
+body.arr .mod.drag{opacity:.4}body.arr .mod.over{outline:2px dashed var(--accent);outline-offset:4px;border-radius:12px}
+#charcard .cc{display:grid;gap:8px}#charcard .ccs{background:var(--card2);border-radius:8px;padding:8px 10px;font-size:12.5px}
+#charcard .ccs b{display:block}#charcard .ccs span{color:var(--muted);display:flex;gap:6px;align-items:center}#charcard .ccs small{color:var(--dim)}#charcard .ccs img{width:28px;height:25px}
+#charcard h3 .go{margin-left:auto;cursor:pointer}
+body.popover .mods{grid-template-columns:1fr}body.popover .mod[data-w]{grid-column:auto}body.popover .arrbar,body.popover .modetog{display:none}
+@media (max-width:1100px){.mods{grid-template-columns:1fr}.mod[data-w]{grid-column:auto}.apptiles{grid-template-columns:repeat(3,1fr)}.skwrap2,.cre .cg,.eqc .eg{grid-template-columns:1fr}}

@@ -214,14 +214,14 @@ const modelKey = () => (now.skill ? `act-${now.skill}` : 'idle');
 // ---- item pictures and body kits from the game files (cached on disk; rebuilt when the game updates)
 let iconCache = null, kitCache = null;
 const ALL_IDS = () => [...new Set([...Object.values(GEAR).flat().map(x => x[0]), ...STARTER.map(x => x[0]), ...TIERS.flatMap(t => [t[1], t[2]]),
-  ...Object.values(RARE).flat().map(x => x[0]), ...AGE.map(x => x[0]), ...JUNK.map(x => x[0]), 7732])];
+  ...Object.values(RARE).flat().map(x => x[0]), ...AGE.map(x => x[0]), ...JUNK.map(x => x[0]), 7732, 6568, 1704])];
 async function cached(name, job) {
   const cache = mascot.findCache(); if (!cache) return null;
   const f = path.join(dir(), `${name}.json`);
-  try { const d = JSON.parse(fs.readFileSync(f, 'utf8')); if (d.cache === cache.mtime && d.v === 2) return d.data; } catch {}
+  try { const d = JSON.parse(fs.readFileSync(f, 'utf8')); if (d.cache === cache.mtime && d.v === 3) return d.data; } catch {}
   const r = await mascot.run({ ...job, cacheDir: cache.dir }); if (!r.ok) return null;
   const data = name === 'icons' ? r.icons : { kits: r.kits, colors: r.colors };
-  try { fs.mkdirSync(dir(), { recursive: true }); fs.writeFileSync(f, JSON.stringify({ v: 2, cache: cache.mtime, data })); } catch {}
+  try { fs.mkdirSync(dir(), { recursive: true }); fs.writeFileSync(f, JSON.stringify({ v: 3, cache: cache.mtime, data })); } catch {}
   return data;
 }
 async function icons() { return iconCache || (iconCache = await cached('icons', { mode: 'icons', ids: ALL_IDS() })); }
@@ -230,7 +230,7 @@ async function kits() { return kitCache || (kitCache = await cached('kits', { mo
 // ---- the view for the panel (Today, Adventurer, Character tab)
 function view() {
   const s = S(), lv = appLevels(s), real = realSkills();
-  const skills = SKILLS.map(k => ({ skill: k, level: lv[k], mins: Math.round(s.mins[k] || 0), to99: Math.round(REAL[k] / 10 * 60), next: lv[k] < 99 ? Math.round(minsFor(k, lv[k] + 1) - (s.mins[k] || 0)) : 0,
+  const skills = SKILLS.map(k => ({ skill: k, level: lv[k], mins: Math.round(s.mins[k] || 0), to99: Math.round(REAL[k] / 10 * 60), from: Math.round(minsFor(k, lv[k])), next: lv[k] < 99 ? Math.round(minsFor(k, lv[k] + 1) - (s.mins[k] || 0)) : 0,
     real: real[k] ?? null, gear: (GEAR[k] || []).map(([id, req, slot]) => ({ id, req, slot, ok: unlocked(k, req, s, lv) })) }));
   const total = skills.reduce((a, x) => a + x.level, 0);
   // hitpoints time is a share of combat time, so it isn't counted twice
