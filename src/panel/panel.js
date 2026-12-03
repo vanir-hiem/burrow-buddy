@@ -1431,3 +1431,40 @@ $('#sk-lt').addEventListener('change', e => setSkin({ skinLight: e.target.value 
 $('#sk-dk').addEventListener('change', e => setSkin({ skinDark: e.target.value }));
 $('#sk-bub').addEventListener('change', e => setSkin({ bubbleSkin: e.target.checked }));
 api.invoke('skin').then(R.skin);
+// 0.11.0: Settings → Appearance → Mascot
+let mzV = null;
+const mzAgo = (t) => { const m = Math.round((Date.now() - t) / 60e3); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
+
+function paintMascot(v) {
+  if (!v || !v.mascot) return; mzV = v; const m = v.mascot, osrs = m.kind === 'osrs';
+  $('#mz-pick').innerHTML = `<button type="button" data-mz-kind="bidoof" class="${!osrs ? 'on' : ''}"><div class="mini"><img src="../phone/bidoof.png" alt=""></div><b>Bidoof</b><small>The original</small></button>`
+    + `<button type="button" data-mz-kind="osrs" class="${osrs ? 'on' : ''}"><div class="mini"><img src="../assets/clan/icons/ironman-helm.png" alt=""></div><b>Your OSRS character</b><small>${v.built ? esc(v.built.setup || 'No gear') + ' · ' + v.built.anims.length + ' animations' : 'Built from your game files'}</small></button>`;
+  const b = v.built, st = [];
+  if (v.building) st.push('<b>Building your character…</b> a few seconds.');
+  else if (!v.runelite) st.push("RuneLite isn't on this PC, so there's nothing to build from yet.");
+  else if (!v.cache) st.push("Couldn't find the game files. Open RuneLite once and log in.");
+  else if (osrs && b) st.push(`Built ${mzAgo(b.at)}${b.setup ? ' in your <b>' + esc(b.setup) + '</b> setup' : ''}. Body: ${b.body ? 'your own (from Fashionscape)' : 'the default'}; skin and hair colours are the defaults.`);
+  if (b?.log?.length) st.push(`<span class="warn">${b.log.length} part${b.log.length > 1 ? 's' : ''} couldn't be read: ${esc(b.log.slice(0, 2).join('; '))}</span>`);
+  $('#mz-status').innerHTML = st.join(' ');
+  $('#mz-opts').classList.toggle('hidden', !osrs);
+  const sel = $('#mz-setup'); sel.innerHTML = '<option value="">No gear (just your body)</option>' + v.setups.map(n => `<option>${esc(n)}</option>`).join('');
+  sel.value = v.setups.includes(m.setup) ? m.setup : ''; sel.disabled = v.building; $('#mz-build').disabled = v.building || !v.cache;
+  document.querySelectorAll('#mz-look button').forEach(x => x.classList.toggle('on', x.dataset.v === m.look));
+  document.querySelectorAll('#mz-size button').forEach(x => x.classList.toggle('on', x.dataset.v === m.size));
+  $('#mz-face').value = m.face; $('#mz-every').value = m.every;
+  const have = new Set(b?.anims || []);
+  $('#mz-extras').innerHTML = v.extras.map(([k, n]) => `<label><input type="checkbox" data-mz-extra="${k}" ${m.extras.includes(k) ? 'checked' : ''}>${esc(n)}<button type="button" class="linkish" data-mz-play="${k}" title="Play it now" ${have.has(k) ? '' : 'disabled'}>▶</button></label>`).join('');
+  $('#mz-moods').innerHTML = v.moods.map(([mood, k, what]) => `<tr><td>${esc(mood)}</td><td class="muted">${esc(what)}</td><td><button class="small ghost" data-mz-play="${k}" ${have.has(k) ? '' : 'disabled'}>Play</button></td></tr>`).join('');
+}
+R.mascot = paintMascot;
+const setMascot = (p) => api.invoke('setMascot', p).then(r => { if (r?.ok === false) toast(r.msg); paintMascot(r?.view || r); });
+$('#mz-pick').addEventListener('click', e => { const b = e.target.closest('[data-mz-kind]'); if (b) setMascot({ kind: b.dataset.mzKind }); });
+$('#mz-setup').addEventListener('change', e => setMascot({ setup: e.target.value }));
+$('#mz-build').addEventListener('click', () => { paintMascot({ ...mzV, building: true }); api.invoke('buildMascot').then(r => paintMascot(r.view)); });
+$('#mz-look').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setMascot({ look: b.dataset.v }); });
+$('#mz-size').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setMascot({ size: b.dataset.v }); });
+$('#mz-face').addEventListener('change', e => setMascot({ face: +e.target.value }));
+$('#mz-every').addEventListener('change', e => setMascot({ every: e.target.value }));
+$('#mz-extras').addEventListener('change', () => setMascot({ extras: [...document.querySelectorAll('[data-mz-extra]:checked')].map(x => x.dataset.mzExtra) }));
+$('#mascotcard').addEventListener('click', e => { const b = e.target.closest('[data-mz-play]'); if (b) { e.preventDefault(); api.invoke('mascotPlay', b.dataset.mzPlay); } });
+api.invoke('mascot').then(paintMascot);

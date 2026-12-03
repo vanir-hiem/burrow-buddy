@@ -39,6 +39,7 @@ const needs = require('./core/needs');
 const phone = require('./core/phone');
 const phoneview = require('./core/phoneview');
 const clanpost = require('./core/clanpost');
+const mascot = require('./core/mascot');
 const isFriend = () => config.get().mode === 'friend';
 
 const WIN_W = 260, WIN_H = 320; // 0.9.1: was 300 x 380
@@ -125,6 +126,18 @@ function effectiveSkin(st = skinState()) { return st.follow ? (st.dark ? st.dk :
 const SKIN_BG = { classic: '#1c1512', dark: '#151617', sunrise: '#fff7ec', lilac: '#fcfaff', dusk: '#3a1d3c', midnight: '#1c2a4a' }; // window colour before the page paints
 function sendSkin() { const st = skinState(); toBuddy('skin', st); toPanel('skin', st); }
 nativeTheme.on('updated', () => { if (skinState().follow) sendSkin(); });
+// 0.11.0 mascot: the desktop window gets the settings plus a version (the build time), so it reloads after a rebuild
+function mascotState() {
+  const m = config.get().mascot || {}, built = mascot.view().built;
+  return { ...m, kind: m.kind === 'osrs' && built ? 'osrs' : 'bidoof', ver: built?.at || 0 };
+}
+function sendMascot() { toBuddy('mascot', mascotState()); toPanel('mascot', mascot.view()); }
+async function buildMascot(setup) {
+  toPanel('mascot', { ...mascot.view(), building: true });
+  const r = await mascot.build(setup != null ? { setup } : {});
+  if (!r.ok) require('./core/errlog').record('Mascot', r.msg);
+  sendMascot(); return { ...r, view: mascot.view() };
+}
 function sendWear() { toBuddy('wear', currentWear()); toPanel('wear', { ...config.get().wear, effective: currentWear() }); }
 const HATS = [['none', 'No hat'], ['party', 'Party hat'], ['tophat', 'Top hat'], ['beanie', 'Beanie'], ['cowboy', 'Cowboy hat'], ['crown', 'Crown'], ['santa', 'Santa hat'], ['wizard', 'Wizard hat'], ['helm', 'Iron helm'], ['flower', 'Flower']];
 const GLASSES = [['none', 'No glasses'], ['sunglasses', 'Sunglasses'], ['aviators', 'Aviators'], ['hearts', 'Heart shades'], ['3d', '3D glasses'], ['nerd', 'Nerd glasses']];
@@ -178,7 +191,7 @@ function buddyMenu() {
   const w = config.get().wear;
   return Menu.buildFromTemplate([
     { label: 'Feed a berry', click: () => { toBuddy('do', 'feed'); careCount(); wellness.care('feed'); } },
-    { label: 'Pet Bidoof', click: () => { toBuddy('do', 'pet'); careCount(); wellness.care('pet'); } },
+    { label: config.get().mascot?.kind === 'osrs' ? 'Pet him' : 'Pet Bidoof', click: () => { toBuddy('do', 'pet'); careCount(); wellness.care('pet'); } },
     { label: 'Say something', click: () => toBuddy('do', 'cheer') },
     { type: 'separator' },
     { label: 'Hats', submenu: wardrobe().hats.map(([id, label]) => ({ label, type: 'radio', checked: (w.hat || 'none') === id, click: () => setWear({ hat: id === 'none' ? null : id }) })) },
@@ -245,8 +258,9 @@ ipcMain.on('buddy:ignore-mouse', (_e, ignore) => setBuddyMouse(!!ignore));
 ipcMain.on('buddy:drag', (_e, { dx, dy }) => { if (!win) return; const [x, y] = win.getPosition(); win.setPosition(Math.round(x + dx), Math.round(y + dy)); });
 ipcMain.on('buddy:drag-end', () => { if (win) { const [x, y] = win.getPosition(); store.set('window', { x, y }); } });
 ipcMain.on('buddy:action', (_e, id) => doAction(id).catch(e => logErr('action', e)));
+ipcMain.handle('buddy:mascot-data', () => (mascotState().kind === 'osrs' ? mascot.data() : null));
 ipcMain.on('buddy:ready', () => {
-  sendWear(); toBuddy('skin', skinState()); if (latest.tips) toBuddy('tips', latest.tips);
+  sendWear(); toBuddy('skin', skinState()); toBuddy('mascot', mascotState()); if (latest.tips) toBuddy('tips', latest.tips);
   const p = notify.getProblems(); // anything that broke before Bidoof finished loading
   if (p.length) toBuddy('mood', { mood: 'hurt', message: `${p[0].title}: ${p[0].message}`, actions: p[0].actions });
 });
@@ -267,6 +281,21 @@ async function invoke(_e, ch, arg) {
     case 'config': { const wr = wardrobe(); return { config: config.get(), secretsSet: config.secretNames(), secretFields: SECRET_FIELDS, hats: wr.hats, locked: wr.locked, glasses: GLASSES, mode: config.get().mode }; }
     case 'saveConfig': config.save(arg); sendWear(); sendSkin(); return { ok: true };
     case 'skin': return skinState();
+    case 'mascot': return mascot.view();
+    case 'setMascot': { const p = arg || {}, m = {};
+      if (['bidoof', 'osrs'].includes(p.kind)) m.kind = p.kind;
+      if (typeof p.setup === 'string') m.setup = p.setup.trim().slice(0, 120);
+      if (['pixel', 'smooth'].includes(p.look)) m.look = p.look;
+      if (['S', 'M', 'L'].includes(p.size)) m.size = p.size;
+      if (Number.isFinite(+p.face)) m.face = Math.max(-180, Math.min(180, Math.round(+p.face)));
+      if (['off', '3-8', '10-20', '1-2'].includes(p.every)) m.every = p.every;
+      if (Array.isArray(p.extras)) m.extras = p.extras.filter(x => Object.prototype.hasOwnProperty.call(mascot.ANIMS, x)).slice(0, 20);
+      config.save({ mascot: m });
+      const needBuild = (m.kind === 'osrs' && !mascot.view().built) || ('setup' in m && config.get().mascot.kind === 'osrs');
+      if (needBuild) return buildMascot();
+      sendMascot(); return { ok: true, view: mascot.view() }; }
+    case 'buildMascot': return buildMascot();
+    case 'mascotPlay': if (Object.prototype.hasOwnProperty.call(mascot.ANIMS, arg)) toBuddy('mascot-play', arg); return { ok: true };
     case 'setSkin': { const p = arg || {}, ui = {};
       for (const k of ['skin', 'skinLight', 'skinDark']) if (SKIN_IDS.includes(p[k])) ui[k] = p[k];
       for (const k of ['skinFollow', 'bubbleSkin']) if (typeof p[k] === 'boolean') ui[k] = p[k];

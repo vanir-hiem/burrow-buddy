@@ -16,6 +16,7 @@
   #bubble.hov #bubble-x{opacity:1}
   #bubble-x:hover{background:var(--bb-btn);color:var(--bb-btxt)}
   canvas{display:block;image-rendering:pixelated}
+  canvas.mascot3d{display:block} /* 0.11.0 OSRS mascot; Pixel look sets pixelated itself */
   #zzz{position:absolute;right:4px;bottom:78px;font:700 16px "Segoe UI",sans-serif;color:#7a8cff;opacity:0;pointer-events:none}
   #zzz.on{animation:z 2.4s infinite}
   #bubble.show ~ #wrap #zzz{display:none} /* 0.10.0: the lower bubble sits where the z Z floats */
@@ -39,5 +40,6 @@
 </div>
 <script src="../panel/skins.js"></script>
 <script src="messages.js"></script>
+<script src="mascot3d.js"></script>
 <script src="buddy.js"></script>
 </body></html>

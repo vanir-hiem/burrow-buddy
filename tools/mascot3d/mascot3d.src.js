@@ -1,0 +1,109 @@
+// 0.11.0: draws the OSRS mascot in Bidoof's see-through window. Bundled with esbuild + three 0.170.0 into
+// src/renderer/mascot3d.js (see tools/mascot3d/README.md). Input is the file built by src/core/osrs-bake.js.
+// Only official OSRS animations play: each frame is a whole-model pose baked from the game's own animation data.
+import { WebGLRenderer, Scene, OrthographicCamera, HemisphereLight, DirectionalLight, BufferGeometry, BufferAttribute,
+  Mesh, MeshLambertMaterial, Group, SRGBColorSpace, MathUtils, Vector3 } from 'three';
+
+const TICK = 20; // the game's animation clock: frame lengths are in 20 ms client ticks
+const SIZES = { S: [120, 170], M: [150, 210], L: [180, 250] };
+
+function parse(buf) {
+  const u8 = new Uint8Array(buf), dv = new DataView(buf);
+  if (String.fromCharCode(...u8.subarray(0, 4)) !== 'BBM1') throw new Error('not a mascot file');
+  const hl = dv.getUint32(4, true), H = JSON.parse(new TextDecoder().decode(u8.subarray(8, 8 + hl).filter(c => c !== 0)));
+  let o = 8 + hl;
+  const idx = new Uint32Array(buf, o, H.T * 3); o += H.T * 12;
+  const col = new Uint8Array(buf, o, H.T * 4); o += H.T * 4; o += (4 - (o % 4)) % 4;
+  const frames = []; for (let i = 0; i < H.nFrames; i++) { frames.push(new Int16Array(buf, o, H.V * 3)); o += H.V * 6; }
+  return { H, idx, col, frames };
+}
+
+window.Mascot3D = { SIZES, create(host, buf, opts = {}) {
+  const M = parse(buf), { H, idx, col, frames } = M;
+  const st = { look: opts.look || 'pixel', size: SIZES[opts.size] ? opts.size : 'M', face: +opts.face || 0 };
+  let renderer, cv, w, h;
+  const scene = new Scene();
+  scene.add(new HemisphereLight(0xfff4e6, 0x3a2a1e, 1.9));
+  const key = new DirectionalLight(0xffffff, 1.5); key.position.set(1.5, 2.5, 3); scene.add(key);
+  const cam = new OrthographicCamera(-1, 1, 1, -1, -2000, 2000);
+  const pivot = new Group(); scene.add(pivot);
+
+  const lin = v => Math.pow(v / 255, 2.2); // the game's colours are sRGB; three.js lights in linear space
+  // flat-coloured triangles, one mesh for solid faces and one for see-through ones (capes, glows)
+  const parts = [];
+  for (const solid of [true, false]) {
+    const tris = []; for (let t = 0; t < H.T; t++) if ((col[t * 4 + 3] === 255) === solid) tris.push(t);
+    if (!tris.length) continue;
+    const pos = new Float32Array(tris.length * 9), c = new Float32Array(tris.length * 12), map = new Uint32Array(tris.length * 3);
+    tris.forEach((t, i) => { for (let k = 0; k < 3; k++) { map[i * 3 + k] = idx[t * 3 + k];
+      c.set([lin(col[t * 4]), lin(col[t * 4 + 1]), lin(col[t * 4 + 2]), col[t * 4 + 3] / 255], (i * 3 + k) * 4); } });
+    const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(pos, 3)); g.setAttribute('color', new BufferAttribute(c, 4));
+    const mat = new MeshLambertMaterial({ vertexColors: true, flatShading: true, transparent: !solid, depthWrite: solid });
+    const mesh = new Mesh(g, mat); mesh.frustumCulled = false; pivot.add(mesh); parts.push({ g, map, pos });
+  }
+  function pose(fi) {
+    const f = frames[fi] || frames[0];
+    for (const p of parts) { const { map, pos } = p; for (let i = 0; i < map.length; i++) { const v = map[i] * 3; pos[i * 3] = f[v]; pos[i * 3 + 1] = f[v + 1]; pos[i * 3 + 2] = f[v + 2]; }
+      p.g.attributes.position.needsUpdate = true; p.g.computeVertexNormals(); }
+  }
+  // camera: fit the standing pose so his feet sit near the bottom and there's room for arms and jumps
+  const B = H.bounds, tall = B.maxY - B.minY;
+  function frame() {
+    const scale = (h * 0.74) / tall;                 // css px per model unit
+    const hw = w / 2 / scale, top = B.minY + (h * 0.95) / scale, bottom = B.minY - (h * 0.05) / scale;
+    cam.left = -hw; cam.right = hw; cam.top = top; cam.bottom = bottom; cam.updateProjectionMatrix();
+    cam.position.set(0, 0, 1000); cam.lookAt(0, 0, 0);
+    pivot.rotation.set(MathUtils.degToRad(6), MathUtils.degToRad(st.face), 0);
+  }
+  function mount() {
+    if (renderer) { renderer.dispose(); cv.remove(); }
+    [w, h] = SIZES[st.size];
+    renderer = new WebGLRenderer({ antialias: st.look !== 'pixel', alpha: true, preserveDrawingBuffer: true, powerPreference: 'low-power' });
+    renderer.outputColorSpace = SRGBColorSpace; renderer.setClearColor(0, 0);
+    renderer.setPixelRatio(st.look === 'pixel' ? 0.25 : Math.min(2, window.devicePixelRatio || 1));
+    renderer.setSize(w, h); cv = renderer.domElement; cv.className = 'mascot3d';
+    cv.style.imageRendering = st.look === 'pixel' ? 'pixelated' : 'auto';
+    host.prepend(cv); frame(); dirty = true;
+  }
+  // playback
+  let cur = null, fi = 0, nextAt = 0, onDone = null, loop = true, dirty = true, shown = -1, stop = false;
+  function play(name, { repeat = true, done = null } = {}) {
+    const a = H.anims[name] || H.anims.idle; if (!a) return false;
+    cur = a; fi = 0; loop = repeat; onDone = done; nextAt = performance.now() + a.lengths[0] * TICK; dirty = true; return true;
+  }
+  function tick(t) {
+    if (stop) return; requestAnimationFrame(tick);
+    if (cur && t >= nextAt) {
+      if (fi + 1 >= cur.frames.length) { if (loop) fi = 0; else { const d = onDone; onDone = null; nextAt = Infinity; if (d) d(); } }
+      else fi++;
+      if (cur && nextAt !== Infinity) nextAt = t + cur.lengths[fi] * TICK;
+      dirty = true;
+    }
+    const want = cur ? cur.frames[fi] : 0;
+    if (dirty && !document.hidden) { if (want !== shown) { pose(want); shown = want; } renderer.render(scene, cam); dirty = false; }
+  }
+  // top of the model in a given animation's first frame, in css px from the canvas top (for the bubble)
+  const tops = {};
+  function headTop(name) {
+    const a = H.anims[name] || H.anims.idle; const k = a ? a.frames[0] : 0;
+    if (!(k in tops)) { const f = frames[k]; let my = -Infinity; for (let v = 1; v < f.length; v += 3) my = Math.max(my, f[v]); tops[k] = my; }
+    const p = new Vector3(0, tops[k], 0); p.applyAxisAngle(new Vector3(1, 0, 0), MathUtils.degToRad(6)); p.project(cam);
+    return (1 - (p.y + 1) / 2) * h;
+  }
+  // is there a drawn pixel at (x, y) css px from the canvas corner?
+  function hit(x, y, margin = 0) {
+    const gl = renderer.getContext(), sw = gl.drawingBufferWidth, sh = gl.drawingBufferHeight;
+    const px = Math.floor(x / w * sw), py = sh - 1 - Math.floor(y / h * sh), m = Math.max(0, Math.round(margin * sw / w));
+    const x0 = Math.max(0, px - m), y0 = Math.max(0, py - m), x1 = Math.min(sw - 1, px + m), y1 = Math.min(sh - 1, py + m);
+    if (x1 < x0 || y1 < y0) return false; const a = new Uint8Array((x1 - x0 + 1) * (y1 - y0 + 1) * 4);
+    gl.readPixels(x0, y0, x1 - x0 + 1, y1 - y0 + 1, gl.RGBA, gl.UNSIGNED_BYTE, a);
+    for (let i = 3; i < a.length; i += 4) if (a[i] > 16) return true; return false;
+  }
+  mount(); pose(0); shown = 0; requestAnimationFrame(tick);
+  return {
+    info: H, get canvas() { return cv; }, get size() { return [w, h]; }, has: n => !!H.anims[n], play, headTop, hit,
+    set(o) { const re = (o.look && o.look !== st.look) || (o.size && o.size !== st.size); Object.assign(st, o); if (!SIZES[st.size]) st.size = 'M';
+      if (re) { mount(); shown = -1; } else { frame(); dirty = true; } },
+    dispose() { stop = true; renderer.dispose(); cv.remove(); parts.forEach(p => p.g.dispose()); }
+  };
+} };

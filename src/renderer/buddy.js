@@ -23,6 +23,9 @@ let STAGE_W = 0, STAGE_H = 0;
 let hitBody = null, hitHat = null; // where Bidoof (and his hat) were last drawn, in canvas px, for click-through
 let wear = { hat: null, glasses: null };
 let tips = []; // personalised lines pushed from the main process (Wise Old Man stats etc.)
+// 0.11.0: the OSRS mascot. When chosen, Bidoof's moods play official OSRS animations on your character instead.
+let M3 = null, mascotCfg = null, extraTimer = 0;
+const MASCOT_MAP = { sleep: 'sit', wake: 'stand', idle: 'idle', hop: 'joy', nod: 'yes', hurt: 'cry', pain: 'block', eat: 'eat' };
 
 function loadImg(src) { return new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; }); }
 async function load() {
@@ -39,6 +42,7 @@ async function wearImg(kind, name) {
 }
 
 function draw() {
+  if (M3 || !ANIMS[cur]) return;
   const a = ANIMS[cur], img = imgs[a.src];
   ctx.clearRect(0, 0, cv.width, cv.height);
   ctx.imageSmoothingEnabled = false;
@@ -60,6 +64,12 @@ function draw() {
 // 0.9.1: place the bubble's tail just above the top of Bidoof's resting pose (or hat). Hops don't move it.
 const BUBBLE_GAP = 6, TAIL = 11;
 function placeBubble(name) {
+  if (M3) { // from the top of his head in the resting pose (sitting is lower than standing)
+    const r = M3.canvas.getBoundingClientRect(), headY = r.top + M3.headTop(name === 'sleep' ? 'sit' : 'idle');
+    let bottom = Math.max(0, window.innerHeight - headY + BUBBLE_GAP + TAIL);
+    const over = 2 - (window.innerHeight - bottom - bubble.offsetHeight); if (over > 0) bottom = Math.max(0, bottom - over);
+    bubble.style.bottom = bottom + 'px'; return;
+  }
   const a = ANIMS[name === 'hop' ? 'idle' : name] || ANIMS.idle, b = a.box;
   const oy = (STAGE_H - b.h - 1) - b.y;
   let top = oy + b.y;                                   // stage px from the top of the canvas
@@ -73,6 +83,14 @@ function placeBubble(name) {
   bubble.style.bottom = bottom + 'px';
 }
 function play(name, { repeat = true, done = null } = {}) {
+  if (M3) { // Bidoof's mood names map onto official OSRS animations; mascot-only names (dance, wave...) play as they are
+    const was = cur; cur = name; loop = repeat; onDone = null; nextAt = Infinity; placeBubble(name);
+    zzz.classList.toggle('on', name === 'sleep');
+    const anim = MASCOT_MAP[name] || name;
+    if (name === 'sleep' && was !== 'sleep' && M3.has('sitDown')) M3.play('sitDown', { repeat: false, done: () => { if (cur === 'sleep') M3.play('sit'); } });
+    else if (!M3.play(anim, { repeat, done })) done && done();
+    return;
+  }
   cur = name; frame = 0; loop = repeat; onDone = done; placeBubble(name);
   draw(); nextAt = performance.now() + ANIMS[name].dur[0] * TICK;
   zzz.classList.toggle('on', name === 'sleep');
@@ -142,6 +160,7 @@ function onClick() {
   wakeUp(() => {
     const dm = dayMood();
     if (dm === 'weekend' && Math.random() < .5) play('hop', { repeat: false, done: () => play('hop', { repeat: false, done: () => play('idle') }) });
+    else if (M3) play(dm === 'sleepy' ? 'yawn' : wasSleeping ? 'wave' : ['wave', 'yes', 'laugh'][Math.floor(Math.random() * 3)], { repeat: false, done: () => play('idle') });
     else play(dm === 'sleepy' ? 'nod' : wasSleeping ? 'hop' : (Math.random() < .5 ? 'nod' : 'hop'), { repeat: false, done: () => play('idle') });
     const tk = timeKey();
     say(dm === 'sleepy' && Math.random() < .5 ? pick('sleepy') : dm === 'weekend' && Math.random() < .3 ? pick('weekend') : wasSleeping && tk ? pick(tk) : cheerLine());
@@ -163,7 +182,8 @@ function pet() {
 function celebrate() {
   const g = document.createElement('img'); g.src = '../assets/clan/fun/loot-purple.gif'; g.className = 'loot';
   fx.appendChild(g); setTimeout(() => g.remove(), 4200);
-  play('hop', { repeat: false, done: () => play('hop', { repeat: false, done: () => play('nod', { repeat: false, done: () => play('idle') }) }) });
+  if (M3) play('cheer', { repeat: false, done: () => play('dance', { repeat: false, done: () => play('idle') }) });
+  else play('hop', { repeat: false, done: () => play('hop', { repeat: false, done: () => play('nod', { repeat: false, done: () => play('idle') }) }) });
   hearts(5, '★');
 }
 function tapFoot(n = 3) { play('nod', { repeat: false, done: () => (n > 1 ? tapFoot(n - 1) : play(state === 'hurt' ? 'hurt' : 'idle')) }); }
@@ -215,6 +235,9 @@ wrap.addEventListener('contextmenu', e => { e.preventDefault(); if (onBidoof(e.c
 // own pixels, the bubble's buttons and its × catch clicks; the bubble text, padding and empty space never do.
 let hot = false, overBidoof = false, peekTimer = 0, pixelHits = null;
 function onBidoof(x, y) {
+  if (M3) { const r = M3.canvas.getBoundingClientRect(); // his drawn pixels, with a couple of px of margin
+    if (x < r.left || y < r.top || x >= r.right || y >= r.bottom) return false;
+    try { return M3.hit(x - r.left, y - r.top, 2); } catch { return false; } }
   const r = cv.getBoundingClientRect();
   if (x < r.left || y < r.top || x >= r.right || y >= r.bottom) return false;
   const px = (x - r.left) * cv.width / r.width, py = (y - r.top) * cv.height / r.height;
@@ -252,6 +275,36 @@ document.addEventListener('mouseleave', () => { if (!down) { bubble.classList.re
 window.buddy?.onUnhot?.(() => { hot = false; bubble.classList.remove('hov'); overBidoof = false; clearTimeout(peekTimer); });
 document.getElementById('bubble-x').addEventListener('click', e => { e.stopPropagation(); clearTimeout(bubbleTimer); bubble.classList.remove('show', 'hov'); setHot(false); });
 
+// 0.11.0: switch between Bidoof and the OSRS mascot, and the random "idle extras" (a cute or funny emote now and then)
+async function setMascot(m) {
+  const prev = mascotCfg; mascotCfg = m || { kind: 'bidoof' };
+  const want = mascotCfg.kind === 'osrs' && window.Mascot3D;
+  if (want && M3 && prev && prev.ver === mascotCfg.ver) M3.set({ look: mascotCfg.look, size: mascotCfg.size, face: mascotCfg.face });
+  else if (want) {
+    let buf = null; try { buf = await window.buddy?.mascotData?.(); } catch {}
+    if (M3) { M3.dispose(); M3 = null; }
+    if (buf) try { M3 = Mascot3D.create(wrap, buf, mascotCfg); } catch (e) { console.warn('mascot', e); M3 = null; }
+  } else if (M3) { M3.dispose(); M3 = null; }
+  cv.style.display = M3 ? 'none' : '';
+  let name = cur || 'sleep'; cur = null; if (name === 'wake' || (!M3 && !ANIMS[name])) name = 'idle'; // mascot-only emotes have no Bidoof sprite
+  play(state === 'hurt' ? 'hurt' : name);
+  scheduleExtra();
+}
+function scheduleExtra() {
+  clearTimeout(extraTimer);
+  const m = mascotCfg; if (!M3 || !m || m.every === 'off') return;
+  const [a, b] = String(m.every || '3-8').split('-').map(Number), mins = (a || 3) + Math.random() * ((b || a || 8) - (a || 3));
+  extraTimer = setTimeout(() => { idleExtra(); scheduleExtra(); }, mins * 60e3);
+}
+function idleExtra(pick) {
+  if (!M3 || state === 'hurt' || down) return false;
+  const pool = (pick ? [pick] : (mascotCfg.extras || [])).filter(n => M3.has(n)); if (!pool.length) return false;
+  const n = pool[Math.floor(Math.random() * pool.length)];
+  clearTimeout(sleepTimer);
+  wakeUp(() => { state = 'awake'; play(n, { repeat: false, done: () => { play('idle'); scheduleSleep(7000); } }); });
+  return true;
+}
+
 async function setWear(w) {
   wear = { hat: w.hat || null, glasses: w.glasses || null };
   await wearImg('hats', wear.hat); await wearImg('glasses', wear.glasses);
@@ -259,10 +312,12 @@ async function setWear(w) {
 }
 
 load().then(async () => {
-  window.__buddy = { play, say, onMood, celebrate, dayMood, onClick, feed, pet, setWear, ANIMS, get state() { return state; } };
+  window.__buddy = { play, say, onMood, celebrate, dayMood, onClick, feed, pet, setWear, setMascot, idleExtra, ANIMS, get state() { return state; }, get mascot() { return M3; } };
   sleep(); requestAnimationFrame(tick);
   window.buddy?.onMood(onMood);
   window.buddy?.onWear(setWear);
+  window.buddy?.onMascot?.(setMascot);
+  window.buddy?.onMascotPlay?.(n => { if (!idleExtra(n) && M3 && M3.has(n)) { state = 'awake'; play(n, { repeat: false, done: () => { play('idle'); scheduleSleep(7000); } }); } });
   window.buddy?.onSkin?.(st => { // 0.10.0: bubble colours follow the skin (unless turned off)
     if (!window.BBSkin) return; const c = BBSkin.bubble(BBSkin.effective(st), st.bubble !== false);
     ['bg', 'ink', 'line', 'btn', 'btxt'].forEach((k, i) => document.documentElement.style.setProperty('--bb-' + k, c[i]));
