@@ -14,6 +14,7 @@
   </nav>
   <nav class="morenav" aria-label="More"><div class="morelabel">More</div>
     <button data-tab="recap"><span class="nico">📈</span><span class="nlabel">Recap</span></button>
+    <button data-tab="browser" id="nav-browser"><span class="nico"><img class="px" src="../assets/clan/icons/compass.png" alt=""></span><span class="nlabel">Browser</span></button>
   </nav>
   <button class="healthpill hidden" id="nav-health" type="button" data-owner><span class="sdot bad"></span><span id="nav-health-text"></span><small>Fix</small></button>
   <div class="sidefoot">
@@ -400,6 +401,14 @@
     </div>
   </section>
 
+  <section id="tab-browser" class="tab">
+    <div class="bbar"><button class="small ghost" id="br-back" title="Back (Alt+Left)">◀</button><button class="small ghost" id="br-fwd" title="Forward (Alt+Right)">▶</button><button class="small ghost" id="br-reload" title="Reload (F5)">⟳</button><button class="small ghost" id="br-home" title="Wiki front page">⌂</button>
+      <form class="url" id="br-form"><img class="px" src="../assets/clan/icons/compass.png" alt=""><input id="br-url" spellcheck="false" placeholder="Search the wiki or type an address" aria-label="Address"></form>
+      <button class="small ghost" id="br-ext" title="Open this page in your normal browser">Open in my browser ↗</button></div>
+    <div class="quick" id="br-quick"></div>
+    <div class="btabs" id="br-tabs"></div>
+    <div class="brview" id="br-view"><div class="brmsg muted" id="br-msg">Loading…</div></div>
+  </section>
   <section id="tab-settings" class="tab">
     <header class="pagehead"><div><span class="eyebrow">Burrow Buddy · connections, alerts and look</span><h1>Settings</h1><span class="muted">Keys are encrypted with Windows (DPAPI) and never shown again after saving</span></div><div class="row"><button class="ghost small" id="conn-all-top">Test everything</button></div></header>
     <div class="settings">
@@ -408,6 +417,7 @@
         <button data-set="account">Account</button>
         <button data-set="alerts">Alerts</button>
         <button data-set="appearance">Appearance</button>
+        <button data-set="links">Links</button>
         <button data-set="about">About</button>
       </div>
       <div class="setbody">
@@ -502,6 +512,15 @@
               <div class="pic"><div class="t"><b>Clan welcome graphic</b><small>top of the Clan page</small></div><div class="view bn" id="sp-bn"></div><div class="which" id="sp-bn-which"></div>
                 <div class="acts"><button class="small ghost" data-banner="pick|welcome">Change picture</button><button class="small ghost hidden" data-banner="reset|welcome" id="sp-bn-reset">Use the original</button><small>Wide pictures fit best</small></div></div>
             </div></div></div>
+        <div class="setsec" id="set-links"><div class="card"><h3>Where links open</h3>
+          <div class="lopt"><div><b>Built-in browser</b><small>Shows Browser under More. Off = hidden, and every link opens in your normal browser.</small></div><label class="sw"><input type="checkbox" id="ln-browser"><i></i></label></div>
+          <div class="lopt ln-dep"><div><b>OSRS Wiki links</b><small>Item, boss, quest and skill links across the app</small></div><span class="lseg" data-ln="wiki"><button data-v="app">In Burrow Buddy</button><button data-v="browser">My browser</button></span></div>
+          <div class="lopt ln-dep"><div><b>Other OSRS sites</b><small>Wise Old Man, TempleOSRS, RuneLite, runescape.com</small></div><span class="lseg" data-ln="osrs"><button data-v="app">In Burrow Buddy</button><button data-v="browser">My browser</button></span></div>
+          <div class="lopt ln-dep"><div><b>Everything else</b><small>Jellyfin, Jellyseerr, Discohook, Twitch</small></div><span class="lseg" data-ln="other"><button data-v="app">In Burrow Buddy</button><button data-v="browser">My browser</button></span></div>
+          <div class="lopt ln-dep"><div><b>Shift+click opens in my browser</b><small>One-off override, whichever way the setting is</small></div><label class="sw"><input type="checkbox" id="ln-shift"><i></i></label></div>
+          <div class="lopt ln-dep"><div><b>Stay signed in</b><small>Keep wiki and site logins and cookies between restarts. Applies to tabs you open next.</small></div><label class="sw"><input type="checkbox" id="ln-persist"><i></i></label></div>
+          <div class="muted" id="ln-note" style="font-size:12px;margin-top:8px">Changes save straight away.</div>
+        </div></div>
         <div class="setsec" id="set-about"><div class="card" id="upd"></div>
           <div class="card" id="errs-card"><div class="setup-h"><h3>Recent problems <small id="errs-n"></small></h3><div class="row" style="margin:0"><button class="small ghost" data-diag>Copy diagnostics</button><button class="small ghost hidden" id="errs-clear">Clear</button></div></div>
             <p class="muted small">Things that went wrong behind the scenes. Keys, tokens and webhook links are never kept here. Copy diagnostics puts a full report on your clipboard to paste wherever you need help.</p><ul class="errs" id="errs"></ul>
@@ -530,4 +549,5 @@
 <script src="accounts.js"></script>
 <script src="phone-settings.js"></script>
 <script src="v09.js"></script>
+<script src="browser.js"></script>
 </body></html>

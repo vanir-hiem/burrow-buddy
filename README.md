@@ -5,9 +5,17 @@ cheers you on (with a lot of ironman advice), and keeps an eye on The Burrow: Je
 (It used to be called Bidoof Buddy. Your settings and keys carry over.)
 
 ## Install it
-Run **Burrow-Buddy-Setup-0.13.0.exe** (no admin needed). It replaces Bidoof Buddy if you have it, adds a desktop and Start menu shortcut and keeps your settings and keys.
+Run **Burrow-Buddy-Setup-0.14.0.exe** (no admin needed). It replaces Bidoof Buddy if you have it, adds a desktop and Start menu shortcut and keeps your settings and keys.
 First run asks if you run the server or are a clanmate. Clanmates get the lite edition (clan events, ironman timers, pep talks, and a single "is The Burrow up?" light).
 Uninstall from Windows Settings → Apps. start.bat still works too.
+
+## New in 0.14.0: a built-in browser for the OSRS Wiki
+
+- **More › Browser**: wiki links across the app (collection log items, quests, diaries, bosses) now open inside Burrow Buddy instead of your web browser. Back, forward, reload and home (the wiki front page), up to 8 tabs so a new link doesn't replace what you're reading, and an address bar that searches the wiki when you type words. **Open in my browser** sends the page you're on to your normal browser.
+- **Quick links**: Wiki, GE prices, Collection log and Quests sit above the page. **＋ Add** saves the page you're on; hover a link and press ✕ to remove it.
+- **Settings › Links** (new): one switch turns the built-in browser off, which hides Browser and sends every link to your normal browser like before. Or pick per group where links open: OSRS Wiki (in the app by default), other OSRS sites like Wise Old Man and TempleOSRS, and everything else like Jellyfin and Discohook (both in your browser by default). Shift+click any link to open it in your normal browser just that once. **Stay signed in** keeps wiki logins and cookies between restarts (off by default).
+- Pages in the browser are kept apart from the app: they can't see your settings or keys, pop-ups and downloads go to your normal browser, and sites can't ask for your camera, microphone or location.
+- Keys inside the browser: Alt+Left and Alt+Right for back and forward, F5 or Ctrl+R to reload, Ctrl+W to close the tab, Ctrl+L for the address bar.
 
 ## New in 0.13.0: Burrow Buddy, with cape emotes, pets, light beams, random events and more than one account
 

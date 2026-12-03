@@ -15,6 +15,10 @@ const DEFAULTS = {
   // 0.11.0 desktop mascot (0.13.0: your own character, or your real look) built from the game files RuneLite keeps (Settings → Appearance → Mascot).
   // 0.12.0: kind 'char' = your own character (levels and gear from Discord play time); rest = rest animations he takes turns with.
   mascot: { kind: 'char', setup: '', look: 'pixel', size: 'M', face: 20, every: '3-8', extras: ['dance', 'jig', 'yawn', 'laugh', 'flex', 'shrug', 'cheer'], rest: ['sit'], restEvery: '10', restAfter: 5 },
+  // 0.14.0 built-in browser (Settings › Links). 'app' opens in More › Browser, 'browser' in the normal web browser.
+  links: { browser: true, wiki: 'app', osrs: 'browser', other: 'browser', shift: true, persist: false,
+    quick: [{ name: 'Wiki', url: 'https://oldschool.runescape.wiki/' }, { name: 'GE prices', url: 'https://prices.runescape.wiki/osrs/' },
+      { name: 'Collection log', url: 'https://oldschool.runescape.wiki/w/Collection_log' }, { name: 'Quests', url: 'https://oldschool.runescape.wiki/w/Quests/List' }] },
   pollSeconds: 60,
   mode: null, // 'owner' runs the server watchers, 'friend' is the clanmate edition. Asked on first run.
   autoHeal: { enabled: true, afterMinutes: 5, cooldownMinutes: 30, skip: ['qbittorrent', 'vlcstream', 'protonvpn'] },

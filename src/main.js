@@ -14,6 +14,7 @@ app.setPath('userData', path.join(app.getPath('appData'), 'bidoof-buddy'));
 
 const config = require('./core/config');
 const store = require('./core/store');
+const browser = require('./core/browser');
 const notify = require('./core/notify');
 const recap = require('./core/recap');
 const services = require('./watchers/services');
@@ -72,6 +73,17 @@ function createBuddy() {
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
   win.on('closed', () => { win = null; });
 }
+// 0.14.0 Settings › Links: which links open in More › Browser and which in the normal browser.
+const OSRS_SITES = /(^|\.)(wiseoldman\.net|templeosrs\.com|runelite\.net|runescape\.com|jagex\.com|ge-tracker\.com|osrs\.guide|collectionlog\.net|tools\.runescape\.wiki)$/i;
+function linkGroup(u) { let h = ''; try { h = new URL(u).hostname; } catch {} return /(^|\.)runescape\.wiki$/i.test(h) && !/^tools\./i.test(h) ? 'wiki' : OSRS_SITES.test(h) ? 'osrs' : 'other'; }
+function openLink(url, shift) {
+  if (!/^https?:\/\//i.test(String(url || ''))) return { ok: false, msg: 'Not a web link.' };
+  const L = config.get().links || {};
+  const inApp = L.browser !== false && !(shift && L.shift !== false) && (L[linkGroup(url)] || (linkGroup(url) === 'wiki' ? 'app' : 'browser')) === 'app';
+  if (!inApp) { shell.openExternal(url); return { ok: true, where: 'browser' }; }
+  openPanel('browser'); browser.open(url);
+  return { ok: true, where: 'app' };
+}
 function openPanel(tab) {
   if (panel && !panel.isDestroyed()) { panel.show(); panel.focus(); if (tab) panel.webContents.send('panel:tab', tab); return; }
   const saved = store.get('panelBounds', null);
@@ -81,12 +93,14 @@ function openPanel(tab) {
     icon: path.join(__dirname, 'assets', 'tray', 'tray32.png'),
     webPreferences: { preload: path.join(__dirname, 'panel', 'preload.js'), contextIsolation: true, nodeIntegration: false }
   });
+  browser.attach(panel, (topic, v) => { if (panel && !panel.isDestroyed()) panel.webContents.send('panel:data', topic, v); },
+    () => (config.get().links?.persist ? 'persist:burrow-browser' : 'burrow-browser'));
   panel.loadFile(path.join(__dirname, 'panel', 'panel.html'));
   setBrand(savedBrand());
   panel.webContents.once('did-finish-load', () => { for (const [k, v] of Object.entries(latest)) panel.webContents.send('panel:data', k, v); if (tab) panel.webContents.send('panel:tab', tab); });
   let boundsTimer = null; const keep = () => { clearTimeout(boundsTimer); boundsTimer = setTimeout(() => { if (panel && !panel.isDestroyed() && !panel.isMaximized() && !panel.isMinimized()) store.set('panelBounds', panel.getBounds()); }, 600); };
   panel.on('resize', keep); panel.on('move', keep);
-  panel.on('closed', () => { panel = null; });
+  panel.on('closed', () => { browser.reset(); panel = null; });
 }
 function toBuddy(kind, payload) { if (win && !win.isDestroyed()) win.webContents.send(`buddy:${kind}`, payload); }
 function toPanel(topic, payload) {
@@ -201,7 +215,7 @@ async function doAction(id) {
   if (id === 'context-menu') return buddyMenu().popup({ window: win });
   if (id.startsWith('restart:')) { const r = await services.restart(id.slice(8)); notify.say(r.ok ? 'info' : 'warn', 'Restart', r.msg, { category: 'health' }); return r; }
   if (id.startsWith('approve:')) { const r = await media.approve(id.slice(8)); notify.say(r.ok ? 'cheer' : 'warn', 'Jellyseerr', r.msg, { category: 'jellyseerr' }); return r; }
-  if (id.startsWith('open:')) { const svc = config.get().services.find(s => s.id === id.slice(5)); if (svc?.web) shell.openExternal(svc.web); return; }
+  if (id.startsWith('open:')) { const svc = config.get().services.find(s => s.id === id.slice(5)); if (svc?.web) openLink(svc.web); return; }
   if (id === 'peek') return peek();
   if (id.startsWith('visitor:')) return claimVisitor(id.slice(8));
   if (id.startsWith('iron-timer:')) { const [, t, v] = id.split(':'); iron.startTimer(t, v); notify.say('info', 'Timer started', `${iron.TIMERS[t]?.name || t}: I'll tell you when it's ready.`, { category: 'iron' }); return; }
@@ -392,7 +406,7 @@ ipcMain.handle('panel:invoke', async (e, ch, arg) => {
 async function invoke(_e, ch, arg) {
   switch (ch) {
     case 'config': { const wr = wardrobe(); return { config: config.get(), secretsSet: config.secretNames(), secretFields: SECRET_FIELDS, hats: wr.hats, locked: wr.locked, glasses: [], mode: config.get().mode }; }
-    case 'saveConfig': config.save(arg); sendWear(); sendSkin(); return { ok: true };
+    case 'saveConfig': config.save(arg); sendWear(); sendSkin(); if (arg?.links?.browser === false) browser.closeAll(); return { ok: true };
     case 'skin': return skinState();
     case 'brandIcon': { // 0.13.0: your character's head becomes the tray and window picture
       if (typeof arg !== 'string' || !arg.startsWith('data:image/png;base64,') || arg.length > 200e3) return { ok: false };
@@ -602,7 +616,8 @@ async function invoke(_e, ch, arg) {
     case 'recap': { const r = recap.weekly(); toPanel('recap', r); return { ...r, line: recap.recapLine(r) }; }
     case 'refresh': refreshAll(); return { ok: true };
     case 'copy': clipboard.writeText(String(arg)); return { ok: true };
-    case 'openUrl': if (/^https?:\/\//.test(arg)) shell.openExternal(arg); return { ok: true };
+    case 'openUrl': return typeof arg === 'object' && arg ? openLink(arg.url, !!arg.shift) : openLink(arg);
+    case 'browser': return browser.handle(arg);
     case 'openPath': { const err = await shell.openPath(arg); return err ? { ok: false, msg: err } : { ok: true }; }
     case 'preflight': return stream.preflight();
     case 'runScript': {

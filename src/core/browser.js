@@ -1,0 +1,110 @@
+// 0.14.0 built-in browser (More › Browser). Each tab is a sandboxed WebContentsView drawn over the
+// #br-view box in the panel window. Pages get no preload, no Node and no access to settings or keys.
+// Pop-ups and downloads go to the normal browser. Settings › Links decides which links come here.
+const { WebContentsView, session, shell } = require('electron');
+
+const MAX_TABS = 8;
+const HOME = 'https://oldschool.runescape.wiki/';
+let host = null, send = () => {}, tabs = [], active = null, rect = null, shown = false, nextId = 1, partitionOf = () => 'burrow-browser';
+const ready = new Set();
+const isWeb = (u) => /^https?:\/\//i.test(String(u || ''));
+
+function setup(part) {
+  if (ready.has(part)) return; ready.add(part);
+  const s = session.fromPartition(part);
+  s.on('will-download', (e, item) => { e.preventDefault(); const u = item.getURL(); if (isWeb(u)) shell.openExternal(u); });
+  s.setPermissionRequestHandler((_wc, _perm, cb) => cb(false));
+}
+function state() {
+  const t = tabs.find(x => x.id === active); const wc = t?.view.webContents;
+  return { tabs: tabs.map(x => ({ id: x.id, title: x.title, url: x.url, loading: x.loading })), active,
+    canBack: !!wc && wc.navigationHistory.canGoBack(), canFwd: !!wc && wc.navigationHistory.canGoForward() };
+}
+const push = () => send('browser', state());
+function layout() {
+  for (const t of tabs) {
+    const on = shown && t.id === active && rect;
+    if (on) t.view.setBounds(rect);
+    t.view.setVisible(!!on);
+  }
+}
+function attach(win, sendFn, partFn) { if (host !== win) closeAll(); host = win; send = sendFn; if (partFn) partitionOf = partFn; }
+function open(url, { background = false } = {}) {
+  if (!host || host.isDestroyed()) return null;
+  url = isWeb(url) ? url : HOME;
+  const same = tabs.find(t => t.url === url);
+  if (same) { active = same.id; layout(); push(); return same.id; }
+  while (tabs.length >= MAX_TABS) close((tabs.find(t => t.id !== active) || tabs[0]).id, true);
+  const part = partitionOf(); setup(part);
+  const view = new WebContentsView({ webPreferences: { partition: part, sandbox: true, contextIsolation: true, nodeIntegration: false, webviewTag: false } });
+  view.setBackgroundColor('#ffffff');
+  const t = { id: nextId++, view, title: 'Loading…', url, loading: true };
+  const wc = view.webContents;
+  wc.setWindowOpenHandler(({ url: u }) => { if (isWeb(u)) shell.openExternal(u); return { action: 'deny' }; });
+  wc.on('will-navigate', (e, u) => { if (!isWeb(u)) e.preventDefault(); });
+  wc.on('will-redirect', (e, u) => { if (!isWeb(u)) e.preventDefault(); });
+  wc.on('page-title-updated', (_e, title) => { t.title = title; push(); });
+  const nav = (_e, u) => { if (isWeb(u)) { t.url = u; push(); } };
+  wc.on('did-navigate', nav); wc.on('did-navigate-in-page', nav);
+  wc.on('did-start-loading', () => { t.loading = true; push(); });
+  wc.on('did-stop-loading', () => { t.loading = false; if (!t.title || t.title === 'Loading…') t.title = wc.getTitle() || t.url; push(); });
+  wc.on('did-fail-load', (_e, code, desc, u, main) => { if (main && code !== -3) { t.loading = false; t.title = "Couldn't load"; push(); wc.loadURL(errorPage(desc, u)).catch(() => {}); } });
+  wc.on('before-input-event', (e, i) => {
+    if (i.type !== 'keyDown') return;
+    const k = i.key;
+    if (i.alt && k === 'ArrowLeft') { e.preventDefault(); go('back'); }
+    else if (i.alt && k === 'ArrowRight') { e.preventDefault(); go('fwd'); }
+    else if (k === 'F5' || (i.control && k.toLowerCase() === 'r')) { e.preventDefault(); go('reload'); }
+    else if (i.control && k.toLowerCase() === 'w') { e.preventDefault(); close(t.id); }
+    else if (i.control && k.toLowerCase() === 'l') { e.preventDefault(); host?.webContents.focus(); send('browserFocusUrl', true); }
+  });
+  host.contentView.addChildView(view);
+  view.setVisible(false);
+  tabs.push(t); if (!background || active == null) active = t.id;
+  wc.loadURL(url).catch(() => {});
+  layout(); push();
+  return t.id;
+}
+const escH = (x) => String(x || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function errorPage(desc, u) {
+  return 'data:text/html;charset=utf-8,' + encodeURIComponent(`<!doctype html><meta charset="utf-8"><body style="font:15px Segoe UI,sans-serif;color:#333;display:flex;align-items:center;justify-content:center;height:90vh;text-align:center"><div><h2 style="margin:0 0 8px">Couldn't load this page</h2><div style="color:#777">${escH(u)}<br>${escH(desc)}</div><p style="color:#777">Check the internet light on Today, then press reload.</p></div>`);
+}
+function close(id, quiet) {
+  const i = tabs.findIndex(t => t.id === id); if (i < 0) return;
+  const [t] = tabs.splice(i, 1);
+  try { host?.contentView.removeChildView(t.view); } catch {}
+  try { t.view.webContents.close(); } catch {}
+  if (active === id) active = (tabs[i] || tabs[i - 1])?.id ?? null;
+  if (!quiet) { layout(); push(); }
+}
+function closeAll() { for (const t of [...tabs]) close(t.id, true); active = null; push(); }
+function go(op, arg) {
+  const t = tabs.find(x => x.id === active); const wc = t?.view.webContents;
+  if (op === 'home') { if (wc) wc.loadURL(HOME).catch(() => {}); else open(HOME); return; }
+  if (!wc) return;
+  if (op === 'back' && wc.navigationHistory.canGoBack()) wc.navigationHistory.goBack();
+  if (op === 'fwd' && wc.navigationHistory.canGoForward()) wc.navigationHistory.goForward();
+  if (op === 'reload') { if (/^data:/.test(wc.getURL())) wc.loadURL(t.url).catch(() => {}); else wc.reload(); }
+  if (op === 'stop') wc.stop();
+  if (op === 'load' && isWeb(arg)) wc.loadURL(arg).catch(() => {});
+}
+// Messages from the Browser page in the panel.
+function handle(arg = {}) {
+  switch (arg.op) {
+    case 'state': return state();
+    case 'show': rect = sane(arg.rect); shown = !!rect; if (shown && !tabs.length) open(HOME); layout(); return state();
+    case 'hide': shown = false; layout(); return { ok: true };
+    case 'open': open(arg.url); return state();
+    case 'select': if (tabs.some(t => t.id === arg.id)) { active = arg.id; layout(); push(); } return state();
+    case 'close': close(arg.id); return state();
+    case 'closeAll': closeAll(); return state();
+    case 'external': { const t = tabs.find(x => x.id === active); if (t && isWeb(t.url)) shell.openExternal(t.url); return { ok: true }; }
+    default: go(arg.op, arg.url); return state();
+  }
+}
+function sane(r) {
+  if (!r) return null; const b = { x: Math.round(r.x), y: Math.round(r.y), width: Math.round(r.width), height: Math.round(r.height) };
+  return b.width > 20 && b.height > 20 ? b : null;
+}
+function reset() { for (const t of tabs) { try { t.view.webContents.close(); } catch {} } tabs = []; active = null; shown = false; rect = null; host = null; }
+module.exports = { attach, open, handle, closeAll, reset, HOME, isWeb };

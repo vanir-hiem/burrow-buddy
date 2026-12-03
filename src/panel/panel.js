@@ -309,7 +309,7 @@ api.invoke('config').then(r => { applyUi(r.config.ui); HATS = r.hats; GLASSES = 
   // buttons used across the guide
   document.addEventListener('click', async (e) => {
     const t = e.target.closest('[data-url],[data-path],[data-script],[data-refresh]'); if (!t) return;
-    if (t.dataset.url) api.invoke('openUrl', t.dataset.url);
+    if (t.dataset.url) api.invoke('openUrl', { url: t.dataset.url, shift: e.shiftKey });
     if (t.dataset.path) api.invoke('openPath', t.dataset.path);
     if (t.dataset.refresh) { api.invoke('refresh'); t.textContent = 'Checking… see Home'; }
     if (t.dataset.script) { const old = t.textContent; t.disabled = true; const r = await api.invoke('runScript', t.dataset.script); t.textContent = r.ok ? 'Started ✓' : 'Failed'; t.title = r.msg; setTimeout(() => { t.disabled = false; t.textContent = old; }, 5000); }
@@ -1253,7 +1253,8 @@ function applyUi(ui = {}) {
 function showSet(k) {
   document.querySelectorAll('.setmenu button').forEach(b => b.classList.toggle('on', b.dataset.set === k));
   document.querySelectorAll('.setsec').forEach(x => x.classList.toggle('on', x.id === `set-${k}`));
-  $('#savebar').classList.toggle('hidden', k === 'conn' || k === 'about' || k === 'account');
+  $('#savebar').classList.toggle('hidden', k === 'conn' || k === 'about' || k === 'account' || k === 'links');
+  if (k === 'links') setTimeout(() => window.onLinksSettings?.());
   if (k === 'appearance') setTimeout(() => window.onCharSettings?.());
   if (k === 'about') api.invoke('update').then(R.update);
   if (k === 'about') api.invoke('appInfo').then(a => window.onAbout?.(a));
