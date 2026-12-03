@@ -40,6 +40,7 @@ const phone = require('./core/phone');
 const phoneview = require('./core/phoneview');
 const clanpost = require('./core/clanpost');
 const mascot = require('./core/mascot');
+const character = require('./core/character');
 const isFriend = () => config.get().mode === 'friend';
 
 const WIN_W = 260, WIN_H = 320; // 0.9.1: was 300 x 380
@@ -129,8 +130,26 @@ nativeTheme.on('updated', () => { if (skinState().follow) sendSkin(); });
 // 0.11.0 mascot: the desktop window gets the settings plus a version (the build time), so it reloads after a rebuild
 function mascotState() {
   const m = config.get().mascot || {}, built = mascot.view().built;
+  if (m.kind === 'char') { // 0.12.0: your own character; the model follows what Discord says you're doing
+    if (!charModel.file) return { ...m, kind: 'bidoof', ver: 0 };
+    const cur = character.current();
+    return { ...m, kind: 'char', model: charModel.key, ver: path.basename(charModel.file), activity: charModel.key.startsWith('act-') ? cur.skill : null };
+  }
   return { ...m, kind: m.kind === 'osrs' && built ? 'osrs' : 'bidoof', ver: built?.at || 0 };
 }
+// 0.12.0 character models: build the one for what you're doing now, then tell the desktop window
+const charModel = { key: null, file: null };
+let charBusy = null;
+async function refreshChar() {
+  if (config.get().mascot?.kind !== 'char') return;
+  const key = character.modelKey();
+  const r = await character.model(key);
+  if (!r.ok) { require('./core/errlog').record('Character', r.msg); if (!charModel.file && key !== 'idle') return refreshChar.idle(); return; }
+  if (character.modelKey() !== key) return refreshChar(); // you switched activity while it was building
+  charModel.key = key; charModel.file = r.file; sendMascot();
+}
+refreshChar.idle = async () => { const r = await character.model('idle'); if (r.ok) { charModel.key = 'idle'; charModel.file = r.file; sendMascot(); } };
+function charChanged() { toPanel('char', character.view()); clearTimeout(charBusy); charBusy = setTimeout(() => refreshChar().catch(e => logErr('character', e)), 400); }
 function sendMascot() { toBuddy('mascot', mascotState()); toPanel('mascot', mascot.view()); }
 async function buildMascot(setup) {
   toPanel('mascot', { ...mascot.view(), building: true });
@@ -158,6 +177,28 @@ function wardrobe() {
 function setWear(patch) { config.save({ wear: patch }); sendWear(); }
 
 // ---------- actions (bubble buttons, toasts, panel) ----------
+// 0.12.0: count a minute of play each minute Discord says you're in game; level-ups and clue scrolls go to the desktop
+function startCharacter() {
+  const slugs = () => Object.fromEntries((account.get().skills || []).map(x => [x.skill, x.level]));
+  const weekGains = () => Object.fromEntries((account.get().gains?.week?.skills || []).map(x => [x.skill, x.xp]));
+  const NAMES = { 1359: 'Rune axe', 6739: 'Dragon axe', 23673: 'Crystal axe', 1275: 'Rune pickaxe', 11920: 'Dragon pickaxe', 4587: 'Dragon scimitar', 4151: 'Abyssal whip' };
+  character.init({
+    realSkills: slugs, womGains: weekGains,
+    onChange: () => charChanged(),
+    events: async (e) => {
+      if (e.type === 'level') {
+        const icons = e.items.length ? (await character.icons()) || {} : {}, names = e.items.map(i => icons[i]?.name || NAMES[i]).filter(Boolean);
+        const sk = e.skill[0].toUpperCase() + e.skill.slice(1);
+        if (config.get().mascot?.kind === 'char') toBuddy('mood', { mood: 'cheer', anim: 'joy', message: `${sk} level ${e.level}!${names.length ? ` ${names.slice(-1)[0]} unlocked.` : ''}` });
+        store.log('charLevel', { skill: e.skill, level: e.level }); if (e.items.length) charChanged();
+      }
+      if (e.type === 'clue') toBuddy('clue', { held: character.view().clues.held, tier: e.tier });
+      toPanel('char', character.view());
+    }
+  });
+  setInterval(() => { try { if (character.tick(1)) toPanel('char', character.view()); } catch (e) { logErr('character tick', e); } }, 60e3);
+  refreshChar().catch(e => logErr('character', e));
+}
 async function doAction(id) {
   if (!id) return;
   if (id === 'open-panel') return openPanel();
@@ -191,7 +232,7 @@ function buddyMenu() {
   const w = config.get().wear;
   return Menu.buildFromTemplate([
     { label: 'Feed a berry', click: () => { toBuddy('do', 'feed'); careCount(); wellness.care('feed'); } },
-    { label: config.get().mascot?.kind === 'osrs' ? 'Pet him' : 'Pet Bidoof', click: () => { toBuddy('do', 'pet'); careCount(); wellness.care('pet'); } },
+    { label: ['osrs', 'char'].includes(config.get().mascot?.kind) ? 'Pet him' : 'Pet Bidoof', click: () => { toBuddy('do', 'pet'); careCount(); wellness.care('pet'); } },
     { label: 'Say something', click: () => toBuddy('do', 'cheer') },
     { type: 'separator' },
     { label: 'Hats', submenu: wardrobe().hats.map(([id, label]) => ({ label, type: 'radio', checked: (w.hat || 'none') === id, click: () => setWear({ hat: id === 'none' ? null : id }) })) },
@@ -258,9 +299,17 @@ ipcMain.on('buddy:ignore-mouse', (_e, ignore) => setBuddyMouse(!!ignore));
 ipcMain.on('buddy:drag', (_e, { dx, dy }) => { if (!win) return; const [x, y] = win.getPosition(); win.setPosition(Math.round(x + dx), Math.round(y + dy)); });
 ipcMain.on('buddy:drag-end', () => { if (win) { const [x, y] = win.getPosition(); store.set('window', { x, y }); } });
 ipcMain.on('buddy:action', (_e, id) => doAction(id).catch(e => logErr('action', e)));
-ipcMain.handle('buddy:mascot-data', () => (mascotState().kind === 'osrs' ? mascot.data() : null));
+ipcMain.handle('buddy:mascot-data', async (_e, key) => {
+  const st = mascotState();
+  if (st.kind === 'char') { if (key && key !== charModel.key) { const r = await character.model(key); return r.ok ? mascot.data(r.file) : null; } return mascot.data(charModel.file); }
+  return st.kind === 'osrs' ? mascot.data() : null;
+});
+// 0.12.0 clue scrolls: open one from the desktop, item pictures for the casket window
+ipcMain.handle('buddy:clue-open', () => { const r = character.openClue(); if (r.ok) { toPanel('char', character.view()); if (r.wearable) charChanged(); } return r; });
+ipcMain.handle('buddy:icons', async (_e, ids) => { const all = (await character.icons()) || {}; return Object.fromEntries((ids || []).filter(i => all[i]).map(i => [i, all[i]])); });
 ipcMain.on('buddy:ready', () => {
   sendWear(); toBuddy('skin', skinState()); toBuddy('mascot', mascotState()); if (latest.tips) toBuddy('tips', latest.tips);
+  try { const h = character.view().clues.held; if (h.length) toBuddy('clue', { held: h }); } catch {}
   const p = notify.getProblems(); // anything that broke before Bidoof finished loading
   if (p.length) toBuddy('mood', { mood: 'hurt', message: `${p[0].title}: ${p[0].message}`, actions: p[0].actions });
 });
@@ -283,7 +332,10 @@ async function invoke(_e, ch, arg) {
     case 'skin': return skinState();
     case 'mascot': return mascot.view();
     case 'setMascot': { const p = arg || {}, m = {};
-      if (['bidoof', 'osrs'].includes(p.kind)) m.kind = p.kind;
+      if (['bidoof', 'osrs', 'char'].includes(p.kind)) m.kind = p.kind;
+      if (Array.isArray(p.rest)) { const r = p.rest.filter(x => ['sit', 'cup', 'doze'].includes(x)); m.rest = r.length ? r : ['sit']; }
+      if (['each', '10', '30'].includes(p.restEvery)) m.restEvery = p.restEvery;
+      if ([2, 5, 10].includes(+p.restAfter)) m.restAfter = +p.restAfter;
       if (typeof p.setup === 'string') m.setup = p.setup.trim().slice(0, 120);
       if (['pixel', 'smooth'].includes(p.look)) m.look = p.look;
       if (['S', 'M', 'L'].includes(p.size)) m.size = p.size;
@@ -293,8 +345,20 @@ async function invoke(_e, ch, arg) {
       config.save({ mascot: m });
       const needBuild = (m.kind === 'osrs' && !mascot.view().built) || ('setup' in m && config.get().mascot.kind === 'osrs');
       if (needBuild) return buildMascot();
+      if (m.kind === 'char') { await refreshChar(); return { ok: true, view: mascot.view() }; }
       sendMascot(); return { ok: true, view: mascot.view() }; }
     case 'buildMascot': return buildMascot();
+    // 0.12.0 your character
+    case 'char': return character.view();
+    case 'charIcons': return (await character.icons()) || {};
+    case 'charKits': { const k = await character.kits(); const b = mascot.body(); return k ? { ok: true, ...k, look: character.view().look, real: { female: b.female, kits: b.kits, colors: b.colors || {}, source: b.source } } : { ok: false, msg: "Couldn't read the game files. Open RuneLite once and log in, then try again." }; }
+    case 'charPreview': { const look = arg || {}, r = await character.model('preview', { body: { female: !!look.female, kits: look.kits || {}, colors: look.colors || {} }, eq: [], anims: { idle: 808, wave: 863 } });
+      return r.ok ? { ok: true, data: mascot.data(r.file) } : r; }
+    case 'charModelData': { const r = await character.model('idle'); return r.ok ? mascot.data(r.file) : null; }
+    case 'todayLayout': if (Array.isArray(arg)) store.set('today.layout', arg.filter(x => x && typeof x.id === 'string').slice(0, 20).map(x => ({ id: x.id.slice(0, 20), w: x.w === 2 ? 2 : 1, hidden: !!x.hidden }))); else if (arg === 'reset') store.set('today.layout', null); return store.get('today.layout', null);
+    case 'charLook': { const look = character.setLook(arg); charChanged(); return { ok: true, look, view: character.view() }; }
+    case 'charIdle': { character.setIdle(arg); charChanged(); return { ok: true, view: character.view() }; }
+    case 'charOpenClue': { const r = character.openClue(); if (r.ok) { toPanel('char', character.view()); if (r.wearable) charChanged(); toBuddy('clue', { held: character.view().clues.held }); } return r; }
     case 'mascotPlay': if (Object.prototype.hasOwnProperty.call(mascot.ANIMS, arg)) toBuddy('mascot-play', arg); return { ok: true };
     case 'setSkin': { const p = arg || {}, ui = {};
       for (const k of ['skin', 'skinLight', 'skinDark']) if (SKIN_IDS.includes(p[k])) ui[k] = p[k];
@@ -534,6 +598,7 @@ else {
       temple.start((s) => toPanel('temple', s));
       try { config.backup(); } catch {} setInterval(() => { try { config.backup(); } catch {} }, 6 * 3600e3);
       account.start((s) => toPanel('account', s));
+      startCharacter();
       clan.start((s) => toPanel('clan', s));
       if (process.argv.includes('--panel')) openPanel(process.argv.includes('--tab') ? process.argv[process.argv.indexOf('--tab') + 1] : undefined);
       toPanel('monthly', recap.monthly());

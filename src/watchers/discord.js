@@ -43,6 +43,7 @@ async function start(cb) {
       if (last) { view.lastGeneral = last.createdTimestamp; store.set('dc.lastGeneral', last.createdTimestamp); }
     } catch {}
     await refreshEvents();
+    try { const me = guild.members.cache.get(owner()); if (me?.presence) require('../core/character').presence(me.presence.activities); } catch {}
     stats(); onView(view);
   });
   client.on(Events.GuildMemberAdd, (m) => {
@@ -81,6 +82,8 @@ async function start(cb) {
     if (ch === c().streamAlertsChannelName && /pingcord/i.test(msg.author.username)) store.set('dc.lastPingcord', Date.now());
   });
   client.on(Events.PresenceUpdate, (_old, p) => {
+    // 0.12.0: your own status (RuneLite's Discord plugin) drives your character's time, levels and animations
+    if (p.userId === owner() && p.guild?.id === c().guildId) { try { require('../core/character').presence(p.activities); } catch {} }
     const m = p.member; if (!m?.user?.bot || p.guild?.id !== c().guildId) return;
     const name = m.displayName || m.user.username;
     if (!c().watchBots.some(b => b.toLowerCase() === name.toLowerCase() || b.toLowerCase() === m.user.username.toLowerCase())) return;

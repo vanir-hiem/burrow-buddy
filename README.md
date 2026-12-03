@@ -8,6 +8,19 @@ Run **Bidoof-Buddy-Setup-0.7.0.exe** (no admin needed). It adds a desktop and St
 First run asks if you run the server or are a clanmate. Clanmates get the lite edition (clan events, ironman timers, pep talks, and a single "is The Burrow up?" light).
 Uninstall from Windows Settings → Apps. start.bat still works too.
 
+## New in 0.12.0: your own character, levelled by playing
+
+- **My character** (Settings → Appearance → Mascot): a character that earns levels, gear and clue scrolls from the time your **Discord status** shows you playing. RuneLite's Discord plugin puts "Training: Woodcutting" or the boss you're at in your status; the app's Discord bot sees it (Presence permission).
+- **Levels per skill**: each skill's 99 takes a tenth of a typical player's hours (Runecraft about 40 h), with early levels quick and the last ones slow, like the game. Combat time is split across your combat skills by what you gained this week on Wise Old Man.
+- **Gear** unlocks at its real level requirement, and your real (hiscores) level must be there too. While you train, he wears his best gear for that skill and plays its official animation (Lumberjack and his best hatchet, Prospector and his best pickaxe, armour and weapon for fighting). When you're not playing he wears the look you picked.
+- **Level-ups**: a speech bubble and Jump for joy. A new tool goes straight into his hand.
+- **Clue scrolls**: about one every 45 minutes of play (easy to master). The scroll lies next to him; click it for an OSRS-style casket. Mostly coins and junk, sometimes a wearable reward, very rarely 3rd age. Wearable finds join your unlocks.
+- **Rest**: he sits down once, then loops a rest animation (the old sit loop bug is fixed). Tick Sit on the ground, Tea break and Doze off; he takes turns. Pick how long before he rests and how often he changes.
+- **Adventurer → Character**: make him (body parts and the game's hair, clothes and skin colours, or copy your real look from Fashionscape) and dress him, with a search over everything you've unlocked.
+- **In game / In app switch** on Today's Adventurer card (top left, the card keeps its size) and on Adventurer's Overview, Skills, Bosses and Clog. Progress is in game only. Your character also replaces the Blender model on the Adventurer card.
+- **Today is modular**: press **Arrange** to move the cards below the Adventurer card (drag or arrows), make them full or half width, hide them or add them back, or go back to the default. New optional card: **My character**.
+- Discord event rows on Today no longer cut off the LIVE label.
+
 ## New in 0.11.0: your OSRS character as the mascot
 
 - **Settings → Appearance → Mascot**: pick **Bidoof** (still the default) or **Your OSRS character**.

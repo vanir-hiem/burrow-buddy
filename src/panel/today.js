@@ -63,18 +63,21 @@
     $('#av-reset').classList.toggle('hidden', !r.custom);
     window.onAvatar?.(r);
   }
-  async function remountModel() {
+  async function remountModel(r) {
+    // 0.12.0: your character stands here instead of the Blender model (unless you picked your own .glb)
+    const av = r || await api.invoke('avatar'); if (!(av?.custom && av.kind === 'model') && window.mountFeChar && await window.mountFeChar()) return;
+    window.unmountFeChar?.();
     const buf = await api.invoke('charModel'); const el = $('#char3d');
     el.querySelectorAll('canvas').forEach(c => c.remove()); el.classList.remove('failed');
     if (buf && window.mountCharacter) { try { window.mountCharacter(el, buf, { speed: document.body.classList.contains('calm') ? 0 : 0.4 }); } catch { el.classList.add('failed'); } } else el.classList.add('failed');
   }
   $('#av-pick').addEventListener('click', async (e) => {
     e.stopPropagation(); const r = await api.invoke('avatar', { op: 'pick' });
-    if (r?.msg) toast(r.msg); if (!r?.ok) return; avatar(r); if (r.kind === 'model') remountModel();
+    if (r?.msg) toast(r.msg); if (!r?.ok) return; avatar(r); if (r.kind === 'model') remountModel(r);
   });
-  $('#av-reset').addEventListener('click', async (e) => { e.stopPropagation(); avatar(await api.invoke('avatar', { op: 'reset' })); remountModel(); });
+  $('#av-reset').addEventListener('click', async (e) => { e.stopPropagation(); const r = await api.invoke('avatar', { op: 'reset' }); avatar(r); remountModel(r); });
   api.invoke('avatar').then(avatar);
-  window.TodayAvatar = { pick: () => $('#av-pick').click(), reset: () => $('#av-reset').click() };
+  window.TodayAvatar = { pick: () => $('#av-pick').click(), reset: () => $('#av-reset').click(), remount: remountModel };
 
   // ---------- Discord card ----------
   const QA = [['announce', 'qa-announce.png', 'Announcement'], ['botw', 'qa-botw.png', 'Start BOTW'], ['sotw', 'qa-sotw.png', 'Start SOTW'], ['event', 'qa-event.png', 'Event'], ['shout', 'qa-shout.png', 'Shoutout'], ['give', 'qa-give.png', 'Giveaway']];

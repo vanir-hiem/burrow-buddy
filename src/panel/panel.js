@@ -850,6 +850,7 @@ function showIronSub(s) {
   document.querySelectorAll('#iron-nav button').forEach(x => x.classList.toggle('on', x.dataset.isub === s));
   document.querySelectorAll('.isub').forEach(x => x.classList.toggle('on', x.id === `isub-${s}`));
   fitSubnav($('#iron-nav'));
+  window.onIronSub?.(s); // 0.12.0: In game / In app switch
 }
 document.querySelectorAll('#iron-nav button').forEach(b => b.addEventListener('click', () => showIronSub(b.dataset.isub)));
 $('#q-iron').addEventListener('click', (e) => { if (e.target.closest('button,a')) return; showTab('iron'); showIronSub('overview'); });
@@ -890,7 +891,7 @@ document.addEventListener('click', async (e) => {
 document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.dataset?.jftext) document.querySelector(`[data-jfsend="${CSS.escape(e.target.dataset.jftext)}"]`)?.click(); });
 
 // ---------- 3D character on the Home card ----------
-api.invoke('charModel').then((buf) => { if (buf && window.mountCharacter) { try { window.mountCharacter($('#char3d'), buf, { speed: document.body.classList.contains('calm') ? 0 : 0.4 }); } catch (e) { $('#char3d').classList.add('failed'); } } else $('#char3d').classList.add('failed'); });
+setTimeout(() => window.TodayAvatar?.remount?.()); // 0.12.0: your character, or your own .glb, or the old model
 
 // ---------- live Server Master Reference (Word file) ----------
 (function serverDoc() {
@@ -1436,9 +1437,10 @@ let mzV = null;
 const mzAgo = (t) => { const m = Math.round((Date.now() - t) / 60e3); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
 
 function paintMascot(v) {
-  if (!v || !v.mascot) return; mzV = v; const m = v.mascot, osrs = m.kind === 'osrs';
-  $('#mz-pick').innerHTML = `<button type="button" data-mz-kind="bidoof" class="${!osrs ? 'on' : ''}"><div class="mini"><img src="../phone/bidoof.png" alt=""></div><b>Bidoof</b><small>The original</small></button>`
-    + `<button type="button" data-mz-kind="osrs" class="${osrs ? 'on' : ''}"><div class="mini"><img src="../assets/clan/icons/ironman-helm.png" alt=""></div><b>Your OSRS character</b><small>${v.built ? esc(v.built.setup || 'No gear') + ' · ' + v.built.anims.length + ' animations' : 'Built from your game files'}</small></button>`;
+  if (!v || !v.mascot) return; mzV = v; const m = v.mascot, osrs = m.kind === 'osrs', mine = m.kind === 'char';
+  $('#mz-pick').innerHTML = `<button type="button" data-mz-kind="bidoof" class="${!osrs && !mine ? 'on' : ''}"><div class="mini"><img src="../phone/bidoof.png" alt=""></div><b>Bidoof</b><small>The original</small></button>`
+    + `<button type="button" data-mz-kind="osrs" class="${osrs ? 'on' : ''}"><div class="mini"><img src="../assets/clan/icons/ironman-helm.png" alt=""></div><b>Copy my real look</b><small>${v.built ? esc(v.built.setup || 'No gear') + ' · ' + v.built.anims.length + ' animations' : 'Your body and an Inventory Setup'}</small></button>`
+    + `<button type="button" data-mz-kind="char" class="${mine ? 'on' : ''}"><div class="mini"><img src="../assets/clan/skills/woodcutting.png" alt=""></div><b>My character</b><small>Levels and gear from your play time</small></button>`;
   const b = v.built, st = [];
   if (v.building) st.push('<b>Building your character…</b> a few seconds.');
   else if (!v.runelite) st.push("RuneLite isn't on this PC, so there's nothing to build from yet.");
@@ -1446,7 +1448,13 @@ function paintMascot(v) {
   else if (osrs && b) st.push(`Built ${mzAgo(b.at)}${b.setup ? ' in your <b>' + esc(b.setup) + '</b> setup' : ''}. Body: ${b.body ? 'your own (from Fashionscape)' : 'the default'}; skin and hair colours are the defaults.`);
   if (b?.log?.length) st.push(`<span class="warn">${b.log.length} part${b.log.length > 1 ? 's' : ''} couldn't be read: ${esc(b.log.slice(0, 2).join('; '))}</span>`);
   $('#mz-status').innerHTML = st.join(' ');
-  $('#mz-opts').classList.toggle('hidden', !osrs);
+  $('#mz-opts').classList.toggle('hidden', !osrs && !mine);
+  document.querySelectorAll('#mz-opts .mz-osrs').forEach(x => x.classList.toggle('hidden', !osrs));
+  document.querySelectorAll('#mz-opts .mz-char').forEach(x => x.classList.toggle('hidden', !mine));
+  const RN = { sit: 'Sit on the ground', cup: 'Tea break', doze: 'Doze off' }, rest = m.rest || ['sit'];
+  $('#mz-rest').innerHTML = Object.entries(RN).map(([k, n]) => `<label><input type="checkbox" data-mz-rest="${k}" ${rest.includes(k) ? 'checked' : ''}>${n}</label>`).join('');
+  $('#mz-restafter').value = String(m.restAfter || 5); $('#mz-restevery').value = m.restEvery || '10';
+  if (mine) $('#mz-status').innerHTML = "Your own character. He trains what Discord says you're training, in his best gear for it; otherwise he wears the look you picked.";
   const sel = $('#mz-setup'); sel.innerHTML = '<option value="">No gear (just your body)</option>' + v.setups.map(n => `<option>${esc(n)}</option>`).join('');
   sel.value = v.setups.includes(m.setup) ? m.setup : ''; sel.disabled = v.building; $('#mz-build').disabled = v.building || !v.cache;
   document.querySelectorAll('#mz-look button').forEach(x => x.classList.toggle('on', x.dataset.v === m.look));
@@ -1465,6 +1473,10 @@ $('#mz-look').addEventListener('click', e => { const b = e.target.closest('butto
 $('#mz-size').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setMascot({ size: b.dataset.v }); });
 $('#mz-face').addEventListener('change', e => setMascot({ face: +e.target.value }));
 $('#mz-every').addEventListener('change', e => setMascot({ every: e.target.value }));
+$('#mz-rest').addEventListener('change', () => { const r = [...document.querySelectorAll('[data-mz-rest]:checked')].map(x => x.dataset.mzRest); if (!r.length) { toast('Pick at least one.'); paintMascot(mzV); return; } setMascot({ rest: r }); });
+$('#mz-restafter').addEventListener('change', e => setMascot({ restAfter: +e.target.value }));
+$('#mz-restevery').addEventListener('change', e => setMascot({ restEvery: e.target.value }));
+document.addEventListener('click', e => { if (e.target.closest('[data-isubgo-char]')) { showTab('iron'); showIronSub('char'); } });
 $('#mz-extras').addEventListener('change', () => setMascot({ extras: [...document.querySelectorAll('[data-mz-extra]:checked')].map(x => x.dataset.mzExtra) }));
 $('#mascotcard').addEventListener('click', e => { const b = e.target.closest('[data-mz-play]'); if (b) { e.preventDefault(); api.invoke('mascotPlay', b.dataset.mzPlay); } });
 api.invoke('mascot').then(paintMascot);

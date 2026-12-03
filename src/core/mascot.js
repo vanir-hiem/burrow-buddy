@@ -66,10 +66,10 @@ function setups() {
   return [...seen.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 // Fashionscape saves your real body parts as a Java-serialised HashMap<KitType, Integer>.
-function parseKits(b64) {
+function parseKits(b64, names = KIT_TYPES) {
   let b; try { b = Buffer.from(b64.replace(/-/g, '+').replace(/_/g, '/'), 'base64'); } catch { return null; }
   const out = {}, s = b.toString('latin1');
-  const re = new RegExp('t\\x00[\\s\\S](' + KIT_TYPES.join('|') + ')', 'g'); let m;
+  const re = new RegExp('t\\x00[\\s\\S](' + names.join('|') + ')', 'g'); let m;
   while ((m = re.exec(s))) {
     let i = m.index + m[0].length, v = null;
     if (s.startsWith('sq\x00~\x00', i)) v = b.readInt32BE(i + 6);
@@ -85,33 +85,43 @@ function body() {
     const kt = parseKits(p[k]); if (!kt) continue;
     const kits = {}; const map = { HAIR: 'hair', JAW: 'jaw', TORSO: 'torso', ARMS: 'arms', HANDS: 'hands', LEGS: 'legs', BOOTS: 'boots' };
     for (const [t, n] of Object.entries(map)) if (kt[t] != null) kits[n] = kt[t];
-    return { source: 'Fashionscape', female: kits.torso >= 56, kits };
+    // 0.12.0: the colours too, when Fashionscape has them (HashMap<ColorType, Integer>)
+    const ck = Object.keys(p).find(x => /^fashionscape\.rsprofile\..*\.realColorIds$/.test(x)), cc = ck ? parseKits(p[ck], ['HAIR', 'TORSO', 'LEGS', 'BOOTS', 'SKIN']) : null;
+    const colors = cc ? Object.fromEntries(Object.entries(cc).map(([k, v]) => [k.toLowerCase(), v])) : null;
+    return { source: 'Fashionscape', female: kits.torso >= 56, kits, colors };
   }
   return { source: null, female: false, kits: {} };
 }
 
-let building = null;
+// One background builder at a time; jobs wait their turn. (0.12.0: also item pictures, body kits and the character's models)
+let queue = Promise.resolve(), building = null;
+function run(job, ms = 120e3) {
+  const go = () => new Promise((resolve) => {
+    let done = false; const finish = (r) => { if (done) return; done = true; clearTimeout(t); resolve(r); };
+    const child = utilityProcess.fork(path.join(__dirname, 'osrs-bake.js'), [], { serviceName: 'Bidoof mascot builder', stdio: 'ignore' });
+    const t = setTimeout(() => { try { child.kill(); } catch {} finish({ ok: false, msg: `Building took too long (over ${Math.round(ms / 60e3)} minutes).` }); }, ms);
+    child.on('message', finish);
+    child.on('exit', (code) => finish({ ok: false, msg: `The builder stopped (code ${code}).` }));
+    child.postMessage(job);
+  });
+  const p = queue.then(go, go); queue = p.catch(() => {}); return p;
+}
 function build(opts = {}) {
   if (building) return building;
   const m = config.get().mascot || {}, cache = findCache();
   if (!cache) return Promise.resolve({ ok: false, msg: "Couldn't find the game files. Open RuneLite once and log in, then try again." });
   const want = String(opts.setup ?? m.setup ?? '').trim(), set = want ? setups().find(s => s.name === want) : null;
   const job = { cacheDir: cache.dir, out: outFile(), body: body(), eq: set ? set.eq : [], anims: ANIMS };
-  building = new Promise((resolve) => {
-    let done = false; const finish = (r) => { if (done) return; done = true; building = null; clearTimeout(t);
-      if (r.ok) store.set('mascot.built', { at: Date.now(), setup: set?.name || '', worn: r.worn, anims: Object.keys(r.anims || {}), bytes: r.bytes, ms: r.ms, log: r.log, body: job.body.source });
-      resolve(r.ok ? { ok: true, setup: set?.name || '', worn: r.worn, anims: Object.keys(r.anims), log: r.log } : { ok: false, msg: r.msg || 'Building failed.' }); };
-    const child = utilityProcess.fork(path.join(__dirname, 'osrs-bake.js'), [], { serviceName: 'Bidoof mascot builder', stdio: 'ignore' });
-    const t = setTimeout(() => { try { child.kill(); } catch {} finish({ ok: false, msg: 'Building took too long (over 2 minutes).' }); }, 120e3);
-    child.on('message', finish);
-    child.on('exit', (code) => finish({ ok: false, msg: `The builder stopped (code ${code}).` }));
-    child.postMessage(job);
+  building = run(job).then((r) => {
+    building = null;
+    if (r.ok) store.set('mascot.built', { at: Date.now(), setup: set?.name || '', worn: r.worn, anims: Object.keys(r.anims || {}), bytes: r.bytes, ms: r.ms, log: r.log, body: job.body.source });
+    return r.ok ? { ok: true, setup: set?.name || '', worn: r.worn, anims: Object.keys(r.anims), log: r.log } : { ok: false, msg: r.msg || 'Building failed.' };
   });
   return building;
 }
 // The built file, unpacked, for the desktop window (an ArrayBuffer crosses IPC fine).
-function data() {
-  try { const b = zlib.inflateSync(fs.readFileSync(outFile())); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); } catch { return null; }
+function data(file = outFile()) {
+  try { const b = zlib.inflateSync(fs.readFileSync(file)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); } catch { return null; }
 }
 function view() {
   const m = config.get().mascot || {}, cache = findCache(), bd = body();
@@ -119,4 +129,4 @@ function view() {
     setups: setups().map(s => s.name), body: { source: bd.source, female: bd.female }, built: fs.existsSync(outFile()) ? store.get('mascot.built', null) : null,
     building: !!building, extras: EXTRAS, moods: MOODS };
 }
-module.exports = { view, build, data, findCache, setups, body, parseKits, readProps, ANIMS };
+module.exports = { run, view, build, data, findCache, setups, body, parseKits, readProps, ANIMS };
