@@ -74,7 +74,7 @@ window.Mascot3D = { SIZES, create(host, buf, opts = {}) {
   function tick(t) {
     if (stop) return; requestAnimationFrame(tick);
     if (cur && t >= nextAt) {
-      if (fi + 1 >= cur.frames.length) { if (loop) fi = 0; else { const d = onDone; onDone = null; nextAt = Infinity; if (d) d(); } }
+      if (fi + 1 >= cur.frames.length) { if (loop) fi = cur.step > 0 ? cur.frames.length - cur.step : 0; else { const d = onDone; onDone = null; nextAt = Infinity; if (d) d(); } }
       else fi++;
       if (cur && nextAt !== Infinity) nextAt = t + cur.lengths[fi] * TICK;
       dirty = true;

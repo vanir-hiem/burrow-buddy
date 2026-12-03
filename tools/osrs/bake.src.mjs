@@ -82,7 +82,10 @@ async function bake(job) {
     try {
       const { vertexData, lengths } = await model.loadAnimation(cache, id, false, false);
       if (!vertexData?.length) throw new Error('no frames');
-      anims[name] = { id, frames: vertexData.map((v, i) => addFrame(`${id}:${i}`, v)), lengths: lengths.map(l => Math.max(1, l | 0)) };
+      // frameStep: when the game loops this animation it goes back only this many frames (the sit emote
+      // sits down once, then loops just the seated part). 0 = loop from the start.
+      let step = 0; try { const seq = (await cache.getFile(IndexType.CONFIGS.id, ConfigType.SEQUENCE.id, id)).def; if (seq.frameStep > 0 && seq.frameStep < vertexData.length) step = seq.frameStep; } catch {}
+      anims[name] = { id, frames: vertexData.map((v, i) => addFrame(`${id}:${i}`, v)), lengths: lengths.map(l => Math.max(1, l | 0)), step };
     } catch (e) { log.push(`anim ${name} (${id}): ${e.message || e}`); }
   }
   // bounds of the standing pose (first idle frame), for framing and the bubble
