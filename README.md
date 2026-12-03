@@ -8,6 +8,14 @@ Run **Bidoof-Buddy-Setup-0.7.0.exe** (no admin needed). It adds a desktop and St
 First run asks if you run the server or are a clanmate. Clanmates get the lite edition (clan events, ironman timers, pep talks, and a single "is The Burrow up?" light).
 Uninstall from Windows Settings → Apps. start.bat still works too.
 
+## New in 0.9.1: Bidoof's bubble stays out of your way
+
+- **Lower bubble**: Bidoof's speech bubble now sits just above his head (or his hat) instead of floating high above him. It stays put while he hops.
+- **Clicks go through**: the bubble's text, padding and the empty space around Bidoof no longer block your desktop. Only Bidoof himself, the bubble's buttons and its new close button catch clicks.
+- **Close button**: hover a bubble to show a small ✕ in its corner.
+- **Never stuck**: if Windows misses the mouse leaving Bidoof, he hands clicks back to the desktop within a tenth of a second.
+- Bidoof's window is smaller (260 × 320 instead of 300 × 380). He stays where you put him.
+
 ## New in 0.9.0: setup, diagnostics, Slayer and stuck downloads
 
 - **Set up Bidoof** card at the top of Settings → Connections: one step at a time (RSN, RuneLite, updates, The Burrow apps, Discord bot, Notion, webhooks, phone alerts). Set up jumps to the right row, Skip and Hide are remembered, and at the end it lists what each connection turned on.

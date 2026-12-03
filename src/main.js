@@ -41,14 +41,19 @@ const phoneview = require('./core/phoneview');
 const clanpost = require('./core/clanpost');
 const isFriend = () => config.get().mode === 'friend';
 
-const WIN_W = 300, WIN_H = 380;
+const WIN_W = 260, WIN_H = 320; // 0.9.1: was 300 x 380
 let win, panel, tray;
 const latest = {}; // last payload per topic, so a freshly opened panel gets everything
 
 // ---------- windows ----------
 function createBuddy() {
   const wa = screen.getPrimaryDisplay().workArea;
-  const saved = store.get('window', null);
+  let saved = store.get('window', null);
+  if (saved && !store.get('windowV2')) {   // 0.9.1: window got smaller; keep his feet on the same spot
+    saved = { x: saved.x + (300 - WIN_W) / 2, y: saved.y + (380 - WIN_H) };
+    store.set('window', saved);
+  }
+  store.set('windowV2', true);
   const onScreen = saved && screen.getAllDisplays().some(d => saved.x >= d.bounds.x - 50 && saved.x < d.bounds.x + d.bounds.width && saved.y >= d.bounds.y - 50 && saved.y < d.bounds.y + d.bounds.height);
   win = new BrowserWindow({
     width: WIN_W, height: WIN_H,
@@ -211,7 +216,21 @@ function updateTrayTooltip() {
 }
 
 // ---------- IPC ----------
-ipcMain.on('buddy:ignore-mouse', (_e, ignore) => win?.setIgnoreMouseEvents(ignore, { forward: true }));
+// 0.9.1: the buddy window only takes the mouse over Bidoof or a bubble button. Windows sometimes misses the
+// "mouse left" event on a see-through window, so while it takes the mouse we check the cursor every 100 ms
+// and hand clicks back to the desktop as soon as it is outside the window.
+let mouseWatch = null;
+function setBuddyMouse(ignore) {
+  if (!win || win.isDestroyed()) return;
+  win.setIgnoreMouseEvents(ignore, { forward: true });
+  clearInterval(mouseWatch); mouseWatch = null;
+  if (!ignore) mouseWatch = setInterval(() => {
+    if (!win || win.isDestroyed()) { clearInterval(mouseWatch); mouseWatch = null; return; }
+    const p = screen.getCursorScreenPoint(), b = win.getBounds();
+    if (p.x < b.x || p.y < b.y || p.x >= b.x + b.width || p.y >= b.y + b.height) { setBuddyMouse(true); win.webContents.send('buddy:unhot'); }
+  }, 100);
+}
+ipcMain.on('buddy:ignore-mouse', (_e, ignore) => setBuddyMouse(!!ignore));
 ipcMain.on('buddy:drag', (_e, { dx, dy }) => { if (!win) return; const [x, y] = win.getPosition(); win.setPosition(Math.round(x + dx), Math.round(y + dy)); });
 ipcMain.on('buddy:drag-end', () => { if (win) { const [x, y] = win.getPosition(); store.set('window', { x, y }); } });
 ipcMain.on('buddy:action', (_e, id) => doAction(id).catch(e => logErr('action', e)));

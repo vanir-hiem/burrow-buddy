@@ -2,13 +2,18 @@
 <html><head><meta charset="utf-8"><title>Bidoof</title>
 <style>
   html,body{margin:0;height:100%;background:transparent;overflow:hidden;user-select:none;-webkit-user-select:none}
-  #stage{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:6px}
-  #bubble{position:relative;max-width:230px;margin-bottom:6px;padding:9px 12px;background:#fff7e6;color:#4a3320;
+  #stage{position:absolute;inset:0}
+  /* 0.9.1: the bubble sits just above Bidoof's head (bottom is set from buddy.js) and only its buttons catch clicks */
+  #bubble{position:absolute;z-index:2;left:50%;bottom:120px;width:max-content;max-width:206px;padding:9px 12px;background:#fff7e6;color:#4a3320;
     border:3px solid #4a3320;border-radius:10px;font:600 13px/1.35 "Segoe UI",system-ui,sans-serif;text-align:center;
-    opacity:0;transform:translateY(6px);transition:opacity .2s,transform .2s;pointer-events:none;box-shadow:3px 3px 0 rgba(0,0,0,.25)}
-  #bubble.show{opacity:1;transform:none;pointer-events:auto}
+    opacity:0;transform:translate(-50%,6px);transition:opacity .2s,transform .2s,bottom .15s;pointer-events:none;box-shadow:3px 3px 0 rgba(0,0,0,.25)}
+  #bubble.show{opacity:1;transform:translate(-50%,0)}
+  #bubble.show button{pointer-events:auto}
   #bubble::after{content:"";position:absolute;left:50%;bottom:-11px;margin-left:-8px;border:8px solid transparent;border-top-color:#4a3320;border-bottom:0}
-  #wrap{position:relative;cursor:pointer}
+  #wrap{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);cursor:pointer}
+  #bubble-x{position:absolute;top:-10px;right:-10px;width:20px;height:20px;padding:0;border-radius:50%;border:2px solid #4a3320;background:#fff7e6;color:#4a3320;font:700 11px/16px "Segoe UI",sans-serif;text-align:center;cursor:pointer;opacity:0;transition:opacity .15s}
+  #bubble.hov #bubble-x{opacity:1}
+  #bubble-x:hover{background:#4a3320;color:#fff7e6}
   canvas{display:block;image-rendering:pixelated}
   #zzz{position:absolute;right:4px;bottom:78px;font:700 16px "Segoe UI",sans-serif;color:#7a8cff;opacity:0;pointer-events:none}
   #zzz.on{animation:z 2.4s infinite}
@@ -27,7 +32,7 @@
   @keyframes loot{0%{opacity:0;transform:translateY(10px) scale(.6)}15%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0;transform:translateY(-30px)}}
 </style></head>
 <body><div id="stage">
-  <div id="bubble"><div id="bubble-text"></div><div id="bubble-actions"></div></div>
+  <div id="bubble"><button id="bubble-x" title="Close">✕</button><div id="bubble-text"></div><div id="bubble-actions"></div></div>
   <div id="wrap"><canvas id="cv"></canvas><div id="zzz">z Z</div><div id="dot"></div><div id="fx"></div></div>
 </div>
 <script src="messages.js"></script>
