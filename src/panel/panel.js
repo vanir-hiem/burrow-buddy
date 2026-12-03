@@ -1439,8 +1439,8 @@ const mzAgo = (t) => { const m = Math.round((Date.now() - t) / 60e3); return m <
 function paintMascot(v) {
   if (!v || !v.mascot) return; mzV = v; const m = v.mascot, osrs = m.kind === 'osrs', mine = m.kind === 'char';
   $('#mz-pick').innerHTML = `<button type="button" data-mz-kind="bidoof" class="${!osrs && !mine ? 'on' : ''}"><div class="mini"><img src="../phone/bidoof.png" alt=""></div><b>Bidoof</b><small>The original</small></button>`
-    + `<button type="button" data-mz-kind="osrs" class="${osrs ? 'on' : ''}"><div class="mini"><img src="../assets/clan/icons/ironman-helm.png" alt=""></div><b>Copy my real look</b><small>${v.built ? esc(v.built.setup || 'No gear') + ' · ' + v.built.anims.length + ' animations' : 'Your body and an Inventory Setup'}</small></button>`
-    + `<button type="button" data-mz-kind="char" class="${mine ? 'on' : ''}"><div class="mini"><img src="../assets/clan/skills/woodcutting.png" alt=""></div><b>My character</b><small>Levels and gear from your play time</small></button>`;
+    + `<button type="button" data-mz-kind="osrs" class="${osrs ? 'on' : ''}"><div class="mini"><img src="../assets/clan/icons/ironman-helm.png" alt=""></div><b>Real look (In game)</b><small>${v.built ? esc(v.built.setup || 'No gear') + ' · ' + v.built.anims.length + ' animations' : 'Your body and an Inventory Setup'}</small></button>`
+    + `<button type="button" data-mz-kind="char" class="${mine ? 'on' : ''}"><div class="mini"><img src="../assets/clan/skills/woodcutting.png" alt=""></div><b>My character (In app)</b><small>The one you made, with gear from your play time</small></button>`;
   const b = v.built, st = [];
   if (v.building) st.push('<b>Building your character…</b> a few seconds.');
   else if (!v.runelite) st.push("RuneLite isn't on this PC, so there's nothing to build from yet.");

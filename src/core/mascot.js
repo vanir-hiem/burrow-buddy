@@ -78,6 +78,21 @@ function parseKits(b64, names = KIT_TYPES) {
   }
   return Object.keys(out).length ? out : null;
 }
+// 0.12.1: a helmet hides your hair (and a full helm your beard), so the game saves no kit for them.
+// Remember the last ones we saw; otherwise use your made character's, otherwise the game's default.
+const DEF_HIDDEN = { m: { hair: 5, jaw: 10 }, f: { hair: 45 } };
+function fillHidden(kits, female) {
+  const mem = store.get('mascot.realKits', null) || {}, sx = female ? 'f' : 'm', seen = {}, filled = [];
+  for (const k of Object.keys(DEF_HIDDEN[sx])) {
+    if (kits[k] != null) { seen[k] = kits[k]; continue; }
+    const made = store.get('char', null)?.look;
+    const v = mem[sx]?.[k] ?? (made && !!made.female === female ? made.kits?.[k] : null) ?? DEF_HIDDEN[sx][k];
+    if (v != null && v >= 0) { kits[k] = v; filled.push(k); }
+  }
+  if (Object.keys(seen).length && JSON.stringify({ ...mem[sx], ...seen }) !== JSON.stringify(mem[sx] || {})) store.set('mascot.realKits', { ...mem, [sx]: { ...mem[sx], ...seen } });
+  Object.defineProperty(kits, '_filled', { value: filled, enumerable: false });
+  return kits;
+}
 function body() {
   for (const f of propsFiles()) {
     const p = readProps(f);
@@ -88,7 +103,8 @@ function body() {
     // 0.12.0: the colours too, when Fashionscape has them (HashMap<ColorType, Integer>)
     const ck = Object.keys(p).find(x => /^fashionscape\.rsprofile\..*\.realColorIds$/.test(x)), cc = ck ? parseKits(p[ck], ['HAIR', 'TORSO', 'LEGS', 'BOOTS', 'SKIN']) : null;
     const colors = cc ? Object.fromEntries(Object.entries(cc).map(([k, v]) => [k.toLowerCase(), v])) : null;
-    return { source: 'Fashionscape', female: kits.torso >= 56, kits, colors };
+    const female = kits.torso >= 56;
+    return { source: 'Fashionscape', female, kits: fillHidden(kits, female), colors, filled: kits._filled };
   }
   return { source: null, female: false, kits: {} };
 }

@@ -192,6 +192,18 @@
     if (t.dataset.csave) { const k = t.dataset.csave; const v = await api.invoke('iron', { edit: { [k]: readChores(k).filter(c => c.name.trim()) } }); const card = k === 'daily' ? 'dailycard' : 'weeklycard'; $(`#${card}`).classList.remove('editing'); $(`[data-edit=${card}]`).textContent = 'Edit'; R.iron(v); toast('Saved'); }
   });
 
+  // 0.12.1: Daily and Weekly chores share one card, with a tab each (the tab you used last is remembered)
+  function choreTab(k) {
+    k = k === 'weekly' ? 'weekly' : 'daily';
+    document.querySelectorAll('[data-ctab]').forEach(b => b.classList.toggle('on', b.dataset.ctab === k));
+    document.querySelectorAll('[data-cpane]').forEach(p => { p.hidden = p.dataset.cpane !== k; if (p.hidden && p.classList.contains('editing')) { p.classList.remove('editing'); paintIron(data.iron); } });
+    const ed = $('#ch-edit'); if (ed) { ed.dataset.edit = `${k}card`; ed.textContent = editing(`${k}card`) ? 'Done' : 'Edit'; }
+    if ($('#ch-reset')) $('#ch-reset').textContent = k === 'weekly' ? 'resets Tue 6 PM Central' : 'resets 6 PM Central';
+    if ($('#ch-ico')) $('#ch-ico').src = `../assets/today/t-${k}.png`;
+    try { localStorage.setItem('bb.choreTab', k); } catch {}
+  }
+  document.addEventListener('click', (e) => { const b = e.target.closest('[data-ctab]'); if (b) { e.stopPropagation(); choreTab(b.dataset.ctab); } });
+  try { choreTab(localStorage.getItem('bb.choreTab')); } catch { choreTab('daily'); }
   window.Today = { fe, dc, jf };
   api.onData((topic) => { if (topic === 'wom') dc(); if (topic === 'moments') loadPet(); });
   loadPet();

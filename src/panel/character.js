@@ -20,6 +20,7 @@
     mode = m; try { localStorage.setItem('bb.feMode', m); } catch {}
     document.querySelectorAll('.modetog button, #fe-mode button').forEach(b => b.classList.toggle('on', (b.dataset.mode || b.dataset.m) === m));
     todayFe(); onIronSub(curSub());
+    window.TodayAvatar?.remount?.(); // 0.12.1: In game shows your real look, In app the character you made
   }
   const curSub = () => document.querySelector('#iron-nav button.on')?.dataset.isub || 'overview';
   document.addEventListener('click', (e) => { const b = e.target.closest('.modetog button, #fe-mode button'); if (!b || b.disabled) return; e.stopPropagation(); setMode(b.dataset.mode || b.dataset.m); }, true);
@@ -89,14 +90,12 @@
     card.querySelectorAll('.modetog button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
     let app = $('#q-iron-app'); if (!app) { app = document.createElement('div'); app.className = 'fe-info'; app.id = 'q-iron-app'; $('#q-iron-body').after(app); }
     const on = mode === 'app' && !!V;
-    // the card keeps at least the size it has with your real stats, and never cuts anything off
-    if (on && !$('#q-iron-body').classList.contains('hidden') && $('#q-iron-body .fe-a') && card.offsetHeight) card.style.minHeight = card.offsetHeight + 'px';
-    if (!on) card.style.minHeight = '';
+    // 0.12.1: both sides sit in the same spot on the card (CSS), so switching never changes its size
     app.classList.toggle('hidden', !on); $('#q-iron-body').classList.toggle('hidden', on);
-    if (!on) return;
+    if (!V) return; // filled in even while hidden, so the card is the same size on both sides
     const g = gearAll(), sk = [...V.skills].sort((a, b) => b.level - a.level || b.mins - a.mins), last = V.last, lastSk = last?.skill && last.skill !== 'combat' ? last.skill : sk[0]?.skill;
     const maxP = V.skills.reduce((a, s) => a + Math.min(1, s.mins / s.to99), 0) / V.skills.length * 100;
-    const outfits = [[10941, 'Lumberjack', 'woodcutting', 44], [12013, 'Prospector', 'mining', 1], [13258, 'Angler', 'fishing', 34]].filter(([id, , k, r]) => V.skills.find(s => s.skill === k)?.gear.find(x => x.id === id)?.ok);
+    const outfits = (V.outfits || []).filter(o => o.ok), nOut = (V.outfits || []).length || 1;
     const lastFind = V.clues.last?.rare ? V.clues.last : null;
     const goal = (icon, name, right, p, sub) => `<div class="fe-goal${sub ? ' link' : ''}"${sub ? ` data-feapp="${sub}" title="Open Adventurer"` : ''}>${icon}<div><div class="t"><b>${name}</b><span>${right}</span></div>${p != null ? pbar(p) : ''}</div></div>`;
     app.innerHTML = `
@@ -106,7 +105,7 @@
       <div class="fe-b">
         ${goal(ic(6568), 'Max cape', `${maxP.toFixed(1)}%`, maxP, 'skills')}
         ${goal(ic(6739), 'Gear unlocked', `${g.got} / ${g.all}`, g.got / Math.max(1, g.all) * 100, 'clog')}
-        ${goal(ic(10941), 'Skill outfits', `${outfits.length} / 3${outfits.length ? ' · ' + outfits.map(o => o[1]).join(', ') : ''}`, outfits.length / 3 * 100)}
+        ${goal(ic(outfits[0]?.items[0].id || 12013), 'Skill outfits', `${outfits.length} / ${nOut}${outfits.length ? ' · ' + outfits.map(o => o.name.split(' ')[0]).join(', ') : ''}`, outfits.length / nOut * 100, 'char')}
         ${goal(ic(2801), 'Clue finds', `${opened()} opened · ${findsN()} rare`, null, 'clog')}
       </div>
       <div class="fe-a2"><div class="fe-wk"><div class="wkh">${V.now?.skill ? nowLine() : 'Highest levels'} <span>${V.now?.skill && V.now.since ? 'for ' + hm((Date.now() - V.now.since) / 60e3) : 'from your Discord status'}</span></div><div class="wkg">
@@ -122,7 +121,7 @@
   let feM = null, feTurn = 0, feEmote = 0;
   async function mountFeChar() {
     if (!window.Mascot3D) return false;
-    const buf = await api.invoke('charModelData'); if (!buf) return false;
+    const want = mode === 'app' ? 'charModelData' : 'realModelData', buf = await api.invoke(want); if (!buf || want !== (mode === 'app' ? 'charModelData' : 'realModelData')) return !!buf;
     const el = $('#char3d'); el.querySelectorAll('canvas').forEach(c => c.remove()); el.classList.remove('failed'); el.classList.add('m3');
     unmountFeChar(true);
     const st = $('#fe-stage'), h = Math.max(200, Math.min(320, (st?.clientHeight || 260) - 6)), w = Math.max(150, Math.min(220, st?.clientWidth || 180));
@@ -152,7 +151,8 @@
   const layoutNow = () => [...mods.children].map(m => ({ id: m.dataset.id, w: +m.dataset.w, hidden: m.hidden }));
   function applyLayout(L) {
     if (!mods) return;
-    for (const x of L || DEF) { const m = mods.querySelector(`.mod[data-id="${x.id}"]`); if (!m) continue; m.dataset.w = x.w; m.hidden = !!x.hidden; m.querySelector('[data-mwide]').textContent = x.w === 2 ? 'Width: full' : 'Width: half'; mods.appendChild(m); }
+    const seen = new Set(); L = (L || DEF).map(x => (x.id === 'daily' || x.id === 'weekly') ? { ...x, id: 'chores' } : x).filter(x => !seen.has(x.id) && seen.add(x.id));
+    for (const x of L) { const m = mods.querySelector(`.mod[data-id="${x.id}"]`); if (!m) continue; m.dataset.w = x.w; m.hidden = !!x.hidden; m.querySelector('[data-mwide]').textContent = x.w === 2 ? 'Width: full' : 'Width: half'; mods.appendChild(m); }
     paintHidden();
   }
   function paintHidden() {
@@ -189,9 +189,21 @@
   }
 
   // ---------- Character tab: make him ----------
-  const PARTS = [['hair', 'Hair', 0], ['jaw', 'Jaw', 1], ['torso', 'Torso', 2], ['arms', 'Arms', 3], ['hands', 'Hands', 4], ['legs', 'Legs', 5], ['boots', 'Feet', 6]];
+  const PARTS = [['hair', 'Hair', 0], ['jaw', 'Beard', 1], ['torso', 'Torso', 2], ['arms', 'Arms', 3], ['hands', 'Hands', 4], ['legs', 'Legs', 5], ['boots', 'Feet', 6]];
   const DEFK = { m: { hair: 5, jaw: 10, torso: 18, arms: 26, hands: 33, legs: 36, boots: 42 }, f: { hair: 45, jaw: -1, torso: 56, arms: 61, hands: 67, legs: 70, boots: 79 } };
   const CNAMES = [['hair', 'Hair'], ['torso', 'Torso'], ['legs', 'Legs'], ['boots', 'Feet'], ['skin', 'Skin']];
+  // 0.12.1: colour names, in the order of the game's colour lists (the newer ones as Fashionscape lists them)
+  const CLIST = ['Khaki', 'Charcoal', 'Crimson', 'Navy', 'Straw', 'Beige', 'Red', 'Blue', 'Green', 'Yellow', 'Purple', 'Orange', 'Rose', 'Mint', 'Turquoise', 'Jade', 'Black', 'Grey', 'Cream', 'Peach', 'Lavender', 'Bright blue', 'Pink', 'Coral', 'Rust', 'Pale green', 'Teal', 'Violet', 'Light pink'];
+  const COLN = {
+    hair: ['Dark brown', 'White', 'Light grey', 'Dark grey', 'Apricot', 'Straw', 'Light brown', 'Brown', 'Turquoise', 'Green', 'Ginger', 'Magenta', 'Black', 'Grey', 'Beige', 'Peach', 'Light blue', 'Royal blue', 'Pink', 'Red', 'Dark red', 'Mint', 'Pine', 'Purple', 'Lilac', 'Navy', 'Crimson', 'Yellow', 'Plum', 'Teal'],
+    torso: CLIST, legs: ['Jade', ...CLIST.filter(x => x !== 'Jade')],
+    boots: ['Brown', 'Khaki', 'Ashen', 'Dark', 'Terracotta', 'Grey'],
+    skin: ['Pale', 'Light', 'Tan', 'Olive', 'Brown', 'Dark brown', 'Very dark', 'Fair', 'Green', 'Black', 'White', 'Cyan', 'Purple', 'Red']
+  };
+  const female = () => !!(look || V?.look)?.female;
+  // him / her everywhere the character is mentioned
+  function pronouns() { const f = female(), w = { him: f ? 'her' : 'him', his: f ? 'her' : 'his', he: f ? 'she' : 'he' };
+    document.querySelectorAll('[data-pr]').forEach(e => { e.textContent = w[e.dataset.pr] || e.textContent; }); }
   let K = null, look = null, saved = null, preM = null, preT = 0, preSpin = 0, preN = 0;
   const kitsFor = (part, female) => K.kits.filter(([, p]) => p === part + (female ? 7 : 0)).map(([id]) => id);
   async function charTab() {
@@ -202,10 +214,16 @@
   function paintCre() {
     const f = !!look.female, s = f ? 'f' : 'm';
     document.querySelectorAll('#cre-sex button').forEach(b => b.classList.toggle('on', b.dataset.s === s));
-    $('#cre-opts').innerHTML = PARTS.map(([k, n, p]) => { const list = kitsFor(p, f), cur = look.kits[k] ?? DEFK[s][k], i = list.indexOf(cur), none = k === 'jaw';
-      const lab = cur < 0 ? 'None' : i >= 0 ? `${i + 1} of ${list.length}` : 'Yours';
-      return list.length || none ? `<div class="opt"><span class="lb">${n}</span><button class="ar" data-kit="${k}" data-d="-1" title="Previous">◀</button><span>${lab}</span><button class="ar" data-kit="${k}" data-d="1" title="Next">▶</button></div>` : ''; }).join('');
-    $('#cre-cols').innerHTML = CNAMES.map(([k, n]) => `<div class="opt sw"><span class="lb">${n}</span><div>${(K.colors[k] || []).map((c, i) => `<i data-col="${k}" data-i="${i}" style="background:${c[1]}" class="${(look.colors[k] | 0) === i ? 'on' : ''}" title="${n} colour ${i + 1}"></i>`).join('')}</div></div>`).join('');
+    // 0.12.1: dropdowns instead of arrows. The game has no names for the styles, so they're Option 1, 2, …
+    $('#cre-opts').innerHTML = PARTS.map(([k, n, p]) => { const list = kitsFor(p, f), cur = look.kits[k] ?? DEFK[s][k], none = k === 'jaw';
+      if (!list.length && !none) return '';
+      const opts = (none ? [`<option value="-1">None</option>`] : []).concat(list.map((id, i) => `<option value="${id}">Option ${i + 1}</option>`));
+      if (cur >= 0 && !list.includes(cur)) opts.push(`<option value="${cur}">Yours</option>`);
+      return `<span class="lb">${k === 'jaw' && f ? 'Jaw' : n}</span><select data-kitsel="${k}" aria-label="${n}">${opts.join('')}</select>`; }).join('');
+    PARTS.forEach(([k]) => { const el = document.querySelector(`[data-kitsel="${k}"]`); if (el) el.value = String(look.kits[k] ?? DEFK[s][k]); });
+    $('#cre-cols').innerHTML = CNAMES.map(([k, n]) => { const L = K.colors[k] || [], i = Math.min(L.length - 1, look.colors[k] | 0);
+      return `<span class="lb">${n}</span><span class="cs"><i style="background:${L[i]?.[1] || '#000'}"></i><select data-colsel="${k}" aria-label="${n} colour">${L.map((c, j) => `<option value="${j}" ${j === i ? 'selected' : ''}>${esc(COLN[k]?.[j] || `Colour ${j + 1}`)}</option>`).join('')}</select></span>`; }).join('');
+    pronouns();
     const dirty = JSON.stringify(look) !== JSON.stringify(saved);
     $('#cre-save').disabled = !dirty && V?.made; $('#cre-undo').disabled = !dirty;
     $('#cre-note').textContent = V?.made ? (dirty ? 'Not saved yet.' : 'Saved. The desktop and the Adventurer card use this look.') : K.real?.source ? 'Starting from your real look (Fashionscape). Change anything, then save.' : 'Pick a look, then save.';
@@ -223,18 +241,23 @@
     }, 300);
   }
   document.addEventListener('click', async (e) => {
-    const a = e.target.closest('[data-kit]');
-    if (a) { const k = a.dataset.kit, f = !!look.female, s = f ? 'f' : 'm', p = PARTS.find(x => x[0] === k)[2], list = (k === 'jaw' ? [-1] : []).concat(kitsFor(p, f));
-      const cur = look.kits[k] ?? DEFK[s][k]; let i = list.indexOf(cur); i = (i + (+a.dataset.d) + list.length) % list.length; look.kits[k] = list[i]; paintCre(); preview(); return; }
-    const c = e.target.closest('[data-col]'); if (c) { look.colors[c.dataset.col] = +c.dataset.i; paintCre(); preview(); return; }
     const sx = e.target.closest('#cre-sex button'); if (sx) { const f = sx.dataset.s === 'f'; if (f !== !!look.female) { look.female = f; look.kits = { ...DEFK[sx.dataset.s] }; paintCre(); preview(); } return; }
     if (e.target.closest('#cre-save')) { const r = await api.invoke('charLook', look); if (r?.ok) { saved = JSON.parse(JSON.stringify(r.look)); look = JSON.parse(JSON.stringify(r.look)); V = r.view; paintCre(); toast('Character saved.'); setTimeout(() => window.TodayAvatar?.remount?.(), 800); } return; }
     if (e.target.closest('#cre-undo')) { look = JSON.parse(JSON.stringify(saved)); paintCre(); preview(); return; }
-    if (e.target.closest('#cre-real')) { if (!K.real?.source) { toast('No Fashionscape look found in RuneLite. Turn on the Fashionscape plugin and log in once.'); return; } look = { female: K.real.female, kits: { ...K.real.kits }, colors: { ...K.real.colors } }; paintCre(); preview(); }
+    if (e.target.closest('#cre-real')) { if (!K.real?.source) { toast('No Fashionscape look found in RuneLite. Turn on the Fashionscape plugin and log in once.'); return; } look = { female: K.real.female, kits: { ...K.real.kits }, colors: { ...K.real.colors } }; paintCre(); preview();
+      toast(`Copied your body and colours from the game${K.real.filled?.length ? ' (your helmet hides your hair, so it uses the last hair seen)' : ''}. Gear isn't copied.`); }
   });
 
-  // ---------- Character tab: dress him (his idle look), with search ----------
-  const SLOTS = [['Head', 0, 78, 8], ['Cape', 1, 32, 54], ['Neck', 2, 78, 54], ['Ammo', 13, 124, 54], ['Weapon', 3, 18, 100], ['Body', 4, 78, 100], ['Shield', 5, 138, 100], ['Legs', 7, 78, 146], ['Hands', 9, 18, 192], ['Feet', 10, 78, 192], ['Ring', 12, 138, 192]];
+  document.addEventListener('change', (e) => {
+    const k = e.target.closest('[data-kitsel]'); if (k && look) { look.kits[k.dataset.kitsel] = +k.value; paintCre(); preview(); return; }
+    const c = e.target.closest('[data-colsel]'); if (c && look) { look.colors[c.dataset.colsel] = +c.value; paintCre(); preview(); }
+  });
+
+  // ---------- Character tab: dress him / her (the idle look), with search ----------
+  // 0.12.1: laid out like the game's Worn Equipment tab, with the game's own slot pictures
+  const SLOTS = [null, ['Head', 0, 'head'], null, ['Cape', 1, 'cape'], ['Neck', 2, 'neck'], ['Ammo', 13, 'ammo'], ['Weapon', 3, 'weapon'], ['Body', 4, 'body'], ['Shield', 5, 'shield'],
+    null, ['Legs', 7, 'legs'], null, ['Hands', 9, 'hands'], ['Feet', 10, 'feet'], ['Ring', 12, 'ring']];
+  const SPR = (n) => `../assets/osrs/slots/${n}.png`;
   const CH = ['All', 'Weapons', 'Armour', 'Skilling', 'Capes and jewellery', 'Clue finds'];
   const SKILLING = /axe|pickaxe|lumberjack|prospector|angler|harpoon|net|chef|cooking/i;
   let wsel = 3, q = '', chip = 'All', worn = null, eqT = 0;
@@ -244,12 +267,30 @@
     if (!V || !$('#eq-worn')) return;
     if (!worn) worn = (V.idle || Array(14).fill(-1)).slice();
     $('#eq-chips').innerHTML = CH.map(c => `<button class="${c === chip ? 'on' : ''}" data-eqchip="${c}">${c}</button>`).join('');
-    $('#eq-worn').innerHTML = SLOTS.map(([n, id, x, y]) => `<div class="sl ${worn[id] > 0 ? '' : 'empty'} ${id === wsel && !q && chip === 'All' ? 'sel' : ''}" data-eqslot="${id}" title="${n}${worn[id] > 0 ? ': ' + esc(iname(worn[id])) : ''}" style="left:${x}px;top:${y}px">${worn[id] > 0 ? ic(worn[id]) : `<span>${n}</span>`}</div>`).join('');
+    $('#eq-worn').innerHTML = SLOTS.map(x => { if (!x) return '<span></span>'; const [n, id, spr] = x;
+      return `<button type="button" class="sl ${worn[id] > 0 ? '' : 'empty'} ${id === wsel && !q && chip === 'All' ? 'sel' : ''}" data-eqslot="${id}" title="${n}${worn[id] > 0 ? ': ' + esc(iname(worn[id])) : ''}" aria-label="${n}">${worn[id] > 0 ? ic(worn[id]) : `<img class="spr" src="${SPR(spr)}" alt="">`}</button>`; }).join('');
+    $('#eq-sum').innerHTML = `${SLOTN[wsel] || 'Slot'}: <b>${worn[wsel] > 0 ? esc(iname(worn[wsel])) : 'Nothing'}</b>`;
     const L = V.unlocks.filter(u => q ? (iname(u.id) + ' ' + u.why).toLowerCase().includes(q) : chip !== 'All' ? true : u.slot === wsel).filter(inChip);
     $('#eq-slname').textContent = q ? `${L.length} unlocked match "${q}"` : chip !== 'All' ? `${chip}: ${L.length}` : SLOTN[wsel] || 'Slot';
     $('#eq-list').innerHTML = L.length ? L.map(u => `<div class="eqi ${worn[u.slot] === u.id ? 'on' : ''}" data-eqid="${u.id}" data-eqs="${u.slot}">${ic(u.id)}<div>${esc(iname(u.id))}<small>${SLOTN[u.slot] || ''} · ${esc(u.why)}</small></div><span class="st">${worn[u.slot] === u.id ? 'Take off' : 'Wear'}</span></div>`).join('')
       : `<div class="muted small">${q || chip !== 'All' ? 'Nothing unlocked matches.' : 'Nothing unlocked for this slot yet. Play and it fills up.'}</div>`;
+    paintOutfits(); paintDesk(); pronouns();
   }
+  // skilling outfits: time in their area
+  function paintOutfits() {
+    const box = $('#outfits'); if (!box || !V?.outfits) return;
+    box.innerHTML = V.outfits.map(o => { const p = Math.min(100, o.have / o.need * 100);
+      return `<div class="oc ${o.ok ? '' : 'lock'}"><div class="nm"><img class="px" src="${SK(o.skill)}" alt="">${esc(o.name)}</div><div class="r">${o.items.map(x => `<span title="${esc(iname(x.id))}">${ic(x.id)}</span>`).join('')}</div>
+        <div class="why">${hm(o.need)} of ${esc(o.where)}</div>${pbar(p)}
+        ${o.ok ? '<span class="ok">Unlocked</span> <span class="small muted">· every piece can be worn</span>' : `<span class="small muted">${hm(o.have)} so far · ${hm(o.need - o.have)} to go</span>`}</div>`; }).join('');
+  }
+  // which one stands on the desktop (the same setting as Settings › Appearance › Mascot)
+  let desk = null;
+  function paintDesk() { document.querySelectorAll('#dk-pick [data-mz-kind]').forEach(b => b.classList.toggle('on', b.dataset.mzKind === desk)); }
+  api.invoke('mascot').then(v => { desk = v?.mascot?.kind || 'bidoof'; paintDesk(); }).catch(() => {});
+  const oldMz = R.mascot; R.mascot = (v) => { oldMz?.(v); if (v?.mascot) { desk = v.mascot.kind || 'bidoof'; paintDesk(); } };
+  document.addEventListener('click', async (e) => { const b = e.target.closest('#dk-pick [data-mz-kind]'); if (!b) return; e.stopPropagation(); desk = b.dataset.mzKind; paintDesk();
+    const r = await api.invoke('setMascot', { kind: desk }); if (r?.view) R.mascot(r.view); if (r?.ok === false && r.msg) toast(r.msg); else toast(desk === 'osrs' ? 'Your real look is on the desktop.' : desk === 'char' ? 'Your character is on the desktop.' : 'Bidoof is back on the desktop.'); }, true);
   document.addEventListener('click', (e) => {
     const c = e.target.closest('[data-eqchip]'); if (c) { chip = c.dataset.eqchip; paintEq(); return; }
     const s = e.target.closest('[data-eqslot]'); if (s) { wsel = +s.dataset.eqslot; q = ''; $('#eq-q').value = ''; chip = 'All'; paintEq(); return; }

@@ -1001,3 +1001,53 @@ body.arr .mod.drag{opacity:.4}body.arr .mod.over{outline:2px dashed var(--accent
 #charcard h3 .go{margin-left:auto;cursor:pointer}
 body.popover .mods{grid-template-columns:1fr}body.popover .mod[data-w]{grid-column:auto}body.popover .arrbar,body.popover .modetog{display:none}
 @media (max-width:1100px){.mods{grid-template-columns:1fr}.mod[data-w]{grid-column:auto}.apptiles{grid-template-columns:repeat(3,1fr)}.skwrap2,.cre .cg,.eqc .eg{grid-template-columns:1fr}}
+/* ---------- 0.12.1 ---------- */
+/* Adventurer card: In game and In app sit in the same grid cell, so the card is always the size of the bigger one */
+#q-iron.fe>.fe-stage{grid-row:1;grid-column:1}
+#q-iron.fe>.fe-info{grid-row:1;grid-column:2}
+#q-iron.fe>.fe-info.hidden{display:grid!important;visibility:hidden;pointer-events:none}
+body.popover #q-iron.fe>.fe-info{grid-column:1}
+/* Make your character: dropdowns */
+.cre .cre-f{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-top:4px}
+.cre .fl{display:grid;grid-template-columns:52px minmax(0,1fr);gap:5px 8px;align-items:center;font-size:12.5px}
+.cre .fl .lb{color:var(--muted)}
+.cre .fl select{width:100%;min-width:0;font-size:12.5px;padding:3px 6px}
+.cre .cs{display:flex;gap:6px;align-items:center;min-width:0}.cre .cs i{width:16px;height:16px;border-radius:4px;border:1px solid #1a140e;flex:none}.cre .cs select{flex:1}
+/* Dress him / her: like the game's Worn Equipment tab */
+.eqc .eg{grid-template-columns:186px minmax(0,1fr)}
+.eqc .worn{position:static;width:186px;height:auto;padding:8px 8px 10px;box-shadow:inset 0 0 0 1px #5a4c3a}
+.eqc .worn .wt{font:16px "RuneScape UF",monospace;color:#ff981f;text-shadow:1px 1px 0 #000;text-align:center;margin-bottom:8px}
+.eqc .wg{display:grid;grid-template-columns:repeat(3,36px);grid-template-rows:repeat(5,36px);gap:6px 14px;justify-content:center}
+.eqc .sl{position:relative;width:36px;height:36px;padding:0;border:0;border-radius:0;background:url(../assets/osrs/slots/tile.png) 0 0/36px 36px no-repeat;image-rendering:pixelated;cursor:pointer;display:block}
+.eqc .sl img{position:absolute;left:0;top:2px;width:36px;height:32px;image-rendering:pixelated}
+.eqc .sl img.spr{top:0;height:36px;opacity:.9}
+.eqc .sl.sel{outline:1px solid #ff0;outline-offset:1px}
+.eqc .wsum{margin-top:10px;font:15px "RuneScape UF",monospace;color:#ff981f;text-shadow:1px 1px 0 #000;line-height:1.2;overflow-wrap:anywhere}.eqc .wsum b{color:#fff;font-weight:400}
+.eqc .eqr{min-width:0}
+.eqi{grid-template-columns:40px minmax(0,1fr) auto;min-width:0}
+.eqi>div{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.eqi small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.eqi .st{white-space:nowrap}
+/* skilling outfits */
+.outs .og{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.outs .oc{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:12.5px;min-width:0}
+.outs .oc .nm{display:flex;gap:6px;align-items:center;font-weight:600}.outs .oc .nm img{width:18px;height:18px}
+.outs .oc .r{display:flex;flex-wrap:wrap;gap:2px;margin:4px 0 6px}.outs .oc .r img{width:36px;height:32px;image-rendering:pixelated}
+.outs .oc.lock .r img{filter:grayscale(1) brightness(.5)}
+.outs .oc .why{color:var(--muted);font-size:11.5px}.outs .oc .pb{margin:6px 0 4px}
+.outs .oc .ok{color:var(--ok);font-weight:600}
+/* on the desktop */
+.dkc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.dkc button{text-align:left;background:var(--card2);color:var(--ink);border:1px solid var(--line2);border-radius:10px;padding:10px 12px}
+.dkc button b{display:block;font-size:13px}.dkc button small{color:var(--muted);font-size:11.5px}
+.dkc button.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+/* Timers and Tasks: the task row above the timers */
+#timercard .tasks .tk{display:grid;grid-template-columns:120px minmax(0,1fr);gap:10px;align-items:center;background:var(--card2);border-radius:8px;padding:8px 12px;margin-bottom:10px}
+#timercard .tasks .lbl{font-size:12px;font-weight:600;color:var(--muted)}
+/* Chores: Daily / Weekly tabs */
+#chorecard h3{flex-wrap:wrap}
+.ctabs{display:inline-flex;gap:2px;margin-left:6px}
+.ctabs button{background:transparent;color:var(--muted);font:600 12.5px "Segoe UI",sans-serif;border:0;border-bottom:2px solid transparent;border-radius:0;padding:3px 8px;display:inline-flex;gap:6px;align-items:center}
+.ctabs button.on{color:var(--ink);border-bottom-color:var(--accent)}
+.ctabs .prog{font-weight:400;font-size:11.5px}
+#chorecard [data-cpane][hidden]{display:none}
+@media (max-width:1100px){.cre .cre-f,.dkc{grid-template-columns:1fr}.eqc .eg{grid-template-columns:1fr}}
