@@ -89,9 +89,9 @@
     card.querySelectorAll('.modetog button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
     let app = $('#q-iron-app'); if (!app) { app = document.createElement('div'); app.className = 'fe-info'; app.id = 'q-iron-app'; $('#q-iron-body').after(app); }
     const on = mode === 'app' && !!V;
-    // the card keeps the size it has with your real stats; only what's inside changes
-    if (on && !$('#q-iron-body').classList.contains('hidden') && $('#q-iron-body .fe-a') && card.offsetHeight) card.style.height = card.offsetHeight + 'px';
-    if (!on) card.style.height = '';
+    // the card keeps at least the size it has with your real stats, and never cuts anything off
+    if (on && !$('#q-iron-body').classList.contains('hidden') && $('#q-iron-body .fe-a') && card.offsetHeight) card.style.minHeight = card.offsetHeight + 'px';
+    if (!on) card.style.minHeight = '';
     app.classList.toggle('hidden', !on); $('#q-iron-body').classList.toggle('hidden', on);
     if (!on) return;
     const g = gearAll(), sk = [...V.skills].sort((a, b) => b.level - a.level || b.mins - a.mins), last = V.last, lastSk = last?.skill && last.skill !== 'combat' ? last.skill : sk[0]?.skill;
@@ -113,7 +113,7 @@
         ${sk.slice(0, 4).map(s => `<div><b>${s.level}</b><span>${cap(s.skill).slice(0, 9)}</span></div>`).join('')}
         <div><b>${V.clues.held.length}</b><span>clues held</span></div><div><b>${opened()}</b><span>opened</span></div><div><b>${V.bosses.length}</b><span>bosses</span></div><div><b>${hm(V.bosses.reduce((a, b) => a + b.mins, 0)).replace(/ \d+m$/, '')}</b><span>bossing</span></div></div></div></div>
       <div class="fe-b2"><div class="pet"><div class="petstage">${lastFind ? ic(lastFind.rare, 'px big') : ic(V.clues.held.length ? V.tiers.find(t => t.tier === V.clues.held[0])?.item : 20545, 'px big')}</div>
-        <div class="petinfo"><div class="pt"><b>${lastFind ? 'Latest rare find' : 'Clue scrolls'}</b><span>${findsN()} rare · ${opened()} opened</span></div>
+        <div class="petinfo"><div class="pt"><b>${lastFind ? 'Latest find' : 'Clue scrolls'}</b><span>${findsN()} rare · ${opened()} opened</span></div>
         <div class="pname">${lastFind ? esc(iname(lastFind.rare)) : V.clues.held.length ? `${V.clues.held.length} to open` : 'None yet'}</div>
         <div class="psub">${lastFind ? `${cap(lastFind.tier)} clue · ${ago(lastFind.at)}` : V.clues.held.length ? '<button class="small" data-openclue>Open one</button> or click the scroll on the desktop' : `About one every ${V.everyClue} minutes of play`}</div></div></div></div>`;
   }
