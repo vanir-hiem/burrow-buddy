@@ -8,6 +8,16 @@ Run **Bidoof-Buddy-Setup-0.7.0.exe** (no admin needed). It adds a desktop and St
 First run asks if you run the server or are a clanmate. Clanmates get the lite edition (clan events, ironman timers, pep talks, and a single "is The Burrow up?" light).
 Uninstall from Windows Settings → Apps. start.bat still works too.
 
+## New in 0.11.0: your OSRS character as the mascot
+
+- **Settings → Appearance → Mascot**: pick **Bidoof** (still the default) or **Your OSRS character**.
+- Your character is **built from the game files RuneLite already keeps on your PC**: your body shape from RuneLite's Fashionscape plugin and the gear from one of your **Inventory Setups** (pick it under Outfit). Nothing to export, and no game files ship with Bidoof. Building takes a couple of seconds and only reads RuneLite's files.
+- **Only official OSRS animations**: he stands with the normal idle, sits down to rest when Bidoof would nap, stands up to wake, waves when clicked, cheers and jumps for joy on good news, blocks then cries when something breaks, and eats when fed.
+- **Idle extras**: every few minutes he does a random emote you ticked (Dance, Jig, Yawn, Laugh, Flex, Shrug, Cheer by default; also Spin, Headbang, Clap, Think, Wave). Every 1–2, 3–8 or 10–20 minutes, or off. ▶ next to each one plays it now.
+- **Look** Pixel (chunky, like the OSRS icons; the default) or Smooth, **Size** S, M or L, and **Facing**.
+- Same as Bidoof: clicks only land on his drawn pixels, the bubble sits just above his head, and drag, double-click, right-click and the hover peek all work. Hats and glasses are for Bidoof only.
+- Not yet: skin and hair colours (RuneLite doesn't save them, so he uses the default ones), a hair style picker, and weapon-specific standing poses.
+
 ## New in 0.10.0: skins
 
 - **Skins** in Settings → Appearance → Skin: **Bidoof Classic** (the look you know, still the default), **Dark** (neutral charcoal) and four gradients: **Sunrise** and **Lilac** (light), **Dusk** and **Midnight** (dark). Click one and every page changes straight away.

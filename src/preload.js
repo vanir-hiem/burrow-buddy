@@ -10,6 +10,9 @@ contextBridge.exposeInMainWorld('buddy', {
   ignoreMouse: (v) => ipcRenderer.send('buddy:ignore-mouse', v),
   onUnhot: (cb) => ipcRenderer.on('buddy:unhot', () => cb()),
   onSkin: (cb) => ipcRenderer.on('buddy:skin', (_e, p) => cb(p)),
+  onMascot: (cb) => ipcRenderer.on('buddy:mascot', (_e, p) => cb(p)),
+  onMascotPlay: (cb) => ipcRenderer.on('buddy:mascot-play', (_e, p) => cb(p)),
+  mascotData: () => ipcRenderer.invoke('buddy:mascot-data'),
   drag: (dx, dy) => ipcRenderer.send('buddy:drag', { dx, dy }),
   dragEnd: () => ipcRenderer.send('buddy:drag-end')
 });

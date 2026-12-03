@@ -423,6 +423,21 @@
           <div class="skopts"><label class="check" style="margin:0"><input type="checkbox" id="sk-follow"> Follow Windows light/dark</label>
             <div class="skpair hidden" id="sk-pair"><span>When Windows is light, use <select id="sk-lt"></select></span><span>When Windows is dark, use <select id="sk-dk"></select></span></div>
             <label class="check" style="margin:0"><input type="checkbox" id="sk-bub"> Bidoof's bubble follows the skin <small class="muted">· off keeps the cream bubble</small></label></div></div>
+        <div class="card" id="mascotcard"><h3>Mascot</h3>
+          <p class="muted" style="margin:0 0 10px">Who sits on your desktop. Your character is built from the game files RuneLite keeps on this PC, with your body and the gear from one of your Inventory Setups, and only plays official OSRS animations.</p>
+          <div class="skg" id="mz-pick"></div>
+          <div id="mz-status" class="muted small" style="margin:-4px 0 10px"></div>
+          <div id="mz-opts" class="hidden">
+            <div class="form">
+              <label>Outfit</label><div class="row" style="margin:0;gap:8px;flex-wrap:nowrap"><select id="mz-setup"></select><button class="small ghost" id="mz-build">Rebuild</button></div>
+              <label>Look</label><div class="mzseg" id="mz-look"><button type="button" data-v="pixel">Pixel</button><button type="button" data-v="smooth">Smooth</button></div>
+              <label>Size</label><div class="mzseg" id="mz-size"><button type="button" data-v="S">S</button><button type="button" data-v="M">M</button><button type="button" data-v="L">L</button></div>
+              <label>Facing</label><input type="range" id="mz-face" min="-90" max="90" step="5">
+              <label>Idle extras</label><select id="mz-every"><option value="1-2">Every 1–2 minutes</option><option value="3-8">Every 3–8 minutes</option><option value="10-20">Every 10–20 minutes</option><option value="off">Off</option></select>
+              <label>Which emotes</label><div class="mzchips" id="mz-extras"></div>
+            </div>
+            <table class="mzmoods" id="mz-moods"></table>
+          </div></div>
         <div class="card"><h3>Appearance</h3><div class="form">
           <label>OSRS font</label><select id="ui-font"><option value="game">Numbers, and all of Adventurer</option><option value="num">Numbers only</option><option value="all">Everywhere</option><option value="off">Off</option></select>
           <label>Clan banners</label><label class="check" style="margin:0"><input type="checkbox" id="ui-banners"> Show the picture strips on Clan pages</label>

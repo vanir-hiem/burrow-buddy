@@ -12,6 +12,8 @@ const DEFAULTS = {
   toasts: true,
   wear: { hat: null, glasses: null, seasonal: true },
   ui: { banners: true, calm: false, textSize: 'normal', trayPopover: true }, // Settings → Appearance
+  // 0.11.0 desktop mascot: Bidoof, or your OSRS character built from the game files RuneLite keeps (Settings → Appearance → Mascot)
+  mascot: { kind: 'bidoof', setup: '', look: 'pixel', size: 'M', face: 20, every: '3-8', extras: ['dance', 'jig', 'yawn', 'laugh', 'flex', 'shrug', 'cheer'] },
   pollSeconds: 60,
   mode: null, // 'owner' runs the server watchers, 'friend' is the clanmate edition. Asked on first run.
   autoHeal: { enabled: true, afterMinutes: 5, cooldownMinutes: 30, skip: ['qbittorrent', 'vlcstream', 'protonvpn'] },
