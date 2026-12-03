@@ -417,7 +417,13 @@
           <div class="card"><h3>Reminders and limits</h3><div class="form" id="general"></div></div>
           <details class="card" data-owner><summary><b>Restart buttons</b> <span class="muted">what each one-click restart runs</span></summary><p class="muted">Change a path if yours lives somewhere else.</p><div id="restarts" class="form"></div></details>
         </div>
-        <div class="setsec" id="set-appearance"><div class="card"><h3>Appearance</h3><div class="form">
+        <div class="setsec" id="set-appearance"><div class="card" id="skincard"><h3>Skin</h3>
+          <p class="muted" style="margin:0 0 10px">How the whole app looks: every page, Bidoof's bubble and the phone. Click one to switch straight away.</p>
+          <div class="skg" id="skg"></div>
+          <div class="skopts"><label class="check" style="margin:0"><input type="checkbox" id="sk-follow"> Follow Windows light/dark</label>
+            <div class="skpair hidden" id="sk-pair"><span>When Windows is light, use <select id="sk-lt"></select></span><span>When Windows is dark, use <select id="sk-dk"></select></span></div>
+            <label class="check" style="margin:0"><input type="checkbox" id="sk-bub"> Bidoof's bubble follows the skin <small class="muted">· off keeps the cream bubble</small></label></div></div>
+        <div class="card"><h3>Appearance</h3><div class="form">
           <label>OSRS font</label><select id="ui-font"><option value="game">Numbers, and all of Adventurer</option><option value="num">Numbers only</option><option value="all">Everywhere</option><option value="off">Off</option></select>
           <label>Clan banners</label><label class="check" style="margin:0"><input type="checkbox" id="ui-banners"> Show the picture strips on Clan pages</label>
           <label>Reduce motion</label><label class="check" style="margin:0"><input type="checkbox" id="ui-calm"> Stop the 3D spin, aura and dances in the panel</label>
@@ -443,6 +449,7 @@
     </div>
   </section>
 </main>
+<script src="skins.js"></script>
 <script src="burrow-guide.js"></script>
 <script src="clan-guide.js"></script>
 <script src="vendor/char3d.js"></script>

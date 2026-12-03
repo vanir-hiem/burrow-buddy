@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Tray, Menu, ipcMain, screen, nativeImage, shell, clipboard, dialog } = require('electron');
+const { app, BrowserWindow, Tray, Menu, ipcMain, screen, nativeImage, shell, clipboard, dialog, nativeTheme } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
@@ -71,7 +71,7 @@ function openPanel(tab) {
   const saved = store.get('panelBounds', null);
   const fits = saved && screen.getAllDisplays().some(d => { const a = d.workArea; return saved.x >= a.x - 40 && saved.y >= a.y - 40 && saved.x + 200 <= a.x + a.width && saved.y + 100 <= a.y + a.height; });
   panel = new BrowserWindow({
-    ...(fits ? saved : { width: 1180, height: 820 }), minWidth: 860, minHeight: 560, title: 'Bidoof Buddy', backgroundColor: '#1c1512', autoHideMenuBar: true,
+    ...(fits ? saved : { width: 1180, height: 820 }), minWidth: 860, minHeight: 560, title: 'Bidoof Buddy', backgroundColor: SKIN_BG[effectiveSkin()] || '#1c1512', autoHideMenuBar: true,
     icon: path.join(__dirname, 'assets', 'tray', 'tray32.png'),
     webPreferences: { preload: path.join(__dirname, 'panel', 'preload.js'), contextIsolation: true, nodeIntegration: false }
   });
@@ -90,7 +90,7 @@ function toPanel(topic, payload) {
 let popover = null;
 function togglePopover() {
   if (popover && !popover.isDestroyed()) { if (popover.isVisible()) { popover.hide(); return; } placePopover(); popover.show(); popover.focus(); return; }
-  popover = new BrowserWindow({ width: 420, height: 560, show: false, frame: false, resizable: false, skipTaskbar: true, alwaysOnTop: true, backgroundColor: '#1c1512', title: 'Bidoof Buddy popover',
+  popover = new BrowserWindow({ width: 420, height: 560, show: false, frame: false, resizable: false, skipTaskbar: true, alwaysOnTop: true, backgroundColor: SKIN_BG[effectiveSkin()] || '#1c1512', title: 'Bidoof Buddy popover',
     webPreferences: { preload: path.join(__dirname, 'panel', 'preload.js'), contextIsolation: true, nodeIntegration: false } });
   popover.loadFile(path.join(__dirname, 'panel', 'panel.html'), { query: { popover: '1' } });
   popover.webContents.once('did-finish-load', () => { for (const [k, v] of Object.entries(latest)) popover.webContents.send('panel:data', k, v); placePopover(); popover.show(); popover.focus(); });
@@ -114,6 +114,17 @@ function currentWear() {
   if (m === 9 && d >= 24) return { ...w, hat: 'wizard' };             // Halloween week
   return w;
 }
+// 0.10.0 skins: the panel, popover, bubble and phone all get the same state and work out the skin from it.
+const SKIN_IDS = ['classic', 'dark', 'sunrise', 'lilac', 'dusk', 'midnight'];
+function skinState() {
+  const ui = config.get().ui || {}, ok = id => SKIN_IDS.includes(id);
+  return { skin: ok(ui.skin) ? ui.skin : 'classic', follow: !!ui.skinFollow, lt: ok(ui.skinLight) ? ui.skinLight : 'sunrise', dk: ok(ui.skinDark) ? ui.skinDark : 'dark',
+    bubble: ui.bubbleSkin !== false, dark: nativeTheme.shouldUseDarkColors };
+}
+function effectiveSkin(st = skinState()) { return st.follow ? (st.dark ? st.dk : st.lt) : st.skin; }
+const SKIN_BG = { classic: '#1c1512', dark: '#151617', sunrise: '#fff7ec', lilac: '#fcfaff', dusk: '#3a1d3c', midnight: '#1c2a4a' }; // window colour before the page paints
+function sendSkin() { const st = skinState(); toBuddy('skin', st); toPanel('skin', st); }
+nativeTheme.on('updated', () => { if (skinState().follow) sendSkin(); });
 function sendWear() { toBuddy('wear', currentWear()); toPanel('wear', { ...config.get().wear, effective: currentWear() }); }
 const HATS = [['none', 'No hat'], ['party', 'Party hat'], ['tophat', 'Top hat'], ['beanie', 'Beanie'], ['cowboy', 'Cowboy hat'], ['crown', 'Crown'], ['santa', 'Santa hat'], ['wizard', 'Wizard hat'], ['helm', 'Iron helm'], ['flower', 'Flower']];
 const GLASSES = [['none', 'No glasses'], ['sunglasses', 'Sunglasses'], ['aviators', 'Aviators'], ['hearts', 'Heart shades'], ['3d', '3D glasses'], ['nerd', 'Nerd glasses']];
@@ -235,7 +246,7 @@ ipcMain.on('buddy:drag', (_e, { dx, dy }) => { if (!win) return; const [x, y] = 
 ipcMain.on('buddy:drag-end', () => { if (win) { const [x, y] = win.getPosition(); store.set('window', { x, y }); } });
 ipcMain.on('buddy:action', (_e, id) => doAction(id).catch(e => logErr('action', e)));
 ipcMain.on('buddy:ready', () => {
-  sendWear(); if (latest.tips) toBuddy('tips', latest.tips);
+  sendWear(); toBuddy('skin', skinState()); if (latest.tips) toBuddy('tips', latest.tips);
   const p = notify.getProblems(); // anything that broke before Bidoof finished loading
   if (p.length) toBuddy('mood', { mood: 'hurt', message: `${p[0].title}: ${p[0].message}`, actions: p[0].actions });
 });
@@ -254,7 +265,12 @@ ipcMain.handle('panel:invoke', async (e, ch, arg) => {
 async function invoke(_e, ch, arg) {
   switch (ch) {
     case 'config': { const wr = wardrobe(); return { config: config.get(), secretsSet: config.secretNames(), secretFields: SECRET_FIELDS, hats: wr.hats, locked: wr.locked, glasses: GLASSES, mode: config.get().mode }; }
-    case 'saveConfig': config.save(arg); sendWear(); return { ok: true };
+    case 'saveConfig': config.save(arg); sendWear(); sendSkin(); return { ok: true };
+    case 'skin': return skinState();
+    case 'setSkin': { const p = arg || {}, ui = {};
+      for (const k of ['skin', 'skinLight', 'skinDark']) if (SKIN_IDS.includes(p[k])) ui[k] = p[k];
+      for (const k of ['skinFollow', 'bubbleSkin']) if (typeof p[k] === 'boolean') ui[k] = p[k];
+      config.save({ ui }); sendSkin(); return skinState(); }
     case 'saveSecrets': config.setSecrets(arg); return { ok: true, secretsSet: config.secretNames(), note: 'Saved. Restart Bidoof (tray → Quit, then start.bat) so the Discord bot picks up a new token.' };
     case 'action': return doAction(arg);
     case 'restart': return services.restart(arg);
@@ -430,7 +446,7 @@ function startPhone() {
   phone.init({
     config, store, notify, services, media, iron, account, clanpost, needs, latest, refresh: refreshAll,
     onNeeds: () => toPanel('needs', Date.now()),
-    view: () => phoneview.build(latest, { config, notify, clanpost, version: app.getVersion() }),
+    view: () => phoneview.build(latest, { config, notify, clanpost, version: app.getVersion(), skin: effectiveSkin() }),
     phoneDir: path.join(__dirname, 'phone'), assetsDir: path.join(__dirname, 'assets')
   }).then((s) => { if (s?.error) notify.say('warn', 'Phone app didn\'t start', s.error, { category: 'phone' }); }).catch((e) => logErr('phone', e));
 }

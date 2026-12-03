@@ -90,13 +90,14 @@ function activity(feed) {
   return (feed || []).slice(0, 80).map(f => ({ t: n(f.t), level: s(f.level, 10), title: s(f.title, 120), message: s(f.message, 240), category: s(f.category, 20) }));
 }
 
-function build(latest, { config, notify, clanpost, version }) {
+function build(latest, { config, notify, clanpost, version, skin }) {
   const cfg = config.get();
   const svc = latest.services || [];
   return {
     at: Date.now(), version: s(version, 20), owner: (latest.mode || cfg.mode || 'owner') !== 'friend',
     health: { known: svc.filter(x => x.state !== 'unknown').length, up: svc.filter(x => x.state === 'up').length, total: svc.length, down: svc.filter(x => x.state === 'down').map(x => s(x.name, 60)) },
     font: ['game', 'num', 'all', 'off'].includes(cfg.ui?.font) ? cfg.ui.font : 'game',
+    skin: /^[a-z]{3,12}$/.test(skin || '') ? skin : 'classic',
     needs: needsView(latest),
     fe: fe(latest.account), iron: iron(latest.iron),
     discord: discord(latest.discord, latest.wom), jellyfin: jellyfin(latest.media, svc),

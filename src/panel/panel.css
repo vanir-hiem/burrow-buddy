@@ -896,3 +896,15 @@ main::-webkit-scrollbar{width:10px}main::-webkit-scrollbar-track{background:tran
 .recap-best>div{display:flex;flex-direction:column}
 .stuck{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);padding:8px 0;border-top:1px solid var(--line)}
 .stuck>div{display:flex;flex-direction:column;min-width:0}
+
+/* ---------- 0.10.0: skins (Settings → Appearance → Skin) ---------- */
+.skg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.skg button,#skg button{all:unset;box-sizing:border-box;cursor:pointer;border:1px solid var(--line);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px;background:var(--card2,#251d19)}
+.skg button.on,#skg button.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}.skg button:hover{border-color:var(--accent)}
+.skg button b{font-size:13px}.skg button small{color:var(--muted);font-size:11.5px}
+.skg .mini,#skg .mini{align-self:stretch;width:100%;box-sizing:border-box;height:56px;border-radius:6px;position:relative;overflow:hidden;border:1px solid rgba(127,127,127,.35)}
+.skg .mini i{position:absolute;left:10px;top:10px;right:26px;height:20px;border-radius:4px}.skg .mini u{position:absolute;left:10px;bottom:8px;width:38px;height:10px;border-radius:3px}
+.skg .soon{cursor:default;opacity:.6;border-style:dashed}.skg .soon .mini{display:grid;place-items:center;font-size:22px;color:var(--muted)}
+.skopts{display:flex;flex-direction:column;gap:8px;font-size:13px}
+.skpair{display:flex;gap:16px;flex-wrap:wrap;padding-left:24px;color:var(--muted)}.skpair select{flex:none;width:auto;padding:3px 6px}
+.skg .soon .mini,#skg .soon .mini{background:transparent!important;border-style:dashed}

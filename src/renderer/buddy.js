@@ -263,6 +263,10 @@ load().then(async () => {
   sleep(); requestAnimationFrame(tick);
   window.buddy?.onMood(onMood);
   window.buddy?.onWear(setWear);
+  window.buddy?.onSkin?.(st => { // 0.10.0: bubble colours follow the skin (unless turned off)
+    if (!window.BBSkin) return; const c = BBSkin.bubble(BBSkin.effective(st), st.bubble !== false);
+    ['bg', 'ink', 'line', 'btn', 'btxt'].forEach((k, i) => document.documentElement.style.setProperty('--bb-' + k, c[i]));
+  });
   window.buddy?.onTips(t => { tips = Array.isArray(t) ? t : []; });
   window.buddy?.onPeek?.(text => { if (!bubble.classList.contains('show')) say(text, 5000); });
   window.buddy?.onDo(cmd => { if (cmd === 'celebrate') return onMood({ mood: 'cheer', anim: 'celebrate', message: '*purple loot dance*' }); if (cmd === 'feed') feed(); else if (cmd === 'pet') pet(); else if (cmd === 'cheer') onMood({ mood: 'cheer' }); });
