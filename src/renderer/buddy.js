@@ -13,13 +13,14 @@ const ANIMS = {
 const TICK = 1000 / 60 * 2; // slow slightly for readability
 const HEADROOM = 9; // sprite px above the tallest frame, so hats fit
 
-const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d', { willReadFrequently: true });
 const bubble = document.getElementById('bubble'), bubbleText = document.getElementById('bubble-text'), bubbleActions = document.getElementById('bubble-actions');
 const zzz = document.getElementById('zzz'), dot = document.getElementById('dot'), fx = document.getElementById('fx');
 const wrap = document.getElementById('wrap');
 const imgs = {}, wearImgs = {};
 let cur = null, frame = 0, nextAt = 0, loop = true, onDone = null;
 let STAGE_W = 0, STAGE_H = 0;
+let hitBody = null, hitHat = null; // where Bidoof (and his hat) were last drawn, in canvas px, for click-through
 let wear = { hat: null, glasses: null };
 let tips = []; // personalised lines pushed from the main process (Wise Old Man stats etc.)
 
@@ -44,6 +45,7 @@ function draw() {
   const b = a.box;
   const ox = Math.round((STAGE_W - b.w) / 2) - b.x, oy = (STAGE_H - b.h - 1) - b.y; // frame-space -> stage-space offset
   ctx.drawImage(img, frame * a.fw + b.x, a.row * a.fh + b.y, b.w, b.h, (ox + b.x) * SCALE, (oy + b.y) * SCALE, b.w * SCALE, b.h * SCALE);
+  hitBody = { x: (ox + b.x) * SCALE, y: (oy + b.y) * SCALE, w: b.w * SCALE, h: b.h * SCALE }; hitHat = null;
   const h = a.head && a.head[frame];
   if (!h) return;
   const [hx, hy, crown] = h;
@@ -53,10 +55,25 @@ function draw() {
     ctx.drawImage(g, (ox + hx - Math.floor(g.width / 2)) * SCALE, (oy + eyeY - Math.floor(g.height / 2)) * SCALE, g.width * SCALE, g.height * SCALE);
   }
   const t = wear.hat && wearImgs['hats-' + wear.hat];
-  if (t) ctx.drawImage(t, (ox + hx - Math.floor(t.width / 2)) * SCALE, (oy + crown - t.height + 2) * SCALE, t.width * SCALE, t.height * SCALE);
+  if (t) { hitHat = { x: (ox + hx - Math.floor(t.width / 2)) * SCALE, y: (oy + crown - t.height + 2) * SCALE, w: t.width * SCALE, h: t.height * SCALE }; ctx.drawImage(t, hitHat.x, hitHat.y, hitHat.w, hitHat.h); }
+}
+// 0.9.1: place the bubble's tail just above the top of Bidoof's resting pose (or hat). Hops don't move it.
+const BUBBLE_GAP = 6, TAIL = 11;
+function placeBubble(name) {
+  const a = ANIMS[name === 'hop' ? 'idle' : name] || ANIMS.idle, b = a.box;
+  const oy = (STAGE_H - b.h - 1) - b.y;
+  let top = oy + b.y;                                   // stage px from the top of the canvas
+  const h = a.head && a.head[0], t = wear.hat && wearImgs['hats-' + wear.hat];
+  if (h && t) top = Math.min(top, oy + h[2] - t.height + 2);
+  const headY = cv.getBoundingClientRect().top + top * SCALE; // window px
+  let bottom = Math.max(0, window.innerHeight - headY + BUBBLE_GAP + TAIL);
+  // a very long bubble would run off the top of the window: let it come down over his head instead
+  const over = 2 - (window.innerHeight - bottom - bubble.offsetHeight);
+  if (over > 0) bottom = Math.max(0, bottom - over);
+  bubble.style.bottom = bottom + 'px';
 }
 function play(name, { repeat = true, done = null } = {}) {
-  cur = name; frame = 0; loop = repeat; onDone = done;
+  cur = name; frame = 0; loop = repeat; onDone = done; placeBubble(name);
   draw(); nextAt = performance.now() + ANIMS[name].dur[0] * TICK;
   zzz.classList.toggle('on', name === 'sleep');
 }
@@ -79,9 +96,10 @@ function say(text, ms = 6500, actions = []) {
   bubbleActions.innerHTML = '';
   for (const a of actions) {
     const btn = document.createElement('button'); btn.textContent = a.label;
-    btn.addEventListener('click', (e) => { e.stopPropagation(); window.buddy?.action(a.id); bubble.classList.remove('show'); });
+    btn.addEventListener('click', (e) => { e.stopPropagation(); window.buddy?.action(a.id); bubble.classList.remove('show', 'hov'); setHot(false); });
     bubbleActions.appendChild(btn);
   }
+  placeBubble(cur || 'idle');
   bubble.classList.add('show');
   clearTimeout(bubbleTimer);
   if (ms > 0) bubbleTimer = setTimeout(() => bubble.classList.remove('show'), ms + (actions.length ? 20000 : 0));
@@ -179,7 +197,7 @@ function onMood({ mood, message, actions = [], anim }) {
 
 // ---- mouse: click vs drag, right-click menu, click-through elsewhere ----
 let down = null;
-wrap.addEventListener('mousedown', e => { if (e.button === 0) down = { x: e.screenX, y: e.screenY, moved: false }; });
+wrap.addEventListener('mousedown', e => { if (e.button === 0 && onBidoof(e.clientX, e.clientY)) down = { x: e.screenX, y: e.screenY, moved: false }; });
 window.addEventListener('mousemove', e => {
   if (!down) return;
   const dx = e.screenX - down.x, dy = e.screenY - down.y;
@@ -188,24 +206,56 @@ window.addEventListener('mousemove', e => {
 });
 window.addEventListener('mouseup', e => {
   if (!down || e.button !== 0) return; const m = down.moved; down = null;
-  if (m) { window.buddy?.dragEnd(); return; }
+  if (m) { window.buddy?.dragEnd(); track(e.clientX, e.clientY); return; }
   onClick();
 });
-wrap.addEventListener('dblclick', () => window.buddy?.action('open-panel'));
-wrap.addEventListener('contextmenu', e => { e.preventDefault(); window.buddy?.action('context-menu'); });
-let peekTimer = 0;
-wrap.addEventListener('mouseenter', () => { clearTimeout(peekTimer); peekTimer = setTimeout(() => { if (!bubble.classList.contains('show') && state !== 'hurt') window.buddy?.action('peek'); }, 900); });
-wrap.addEventListener('mouseleave', () => clearTimeout(peekTimer));
-for (const el of [wrap, bubble]) {
-  el.addEventListener('mouseenter', () => window.buddy?.ignoreMouse(false));
-  el.addEventListener('mouseleave', () => { if (!down) window.buddy?.ignoreMouse(true); });
+wrap.addEventListener('dblclick', e => { if (onBidoof(e.clientX, e.clientY)) window.buddy?.action('open-panel'); });
+wrap.addEventListener('contextmenu', e => { e.preventDefault(); if (onBidoof(e.clientX, e.clientY)) window.buddy?.action('context-menu'); });
+// 0.9.1 click-through: the window ignores the mouse (Electron still forwards moves to us). Only Bidoof's
+// own pixels, the bubble's buttons and its × catch clicks; the bubble text, padding and empty space never do.
+let hot = false, overBidoof = false, peekTimer = 0, pixelHits = null;
+function onBidoof(x, y) {
+  const r = cv.getBoundingClientRect();
+  if (x < r.left || y < r.top || x >= r.right || y >= r.bottom) return false;
+  const px = (x - r.left) * cv.width / r.width, py = (y - r.top) * cv.height / r.height;
+  // Exact: is there a drawn pixel here, or within one sprite pixel? (Works in Electron; plain browsers block it.)
+  if (pixelHits !== false) try {
+    for (const [dx, dy] of [[0, 0], [-SCALE, 0], [SCALE, 0], [0, -SCALE], [0, SCALE]]) {
+      const qx = Math.floor(px + dx), qy = Math.floor(py + dy);
+      if (qx >= 0 && qy >= 0 && qx < cv.width && qy < cv.height && ctx.getImageData(qx, qy, 1, 1).data[3] > 0) return true;
+    }
+    pixelHits = true; return false;
+  } catch { pixelHits = false; }
+  // Fallback: an oval inside the frame he's drawn in (plus a sprite pixel of margin), and the hat's box.
+  const m = SCALE, B = hitBody, H = hitHat;
+  if (B) { const cx = B.x + B.w / 2, cy = B.y + B.h / 2, rx = B.w / 2 + m, ry = B.h / 2 + m;
+    if (((px - cx) / rx) ** 2 + ((py - cy) / ry) ** 2 <= 1) return true; }
+  return !!(H && px >= H.x - m && px <= H.x + H.w + m && py >= H.y - m && py <= H.y + H.h + m);
 }
-bubbleText.addEventListener('click', () => { if (!bubbleActions.children.length) bubble.classList.remove('show'); });
+function setHot(v) { if (v === hot) return; hot = v; window.buddy?.ignoreMouse(!v); }
+function track(x, y) {
+  if (down) return setHot(true);                        // keep the mouse while dragging
+  const r = bubble.getBoundingClientRect(), shown = bubble.classList.contains('show');
+  bubble.classList.toggle('hov', shown && x >= r.left - 12 && x <= r.right + 12 && y >= r.top - 12 && y <= r.bottom + 4);
+  const el = document.elementFromPoint(x, y);
+  const onBtn = !!(shown && el && el.closest('#bubble button'));
+  const onB = onBidoof(x, y);
+  if (onB !== overBidoof) {                             // hover "peek" line after resting on him for a moment
+    overBidoof = onB; clearTimeout(peekTimer);
+    if (onB) peekTimer = setTimeout(() => { if (!bubble.classList.contains('show') && state !== 'hurt') window.buddy?.action('peek'); }, 900);
+  }
+  wrap.style.cursor = onB ? 'pointer' : 'default';
+  setHot(onBtn || onB);
+}
+window.addEventListener('mousemove', e => track(e.clientX, e.clientY));
+document.addEventListener('mouseleave', () => { if (!down) { bubble.classList.remove('hov'); overBidoof = false; clearTimeout(peekTimer); setHot(false); } });
+window.buddy?.onUnhot?.(() => { hot = false; bubble.classList.remove('hov'); overBidoof = false; clearTimeout(peekTimer); });
+document.getElementById('bubble-x').addEventListener('click', e => { e.stopPropagation(); clearTimeout(bubbleTimer); bubble.classList.remove('show', 'hov'); setHot(false); });
 
 async function setWear(w) {
   wear = { hat: w.hat || null, glasses: w.glasses || null };
   await wearImg('hats', wear.hat); await wearImg('glasses', wear.glasses);
-  if (cur) draw();
+  if (cur) { draw(); placeBubble(cur); }
 }
 
 load().then(async () => {
