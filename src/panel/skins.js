@@ -59,7 +59,7 @@
   function extraCSS(sk) {
     let c = `:root{color-scheme:${sk.mode}}`;
     if (sk.mode === 'light') c += `*{text-shadow:none!important}.pb,.skb{background:hsl(${sk.H},${Math.round(sk.S * 60)}%,86%)!important;outline-color:hsl(${sk.H},${Math.round(sk.S * 60)}%,78%)!important}`;
-    if (sk.osrs) c += `h1,h2,h3,.ttl,.navlbl,.chip,.btn,button{font-family:'RuneScape UF','RuneScape Bold','Segoe UI',sans-serif!important;letter-spacing:.2px}h1,h2,h3,.ttl{color:#ff981f!important;text-shadow:1px 1px 0 #000!important}`;
+    if (sk.osrs) c += `h1,h2,h3,.ttl,.navlbl,.chip,.btn,button{font-family:'RuneScape UF','Segoe UI',sans-serif!important}h1,h2,h3,.ttl{color:#ff981f!important;text-shadow:1px 1px 0 #000!important}`; // 0.17.0: sizes and boldness come from v17.js (the game's Bold 12)
     if (sk.grad) c += `html,body{background:${sk.grad} fixed!important}aside,.side,.tabbar{background:${sk.side}!important}`;
     return c;
   }

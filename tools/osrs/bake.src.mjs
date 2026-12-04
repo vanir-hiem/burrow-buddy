@@ -69,6 +69,7 @@ async function bake(job) {
       if (it.recolorToFind) it.recolorToFind.forEach((c, i) => m.recolor(c, it.recolorToReplace[i]));
       if (off && m === ms[0]) m.translate(0, -off, 0);   // the game lifts some worn items a little
       if (slot === 1) m.isCape = true;
+      if (slot === 0) m.isHead = true; // 0.17.0: helms, hats and masks
       parts.push(m);
     }
     used.add(slot); worn.push({ slot, id, name: it.name });
@@ -85,13 +86,14 @@ async function bake(job) {
   if (!parts.length) throw new Error('Nothing to build: no body parts or gear were found in the game files.');
   const model = new ModelDefinition(); model.rev229 = parts[0].rev229;
   let capeFaces = null; // 0.13.0: which faces are the cape, so the window can keep it from clipping into the body
-  for (const p of parts) { const f0 = model.faceVertexIndices1?.length || 0; model.mergeWith(p); if (p.isCape) capeFaces = [capeFaces?.[0] ?? f0, model.faceVertexIndices1.length]; }
+  let headFaces = null; // 0.17.0: the head-slot item's faces, so the window can keep a mask or helm from sinking into the face
+  for (const p of parts) { const f0 = model.faceVertexIndices1?.length || 0; model.mergeWith(p); if (p.isCape) capeFaces = [capeFaces?.[0] ?? f0, model.faceVertexIndices1.length]; if (p.isHead) headFaces = [headFaces?.[0] ?? f0, model.faceVertexIndices1.length]; }
   PARTS_C.forEach((k, i) => { const c = COLORS[k][pc[k] | 0]; if (c && c[0] !== COLORS.find[i]) model.recolor(COLORS.find[i], c[0]); });
-  return pack(cache, model, job, { t0, log, worn, female, capeFaces });
+  return pack(cache, model, job, { t0, log, worn, female, capeFaces, headFaces });
 }
 
 // the model, its colours and every wanted animation frame, written as one compact file for the window
-async function pack(cache, model, job, { t0, log, worn = [], female = false, capeFaces = null, kind }) {
+async function pack(cache, model, job, { t0, log, worn = [], female = false, capeFaces = null, headFaces = null, kind }) {
   const Vp = model.vertexPositionsX.length, F = model.faceVertexIndices1.length;
   // 0.13.0: graphics that play with an animation (the tree, anvil or fish of a skill cape emote). Each is its own model
   // with its own animation from the game files; outside its animation its points sit hidden inside him.
@@ -117,7 +119,7 @@ async function pack(cache, model, job, { t0, log, worn = [], female = false, cap
   // faces: indices + colour (alpha 255 = see-through in the game; we drop fully hidden faces)
   // 0.13.0: textured faces (fire cape lava, infernal cape, some gear) keep white as their colour; the game draws them with
   // a picture instead. We use that picture's average colour from the game files, so they no longer come out white or black.
-  const tex = await texColors(cache, model.faceTextures), idx = [], col = [], cape = [];
+  const tex = await texColors(cache, model.faceTextures), idx = [], col = [], cape = [], head = [];
   for (let f = 0; f < F; f++) {
     const a = model.faceAlphas?.[f] ?? 0; if (a >= 250) continue;
     if (model.faceRenderTypes?.[f] === 2) continue; // 0.13.0: the game never draws these (the big black or white triangle on some capes)
@@ -125,6 +127,7 @@ async function pack(cache, model, job, { t0, log, worn = [], female = false, cap
     const t = model.faceTextures?.[f], c = t >= 0 && tex.has(t) ? tex.get(t) : model.faceColors[f] & 0xffff;
     const [r, g, b] = hslToRgb(c); col.push(r, g, b, 255 - (a & 255));
     if (capeFaces && f >= capeFaces[0] && f < capeFaces[1]) cape.push(idx.length / 3 - 1);
+    if (headFaces && f >= headFaces[0] && f < headFaces[1]) head.push(idx.length / 3 - 1);
   }
   for (const g of fx) { const m = g.model, gt = await texColors(cache, m.faceTextures);
     for (let f = 0; f < m.faceVertexIndices1.length; f++) { const a = m.faceAlphas?.[f] ?? 0; if (a >= 250 || m.faceRenderTypes?.[f] === 2) continue;
@@ -155,7 +158,7 @@ async function pack(cache, model, job, { t0, log, worn = [], female = false, cap
   let minY = Infinity, maxY = -Infinity, minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
   for (let v = 0; v < Vp; v++) { const x = ref[v * 3], y = ref[v * 3 + 1], z = ref[v * 3 + 2];
     minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z); }
-  const header = { v: 1, kind, V, T: idx.length / 3, cape, nFrames: frames.length, anims, bounds: { minX, maxX, minY, maxY, minZ, maxZ }, worn, female, built: new Date().toISOString(), ms: Date.now() - t0, log };
+  const header = { v: 1, kind, V, T: idx.length / 3, cape, head, nFrames: frames.length, anims, bounds: { minX, maxX, minY, maxY, minZ, maxZ }, worn, female, built: new Date().toISOString(), ms: Date.now() - t0, log };
   const h = Buffer.from(JSON.stringify(header));
   const pad = (4 - ((8 + h.length) % 4)) % 4;
   const bufs = [Buffer.from('BBM1'), Buffer.alloc(4), h, Buffer.alloc(pad), Buffer.from(new Uint32Array(idx).buffer), Buffer.from(Uint8Array.from(col).buffer)];
@@ -312,7 +315,101 @@ async function sprites(job) {
   }
   return { ok: true, sprites: out };
 }
-const run = job => job.mode === 'sprites' ? sprites(job) : job.mode === 'npc' ? npc(job) : job.mode === 'model' ? plain(job) : job.mode === 'followers' ? followers(job) : job.mode === 'icons' ? icons(job) : job.mode === 'kits' ? kits(job) : job.mode === 'clog' ? clog(job) : bake(job);
+// 0.17.0: the game's own fonts. Each font is a sprite group (one picture per character) plus a file of advance widths
+// (index 13). We turn the pictures into a TrueType font whose outlines are whole pixels, so at its true size (and exact
+// multiples) the text comes out as sharp as in the game. Nothing is shipped: the fonts are made from this PC's cache.
+const GAME_FONTS = { 494: 'RS Plain 11', 495: 'RS Plain 12', 496: 'RS Bold 12' };
+function ttf(name, glyphs, adv, ascent, em) {
+  const U = 64, upm = em * U, cps = [];
+  for (let c = 32; c < 256; c++) if (c < 127 || c >= 160) cps.push(c);
+  // glyph 0 = .notdef (empty)
+  const G = [{ adv: Math.round(upm / 3), rects: [] }];
+  for (const c of cps) {
+    const g = glyphs[c] || { w: 0, h: 0 }, rects = [];
+    if (g.w > 0) { // runs of lit pixels per row, merged down while the run repeats
+      const open = new Map();
+      for (let y = 0; y <= g.h; y++) {
+        const runs = [];
+        if (y < g.h) { let x = 0; while (x < g.w) { if (g.px[y * g.w + x]) { const x0 = x; while (x < g.w && g.px[y * g.w + x]) x++; runs.push(x0 + ',' + x); } else x++; } }
+        const keep = new Set(runs);
+        for (const [k, r] of [...open]) if (!keep.has(k)) { rects.push(r); open.delete(k); }
+        for (const k of runs) if (open.has(k)) open.get(k).y1 = y + 1; else { const [x0, x1] = k.split(',').map(Number); open.set(k, { x0, x1, y0: y, y1: y + 1 }); }
+      }
+    }
+    G.push({ adv: (adv[c] | 0) * U, rects: rects.map(r => ({ x0: (g.ox + r.x0) * U, x1: (g.ox + r.x1) * U, yT: (ascent - (g.oy + r.y0)) * U, yB: (ascent - (g.oy + r.y1)) * U })) });
+  }
+  const B = (n) => Buffer.alloc(n);
+  const glyf = [], loca = [0]; let off = 0, xMin = 0, yMin = 0, xMax = 0, yMax = 0, maxPts = 0, maxC = 0;
+  for (const g of G) {
+    if (!g.rects.length) { loca.push(off); continue; }
+    const n = g.rects.length, pts = n * 4; maxPts = Math.max(maxPts, pts); maxC = Math.max(maxC, n);
+    const gx0 = Math.min(...g.rects.map(r => r.x0)), gx1 = Math.max(...g.rects.map(r => r.x1)), gy0 = Math.min(...g.rects.map(r => r.yB)), gy1 = Math.max(...g.rects.map(r => r.yT));
+    xMin = Math.min(xMin, gx0); yMin = Math.min(yMin, gy0); xMax = Math.max(xMax, gx1); yMax = Math.max(yMax, gy1); g.lsb = gx0;
+    const b = B(10 + n * 2 + 2 + pts + pts * 4); let p = 0;
+    b.writeInt16BE(n, p); p += 2; b.writeInt16BE(gx0, p); p += 2; b.writeInt16BE(gy0, p); p += 2; b.writeInt16BE(gx1, p); p += 2; b.writeInt16BE(gy1, p); p += 2;
+    for (let i = 0; i < n; i++) { b.writeUInt16BE(i * 4 + 3, p); p += 2; }
+    b.writeUInt16BE(0, p); p += 2;                 // no instructions
+    for (let i = 0; i < pts; i++) b[p++] = 1;      // all points on the curve, 2-byte deltas
+    const P = []; for (const r of g.rects) P.push([r.x0, r.yB], [r.x0, r.yT], [r.x1, r.yT], [r.x1, r.yB]); // clockwise
+    let lx = 0; for (const [x] of P) { b.writeInt16BE(x - lx, p); p += 2; lx = x; }
+    let ly = 0; for (const [, y] of P) { b.writeInt16BE(y - ly, p); p += 2; ly = y; }
+    const pad = Buffer.concat([b, B((4 - (b.length % 4)) % 4)]); glyf.push(pad); off += pad.length; loca.push(off);
+  }
+  const T = {};
+  const asc = ascent * U, desc = -(em - ascent) * U, maxAdv = Math.max(...G.map(g => g.adv));
+  T.head = B(54); { const b = T.head; b.writeUInt32BE(0x10000, 0); b.writeUInt32BE(0x10000, 4); b.writeUInt32BE(0x5F0F3CF5, 12); b.writeUInt16BE(0x000B, 16); b.writeUInt16BE(upm, 18);
+    b.writeInt16BE(xMin, 36); b.writeInt16BE(yMin, 38); b.writeInt16BE(xMax, 40); b.writeInt16BE(yMax, 42); b.writeUInt16BE(8, 46); b.writeInt16BE(2, 48); b.writeInt16BE(1, 50); }
+  T.hhea = B(36); { const b = T.hhea; b.writeUInt32BE(0x10000, 0); b.writeInt16BE(asc, 4); b.writeInt16BE(desc, 6); b.writeUInt16BE(maxAdv, 10); b.writeInt16BE(xMin, 12); b.writeInt16BE(xMax, 16); b.writeInt16BE(1, 18); b.writeUInt16BE(G.length, 34); }
+  T.maxp = B(32); { const b = T.maxp; b.writeUInt32BE(0x10000, 0); b.writeUInt16BE(G.length, 4); b.writeUInt16BE(maxPts, 6); b.writeUInt16BE(maxC, 8); b.writeUInt16BE(2, 14); }
+  T.hmtx = B(G.length * 4); G.forEach((g, i) => { T.hmtx.writeUInt16BE(g.adv, i * 4); T.hmtx.writeInt16BE(g.lsb || 0, i * 4 + 2); });
+  T.loca = B(loca.length * 4); loca.forEach((v, i) => T.loca.writeUInt32BE(v, i * 4));
+  T.glyf = glyf.length ? Buffer.concat(glyf) : B(4);
+  { // cmap: format 4, one segment per character (Windows Unicode BMP)
+    const segs = cps.map((c, i) => [c, c, i + 1]).concat([[0xFFFF, 0xFFFF, 0]]), n = segs.length, f = B(16 + n * 8); let p = 0;
+    f.writeUInt16BE(4, p); f.writeUInt16BE(f.length, p + 2); p = 6; f.writeUInt16BE(n * 2, p); p += 2;
+    const es = Math.floor(Math.log2(n)); f.writeUInt16BE(2 * 2 ** es, p); f.writeUInt16BE(es, p + 2); f.writeUInt16BE(2 * n - 2 * 2 ** es, p + 4); p += 6;
+    for (const sg of segs) { f.writeUInt16BE(sg[1], p); p += 2; } p += 2;
+    for (const sg of segs) { f.writeUInt16BE(sg[0], p); p += 2; }
+    for (const sg of segs) { f.writeUInt16BE(sg[0] === 0xFFFF ? 1 : (sg[2] - sg[0]) & 0xFFFF, p); p += 2; }
+    const hd = B(12); hd.writeUInt16BE(0, 0); hd.writeUInt16BE(1, 2); hd.writeUInt16BE(3, 4); hd.writeUInt16BE(1, 6); hd.writeUInt32BE(12, 8);
+    T.cmap = Buffer.concat([hd, f]);
+  }
+  { const strs = [[1, name], [2, 'Regular'], [3, name + ' (Burrow Buddy, from your game files)'], [4, name], [6, name.replace(/ /g, '')]];
+    const data = strs.map(([, v]) => Buffer.from(v, 'utf16le').swap16()); const h = B(6 + strs.length * 12); h.writeUInt16BE(0, 0); h.writeUInt16BE(strs.length, 2); h.writeUInt16BE(6 + strs.length * 12, 4);
+    let o = 0; strs.forEach(([id], i) => { const q = 6 + i * 12; h.writeUInt16BE(3, q); h.writeUInt16BE(1, q + 2); h.writeUInt16BE(0x409, q + 4); h.writeUInt16BE(id, q + 6); h.writeUInt16BE(data[i].length, q + 8); h.writeUInt16BE(o, q + 10); o += data[i].length; });
+    T.name = Buffer.concat([h, ...data]); }
+  T['OS/2'] = B(96); { const b = T['OS/2']; b.writeUInt16BE(4, 0); b.writeInt16BE(Math.round(maxAdv / 2), 2); b.writeUInt16BE(400, 4); b.writeUInt16BE(5, 6); b.writeUInt16BE(0, 8);
+    b.writeUInt32BE(1, 42); b.writeUInt16BE(0x40, 62); b.writeUInt16BE(32, 64); b.writeUInt16BE(255, 66); b.writeInt16BE(asc, 68); b.writeInt16BE(desc, 70); b.writeInt16BE(0, 72);
+    b.writeUInt16BE(asc, 74); b.writeUInt16BE(-desc, 76); b.writeUInt32BE(1, 78); b.writeInt16BE(Math.round(asc * 0.7), 86); b.writeInt16BE(asc, 88); b.writeUInt16BE(32, 92); }
+  T.post = B(32); T.post.writeUInt32BE(0x30000, 0);
+  const tags = Object.keys(T).sort(), nt = tags.length, dir = B(12 + nt * 16);
+  dir.writeUInt32BE(0x10000, 0); dir.writeUInt16BE(nt, 4); const es = Math.floor(Math.log2(nt)); dir.writeUInt16BE(16 * 2 ** es, 6); dir.writeUInt16BE(es, 8); dir.writeUInt16BE(nt * 16 - 16 * 2 ** es, 10);
+  const sum = (b) => { const q = Buffer.concat([b, B((4 - (b.length % 4)) % 4)]); let s = 0; for (let i = 0; i < q.length; i += 4) s = (s + q.readUInt32BE(i)) >>> 0; return s; };
+  let o = dir.length; const body = [];
+  tags.forEach((t, i) => { const b = T[t], q = 12 + i * 16; dir.write(t.padEnd(4, ' '), q, 'latin1'); dir.writeUInt32BE(sum(b), q + 4); dir.writeUInt32BE(o, q + 8); dir.writeUInt32BE(b.length, q + 12);
+    const pb = Buffer.concat([b, B((4 - (b.length % 4)) % 4)]); body.push(pb); o += pb.length; });
+  const font = Buffer.concat([dir, ...body]);
+  font.writeUInt32BE((0xB1B0AFBA - sum(font)) >>> 0, dir.length + body.slice(0, tags.indexOf('head')).reduce((a, b) => a + b.length, 0) + 8);
+  return font;
+}
+async function fonts(job) {
+  const cache = new RSCache(job.cacheDir.endsWith(path.sep) ? job.cacheDir : job.cacheDir + path.sep, () => {});
+  await cache.onload;
+  const out = {};
+  for (const [id, name] of Object.entries(GAME_FONTS)) {
+    try {
+      const d = await cache.getDef(IndexType.SPRITES.id, +id); const f = await cache.getFile(13, +id);
+      const raw = f?.content || f?.def?.bytes || f; const m = raw && new Uint8Array(raw.buffer ? raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength) : raw);
+      if (!d?.sprites?.length || !m || m.length < 257) continue;
+      const glyphs = d.sprites.map(s => s && s.width > 0 ? { ox: s.offsetX | 0, oy: s.offsetY | 0, w: s.width, h: s.height, px: Array.from(s.pixels, p => (p >>> 24) ? 1 : 0) } : null);
+      const em = d.sprites[0]?.maxHeight || 16, ascent = m[256] || Math.round(em * 0.75);
+      out[name] = { em, ttf: ttf(name, glyphs, m, ascent, em).toString('base64') };
+    } catch {}
+  }
+  if (!Object.keys(out).length) throw new Error('No game fonts found in the game files.');
+  return { ok: true, fonts: out };
+}
+const run = job => job.mode === 'sprites' ? sprites(job) : job.mode === 'npc' ? npc(job) : job.mode === 'model' ? plain(job) : job.mode === 'followers' ? followers(job) : job.mode === 'icons' ? icons(job) : job.mode === 'kits' ? kits(job) : job.mode === 'clog' ? clog(job) : job.mode === 'fonts' ? fonts(job) : bake(job);
 
 const port = process.parentPort;
 if (port) port.on('message', async (e) => { try { port.postMessage(await run(e.data)); } catch (err) { port.postMessage({ ok: false, msg: String(err?.message || err) }); } process.exit(0); });

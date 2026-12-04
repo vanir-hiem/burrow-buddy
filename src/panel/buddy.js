@@ -230,14 +230,24 @@
     const timers = (data.iron?.timers || []).filter(t => t.endAt), soon = timers.filter(t => t.endAt > Date.now()).sort((a, b) => a.endAt - b.endAt)[0], ready = timers.filter(t => t.endAt <= Date.now());
     const farm = ready.length ? `<b class="ok">${esc(ready.map(t => t.name).join(', '))} ready</b>` : soon ? `${esc(soon.name)} ${until(soon.endAt)}` : 'no farm runs going';
     const ss = live ? s : last;
-    box.innerHTML = `<div class="np">
-      <div class="np-a">${sk ? `<div class="np-sk"><img class="px" src="${SK(sk.skill)}" alt=""><div><b>Buddy's ${cap(sk.skill)} ${sk.level}</b>${pb(sk.level >= 99 ? 100 : (sk.mins - sk.from) / Math.max(1, sk.mins - sk.from + sk.next) * 100)}<small>${sk.level < 99 ? `${hm(sk.next)} of play to ${sk.level + 1}` : 'Maxed'}</small></div></div>` : ''}
-        <div class="np-farm muted small">Farm runs: ${farm}</div></div>
+    // 0.17.0: the card is about him: his head (the same picture as the app's, top left), his level and what he's up to.
+    // The whole card opens the Buddy page.
+    const head = window.BBHead ? `<img src="${window.BBHead}" alt="Your buddy">` : `<img class="px" src="${SK(skill === 'combat' ? 'attack' : skill)}" alt="">`;
+    const prog = sk ? (sk.level >= 99 ? 100 : (sk.mins - sk.from) / Math.max(1, sk.mins - sk.from + sk.next) * 100) : 0;
+    box.innerHTML = `<div class="np2">
+      <div class="np-head${window.BBHead ? '' : ' nohead'}">${head}<span class="np-lv" title="Total level">${num(V.total)}</span></div>
+      <div class="np-main">
+        <div class="np-who"><b>${esc(data.account?.rsn ? 'Buddy' : 'Your buddy')}</b><span class="np-st ${live ? 'live' : ''}">${live ? 'playing now' : last ? 'resting · played ' + ago(last.last) : 'waiting for you to play'}</span></div>
+        ${sk ? `<div class="np-sk"><img class="px" src="${SK(sk.skill)}" alt=""><div><div class="np-skt"><span>${cap(sk.skill)} ${sk.level}</span><span>${sk.level < 99 ? `${hm(sk.next)} to ${sk.level + 1}` : 'Maxed'}</span></div>${pb(prog)}</div></div>` : ''}
+        <div class="np-farm">Farm runs: ${farm}</div>
+      </div>
       ${ss ? `<div class="np-b"><div class="np-h">${live ? 'This session' : 'Last session'}</div><div class="np-g"><div><b>${hm(ss.mins)}</b><span>played</span></div><div><b>${ss.levels.length}</b><span>levels</span></div><div><b>${ss.clues}</b><span>clues</span></div><div><b>${ss.drops.length}</b><span>drops</span></div></div>
-        ${ss.levels.length ? `<div class="small muted">${ss.levels.slice(-4).map(l => `${cap(l.skill)} ${l.level}`).join(' · ')}</div>` : ''}${ss.drops.length ? `<div class="strip">${ss.drops.slice(-8).map(d => `<span title="${esc(iname(d.id))}">${ic(d.id)}</span>`).join('')}</div>` : ''}</div>`
-        : '<div class="np-b muted small">Your buddy levels up from the time Discord shows you playing. Turn on RuneLite\'s Discord plugin and play a bit.</div>'}
-      <div class="np-c">${V.clues?.held?.length ? `<div class="np-clue"><img class="px" src="../assets/fe/${CASKET[V.clues.held[0]] || CASKET.easy}.png" alt=""><span>${V.clues.held.length} clue${V.clues.held.length > 1 ? 's' : ''} to open</span><button class="small" data-openclue>Open one</button></div>` : ''}</div></div>`;
+        ${ss.drops.length ? `<div class="strip">${ss.drops.slice(-8).map(d => `<span title="${esc(iname(d.id))}">${ic(d.id)}</span>`).join('')}</div>` : ''}
+        ${V.clues?.held?.length ? `<div class="np-clue"><img class="px" src="../assets/fe/${CASKET[V.clues.held[0]] || CASKET.easy}.png" alt=""><span>${V.clues.held.length} clue${V.clues.held.length > 1 ? 's' : ''} to open</span><button class="small" data-openclue>Open one</button></div>` : ''}</div>`
+        : '<div class="np-b muted small">He levels up from the time Discord shows you playing. Turn on RuneLite\'s Discord plugin and play a bit.</div>'}</div>`;
   }
+  document.addEventListener('bb-head', () => nowCard());
+  document.addEventListener('click', (e) => { const c = e.target.closest('#nowcard'); if (!c || e.target.closest('button,a,input,select,[data-openclue]')) return; showTab('buddy'); });
   const oldIron = R.iron; R.iron = (v) => { oldIron?.(v); nowCard(); };
   setInterval(nowCard, 60e3);
 

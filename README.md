@@ -9,6 +9,19 @@ Run **Burrow-Buddy-Setup-0.15.0.exe** (no admin needed). It replaces Bidoof Budd
 First run asks if you run the server or are a clanmate. Clanmates get the lite edition (clan events, ironman timers, pep talks, and a single "is The Burrow up?" light).
 Uninstall from Windows Settings → Apps. start.bat still works too.
 
+## New in 0.17.0: sharp text, cleaner gear, your Today
+
+- **Readable everywhere.** The OSRS fonts are built from your own game cache and drawn only at sizes where every pixel lands on the screen grid, so pixel text is crisp instead of blurry. Long sentences keep the normal font; dim text is brighter and labels wrap instead of spilling.
+- **Masks, helms and capes.** Head-slot items are drawn as their own layer, so faces and hair no longer poke through masks and helms. Capes hug the shoulders and only flare toward the hem. Your models rebuild once after updating.
+- **Half-window layouts.** On Today the character box is only as tall as the name and numbers beside it, with the bars and This week below. Adventurer's Overview does the same.
+- **Sidebar.** Fold it to icons (button at the bottom, or Ctrl+B). The head at the top is bigger, sharper and centred.
+- **Build your own Today.** "+ Add a panel" (or Pin to Today on a skill, boss or Progress section) adds any skill, boss, Gauntlet, Corrupted Gauntlet, each raid, clue scrolls, collection log slots, pets, Hunting for, Gains, Quests, Achievement diaries or Combat achievements as its own card.
+- **Needs you** folds to one line when all is clear. Quests and Achievement diaries on Today open those sections of your account. Skills opens as a table.
+- **Buddy card.** His head, total level, what he's doing, his skill bar, farm runs and last session. Click it to open the Buddy page.
+- **Your real collection log** in the game's log window on Adventurer › Clog (from TempleOSRS).
+- **Settings › Appearance:** the skins are one dropdown, and his speech bubble always follows the skin.
+- Fixed: with the internet down, Today's account card was empty instead of showing your last saved stats.
+
 ## New in 0.16.0: your buddy gets his own page, and the clan joins in
 
 - **Buddy page.** Everything your buddy does lives in one place now, laid out like the game's side panel: Overview, Skills, Equipment, Outfits, Collection log, Pets, Loot, Make and Desktop. Settings keeps only settings.

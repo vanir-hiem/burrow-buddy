@@ -281,7 +281,8 @@ function jobFor(key, s = S()) {
   }
   return job;
 }
-const hash = j => crypto.createHash('sha1').update(JSON.stringify(j)).digest('hex').slice(0, 12);
+// 0.17.0: models carry the head-slot layer, so every model builds once more
+const hash = j => crypto.createHash('sha1').update('bake17' + JSON.stringify(j)).digest('hex').slice(0, 12);
 const pending = new Map();
 async function model(key, job = jobFor(key)) {
   const cache = mascot.findCache(); if (!cache) return { ok: false, msg: "Couldn't find the game files. Open RuneLite once and log in, then try again." };
@@ -308,7 +309,7 @@ async function cached(name, job) {
   const f = path.join(dir(), `${name}.json`);
   try { const d = JSON.parse(fs.readFileSync(f, 'utf8')); if (d.cache === cache.mtime && d.v === 5) return d.data; } catch {}
   const r = await mascot.run({ ...job, cacheDir: cache.dir }); if (!r.ok) return null;
-  const data = name.endsWith('icons') ? r.icons : name === 'sprites' ? r.sprites : { kits: r.kits, colors: r.colors };
+  const data = name.endsWith('icons') ? r.icons : name === 'sprites' ? r.sprites : name === 'fonts' ? r.fonts : { kits: r.kits, colors: r.colors };
   try { fs.mkdirSync(dir(), { recursive: true }); fs.writeFileSync(f, JSON.stringify({ v: 5, cache: cache.mtime, data })); } catch {}
   return data;
 }
@@ -327,6 +328,9 @@ const SPRITES = [[297, 0], [897, 0], [1040, 0], [1031, 0], [1017, 0], [913, 0], 
   [423, 2], [423, 3], [423, 10], [423, 41], [423, 42], [898, 0], [899, 0], [900, 0], [901, 0], [1103, 0]];
 let spriteCache = null;
 async function sprites() { return spriteCache || (spriteCache = await cached('sprites', { mode: 'sprites', ids: SPRITES })); }
+// 0.17.0: the game's Plain 11, Plain 12 and Bold 12 fonts, made from this PC's game files (the readability pass)
+let fontCache = null;
+async function fonts() { return fontCache || (fontCache = await cached('fonts', { mode: 'fonts' })); }
 async function kits() { return kitCache || (kitCache = await cached('kits', { mode: 'kits' })); }
 
 // ---- the view for the panel (Today, Adventurer, Character tab)
@@ -361,5 +365,5 @@ function init(o = {}) {
   if (o.onChange) onChange = o.onChange; if (o.events) events = o.events;
   if (o.realSkills) realSkills = o.realSkills; if (o.womGains) wom = o.womGains;
 }
-module.exports = { init, presence, tick, openClue, giveClue, reward, sprites, SPRITES, addMins, eventItems, giveEventItem, setLook, setIdle, unlocks, bestFor, actAnim, appLevels, levelOf, minsFor, view, model, modelKey, jobFor,
+module.exports = { init, presence, tick, openClue, giveClue, reward, sprites, fonts, SPRITES, addMins, eventItems, giveEventItem, setLook, setIdle, unlocks, bestFor, actAnim, appLevels, levelOf, minsFor, view, model, modelKey, jobFor,
   icons, clogIcons, allIcons, poseJob, kits, current: () => ({ ...now }), REST, SKILLS, REAL, GEAR, OUTFITS, TF, _state: S, _save: save };

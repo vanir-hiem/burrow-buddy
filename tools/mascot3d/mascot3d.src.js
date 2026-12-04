@@ -25,10 +25,18 @@ window.Mascot3D = { SIZES, create(host, buf, opts = {}) {
   if (H.cape?.length && !M.capeDone) {
     const cv = new Set(); for (const t of H.cape) for (let k = 0; k < 3; k++) cv.add(idx[t * 3 + k]);
     const f0 = frames[0]; let cz = 0, bz = 0; for (const v of cv) cz += f0[v * 3 + 2]; for (let v = 0; v < H.V; v++) bz += f0[v * 3 + 2];
-    const dir = cz / cv.size < bz / H.V ? -1 : 1, push = Math.round((H.bounds.maxY - H.bounds.minY) * 0.035) * dir;
-    for (const f of frames) for (const v of cv) f[v * 3 + 2] += push;
+    // 0.17.0: a flat 3.5% push left a gap between his back and the cape. Now the cape stays on the shoulders and only
+    // its lower part moves back, where the legs swing through it (0.6% of his height at the top, 2.4% at the hem).
+    const dir = cz / cv.size < bz / H.V ? -1 : 1, tall = H.bounds.maxY - H.bounds.minY;
+    let top = -Infinity, bot = Infinity; for (const v of cv) { const y = f0[v * 3 + 1]; if (y > top) top = y; if (y < bot) bot = y; }
+    const push = new Map(); for (const v of cv) { const t = top > bot ? (top - f0[v * 3 + 1]) / (top - bot) : 1; push.set(v, Math.round(tall * (0.006 + 0.018 * t)) * dir); }
+    for (const f of frames) for (const [v, p] of push) f[v * 3 + 2] += p;
     M.capeDone = true;
   }
+  // 0.17.0: masks and helms sit right on the face, so with depth drawing the face and hair poked through them (the game
+  // draws worn items after the body). The head-slot item is drawn as its own mesh, a few model units nearer the camera
+  // in depth only (its shape and place don't change), so whatever is just under it stays hidden.
+  const headT = new Set(H.head || []);
   const st = { look: opts.look || 'pixel', size: SIZES[opts.size] ? opts.size : 'M', face: +opts.face || 0, zoom: +opts.zoom || 1 };
   let renderer, cv, w, h;
   const scene = new Scene();
@@ -40,14 +48,15 @@ window.Mascot3D = { SIZES, create(host, buf, opts = {}) {
   const lin = v => Math.pow(v / 255, 2.2); // the game's colours are sRGB; three.js lights in linear space
   // flat-coloured triangles, one mesh for solid faces and one for see-through ones (capes, glows)
   const parts = [];
-  for (const solid of [true, false]) {
-    const tris = []; for (let t = 0; t < H.T; t++) if ((col[t * 4 + 3] === 255) === solid) tris.push(t);
+  for (const solid of [true, false]) for (const onTop of [false, true]) {
+    const tris = []; for (let t = 0; t < H.T; t++) if ((col[t * 4 + 3] === 255) === solid && headT.has(t) === onTop) tris.push(t);
     if (!tris.length) continue;
     const pos = new Float32Array(tris.length * 9), c = new Float32Array(tris.length * 12), map = new Uint32Array(tris.length * 3);
     tris.forEach((t, i) => { for (let k = 0; k < 3; k++) { map[i * 3 + k] = idx[t * 3 + k];
       c.set([lin(col[t * 4]), lin(col[t * 4 + 1]), lin(col[t * 4 + 2]), col[t * 4 + 3] / 255], (i * 3 + k) * 4); } });
     const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(pos, 3)); g.setAttribute('color', new BufferAttribute(c, 4));
     const mat = new MeshLambertMaterial({ vertexColors: true, flatShading: true, transparent: !solid, depthWrite: solid });
+    if (onTop) mat.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  gl_Position.z -= 0.006 * gl_Position.w;'); };
     const mesh = new Mesh(g, mat); mesh.frustumCulled = false; pivot.add(mesh); parts.push({ g, map, pos });
   }
   function pose(fi) {

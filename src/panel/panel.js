@@ -1427,20 +1427,25 @@ let skinSt = null;
 function paintSkin() {
   if (!skinSt || !window.BBSkin) return;
   const S = BBSkin.SKINS, eff = BBSkin.effective(skinSt);
-  $('#skg').innerHTML = Object.entries(S).map(([k, v]) => `<button type="button" data-skin-pick="${k}" class="${k === eff ? 'on' : ''}"><div class="mini" style="background:${v.grad || v.sw[0]}"><i style="background:${v.sw[1]}"></i><u style="background:${v.sw[2]}"></u></div><b>${esc(v.name)}</b><small>${esc(v.note || (v.grad ? 'Gradient · ' + v.mode : 'Solid ' + v.mode))}</small></button>`).join('')
-    + '<button type="button" class="soon" disabled><div class="mini">+</div><b>Make your own</b><small>Coming later</small></button>';
+  // 0.17.0: a dropdown instead of a wall of cards. The closed box shows the skin you have; the list shows every skin's colours.
+  const row = (k, v) => `<div class="mini" style="background:${v.grad || v.sw[0]}"><i style="background:${v.sw[1]}"></i><u style="background:${v.sw[2]}"></u></div><span class="skt"><b>${esc(v.name)}</b><small>${esc(v.note || (v.grad ? 'Gradient · ' + v.mode : 'Solid ' + v.mode))}</small></span>`;
+  const open = $('#skg').classList.contains('open');
+  $('#skg').innerHTML = `<button type="button" class="skcur" aria-haspopup="listbox" aria-expanded="${open}">${row(eff, S[eff])}<span class="caret">▾</span></button>
+    <div class="sklist" role="listbox">${Object.entries(S).map(([k, v]) => `<button type="button" role="option" aria-selected="${k === eff}" data-skin-pick="${k}" class="${k === eff ? 'on' : ''}">${row(k, v)}</button>`).join('')}
+    <button type="button" class="soon" disabled><div class="mini">+</div><span class="skt"><b>Make your own</b><small>Coming later</small></span></button></div>`;
   const opt = m => Object.entries(S).filter(([, v]) => v.mode === m).map(([k, v]) => `<option value="${k}">${esc(v.name)}</option>`).join('');
   if (!$('#sk-lt').options.length) { $('#sk-lt').innerHTML = opt('light'); $('#sk-dk').innerHTML = opt('dark'); }
-  $('#sk-lt').value = skinSt.lt; $('#sk-dk').value = skinSt.dk; $('#sk-follow').checked = skinSt.follow; $('#sk-bub').checked = skinSt.bubble;
+  $('#sk-lt').value = skinSt.lt; $('#sk-dk').value = skinSt.dk; $('#sk-follow').checked = skinSt.follow;
   $('#sk-pair').classList.toggle('hidden', !skinSt.follow);
 }
 R.skin = (st) => { skinSt = st; if (window.BBSkin) BBSkin.apply(document, BBSkin.effective(st)); paintSkin(); };
 const setSkin = (p) => api.invoke('setSkin', p).then(R.skin);
-$('#skg').addEventListener('click', e => { const b = e.target.closest('[data-skin-pick]'); if (b) setSkin({ skin: b.dataset.skinPick, skinFollow: false }); });
+$('#skg').addEventListener('click', e => { if (e.target.closest('.skcur')) { $('#skg').classList.toggle('open'); paintSkin(); return; }
+  const b = e.target.closest('[data-skin-pick]'); if (b) { $('#skg').classList.remove('open'); setSkin({ skin: b.dataset.skinPick, skinFollow: false }); } });
+document.addEventListener('click', e => { if (!e.composedPath().includes($('#skg')) && $('#skg').classList.contains('open')) { $('#skg').classList.remove('open'); paintSkin(); } });
 $('#sk-follow').addEventListener('change', e => setSkin({ skinFollow: e.target.checked }));
 $('#sk-lt').addEventListener('change', e => setSkin({ skinLight: e.target.value }));
 $('#sk-dk').addEventListener('change', e => setSkin({ skinDark: e.target.value }));
-$('#sk-bub').addEventListener('change', e => setSkin({ bubbleSkin: e.target.checked }));
 api.invoke('skin').then(R.skin);
 // 0.11.0: Settings → Appearance → Mascot
 let mzV = null;

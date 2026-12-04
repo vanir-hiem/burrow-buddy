@@ -130,7 +130,7 @@ function build(opts = {}) {
   const job = require('./extras').withCape({ cacheDir: cache.dir, out: outFile(), body: body(), eq: set ? set.eq : [], anims: ANIMS }); // 0.13.0: plus the cape's emote
   building = run(job).then((r) => {
     building = null;
-    if (r.ok) store.set('mascot.built', { at: Date.now(), setup: set?.name || '', worn: r.worn, anims: Object.keys(r.anims || {}), bytes: r.bytes, ms: r.ms, log: r.log, body: job.body.source });
+    if (r.ok) store.set('mascot.built', { bake: 17, at: Date.now(), setup: set?.name || '', worn: r.worn, anims: Object.keys(r.anims || {}), bytes: r.bytes, ms: r.ms, log: r.log, body: job.body.source });
     return r.ok ? { ok: true, setup: set?.name || '', worn: r.worn, anims: Object.keys(r.anims), log: r.log } : { ok: false, msg: r.msg || 'Building failed.' };
   });
   return building;
