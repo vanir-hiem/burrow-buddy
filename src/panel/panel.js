@@ -1452,7 +1452,8 @@ function paintMascot(v) {
   $('#mz-opts').classList.remove('hidden');
   document.querySelectorAll('#mz-opts .mz-osrs').forEach(x => x.classList.toggle('hidden', !osrs));
   document.querySelectorAll('#mz-opts .mz-char').forEach(x => x.classList.toggle('hidden', osrs));
-  const RN = { sit: 'Sit on the ground', cup: 'Tea break', doze: 'Doze off' }, rest = m.rest || ['sit'];
+  const RN = { sit: 'Sit on the ground', cup: 'Tea break', doze: 'Doze off', sleep: 'Sleep', rest: 'Rest', lounge: 'Lounge', deeplounge: 'Deep Lounge', relax: 'Relax', leanback: 'Lean Back' }, rest = m.rest || ['sit'];
+  if (osrs) { delete RN.cup; delete RN.doze; } // the tea cup and dozing need your own character
   $('#mz-rest').innerHTML = Object.entries(RN).map(([k, n]) => `<label><input type="checkbox" data-mz-rest="${k}" ${rest.includes(k) ? 'checked' : ''}>${n}</label>`).join('');
   $('#mz-restafter').value = String(m.restAfter || 5); $('#mz-restevery').value = m.restEvery || '10';
   if (!osrs) $('#mz-status').innerHTML = "Your own character. He trains what Discord says you're training, in his best gear for it; otherwise he wears the look you picked.";
@@ -1484,7 +1485,11 @@ api.invoke('mascot').then(paintMascot);
 function paintExtras(x) {
   if (!x) return; $('#mz-turn').checked = !!x.turn; $('#mz-cape').checked = x.capeEmotes !== false; $('#mz-pets').checked = x.petsOn !== false; $('#mz-events').checked = x.events !== false;
   $('#mz-petn').textContent = x.pets?.length ? `· ${x.pets.length} from your collection log` : '· none in your collection log yet';
-  $('#mz-follower').innerHTML = '<option value="0">None</option>' + (x.pets || []).map(p => `<option value="${p.id}" ${p.id === x.follower ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
+  // 0.15.0: one pet hangs out by his side; while it does, the others don't walk past
+  $('#mz-hang').checked = !!x.hang; $('#mz-hang').disabled = !x.pets?.length;
+  $('#mz-follower').innerHTML = (x.pets || []).map(p => `<option value="${p.id}" ${p.id === x.hangPet ? 'selected' : ''}>${esc(p.name)}</option>`).join('') || '<option value="">No pets yet</option>';
+  $('#mz-follower').disabled = !x.pets?.length;
+  $('#mz-hangnote').textContent = x.hang ? "Other pets won't walk past while this is on." : '';
   const b = x.beam || {}; $('#mz-beam').value = b.mode || 'big';
   $('#mz-beam [value=white]').disabled = !b.white; $('#mz-beam [value=purple]').disabled = !b.purple;
   $('#mz-beamnote').textContent = !b.white ? 'White unlocks at your first 99, purple with a rare clue find or a new pet.' : !b.purple ? 'Purple unlocks with a rare clue find or a new pet.' : '';
@@ -1495,7 +1500,8 @@ $('#mz-turn').addEventListener('change', e => setEx({ turn: e.target.checked }).
 $('#mz-cape').addEventListener('change', e => setEx({ capeEmotes: e.target.checked }));
 $('#mz-pets').addEventListener('change', e => setEx({ pets: e.target.checked }));
 $('#mz-events').addEventListener('change', e => setEx({ events: e.target.checked }));
-$('#mz-follower').addEventListener('change', e => setEx({ follower: +e.target.value }));
+$('#mz-follower').addEventListener('change', e => setEx({ follower: +e.target.value, hang: $('#mz-hang').checked || undefined }));
+$('#mz-hang').addEventListener('change', e => setEx({ hang: e.target.checked, follower: +$('#mz-follower').value || undefined }));
 $('#mz-beam').addEventListener('change', e => setEx({ beam: e.target.value }));
 $('#mz-petnow').addEventListener('click', () => api.invoke('extras', { pet: true }));
 $('#mz-visit').addEventListener('click', () => api.invoke('extras', { visitor: true }));

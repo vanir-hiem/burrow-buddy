@@ -20,6 +20,7 @@ contextBridge.exposeInMainWorld('buddy', {
   onClue: (cb) => ipcRenderer.on('buddy:clue', (_e, p) => cb(p)),
   clueOpen: () => ipcRenderer.invoke('buddy:clue-open'),
   icons: (ids) => ipcRenderer.invoke('buddy:icons', ids),
+  grow: (px) => ipcRenderer.invoke('buddy:grow', px),
   drag: (dx, dy) => ipcRenderer.send('buddy:drag', { dx, dy }),
   dragEnd: () => ipcRenderer.send('buddy:drag-end')
 });

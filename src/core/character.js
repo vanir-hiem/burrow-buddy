@@ -10,6 +10,7 @@ const { app } = require('electron');
 const config = require('./config');
 const store = require('./store');
 const mascot = require('./mascot');
+const clog = require('./clog');
 
 // ---- levels
 const XP = [0]; for (let l = 1, p = 0; l < 99; l++) { p += Math.floor(l + 300 * Math.pow(2, l / 7)); XP.push(Math.floor(p / 4)); }
@@ -65,7 +66,17 @@ const TOOL_ANIM = { 1351: 879, 1349: 877, 1353: 875, 1361: 873, 1355: 871, 1357:
   303: 621, 311: 618, 21028: 7401, 4151: 1658, 1381: 711, 4675: 711 };
 const SKILL_ANIM = { cooking: 896, smithing: 898, fletching: 1248, firemaking: 733, herblore: 363, crafting: 885, thieving: 881, runecraft: 791, prayer: 645,
   magic: 711, ranged: 426, farming: 2273, hunter: 5208, construction: 3676, agility: 824, attack: 390, strength: 390, defence: 390, slayer: 390, hitpoints: 390, sailing: 808 };
-const REST = { sit: 'Sit on the ground', cup: 'Tea break', doze: 'Doze off' };
+const REST = { sit: 'Sit on the ground', cup: 'Tea break', doze: 'Doze off',
+  // 0.15.0: the Resting plugin's poses (official animation ids). Sleep and Rest sit down first, then lie back.
+  sleep: 'Sleep', rest: 'Rest', lounge: 'Lounge', deeplounge: 'Deep Lounge', relax: 'Relax', leanback: 'Lean Back' };
+const POSE_ANIMS = { idle: 808, p_down: 7627, p_sleep: 6296, p_lounge: 6284, p_deeplounge: 5814, p_relax: 8409, p_leanback: 6913 };
+// poses are a model of their own without the weapon and shield (nothing to hold while lying down)
+const poseJob = (body, eq) => { const e = (eq || []).slice(); while (e.length < 14) e.push(-1); e[3] = -1; e[5] = -1; return { body, eq: e, anims: POSE_ANIMS }; };
+// 0.15.0 tools in hand while skilling. The game's own skilling animations say which items sit in each hand (fletching: a
+// knife and logs). An item you've unlocked that does the same job takes its place; the chisel has no held model in the
+// game, so it's fitted onto the left hand. [game tool, your upgrade]
+const TOOL_UPGRADE = [[946, 31043], [2347, 25644]]; // knife -> Fletching knife (Forestry), hammer -> Imcando hammer
+const HAND_INV = { crafting: { 5: { item: 1755, donor: 31043 } } }; // the chisel, held where the Fletching knife goes
 
 // ---- clue scrolls
 const TIERS = [['easy', 2677, 20546, 40], ['medium', 2801, 20545, 30], ['hard', 2722, 20544, 18], ['elite', 12073, 20543, 9], ['master', 19835, 19836, 3]];
@@ -80,22 +91,26 @@ const BOSSES = ['Abyssal Sire', 'Araxxor', 'Cerberus', 'Commander Zilyana', 'Cor
   'Skotizo', 'Thermonuclear smoke devil', 'Tempoross', 'The Leviathan', 'Royal Titans', 'The Whisperer', 'Vardorvis', 'Vorkath', 'Wintertodt', 'Yama', 'Zalcano', 'Zulrah',
   'Barrows', 'Chambers of Xeric', 'Theatre of Blood', 'Tombs of Amascut', 'The Gauntlet', 'The Inferno', 'Fight Caves', 'Fortis Colosseum', 'Scurrius', 'Amoxliatl', 'Hueycoatl', 'Doom of Mokhaiotl'];
 const SKILL_BOSS = { Wintertodt: 'firemaking', Tempoross: 'fishing', Zalcano: 'mining', Hespori: 'farming' };
-let now = { skill: null, boss: null, place: null, since: 0, raw: null };
+let now = { skill: null, boss: null, page: null, place: null, since: 0, raw: null };
 let onChange = () => {};
 function presence(acts) { // acts: Discord activities of the owner
   const a = (acts || []).find(x => /runelite|old ?school|runescape/i.test(x.name || '')) || null;
-  let skill = null, boss = null, place = null;
+  let skill = null, boss = null, place = null, page = null;
   if (a) {
     place = a.state && !/Training:/i.test(a.state) ? a.state : null; // RuneLite: details "Training: Mining", state the area
     const m = /Training:\s*([A-Za-z]+)/i.exec(a.details || '') || /Training:\s*([A-Za-z]+)/i.exec(a.state || '');
     if (m && REAL[m[1].toLowerCase()]) skill = m[1].toLowerCase();
     const txt = `${a.details || ''} | ${a.state || ''}`;
     boss = BOSSES.find(b => txt.toLowerCase().includes(b.toLowerCase())) || null;
+    // 0.15.0: the collection log page you're at (bosses and raids roll their drops while you're there)
+    page = clog.match(txt);
+    if (page && !boss) boss = page;
     if (boss && SKILL_BOSS[boss]) skill = skill || SKILL_BOSS[boss];
+    else if (page && !skill) skill = clog.skillFor(page);
     else if (boss && !skill) skill = 'combat';
   }
   const raw = a ? [a.details, a.state].filter(Boolean).join(' · ') : null;
-  if (skill !== now.skill || boss !== now.boss) { now = { skill, boss, place, since: Date.now(), raw }; onChange(now); } else { now.raw = raw; now.place = place; }
+  if (skill !== now.skill || boss !== now.boss || page !== now.page) { now = { skill, boss, page, place, since: Date.now(), raw }; onChange(now); } else { now.raw = raw; now.place = place; }
 }
 
 // ---- saved state
@@ -112,11 +127,13 @@ function unlocks(s = S()) {
   for (const [sk, list] of Object.entries(GEAR)) for (const [id, req, slot] of list) if (unlocked(sk, req, s, lv)) out.push([id, slot, `${cap(sk)} ${req}`]);
   for (const o of OUTFITS) if (outfitDone(o, s)) for (const [id, slot] of o.items) out.push([id, slot, o.name]);
   for (const id of Object.keys(s.events || {})) { const it = EVENT_SLOTS[id]; if (it != null) out.push([+id, it, 'Random event']); }
-  for (const [id, n] of Object.entries(s.clues.finds)) { const slot = slotOfFind(+id); if (n > 0 && slot >= 0) out.push([+id, slot, `${cap(tierOfFind(+id))} clue`]); }
+  const have = new Set(out.map(x => x[0]));
+  for (const [id, slot, page] of clog.wearables(s)) if (!have.has(id)) { have.add(id); out.push([id, slot, page]); }
+  for (const [id, n] of Object.entries(s.clues.finds)) { const slot = slotOfFind(+id); if (n > 0 && slot >= 0 && !have.has(+id)) out.push([+id, slot, `${cap(tierOfFind(+id))} clue`]); }
   return out;
 }
 const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
-function slotOfFind(id) { for (const l of [...Object.values(RARE), AGE]) for (const [i, sl] of l) if (i === id) return sl; return -1; }
+function slotOfFind(id) { for (const l of [...Object.values(RARE), AGE]) for (const [i, sl] of l) if (i === id) return sl; const c = clog.slot(id); return c === 13 ? -1 : c; }
 function tierOfFind(id) { for (const [t, l] of Object.entries(RARE)) if (l.some(x => x[0] === id)) return t; return AGE.some(x => x[0] === id) ? '3rd age' : ''; }
 
 // the best gear for an activity: highest-requirement item per slot from the skill's list (plus defence armour while fighting)
@@ -156,6 +173,7 @@ function tick(mins = 1) {
   for (const o of OUTFITS) if (txt && o.place.test(txt) && (now.skill === o.skill || (o.key === 'angler' && !now.skill) || (o.key === 'pyromancer' && now.boss === 'Wintertodt'))) {
     const was = outfitDone(o, s); s.area[o.key] = (s.area[o.key] || 0) + mins; if (!was && outfitDone(o, s)) got.push(o);
   }
+  const drops = now.page ? clog.tick(s, now.page, mins) : [];
   s.last = { at: Date.now(), skill: now.skill || 'fishing', boss: now.boss };
   const after = appLevels(s), ups = [];
   for (const k of SKILLS) if (after[k] > before[k]) {
@@ -169,32 +187,43 @@ function tick(mins = 1) {
   save(s);
   for (const u of ups) events({ type: 'level', ...u });
   for (const o of got) events({ type: 'outfit', key: o.key, name: o.name, items: o.items.map(x => x[0]) });
+  for (const d of drops) events(clogEvent(d));
   return ups;
+}
+// a new collection log item: name, where it goes when worn, whether it's a pet (it can then walk by and hang out)
+function clogEvent(d) {
+  if (d.fresh) store.log('clog', { id: d.id, page: d.page });
+  return { type: 'clog', id: d.id, page: d.page, fresh: d.fresh, name: clog.name(d.id) || `Item ${d.id}`, slot: clog.slot(d.id), pet: clog.isPet(d.id) };
 }
 // 0.13.0 random events: a clue from the Mysterious Old Man, a lamp's 10 minutes, outfit pieces
 const EVENT_SLOTS = { 6182: 0, 6180: 4, 6181: 7, 25129: 0, 25131: 4, 25133: 7, 25135: 9, 25137: 10, 6188: 0 };
 function giveClue(tier) { const s = S(); if (s.clues.held.length >= 5) return false; s.clues.held.push({ tier, at: Date.now(), boss: null }); save(s); events({ type: 'clue', tier, item: (TIERS.find(t => t[0] === tier) || TIERS[0])[1] }); return true; }
 function addMins(skill, m) { if (!SKILLS.includes(skill)) return null; const s = S(), before = levelOf(skill, s.mins[skill]); s.mins[skill] = (s.mins[skill] || 0) + m; save(s); const after = levelOf(skill, s.mins[skill]); if (after > before) events({ type: 'level', skill, level: after, items: [] }); return after; }
 const eventItems = () => Object.keys(S().events || {}).map(Number);
-function giveEventItem(id) { const s = S(); s.events = { ...(s.events || {}), [id]: Date.now() }; save(s); }
-// open the oldest clue you're holding: mostly coins and junk, sometimes a wearable, very rarely 3rd age
+function giveEventItem(id) { const s = S(); s.events = { ...(s.events || {}), [id]: Date.now() }; clog.add(s, id, clog.EVENT_PAGE); save(s); }
+// open the oldest clue you're holding: coins and filler, plus every Treasure Trail unique rolled at its real rate (0.15.0).
+// Uniques go in the collection log too; the wearable ones can then be worn (Dress him).
 function openClue(rng = Math.random) {
   const s = S(), c = s.clues.held.shift(); if (!c) return { ok: false, msg: 'No clue scroll to open.' };
   const ti = TIERS.findIndex(x => x[0] === c.tier), t = TIERS[ti], n = c.tier === 'easy' ? 3 : c.tier === 'medium' ? 4 : 5, items = [];
-  items.push({ id: 995, qty: Math.round((200 + rng() * 800) * (1 + ti)) });
-  items.push({ id: 10476, qty: 3 + Math.floor(rng() * 6) }); if (n > 3) items.push({ id: 7329, qty: 5 });
-  let rare = null;
-  if (ti >= 2 && rng() < 1 / 3000) rare = AGE[Math.floor(rng() * AGE.length)];
-  else if (rng() < 1 / 15) { const R = RARE[c.tier]; rare = R[Math.floor(rng() * R.length)]; }
-  if (rare) { items.push({ id: rare[0], qty: 1, rare: true }); s.clues.finds[rare[0]] = (s.clues.finds[rare[0]] || 0) + 1; }
-  while (items.length < n) items.push({ id: 995, qty: 150 });
+  const COIN = { easy: [500, 3000], medium: [2000, 8000], hard: [5000, 20000], elite: [10000, 40000], master: [20000, 80000] }[c.tier] || [500, 3000];
+  items.push({ id: 995, qty: Math.round(COIN[0] + rng() * (COIN[1] - COIN[0])) });
+  const got = clog.rollClue(c.tier, rng), rares = [];
+  for (const id of got) {
+    const page = clog.pageOf(id, c.tier), fresh = clog.add(s, id, page || `${cap(c.tier)} Treasure Trails`);
+    s.clues.finds[id] = (s.clues.finds[id] || 0) + 1;
+    items.push({ id, qty: 1, rare: true, fresh, name: clog.name(id) }); rares.push(id);
+  }
+  items.push({ id: 10476, qty: 3 + Math.floor(rng() * 6) }); if (items.length < n) items.push({ id: 7329, qty: 5 });
+  while (items.length < n) items.push({ id: 995, qty: 150 * (1 + ti) });
   s.clues.opened[c.tier] = (s.clues.opened[c.tier] || 0) + 1;
   if (c.boss) s.bossClues[c.boss] = (s.bossClues[c.boss] || 0) + 1;
-  const is3a = !!rare && AGE.some(a => a[0] === rare[0]);
-  const worth = items.reduce((a, x) => a + (x.id === 995 ? x.qty : x.id === 10476 ? x.qty * 50 : x.id === 7329 ? x.qty * 30 : 0), 0) + (rare ? (is3a ? 250e6 : 250e3) : 0);
-  s.clues.last = { at: Date.now(), tier: c.tier, rare: rare ? rare[0] : null }; save(s);
-  store.log('clue', { tier: c.tier, rare: rare ? rare[0] : null });
-  return { ok: true, tier: c.tier, casket: t[2], items, count: s.clues.opened[c.tier], worth, rare: rare ? rare[0] : null, third: is3a, wearable: !!rare && rare[1] >= 0, left: s.clues.held.length };
+  const third = rares.some(id => /^3rd age|^gilded/i.test(clog.name(id) || '') || AGE.some(a => a[0] === id));
+  const worth = items.reduce((a, x) => a + (x.id === 995 ? x.qty : x.id === 10476 ? x.qty * 50 : x.id === 7329 ? x.qty * 30 : 0), 0) + rares.reduce((a, id) => a + (/^3rd age/i.test(clog.name(id) || '') ? 250e6 : 250e3), 0);
+  const rare = rares[0] ?? null;
+  s.clues.last = { at: Date.now(), tier: c.tier, rare }; save(s);
+  store.log('clue', { tier: c.tier, rare, rares });
+  return { ok: true, tier: c.tier, casket: t[2], items, count: s.clues.opened[c.tier], worth, rare, rares, third, wearable: rares.some(id => slotOfFind(id) >= 0), left: s.clues.held.length };
 }
 
 // ---- the look (creator) and the idle outfit (Dress him)
@@ -221,8 +250,15 @@ function jobFor(key, s = S()) {
   if (key === 'idle') return extras.withCape({ body, eq: idle, anims: IDLE_ANIMS() }); // 0.13.0: plus the worn skill cape's emote
   if (key === 'cup') { const eq = idle.slice(); eq[3] = 7732; eq[5] = -1; return { body, eq, anims: { idle: 808, rest: 3703 } }; }
   if (key === 'preview') return { body, eq: [], anims: { idle: 808 } };
-  const skill = key.replace(/^act-/, ''), eq = bestFor(skill, s);
-  return { body, eq, anims: { ...mascot.ANIMS, act: actAnim(skill, eq) } };
+  if (key === 'pose') return poseJob(body, idle);
+  const skill = key.replace(/^act-/, ''), eq = bestFor(skill, s), act = actAnim(skill, eq), job = { body, eq, anims: { ...mascot.ANIMS, act } };
+  if (!TOOL_ANIM[eq[3]]) { // not a tool with its own swing: hold what the animation needs (your gear in a filled hand stays)
+    const mine = new Set(unlocks(s).map(x => x[0]));
+    job.hands = 'act'; job.keepHands = [3, 5].filter(sl => eq[sl] > 0);
+    job.handSwap = Object.fromEntries(TOOL_UPGRADE.filter(([, up]) => mine.has(up)));
+    if (HAND_INV[skill] && !job.keepHands.includes(5)) job.handInv = HAND_INV[skill];
+  }
+  return job;
 }
 const hash = j => crypto.createHash('sha1').update(JSON.stringify(j)).digest('hex').slice(0, 12);
 const pending = new Map();
@@ -251,11 +287,20 @@ async function cached(name, job) {
   const f = path.join(dir(), `${name}.json`);
   try { const d = JSON.parse(fs.readFileSync(f, 'utf8')); if (d.cache === cache.mtime && d.v === 5) return d.data; } catch {}
   const r = await mascot.run({ ...job, cacheDir: cache.dir }); if (!r.ok) return null;
-  const data = name === 'icons' ? r.icons : { kits: r.kits, colors: r.colors };
+  const data = name.endsWith('icons') ? r.icons : { kits: r.kits, colors: r.colors };
   try { fs.mkdirSync(dir(), { recursive: true }); fs.writeFileSync(f, JSON.stringify({ v: 5, cache: cache.mtime, data })); } catch {}
   return data;
 }
 async function icons() { return iconCache || (iconCache = await cached('icons', { mode: 'icons', ids: ALL_IDS() })); }
+// 0.15.0: every collection log item's picture (and the coin stacks), cached apart since it's big
+let clogIconCache = null;
+async function clogIcons() {
+  if (clogIconCache) return clogIconCache;
+  const L = await clog.layout(); if (!L) return null;
+  const ids = [...new Set([...L.tabs.flatMap(t => t.pages.flatMap(p => p.items)), 996, 997, 998, 999, 1000, 1001, 1002, 1003, 1004])];
+  return (clogIconCache = await cached('clogicons', { mode: 'icons', ids }));
+}
+async function allIcons() { const [a, b] = await Promise.all([icons(), clogIcons().catch(() => null)]); return { ...(b || {}), ...(a || {}) }; }
 async function kits() { return kitCache || (kitCache = await cached('kits', { mode: 'kits' })); }
 
 // ---- the view for the panel (Today, Adventurer, Character tab)
@@ -283,4 +328,4 @@ function init(o = {}) {
   if (o.realSkills) realSkills = o.realSkills; if (o.womGains) wom = o.womGains;
 }
 module.exports = { init, presence, tick, openClue, giveClue, addMins, eventItems, giveEventItem, setLook, setIdle, unlocks, bestFor, actAnim, appLevels, levelOf, minsFor, view, model, modelKey, jobFor,
-  icons, kits, current: () => ({ ...now }), REST, SKILLS, REAL, GEAR, OUTFITS, TF, _state: S, _save: save };
+  icons, clogIcons, allIcons, poseJob, kits, current: () => ({ ...now }), REST, SKILLS, REAL, GEAR, OUTFITS, TF, _state: S, _save: save };

@@ -51,7 +51,8 @@ async function bake(job) {
   await cache.onload;
   const female = !!job.body?.female;
   const kits = { ...DEFAULT_KITS[female ? 'female' : 'male'], ...(job.body?.kits || {}) };
-  const eq = Array.isArray(job.eq) ? job.eq : [];
+  const eq = Array.isArray(job.eq) ? job.eq.slice() : [];
+  await handsFor(cache, job, eq, log); // 0.15.0: the tool in each hand while training
   const parts = [], used = new Set(), hidden = new Set(), worn = [];
   const pc = job.body?.colors || {};
   const getModel = async id => cache.getDef(IndexType.MODELS.id, id);
@@ -63,6 +64,7 @@ async function bake(job) {
     const ms = [];
     for (const mid of ids) { if (!(mid >= 0)) continue; try { ms.push(await getModel(mid)); } catch (e) { log.push(`model ${mid}: ${e}`); } }
     if (!ms.length) continue;
+    const hi = job.handInv?.[slot]; if (hi && hi.donor === id) try { ms[0] = await heldModel(cache, getModel, ms[0], hi.item); } catch (e) { log.push(`held ${hi.item}: ${e}`); }
     for (const m of ms) {
       if (it.recolorToFind) it.recolorToFind.forEach((c, i) => m.recolor(c, it.recolorToReplace[i]));
       if (off && m === ms[0]) m.translate(0, -off, 0);   // the game lifts some worn items a little
@@ -190,6 +192,68 @@ async function icons(job) {
   }
   return { ok: true, icons: res };
 }
+// 0.15.0: what goes in his hands while he trains. Every skilling animation names an item for each hand (the game adds 512
+// to the item id; 0 empties the hand, -1 leaves it alone): fletching is a knife and logs, smithing a hammer, and so on.
+// job.hands = which animation to read them from. job.keepHands = slots holding something you earned (kept as is).
+// job.handSwap = { game's tool: your unlocked upgrade }, e.g. the knife becomes the Fletching knife. An upgrade worn in the
+// other hand swaps the two hands over. job.handInv = { slot: { item, donor } } for a tool the game has no hand model for
+// (the chisel): the donor's hand model is loaded, then reshaped into the tool (see heldModel).
+async function handsFor(cache, job, eq, log) {
+  const id = job.hands && job.anims?.[job.hands]; if (!(id >= 0)) return;
+  let seq; try { seq = (await cache.getFile(IndexType.CONFIGS.id, ConfigType.SEQUENCE.id, id)).def; } catch (e) { log.push(`hands ${id}: ${e}`); return; }
+  const keep = job.keepHands || [];
+  for (const [slot, v] of [[3, seq.rightHandItem], [5, seq.leftHandItem]]) {
+    if (keep.includes(slot) || v == null || v < 0) continue;
+    eq[slot] = v >= 512 ? v - 512 : -1;
+  }
+  for (const slot of [3, 5]) {
+    const to = job.handSwap?.[eq[slot]]; if (!(to > 0) || keep.includes(slot)) continue;
+    let wp = slot; try { const it = await cache.getItem(to); if (it.wearPos1 === 3 || it.wearPos1 === 5) wp = it.wearPos1; } catch {}
+    if (wp === slot) eq[slot] = to; else { const prev = eq[wp]; eq[wp] = to; eq[slot] = keep.includes(wp) ? -1 : prev; }
+  }
+  for (const [slot, h] of Object.entries(job.handInv || {})) if (!keep.includes(+slot) && h?.donor > 0) eq[+slot] = h.donor;
+}
+// a tool's inventory model, turned and sized to sit where the donor's hand model sits, moving with the same hand
+async function heldModel(cache, getModel, donor, itemId) {
+  const iv = await cache.getItem(itemId), m = await getModel(iv.inventoryModel);
+  if (iv.recolorToFind) iv.recolorToFind.forEach((c, i) => m.recolor(c, iv.recolorToReplace[i]));
+  const P = o => [o.vertexPositionsX, o.vertexPositionsY, o.vertexPositionsZ];
+  const box = o => P(o).map(a => [Math.min(...a), Math.max(...a)]);
+  const db = box(donor), ib = box(m), dl = db.map(b => b[1] - b[0]), il = ib.map(b => b[1] - b[0]);
+  const ord = a => [0, 1, 2].sort((x, y) => a[y] - a[x]);
+  const dO = ord(dl), iO = ord(il), map = [0, 0, 0]; for (let k = 0; k < 3; k++) map[dO[k]] = iO[k];
+  const sc = dl[dO[0]] / Math.max(1, il[iO[0]]), src = P(m), n = m.vertexPositionsX.length, out = [[], [], []];
+  for (let ax = 0; ax < 3; ax++) { const sa = map[ax], ic = (ib[sa][0] + ib[sa][1]) / 2, dc = (db[ax][0] + db[ax][1]) / 2; for (let i = 0; i < n; i++) out[ax].push(Math.round((src[sa][i] - ic) * sc + dc)); }
+  [m.vertexPositionsX, m.vertexPositionsY, m.vertexPositionsZ] = out;
+  let lab = 0; (donor.vertexGroups || []).forEach((g, i) => { if ((g?.length || 0) > (donor.vertexGroups[lab]?.length || 0)) lab = i; });
+  m.vertexGroups = Array.from({ length: lab + 1 }, (_, i) => i === lab ? [...Array(n).keys()] : []);
+  return m;
+}
+// 0.15.0: the collection log as the game lays it out: tabs (enum 2102) > pages (struct param 683 = enum of pages)
+// > items (page struct: 689 name, 690 = enum of items). Read straight from the config archives, so new pages show up by themselves.
+async function clog(job) {
+  const cache = new RSCache(job.cacheDir.endsWith(path.sep) ? job.cacheDir : job.cacheDir + path.sep, () => {});
+  await cache.onload;
+  const byId = a => { const m = {}; for (const f of a) if (f) m[f.id] = f.content || f.def?.bytes; return m; };
+  const E = byId(await cache.getAllFiles(IndexType.CONFIGS.id, 8)), S = byId(await cache.getAllFiles(IndexType.CONFIGS.id, 34));
+  const rd = b => { let p = 0; const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+    return { u8: () => dv.getUint8(p++), u16: () => { const v = dv.getUint16(p); p += 2; return v; }, i32: () => { const v = dv.getInt32(p); p += 4; return v; },
+      u24: () => { const v = (dv.getUint8(p) << 16) | (dv.getUint8(p + 1) << 8) | dv.getUint8(p + 2); p += 3; return v; },
+      str: () => { let s = ''; for (;;) { const c = dv.getUint8(p++); if (!c) break; s += String.fromCharCode(c); } return s; } }; };
+  const en = id => { const out = []; if (!E[id]) return out; const r = rd(E[id]); for (;;) { const op = r.u8(); if (!op) break;
+    if (op === 1 || op === 2) r.u8(); else if (op === 3) r.str(); else if (op === 4) r.i32();
+    else if (op === 5 || op === 6) { const n = r.u16(); for (let i = 0; i < n; i++) { r.i32(); out.push(op === 5 ? r.str() : r.i32()); } } } return out; };
+  const st = id => { const o = {}; if (!S[id]) return o; const r = rd(S[id]); for (;;) { const op = r.u8(); if (!op) break;
+    if (op === 249) { const n = r.u8(); for (let i = 0; i < n; i++) { const isS = r.u8(), k = r.u24(); o[k] = isS ? r.str() : r.i32(); } } } return o; };
+  const tabs = [], ids = new Set();
+  for (const ts of en(2102)) { const T = st(ts), pages = [];
+    for (const ps of en(T[683])) { const P = st(ps), items = en(P[690]); items.forEach(i => ids.add(i)); pages.push({ name: P[689], items }); }
+    tabs.push({ name: T[682] || '', pages }); }
+  const names = {}, slots = {}; // slots: where a wearable item goes (its worn model), so drops can unlock in Dress him
+  for (const id of ids) { try { const it = await cache.getItem(id); names[id] = it?.name; if (it?.maleModel0 >= 0 && it.wearPos1 >= 0 && it.wearPos1 < 14) slots[id] = it.wearPos1; } catch {} }
+  if (!tabs.length) throw new Error('No collection log found in the game files.');
+  return { ok: true, tabs, names, slots };
+}
 // 0.13.0: an NPC (your pets, random event visitors) with its own walk and stand animations
 async function npc(job) {
   const t0 = Date.now(), log = [];
@@ -232,8 +296,8 @@ async function kits(job) {
     if (k && !k.nonSelectable && k.bodyPartId >= 0 && k.bodyPartId < 14) out.push([id, k.bodyPartId]); }
   return { ok: true, kits: out, colors: COLORS };
 }
-const run = job => job.mode === 'npc' ? npc(job) : job.mode === 'model' ? plain(job) : job.mode === 'followers' ? followers(job) : job.mode === 'icons' ? icons(job) : job.mode === 'kits' ? kits(job) : bake(job);
+const run = job => job.mode === 'npc' ? npc(job) : job.mode === 'model' ? plain(job) : job.mode === 'followers' ? followers(job) : job.mode === 'icons' ? icons(job) : job.mode === 'kits' ? kits(job) : job.mode === 'clog' ? clog(job) : bake(job);
 
 const port = process.parentPort;
 if (port) port.on('message', async (e) => { try { port.postMessage(await run(e.data)); } catch (err) { port.postMessage({ ok: false, msg: String(err?.message || err) }); } process.exit(0); });
-else if (process.argv[2]) run(JSON.parse(fs.readFileSync(process.argv[2], 'utf8'))).then(r => { console.log(JSON.stringify({ ...r, anims: Object.keys(r.anims || {}), icons: r.icons && Object.keys(r.icons).length, kits: r.kits && r.kits.length, followers: r.followers })); process.exit(0); }, e => { console.error(e); process.exit(1); });
+else if (process.argv[2]) run(JSON.parse(fs.readFileSync(process.argv[2], 'utf8'))).then(r => { console.log(JSON.stringify({ ...r, anims: Object.keys(r.anims || {}), icons: r.icons && Object.keys(r.icons).length, kits: r.kits && r.kits.length, tabs: r.tabs && r.tabs.length, names: undefined, slots: r.slots && Object.keys(r.slots).length, followers: r.followers })); process.exit(0); }, e => { console.error(e); process.exit(1); });

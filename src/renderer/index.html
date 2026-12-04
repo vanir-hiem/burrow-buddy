@@ -37,19 +37,22 @@
   @keyframes loot{0%{opacity:0;transform:translateY(10px) scale(.6)}15%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0;transform:translateY(-30px)}}
   /* 0.12.0 clue scrolls: the scroll lies next to him; clicking opens a small OSRS-style casket window */
   @font-face{font-family:RSFont;src:url(../assets/fonts/runescape-uf-fixed.ttf)}
-  #clue{position:absolute;left:12px;bottom:10px;width:36px;height:32px;cursor:pointer;display:none;animation:cb 1.6s ease-in-out infinite;filter:drop-shadow(0 0 4px #ffd34d)}
+  #clue{position:absolute;z-index:3;left:12px;bottom:10px;width:36px;height:32px;cursor:pointer;display:none;animation:cb 1.6s ease-in-out infinite;filter:drop-shadow(0 0 4px #ffd34d)}
   #clue.on{display:block}#clue img{width:36px;height:32px;image-rendering:pixelated}
   #clue b{position:absolute;right:-6px;top:-6px;min-width:14px;height:14px;border-radius:7px;background:#ffd34d;color:#2a1c10;font:700 10px/14px "Segoe UI",sans-serif;text-align:center}
   @keyframes cb{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
-  #rw{position:absolute;z-index:3;left:50%;top:8px;transform:translateX(-50%);width:232px;padding:8px 8px 6px;background:#3e3529;border:2px solid #1a140e;outline:1px solid #5d4f3b;
+  #rw{position:absolute;z-index:3;left:104px;bottom:200px;width:236px;padding:8px 8px 6px;background:#3e3529;border:2px solid #1a140e;outline:1px solid #5d4f3b;
     box-shadow:3px 3px 0 rgba(0,0,0,.35);font:16px RSFont,"Segoe UI",sans-serif;color:#ff981f;text-align:center;display:none}
   #rw.on{display:block}
   #rw h4{margin:0 0 6px;font:16px RSFont,sans-serif;color:#ff981f;text-shadow:1px 1px 0 #000}#rw h4 img{width:28px;height:24px;vertical-align:-6px;image-rendering:pixelated}
   #rw .g{display:grid;grid-template-columns:repeat(5,40px);gap:2px;justify-content:center;background:#2e271f;padding:4px;border:1px solid #1a140e}
-  #rw .c{position:relative;width:40px;height:34px}#rw .c img{width:36px;height:32px;image-rendering:pixelated}
-  #rw .c b{position:absolute;left:1px;top:-2px;font:13px RSFont,sans-serif;color:#ff0;text-shadow:1px 1px 0 #000}
+  #rw .c{position:relative;width:40px;height:34px}#rw .c img{position:absolute;left:2px;top:2px;width:36px;height:32px;image-rendering:pixelated}
+  /* 0.15.0: sharp stack numbers like the game's: its font at its own size, whole pixels, no smoothing. Yellow, white from 100K, green from 10M */
+  #rw .c b{position:absolute;z-index:2;left:1px;top:0;font:16px/16px RSFont,monospace;font-weight:400;-webkit-font-smoothing:none;text-rendering:optimizeSpeed;text-shadow:1px 1px 0 #000;color:#ff0;pointer-events:none}
+  #rw .c b.w{color:#fff}#rw .c b.g{color:#00ff80}
+  #rw::after{content:"";position:absolute;left:var(--tip,50%);bottom:-9px;margin-left:-8px;border:8px solid transparent;border-top-color:#1a140e;border-bottom:0}
   #rw .c.rare{background:radial-gradient(#8a6af0 0,transparent 70%)}
-  #rw p{margin:5px 0 0;font:13px/1.2 RSFont,sans-serif;color:#ff981f;text-shadow:1px 1px 0 #000}#rw p span{color:#fff}
+  #rw p{margin:5px 0 0;font:16px/1.05 RSFont,sans-serif;-webkit-font-smoothing:none;color:#ff981f;text-shadow:1px 1px 0 #000}#rw p span{color:#fff}
   #rw .x{position:absolute;right:4px;top:3px;width:18px;height:18px;border:1px solid #1a140e;background:#5d4f3b;color:#ff981f;font:700 11px/14px sans-serif;cursor:pointer;padding:0}
 </style></head>
 <body><div id="stage">
