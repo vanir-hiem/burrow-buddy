@@ -409,7 +409,46 @@ async function fonts(job) {
   if (!Object.keys(out).length) throw new Error('No game fonts found in the game files.');
   return { ok: true, fonts: out };
 }
-const run = job => job.mode === 'sprites' ? sprites(job) : job.mode === 'npc' ? npc(job) : job.mode === 'model' ? plain(job) : job.mode === 'followers' ? followers(job) : job.mode === 'icons' ? icons(job) : job.mode === 'kits' ? kits(job) : job.mode === 'clog' ? clog(job) : job.mode === 'fonts' ? fonts(job) : bake(job);
+// 0.18.0 Spaces: a piece of scenery (trophy displays, mounted capes, braziers, statues) from the game's object list,
+// with its own idle animation when it has one (flames, flags). Shown standing on the Space's floor.
+async function object(job) {
+  const t0 = Date.now(), log = [];
+  const cache = new RSCache(job.cacheDir.endsWith(path.sep) ? job.cacheDir : job.cacheDir + path.sep, () => {});
+  await cache.onload;
+  const d = await cache.getDef(IndexType.CONFIGS.id, ConfigType.OBJECT.id, job.id);
+  if (!d?.objectModels?.length) throw new Error(`Object ${job.id} has no model.`);
+  // objects list one model per shape type; 10 (a normal standing object) or 11, else whatever there is
+  let mids = d.objectModels;
+  if (d.objectTypes?.length) { const want = d.objectTypes.includes(10) ? 10 : d.objectTypes.includes(11) ? 11 : d.objectTypes.includes(4) ? 4 : d.objectTypes[0]; mids = d.objectModels.filter((_, i) => d.objectTypes[i] === want); }
+  const model = new ModelDefinition(); let first = true;
+  for (const mid of mids) { const m = await cache.getDef(IndexType.MODELS.id, mid); if (first) { model.rev229 = m.rev229; first = false; } model.mergeWith(m); }
+  if (d.recolorToFind) d.recolorToFind.forEach((c, i) => model.recolor(c, d.recolorToReplace[i]));
+  for (const [f, r] of job.recolor || []) model.recolor(f, r);
+  const sx = (d.modelSizeX || 128) / 128, sy = (d.modelSizeHeight || 128) / 128, sz = (d.modelSizeY || 128) / 128;
+  if (sx !== 1 || sy !== 1 || sz !== 1) for (let i = 0; i < model.vertexPositionsX.length; i++) { model.vertexPositionsX[i] = Math.round(model.vertexPositionsX[i] * sx); model.vertexPositionsY[i] = Math.round(model.vertexPositionsY[i] * sy); model.vertexPositionsZ[i] = Math.round(model.vertexPositionsZ[i] * sz); }
+  const anims = d.animationID >= 0 ? { idle: d.animationID } : {};
+  const r = await pack(cache, model, { ...job, anims }, { t0, log, kind: 'object' });
+  return { ...r, name: d.name, size: [d.sizeX || 1, d.sizeY || 1] };
+}
+// 0.18.0 Spaces: floor and sky pictures (the game's textures, mostly 128x128) as raw RGBA, plus their scroll direction/speed
+async function textures(job) {
+  const cache = new RSCache(job.cacheDir.endsWith(path.sep) ? job.cacheDir : job.cacheDir + path.sep, () => {});
+  await cache.onload;
+  const out = {};
+  for (const id of (job.ids || []).slice(0, 64)) {
+    try {
+      const d = await cache.getDef(IndexType.TEXTURES.id, 0, id); const s = (await cache.getDef(IndexType.SPRITES.id, d.fileIds[0]))?.sprites?.[0]; if (!s) continue;
+      const buf = Buffer.alloc(s.width * s.height * 4);
+      for (let i = 0; i < s.pixels.length; i++) { const p = s.pixels[i] | 0; buf[i * 4] = (p >> 16) & 255; buf[i * 4 + 1] = (p >> 8) & 255; buf[i * 4 + 2] = p & 255; buf[i * 4 + 3] = (p & 0xffffff) ? 255 : 0; }
+      out[id] = { w: s.width, h: s.height, dir: d.animationDirection | 0, speed: d.animationSpeed | 0, rgba: buf.toString('base64') };
+    } catch {}
+  }
+  // the classic title-screen picture (a jpg in the binary index, 10/2), used as one of the skies
+  let title = null; if (job.title) try { const f = await cache.getFile(10, 2); const raw = f?.content || f?.def?.bytes || f;
+    title = Buffer.from(raw.buffer ? raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength) : raw).toString('base64'); } catch {}
+  return { ok: true, textures: out, title };
+}
+const run = job => job.mode === 'sprites' ? sprites(job) : job.mode === 'npc' ? npc(job) : job.mode === 'model' ? plain(job) : job.mode === 'followers' ? followers(job) : job.mode === 'icons' ? icons(job) : job.mode === 'kits' ? kits(job) : job.mode === 'clog' ? clog(job) : job.mode === 'fonts' ? fonts(job) : job.mode === 'object' ? object(job) : job.mode === 'textures' ? textures(job) : bake(job);
 
 const port = process.parentPort;
 if (port) port.on('message', async (e) => { try { port.postMessage(await run(e.data)); } catch (err) { port.postMessage({ ok: false, msg: String(err?.message || err) }); } process.exit(0); });

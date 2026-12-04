@@ -103,3 +103,17 @@ edit('loaders/SpotAnimLoader.js', '''        } else if (opcode == 4) {
         } else if (opcode == 4) {
             def.resizeX = dataview.readUint16();''')
 print('patched spot anims')
+
+# 0.18.0 Spaces: scenery (objects) uses newer opcodes too: 6/7 are 32-bit model ids, 96-102 (RuneLite ObjectLoader, 2026).
+edit('loaders/ObjectLoader.js', "        } else if (opcode == 94) {", """        } else if (opcode == 6 || opcode == 7) {
+            var length = dataview.readUint8();
+            if (length > 0) { def.objectTypes = opcode == 6 ? [] : null; def.objectModels = [];
+                for (var index = 0; index < length; ++index) { def.objectModels.push(dataview.readInt32()); if (opcode == 6) def.objectTypes.push(dataview.readUint8()); } }
+        } else if (opcode == 96) { def.raise = dataview.readUint8();
+        } else if (opcode == 97 || opcode == 98) {
+            dataview.readUint16(); dataview.readUint16(); if (opcode == 98) dataview.readInt24();
+            var length = dataview.readUint8(); for (var index = 0; index <= length; ++index) dataview.readInt24();
+        } else if (opcode == 100) { dataview.readUint8(); dataview.readUint8(); dataview.readString();
+        } else if (opcode == 101) { dataview.readUint8(); dataview.readUint16(); dataview.readUint16(); dataview.readInt32(); dataview.readInt32(); dataview.readString();
+        } else if (opcode == 102) { dataview.readUint8(); dataview.readUint16(); dataview.readUint16(); dataview.readUint16(); dataview.readInt32(); dataview.readInt32(); dataview.readString();
+        } else if (opcode == 94) {""")

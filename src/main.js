@@ -45,6 +45,7 @@ const extras = require('./core/extras');
 const accounts = require('./core/accounts');
 const character = require('./core/character');
 const clog = require('./core/clog');
+const spaces = require('./core/spaces');
 const clanlink = require('./core/clanlink');
 const REST_KEYS = Object.keys(character.REST); // 0.15.0: plus the Resting plugin's poses
 const isFriend = () => config.get().mode === 'friend';
@@ -181,7 +182,7 @@ async function refreshChar() {
   charModel.key = key; charModel.file = r.file; sendMascot();
 }
 refreshChar.idle = async () => { const r = await character.model('idle'); if (r.ok) { charModel.key = 'idle'; charModel.file = r.file; sendMascot(); } };
-function charChanged() { toPanel('char', character.view()); clearTimeout(charBusy); charBusy = setTimeout(() => refreshChar().catch(e => logErr('character', e)), 400); }
+function charChanged() { toPanel('char', character.view()); refreshSpaces(); clearTimeout(charBusy); charBusy = setTimeout(() => refreshChar().catch(e => logErr('character', e)), 400); }
 function sendMascot() { toBuddy('mascot', mascotState()); toPanel('mascot', mascot.view()); }
 async function buildMascot(setup) {
   toPanel('mascot', { ...mascot.view(), building: true });
@@ -225,7 +226,7 @@ function startCharacter() {
   });
   clog.layout().then(async () => { refreshPets(); await character.clogIcons().catch(e => logErr('clog icons', e)); toPanel('clog', clog.view(character._state())); }).catch(e => logErr('clog', e));
   // 0.16.0: tick every minute; the Now playing card needs the session to move even without a level-up
-  setInterval(() => { try { character.tick(1); toPanel('char', character.view()); } catch (e) { logErr('character tick', e); } }, 60e3);
+  setInterval(() => { try { character.tick(1); toPanel('char', character.view()); if (Math.random() < 0.2) refreshSpaces(); } catch (e) { logErr('character tick', e); } }, 60e3);
   toPanel('char', character.view());
   if (isFriend()) clanlink.startClient((acts) => character.presence(acts), (b) => toPanel('clanBoard', { board: b, ...clanlink.status() }));
   refreshChar().catch(e => logErr('character', e));
@@ -338,6 +339,28 @@ function extrasState() {
     events: m.events !== false, turn: m.turn === true, beam: { mode: (mode === 'white' && !u.white) || (mode === 'purple' && !u.purple) ? 'big' : mode, white: u.white, purple: u.purple } };
 }
 async function refreshPets() { try { petList = await extras.pets([...new Set([...(latest.temple?.pets?.have || []), ...clog.pets(character._state())])]); } catch (e) { logErr('pets', e); } sendExtras(); }
+// ---------- 0.18.0 Spaces: the scene behind each character card. Unlocks from your account (ig) and the buddy's progress (bd)
+let spacePets = { ig: [], bd: [] }, spaceT = 0;
+function spaceNumbers() { const cs = character._state(); return spaces.numbers({ acct: account.get() || {}, char: character.view(), charState: cs, clogCount: Object.keys(cs.clog?.items || {}).length }); }
+function spacesView() { const N = spaceNumbers(); return spaces.view(N, spaces.check(N), spacePets); }
+async function refreshSpacePets() {
+  try { spacePets = { ig: await extras.pets(latest.temple?.pets?.have || []), bd: await extras.pets(clog.pets(character._state())) }; } catch (e) { logErr('space pets', e); }
+}
+// checked a couple of seconds after anything changes (WOM, TempleOSRS, the buddy); new unlocks get a popup and a Moment
+function refreshSpaces() { clearTimeout(spaceT); spaceT = setTimeout(async () => {
+  try {
+    await refreshSpacePets();
+    const N = spaceNumbers(), st = spaces.check(N), fresh = spaces.newly(st, account.get()?.rsn || config.get().owner?.rsn, N.ig.ready);
+    const kindWord = { floor: 'floor', sky: 'sky', decor: 'decoration' };
+    for (const f of fresh.slice(0, 4)) {
+      const whose = f.who === 'bd' ? "Your buddy's Space" : 'Your Space';
+      moments.add({ kind: 'space', title: `${whose}: ${f.name} unlocked (${f.t})`, item: `${f.who}:${f.id}`, at: Date.now() });
+      toPanel('spaceUnlock', { ...f, at: Date.now() });
+    }
+    if (fresh.length) notify.say('cheer', 'Space unlocked!', fresh.length === 1 ? `${fresh[0].name}, a new ${kindWord[fresh[0].kind]} for ${fresh[0].who === 'bd' ? "your buddy's" : 'your'} Space (${fresh[0].t}).` : `${fresh.length} new things for your Spaces: ${fresh.slice(0, 4).map(f => f.name).join(', ')}${fresh.length > 4 ? '…' : ''}.`, { category: 'iron', anim: 'joy', actions: [{ label: 'Edit Space', id: 'open-panel:today' }] });
+    toPanel('spaces', spaces.view(N, st, spacePets));
+  } catch (e) { logErr('spaces', e); }
+}, 2000); }
 function sendExtras() { const st = extrasState(); toBuddy('extras', st); toPanel('extras', st); }
 // a visitor every hour or two, only while you're not playing or streaming
 let visitor = null, visitT = 0;
@@ -564,6 +587,11 @@ async function invoke(_e, ch, arg) {
       if (!mascot.view().built || (mascot.view().built.bake || 0) < 17) { const r = await buildMascot(); // 0.17.0: rebuilt once for the mask fix
         if (!r.ok) return null; }
       return mascot.data(); }
+    case 'spaces': return spacesView();
+    case 'spacesSet': { const w = arg?.who === 'bd' ? 'bd' : 'ig', N = spaceNumbers(), st = spaces.check(N); spaces.setPicks(w, arg || {}, st[w]); const v = spaces.view(N, st, spacePets); toPanel('spaces', v); return v; }
+    case 'spaceArt': { const t = await spaces.textures(); return t || { textures: {}, title: null }; }
+    case 'spaceObj': { const x = spaces.BY.get(String(arg)); if (!x?.obj) return null; const r = await extras.built(`obj${x.obj}`, { mode: 'object', id: x.obj }); return r.ok ? mascot.data(r.file) : null; }
+    case 'spacePet': { const r = await extras.npcModel(+arg); return r.ok ? mascot.data(r.file) : null; }
     case 'charModelData': { const r = await character.model('idle'); return r.ok ? mascot.data(r.file) : null; }
     case 'todayLayout': if (Array.isArray(arg)) store.set('today.layout', arg.filter(x => x && typeof x.id === 'string').slice(0, 60).map(x => ({ id: x.id.slice(0, 48), w: x.w === 2 ? 2 : 1, hidden: !!x.hidden }))); else if (arg === 'reset') store.set('today.layout', null); return store.get('today.layout', null);
     case 'charLook': { const look = character.setLook(arg); charChanged(); return { ok: true, look, view: character.view() }; }
@@ -826,13 +854,13 @@ else {
       iron.start((s) => toPanel('iron', s));
       moments.onChange(() => toPanel('moments', moments.list().slice(0, 60)));
       runelite.start((s) => toPanel('runelite', s));
-      temple.start((s) => { const n = (latest.temple?.pets?.have || []).length; toPanel('temple', s); if ((s?.pets?.have || []).length !== n || !petList.length) refreshPets(); });
+      temple.start((s) => { const n = (latest.temple?.pets?.have || []).length; toPanel('temple', s); refreshSpaces(); if ((s?.pets?.have || []).length !== n || !petList.length) refreshPets(); });
       scheduleVisitor(); setTimeout(refreshPets, 20e3);
       try { config.backup(); } catch {} setInterval(() => { try { config.backup(); } catch {} }, 6 * 3600e3);
       accounts.init({ onSwitch: switchedAccount, lastSeen: () => runelite.lastLogin() }); toPanel('accounts', accounts.view());
       accounts.auto(); setInterval(() => { try { accounts.auto(); } catch (e) { logErr('accounts', e); } }, 60e3);
-      account.start((s) => toPanel('account', s));
-      startCharacter();
+      account.start((s) => { toPanel('account', s); refreshSpaces(); });
+      startCharacter(); refreshSpaces();
       clan.start((s) => toPanel('clan', s));
       if (process.argv.includes('--panel')) openPanel(process.argv.includes('--tab') ? process.argv[process.argv.indexOf('--tab') + 1] : undefined);
       toPanel('monthly', recap.monthly());
