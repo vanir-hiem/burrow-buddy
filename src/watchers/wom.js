@@ -92,13 +92,17 @@ async function competitions() {
   const relevant = (list || []).filter(c => Date.parse(c.endsAt) > now - 3 * 864e5).slice(0, 4);
   const out = [];
   for (const c of relevant) {
-    let top = [];
+    let top = [], me = null;
     try {
       const d = await http(`${API}/competitions/${c.id}`, { timeout: 15000 });
-      top = (d?.participations || []).sort((a, b) => (b.progress?.gained || 0) - (a.progress?.gained || 0)).slice(0, 5).map(p => ({ name: p.player?.displayName, gained: p.progress?.gained || 0 }));
+      const all = (d?.participations || []).sort((a, b) => (b.progress?.gained || 0) - (a.progress?.gained || 0));
+      top = all.slice(0, 5).map(p => ({ name: p.player?.displayName, gained: p.progress?.gained || 0 }));
+      // 0.16.0: how you did (a clue for your buddy when it's over and you took part)
+      const rsn = String(config.get().owner?.rsn || '').toLowerCase().replace(/[_-]/g, ' '), i = all.findIndex(p => String(p.player?.username || p.player?.displayName || '').toLowerCase().replace(/[_-]/g, ' ') === rsn);
+      if (i >= 0) me = { rank: i + 1, gained: all[i].progress?.gained || 0, of: all.length };
     } catch {}
     const isSkill = !!IRON_SKILL_TIPS[c.metric];
-    out.push({ id: c.id, title: c.title, metric: c.metric, kind: isSkill ? 'SOTW' : 'BOTW', startsAt: c.startsAt, endsAt: c.endsAt, top,
+    out.push({ id: c.id, title: c.title, metric: c.metric, kind: isSkill ? 'SOTW' : 'BOTW', startsAt: c.startsAt, endsAt: c.endsAt, top, me,
       ongoing: Date.parse(c.startsAt) <= now && now <= Date.parse(c.endsAt), ended: now > Date.parse(c.endsAt) });
   }
   view.competitions = out;

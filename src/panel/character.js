@@ -9,33 +9,22 @@
   const pbar = (p) => `<div class="pb"><i style="width:${Math.max(0, Math.min(100, p)).toFixed(1)}%"></i></div>`;
   const ORDER = ['attack', 'hitpoints', 'mining', 'strength', 'agility', 'smithing', 'defence', 'herblore', 'fishing', 'ranged', 'thieving', 'cooking', 'prayer', 'crafting', 'firemaking', 'magic', 'fletching', 'woodcutting', 'runecraft', 'slayer', 'farming', 'construction', 'hunter', 'sailing'];
   const SLOTN = { 0: 'Head', 1: 'Cape', 2: 'Neck', 3: 'Weapon', 4: 'Body', 5: 'Shield', 7: 'Legs', 9: 'Hands', 10: 'Feet', 12: 'Ring', 13: 'Ammo' };
-  let V = null, ICONS = {}, mode = 'game';
-  try { mode = localStorage.getItem('bb.feMode') === 'app' ? 'app' : 'game'; } catch {}
+  // 0.16.0: no more In game / In app switch. Today and the account page are your real account; Buddy is the app's own.
+  let V = null, ICONS = {}; const mode = 'game';
   const ic = (id, cls = 'px') => ICONS[id] ? `<img class="${cls}" src="${ItemIcon.draw(ICONS[id], id)}" alt="${esc(ICONS[id].name || '')}">` : '';
   const iname = (id) => ICONS[id]?.name || `Item ${id}`;
   const real = () => Object.fromEntries((data.account?.skills || []).map(s => [s.skill, s.level]));
 
   // ---------- In game / In app switch (Today's Adventurer card and the Adventurer page share it) ----------
-  function setMode(m) {
-    mode = m; try { localStorage.setItem('bb.feMode', m); } catch {}
-    document.querySelectorAll('.modetog button, #fe-mode button').forEach(b => b.classList.toggle('on', (b.dataset.mode || b.dataset.m) === m));
-    todayFe(); onIronSub(curSub());
-    window.TodayAvatar?.remount?.(); // 0.12.1: In game shows your real look, In app the character you made
-  }
+  // old links that asked for the In app side now open Buddy
+  function setMode(m) { if (m === 'app') { showTab('buddy'); window.showBuddySub?.('overview'); } }
   const curSub = () => document.querySelector('#iron-nav button.on')?.dataset.isub || 'overview';
-  document.addEventListener('click', (e) => { const b = e.target.closest('.modetog button, #fe-mode button'); if (!b || b.disabled) return; e.stopPropagation(); setMode(b.dataset.mode || b.dataset.m); }, true);
+  const bsub = () => document.querySelector('#buddy-nav button.on')?.dataset.bsub || 'overview';
+  const buddyOn = () => $('#tab-buddy')?.classList.contains('on');
 
   // ---------- Adventurer page, In app side ----------
   let sel = 'woodcutting';
-  function onIronSub(s) {
-    const appable = ['overview', 'skills', 'bosses', 'clog'].includes(s), app = mode === 'app' && appable && !!V;
-    const ab = $('#fe-mode [data-m=app]'); if (ab) { ab.disabled = s === 'progress'; ab.title = s === 'progress' ? 'Quests, diaries and combat achievements only exist in game' : ab.title; }
-    document.querySelectorAll('.isub').forEach(x => x.classList.toggle('appmode', app));
-    $('#isub-app').classList.toggle('hidden', !app);
-    if (s === 'progress') document.querySelectorAll('#fe-mode button').forEach(b => b.classList.toggle('on', b.dataset.m === 'game'));
-    else document.querySelectorAll('#fe-mode button').forEach(b => b.classList.toggle('on', b.dataset.m === mode));
-    if (app) $('#isub-app').innerHTML = s === 'skills' ? appSkills() : s === 'bosses' ? appBosses() : s === 'clog' ? appClog() : appOverview();
-  }
+  function onIronSub() { document.querySelectorAll('.isub').forEach(x => x.classList.remove('appmode')); $('#isub-app')?.classList.add('hidden'); }
   window.onIronSub = onIronSub;
   const gearAll = () => { let got = 0, all = 0; for (const s of V.skills) for (const g of s.gear) { all++; if (g.ok) got++; } return { got, all }; };
   const findsN = () => Object.values(V.clues.finds || {}).reduce((a, x) => a + x, 0);
@@ -47,7 +36,7 @@
       ['Gear unlocked', `${g.got}<small>/${g.all}</small>`, SK('smithing')], ['Clues opened', opened(), SK('hunter')], ['Rare finds', findsN(), SK('thieving')]];
     return `<section class="card"><div class="ch"><h3>In app</h3><small>what this app tracks itself, from time seen on your Discord status</small></div>
       <div class="apptiles">${tiles.map(([n, v, i]) => `<div><img class="px" src="${i}" alt=""><b>${v}</b><span>${n}</span></div>`).join('')}</div>
-      <div class="muted small" style="margin-top:8px">${nowLine()}${V.last ? ` · last seen playing ${ago(V.last.at)}` : ''} · <button class="linkish" data-chgo="make">Make and dress your character</button> <span class="muted">(Settings › Appearance)</span></div></section>
+      <div class="muted small" style="margin-top:8px">${nowLine()}${V.last ? ` · last seen playing ${ago(V.last.at)}` : ''} · <button class="linkish" data-chgo="make">Make your character</button> · <button class="linkish" data-chgo="dress">Dress ${female() ? 'her' : 'him'}</button></div></section>
       <div class="cards2"><section class="card"><div class="ch"><h3>Highest levels</h3><small>click one for its gear</small></div>${top.map(s => `<div class="applv" data-appsk="${s.skill}"><img class="px" src="${SK(s.skill)}" alt=""><b>${cap(s.skill)} ${s.level}</b><span class="muted small">${hm(s.mins)} played</span>${pbar(s.mins / s.to99 * 100)}</div>`).join('')}</section>
       <section class="card"><div class="ch"><h3>Clue scrolls</h3><small>about one per ${V.everyClue} minutes of play</small></div>${clueTiers()}</section></div>`;
   }
@@ -102,9 +91,9 @@
   document.addEventListener('click', (e) => {
     const t = e.target.closest('[data-clt]'), pg = e.target.closest('[data-clp]'); if (!t && !pg) return;
     if (t) { clTab = +t.dataset.clt; clPage = null; } else clPage = pg.dataset.clp;
-    const sc = $('#isub-app .clog .list')?.scrollTop || 0; onIronSub('clog'); if (pg) { const l = $('#isub-app .clog .list'); if (l) l.scrollTop = sc; }
+    const sc = $('#bd-clog .clog .list')?.scrollTop || 0; window.Buddy?.paint('clog'); if (pg) { const l = $('#bd-clog .clog .list'); if (l) l.scrollTop = sc; }
   });
-  R.clog = (v) => { const first = !CL?.ready && v?.ready; CL = v; if (first) api.invoke('charIcons').then(i => { ICONS = i || ICONS; if (curSub() === 'clog') onIronSub('clog'); }); else if (curSub() === 'clog' && mode === 'app') onIronSub('clog'); };
+  R.clog = (v) => { const first = !CL?.ready && v?.ready; CL = v; if (first) api.invoke('charIcons').then(i => { ICONS = i || ICONS; window.Buddy?.paint(); }); else if (buddyOn()) window.Buddy?.paint(); };
   api.invoke('clog').then(R.clog).catch(() => {});
   function appClogOld() {
     const all = V.skills.flatMap(s => s.gear.map(g => ({ ...g, skill: s.skill }))), got = all.filter(g => g.ok).length;
@@ -112,14 +101,16 @@
 `;
   }
   document.addEventListener('click', async (e) => {
-    const s = e.target.closest('[data-appsk]'); if (s) { sel = s.dataset.appsk; if (curSub() !== 'skills') showIronSub('skills'); else onIronSub('skills'); return; }
-    if (e.target.closest('[data-openclue]')) { const r = await api.invoke('charOpenClue'); if (r?.ok) toast(r.rare ? `${(r.rares || [r.rare]).map(iname).join(', ')}! ${r.wearable ? 'Into the log, and unlocked to wear.' : 'Into the log.'}` : `${cap(r.tier)} casket: ${r.worth.toLocaleString()} coins.`); return; }
+    const s = e.target.closest('[data-appsk]'); if (s) { sel = s.dataset.appsk; if (!buddyOn()) showTab('buddy'); window.showBuddySub?.('skills'); return; }
+    if (e.target.closest('[data-openclue]')) { const r = await api.invoke('charOpenClue'); if (r?.ok) window.Buddy?.casket?.(r); if (r?.ok) toast(r.rare ? `${(r.rares || [r.rare]).map(iname).join(', ')}! ${r.wearable ? 'Into the log, and unlocked to wear.' : 'Into the log.'}` : `${cap(r.tier)} casket: ${r.worth.toLocaleString()} coins.`); return; }
     if (e.target.closest('[data-cc-go]')) { e.stopPropagation(); openChar('make'); }
   });
 
   // ---------- Today: Adventurer card switch and character ----------
   function todayFe() {
     const card = $('#q-iron'); if (!card) return;
+    card.querySelector('.modetog')?.remove(); $('#q-iron-app')?.classList.add('hidden'); $('#q-iron-body')?.classList.remove('hidden');
+    if (mode === 'game') return; // 0.16.0: the In app side of this card lives on Buddy now
     if (!card.querySelector('.modetog')) card.insertAdjacentHTML('afterbegin', `<div class="modetog" role="tablist" aria-label="Which stats"><button data-mode="game" title="Your real OSRS stats, from the hiscores, Wise Old Man and RuneLite">In game</button><button data-mode="app" title="Your character in this app: levels from time seen on Discord, gear you've earned">In app</button></div>`);
     card.querySelectorAll('.modetog button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
     let app = $('#q-iron-app'); if (!app) { app = document.createElement('div'); app.className = 'fe-info'; app.id = 'q-iron-app'; $('#q-iron-body').after(app); }
@@ -131,7 +122,7 @@
     const maxP = V.skills.reduce((a, s) => a + Math.min(1, s.mins / s.to99), 0) / V.skills.length * 100;
     const outfits = (V.outfits || []).filter(o => o.ok), nOut = (V.outfits || []).length || 1;
     const lastFind = V.clues.last?.rare ? V.clues.last : null;
-    const goal = (icon, name, right, p, sub) => `<div class="fe-goal${sub ? ' link' : ''}"${sub ? ` data-feapp="${sub}" title="Open Adventurer"` : ''}>${icon}<div><div class="t"><b>${name}</b><span>${right}</span></div>${p != null ? pbar(p) : ''}</div></div>`;
+    const goal = (icon, name, right, p, sub) => `<div class="fe-goal${sub ? ' link' : ''}"${sub ? ` data-feapp="${sub}" title="Open Buddy"` : ''}>${icon}<div><div class="t"><b>${name}</b><span>${right}</span></div>${p != null ? pbar(p) : ''}</div></div>`;
     app.innerHTML = `
       <div class="fe-a"><div class="fe-name"><img class="px helm" src="${SK(lastSk || 'attack')}" alt=""><b>${esc(data.account?.rsn || 'Your character')}</b></div>
         <span class="fe-tag">In-app character · ${V.now?.skill ? 'playing now' : last ? 'last played ' + ago(last.at) : 'not seen playing yet'}</span>
@@ -150,7 +141,7 @@
         <div class="pname">${lastFind ? esc(iname(lastFind.rare)) : V.clues.held.length ? `${V.clues.held.length} to open` : 'None yet'}</div>
         <div class="psub">${lastFind ? `${cap(lastFind.tier)} clue · ${ago(lastFind.at)}` : V.clues.held.length ? '<button class="small" data-openclue>Open one</button> or click the scroll on the desktop' : `About one every ${V.everyClue} minutes of play`}</div></div></div></div>`;
   }
-  document.addEventListener('click', (e) => { const g = e.target.closest('[data-feapp]'); if (!g) return; e.stopPropagation(); if (g.dataset.feapp === 'outfits') { openChar('outfits'); return; } showTab('iron'); setMode('app'); showIronSub(g.dataset.feapp); }, true);
+  document.addEventListener('click', (e) => { const g = e.target.closest('[data-feapp]'); if (!g) return; e.stopPropagation(); showTab('buddy'); window.showBuddySub?.(g.dataset.feapp); }, true);
   // the character stands on the Adventurer card (and on Adventurer's Overview, the same stage moves there)
   let feM = null, feTurn = 0, feEmote = 0;
   async function mountFeChar() {
@@ -161,7 +152,7 @@
     const st = $('#fe-stage'), h = Math.max(200, Math.min(320, (st?.clientHeight || 260) - 6)), w = Math.max(150, Math.min(220, st?.clientWidth || 180));
     Mascot3D.SIZES.FE = [w, h];
     try { feM = Mascot3D.create(el, buf, { look: 'smooth', size: 'FE', face: 20 }); feM.play('idle'); } catch { return false; }
-    if (mode === 'app') setTimeout(() => brandHead(buf, buf.byteLength), 1500);
+
     const calm = () => document.body.classList.contains('calm');
     feEmote = setInterval(() => { if (!feM || calm() || document.hidden || $('#fe-stage')?.classList.contains('has-custom')) return; const n = ['wave', 'yes', 'dance', 'yawn', 'flex'].filter(x => feM.has(x)); if (n.length) feM.play(n[Math.floor(Math.random() * n.length)], { repeat: false, done: () => feM?.play('idle') }); }, 14000);
     // 0.13.0: no spinning unless Settings › Mascot › Turn slowly is on; drag him to turn him
@@ -195,7 +186,7 @@
       const url = c2.toDataURL(); h.dispose(); const b = $('#brand img'); if (b) b.src = url; api.invoke('brandIcon', url);
     } catch {} host.remove();
   }
-  window.mountFeChar = mountFeChar; window.unmountFeChar = unmountFeChar;
+  window.mountFeChar = mountFeChar; window.unmountFeChar = unmountFeChar; window.brandHead = brandHead;
 
   // ---------- Today: My character card ----------
   function charCard() {
@@ -362,15 +353,12 @@
   });
   $('#eq-q')?.addEventListener('input', (e) => { q = e.target.value.trim().toLowerCase(); paintEq(); });
 
-  // 0.13.0: the Character card lives in Settings › Appearance, with three sub-tabs
-  let chPane = 'make';
-  function showCh(k) { chPane = k; document.querySelectorAll('#ch-tabs [data-ch]').forEach(b => b.classList.toggle('on', b.dataset.ch === k));
-    document.querySelectorAll('#chcard .chpane').forEach(x => x.classList.toggle('on', x.dataset.chp === k)); charTab(); }
-  function openChar(k = 'make') { showTab('settings'); window.showSet?.('appearance'); showCh(k); setTimeout(() => $('#chcard')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); }
-  const charOpen = () => $('#tab-settings')?.classList.contains('on') && $('#set-appearance')?.classList.contains('on');
-  window.openChar = openChar; window.onCharSettings = () => { if (charOpen()) charTab(); };
-  document.addEventListener('click', (e) => { const b = e.target.closest('#ch-tabs [data-ch]'); if (b) { showCh(b.dataset.ch); return; }
-    const g = e.target.closest('[data-chgo]'); if (g) { e.preventDefault(); e.stopPropagation(); openChar(g.dataset.chgo); } }, true);
+  // 0.16.0: Make, Equipment (dress) and Outfits are tabs of the Buddy page
+  const CHMAP = { make: 'make', dress: 'gear', outfits: 'outfits' };
+  function openChar(k = 'make') { showTab('buddy'); window.showBuddySub?.(CHMAP[k] || k); }
+  const charOpen = () => buddyOn() && ['make', 'gear', 'outfits'].includes(bsub());
+  window.openChar = openChar; window.onCharSettings = () => { if (charOpen()) charTab(); }; window.charTab = charTab;
+  document.addEventListener('click', (e) => { const g = e.target.closest('[data-chgo]'); if (g) { e.preventDefault(); e.stopPropagation(); openChar(g.dataset.chgo); } }, true);
   // double-click a worn item (or a worn one in the list) to take it off
   document.addEventListener('dblclick', (e) => {
     const sl = e.target.closest('#eq-worn [data-eqslot]'), it = e.target.closest('#eq-list [data-eqid]');
@@ -381,8 +369,10 @@
   function saveIdle() { clearTimeout(eqT); eqT = setTimeout(async () => { const r = await api.invoke('charIdle', worn); if (r?.view) V = r.view; setTimeout(() => window.TodayAvatar?.remount?.(), 1500); }, 600); }
 
   // ---------- data ----------
-  R.char = (v) => { if (!v) return; V = v; todayFe(); charCard(); const s = curSub(); if (charOpen()) paintEq(); if ($('#tab-iron').classList.contains('on') && mode === 'app') onIronSub(s); };
-  Promise.all([api.invoke('char'), api.invoke('charIcons')]).then(([v, icons]) => { ICONS = icons || {}; R.char(v); onIronSub(curSub()); });
+  R.char = (v) => { if (!v) return; V = v; todayFe(); charCard(); if (charOpen()) paintEq(); window.Buddy?.onChar?.(v); };
+  Promise.all([api.invoke('char'), api.invoke('charIcons')]).then(([v, icons]) => { ICONS = icons || {}; R.char(v); onIronSub(curSub()); window.Buddy?.paint(); });
+  // 0.16.0: what the Buddy page (buddy.js) draws with
+  window.BuddyParts = { get V() { return V; }, get CL() { return CL; }, get ICONS() { return ICONS; }, appOverview, appSkills, appBosses, appClog, clueTiers, ic, iname, hm, cap, SK, pbar, female, gearAll, opened, findsN, nowLine, charTab, paintEq, paintOutfits };
   const oldAcc = R.account; R.account = (v) => { oldAcc?.(v); todayFe(); };
   todayFe();
   setTimeout(() => window.TodayAvatar?.remount?.(), 50);

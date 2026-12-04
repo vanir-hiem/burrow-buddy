@@ -164,7 +164,7 @@ async function checkSession() {
     const done = { start: s.start, end: Date.now(), mins, xp, levels: got.filter(m => m.kind === 'level').length, clogs: got.filter(m => m.kind === 'clog').length, moments: got.length };
     const list = store.get('rl.sessions', []); list.push(done); store.set('rl.sessions', list.slice(-60));
     const bits = [done.xp ? `${done.xp >= 1e6 ? (done.xp / 1e6).toFixed(2) + 'M' : Math.round(done.xp / 1e3) + 'k'} XP` : null, done.levels ? `${done.levels} level${done.levels > 1 ? 's' : ''}` : null, done.clogs ? `${done.clogs} clog slot${done.clogs > 1 ? 's' : ''}` : null].filter(Boolean);
-    notify.say('info', 'Session wrapped', `${fmtMins(mins)} on Adventurer${bits.length ? `: ${bits.join(', ')}` : ''}. Drink some water.`, { category: 'iron' });
+    notify.say('info', 'Session wrapped', `${fmtMins(mins)} on ${config.get().owner?.rsn || 'your account'}${bits.length ? `: ${bits.join(', ')}` : ''}. Drink some water.`, { category: 'iron' });
   }
   view.session = session.cur; view.lastSession = store.get('rl.sessions', []).slice(-1)[0] || null;
 }

@@ -8,7 +8,7 @@
     v.innerHTML = r.custom && r.kind === 'image' ? `<img src="${r.url}" alt="Your avatar">`
       : r.custom && r.kind === 'video' ? `<video src="${r.url}" autoplay loop muted playsinline></video>`
       : `<img class="helm" src="${HELM}" alt="3D model">`;
-    $('#sp-av-which').textContent = r.custom ? (r.kind === 'model' ? 'Showing your own 3D model.' : 'Showing your own picture.') : 'Showing the spinning 3D Adventurer.';
+    $('#sp-av-which').textContent = r.custom ? (r.kind === 'model' ? 'Showing your own 3D model.' : 'Showing your own picture.') : 'Showing your real look, built from the game files.';
     $('#sp-av-reset').classList.toggle('hidden', !r.custom);
   };
   api.invoke('avatar').then(window.onAvatar);

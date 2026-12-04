@@ -9,6 +9,19 @@ Run **Burrow-Buddy-Setup-0.15.0.exe** (no admin needed). It replaces Bidoof Budd
 First run asks if you run the server or are a clanmate. Clanmates get the lite edition (clan events, ironman timers, pep talks, and a single "is The Burrow up?" light).
 Uninstall from Windows Settings → Apps. start.bat still works too.
 
+## New in 0.16.0: your buddy gets his own page, and the clan joins in
+
+- **Buddy page.** Everything your buddy does lives in one place now, laid out like the game's side panel: Overview, Skills, Equipment, Outfits, Collection log, Pets, Loot, Make and Desktop. Settings keeps only settings.
+- **Your account is your real account.** The In game / In app switches are gone: the account page shows your real account, the Buddy page shows what the app tracks. The account page and sidebar take your account type's icon from the game.
+- **Now playing on Today.** While RuneLite shows you playing: what your buddy is training, this session's time, levels, clues and drops, and farm runs coming up. Afterwards it shows the last session.
+- **Share cards.** Levels, pets, new log slots, outfits and caskets turn into a picture in the game's style. Save it, copy it or post it to #achievements.
+- **Clan.** One clan bot can level everyone's buddy: the server owner turns on Clan link, clanmates type the address, clan code and their Discord name. A Buddy board shows who played most this week. BOTW and SOTW give buddy caskets (top spot, top three, taking part). Bingo can build its board from real collection log slots.
+- **Needs you on the desktop.** The same items as Today pop up in his bubble with their buttons and a snooze.
+- **First run starts with the game:** your RSN and account type from the hiscores, your look from the game cache, then your clan, then whether this PC runs The Burrow. The Burrow only shows on the server PC.
+- **Old School skin.** Stone panels and steel borders read from your own game cache, the game font and its orange and yellow text.
+- **Buddy on the phone:** a Buddy tab where you can see him, open clue caskets and check his skills.
+- **Settings search**, and a sweep of leftover default names and symbols.
+
 ## New in 0.15.0: the collection log, tools in hand and rest poses
 
 - **In-app collection log.** Every tab, page and slot of the real log, read from the game files. While Discord shows you at a boss or raid, each average kill adds a KC and rolls that page's real drop table (raids at average points: Chambers 30,000, normal Theatre, Tombs about 300). Only uniques are logged. Pages without a clear place yet (Slayer, minigames, Miscellaneous) show all their slots and get earned later.

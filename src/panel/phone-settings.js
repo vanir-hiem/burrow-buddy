@@ -24,7 +24,7 @@
         <div class="label">Paired phones</div>
         ${v.devices.length ? v.devices.map(d => `<div class="pdev">${PHONE}<div><b>${esc(d.name)}</b><small>paired ${esc(when(d.created))} · last seen ${esc(when(d.lastSeen))}${d.locked ? ' · locked after wrong PINs' : ''}</small></div><button class="small ghost" data-ph="remove" data-id="${esc(d.id)}">Remove</button></div>`).join('') : '<p class="muted small" style="margin:4px 0">No phones yet.</p>'}
         <div class="label">What a phone can do</div>
-        <div class="pperm"><span class="sdot ok"></span>See every page: Today, The Burrow, Clan, Adventurer and Activity</div>
+        <div class="pperm"><span class="sdot ok"></span>See every page: Today, your account, Buddy, Clan, The Burrow and Activity</div>
         <div class="pperm"><span class="sdot ok"></span>Restart and fix apps, approve or deny requests, post to the clan, Update WOM (each with a confirm sheet), snooze, tick chores, start timers</div>
         <div class="pperm"><span class="sdot bad"></span>Change Settings or keys, edit Notion, rules or ranks, promote, run BOTW/SOTW (PC only)</div>
       </div>

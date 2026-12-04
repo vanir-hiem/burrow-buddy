@@ -44,6 +44,7 @@ function showTab(t) {
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
   document.querySelectorAll('.tab').forEach(s => s.classList.toggle('on', s.id === `tab-${t}`));
   if (t === 'settings') loadSettings();
+  if (t === 'buddy') { let k = 'overview'; try { k = localStorage.getItem('bb.bsub') || k; } catch {} setTimeout(() => window.showBuddySub?.(k)); }
   if (asked === 'update') setTimeout(() => window.showSet?.('about'));
 }
 document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
@@ -757,6 +758,12 @@ const BINGO = {
 };
 function bingo() {
   const mix = $('#bingo-mix').value;
+  // 0.16.0: a board of real collection log items (bosses, raids and clues), with the ones your buddy has ticked
+  if (mix === 'clog' && window.Buddy?.bingoCells) {
+    const cells = window.Buddy.bingoCells(); if (cells) { data.bingo = cells;
+      $('#bingo-date').textContent = new Date().toLocaleDateString([], { month: 'long', year: 'numeric' });
+      $('#bingo').innerHTML = cells.map(([k, img, t]) => `<div class="cell ${k}"><img class="px" src="${img.startsWith('data:') ? img : `../assets/clan/${img}`}" alt=""><span>${esc(t)}</span></div>`).join(''); return; }
+  }
   const weights = { mix: ['pvm', 'skill', 'iron', 'social'], pvm: ['pvm', 'pvm', 'pvm', 'skill', 'social'], skill: ['skill', 'skill', 'skill', 'iron', 'social'], iron: ['iron', 'iron', 'skill', 'pvm', 'social'] }[mix];
   const pool = weights.flatMap(k => BINGO[k].map(x => [k, ...x]));
   const seen = new Set(), cells = [];
@@ -805,7 +812,7 @@ R.account = (v) => {
   const errs = Object.entries(v.errors || {}).map(([k, e]) => `${k}: ${e}`);
   // Home card
   if (!v.ready) {
-    $('#q-iron-body').innerHTML = `<h3>${skillIcon('defence')} ${esc(v.rsn || 'Your ironman')}</h3><p class="muted">${esc(errs.join(' · ') || 'Loading…')}</p>`;
+    $('#q-iron-body').innerHTML = `<h3>${skillIcon('defence')} ${esc(v.rsn || 'Your account')}</h3><p class="muted">${esc(errs.join(' · ') || 'Loading…')}</p>`;
     const fi = $('#fe2-info'); if (fi) fi.innerHTML = `<p class="muted">${esc(errs.join(' · ') || 'Loading your account…')}</p>`;
     return;
   }
@@ -1126,7 +1133,7 @@ document.addEventListener('click', async (e) => {
   const t = e.target.closest('[data-mshare]'); if (!t) return;
   const m = (data.moments || data.runelite?.moments || []).find(x => x.id === t.dataset.mshare); if (!m) return;
   const img = m.file && thumbs.get(m.file);
-  const note = await confirmSheet({ where: 'Discord · #achievements', title: 'Share this moment?', body: `${img ? `<img class="sheet-img" src="${img}" alt="">` : ''}<p><b>${esc(data.account?.rsn || 'Adventurer')}</b>: ${esc(m.title)}</p>`,
+  const note = await confirmSheet({ where: 'Discord · #achievements', title: 'Share this moment?', body: `${img ? `<img class="sheet-img" src="${img}" alt="">` : ''}<p><b>${esc(data.account?.rsn || 'Your account')}</b>: ${esc(m.title)}</p>`,
     field: { label: 'Add a line (optional)', placeholder: 'e.g. Finally!!' }, note: m.sharedAt ? `You already shared this ${ago(m.sharedAt)}.` : 'Posts once, as Burrow Buddy, with the screenshot.', button: 'Post to #achievements' });
   if (note === null) return;
   t.disabled = true; const r = await api.invoke('moments', { share: m.id, note }); t.disabled = false;
@@ -1366,6 +1373,8 @@ function paletteCommands(q) {
   if (owner) [['jf', 'Jellyfin'], ['health', 'Health'], ['live', 'Live TV and Stream'], ['care', 'Upkeep'], ['doc', 'Reference']].forEach(([k, l]) => go(`${l}`, 'The Burrow', () => { showTab('burrow'); showSub(k); }, k === 'live' ? 'stream obs twitch preflight going live ersatztv throwbacks' : k === 'doc' ? 'master reference how it works' : k === 'health' ? 'fix it problems services down' : k === 'jf' ? 'requests friends wishlist watching add a friend' : ''));
   [['overview', 'Overview'], ['ranks', 'Ranks'], ['events', 'Events'], ['members', 'Members'], ...(owner ? [['server', 'Server']] : [])].forEach(([k, l]) => go(l, 'Clan', () => { showTab('clan'); showClanSub(k); }, k === 'events' ? 'botw sotw bingo' : k === 'server' ? 'rules bots carl mod automod channels' : k === 'ranks' ? 'promotion discord' : ''));
   [['overview', 'Overview'], ['goals', 'Goals'], ['skills', 'Skills'], ['bosses', 'Bosses'], ['clog', 'Collection log'], ['progress', 'Progress']].forEach(([k, l]) => go(l, $('#nav-iron').textContent, () => { showTab('iron'); showIronSub(k); }, k === 'progress' ? 'gains quests diaries' : k === 'goals' ? 'add a goal' : ''));
+  [['overview', 'Overview'], ['skills', 'Skills'], ['gear', 'Equipment'], ['outfits', 'Outfits'], ['clog', 'Collection log'], ['pets', 'Pets'], ['loot', 'Loot'], ['make', 'Make your character'], ['desktop', 'Desktop']].forEach(([k, l]) => go(l, 'Buddy', () => { showTab('buddy'); window.showBuddySub?.(k); }, k === 'loot' ? 'clue casket open' : k === 'gear' ? 'dress wear' : k === 'desktop' ? 'mascot size look' : k === 'make' ? 'creator hair' : ''));
+  go('Setup again', 'Settings', () => { showTab('settings'); showSet('about'); setTimeout(() => $('#welcome-again')?.click(), 50); }, 'welcome first run');
   [['conn', 'Connections'], ['account', 'Account'], ['alerts', 'Alerts'], ['appearance', 'Appearance'], ['about', 'About']].forEach(([k, l]) => go(l, 'Settings', () => { showTab('settings'); showSet(k); }, k === 'conn' ? 'keys tokens webhook notion test address' : k === 'account' ? 'rsn name ironman wise old man' : k === 'alerts' ? 'quiet hours restart auto-heal reminders' : k === 'appearance' ? 'motion banners text' : ''));
   go('Show activity', 'Activity', () => openDrawer(), 'feed bell notifications');
   go('Weekly recap', 'Activity', () => showTab('recap'));
@@ -1408,7 +1417,7 @@ document.addEventListener('keydown', (e) => {
   if (POPOVER) return;
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('.pal-wrap') ? closePalette() : openPalette(); return; }
   if (e.key === 'Escape' && $('.pal-wrap')) { closePalette(); return; }
-  if ((e.ctrlKey || e.metaKey) && /^[1-4]$/.test(e.key)) { e.preventDefault(); const t = ['home', 'burrow', 'clan', 'iron'][+e.key - 1]; if (document.querySelector(`nav [data-tab="${t}"]`)?.offsetParent) showTab(t); }
+  if ((e.ctrlKey || e.metaKey) && /^[1-5]$/.test(e.key)) { e.preventDefault(); const t = ['home', 'iron', 'buddy', 'clan', 'burrow'][+e.key - 1]; if (document.querySelector(`nav [data-tab="${t}"]`)?.offsetParent) showTab(t); }
   if ((e.ctrlKey || e.metaKey) && e.key === ',') { e.preventDefault(); showTab('settings'); }
 });
 
@@ -1440,8 +1449,8 @@ const mzAgo = (t) => { const m = Math.round((Date.now() - t) / 60e3); return m <
 function paintMascot(v) {
   if (!v || !v.mascot) return; mzV = v; const m = v.mascot, osrs = m.kind === 'osrs', mine = m.kind === 'char';
   const mine2 = !osrs; // 0.13.0: Burrow Buddy is gone, so My character is the default
-  $('#mz-pick').innerHTML = `<button type="button" data-mz-kind="osrs" class="${osrs ? 'on' : ''}"><div class="mini"><img src="../assets/clan/icons/ironman-helm.png" alt=""></div><b>Real look (In game)</b><small>${v.built ? esc(v.built.setup || 'No gear') + ' · ' + v.built.anims.length + ' animations' : 'Your body and an Inventory Setup'}</small></button>`
-    + `<button type="button" data-mz-kind="char" class="${mine2 ? 'on' : ''}"><div class="mini"><img src="../assets/clan/skills/woodcutting.png" alt=""></div><b>My character (In app)</b><small>The one you made, with gear from your play time</small></button>`;
+  $('#mz-pick').innerHTML = `<button type="button" data-mz-kind="osrs" class="${osrs ? 'on' : ''}"><div class="mini"><img src="../assets/clan/icons/ironman-helm.png" alt=""></div><b>My real look</b><small>${v.built ? esc(v.built.setup || 'No gear') + ' · ' + v.built.anims.length + ' animations' : 'Your body and an Inventory Setup'}</small></button>`
+    + `<button type="button" data-mz-kind="char" class="${mine2 ? 'on' : ''}"><div class="mini"><img src="../assets/clan/skills/woodcutting.png" alt=""></div><b>My character</b><small>The one you made, with gear from your play time</small></button>`;
   const b = v.built, st = [];
   if (v.building) st.push('<b>Building your character…</b> a few seconds.');
   else if (!v.runelite) st.push("RuneLite isn't on this PC, so there's nothing to build from yet.");

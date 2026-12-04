@@ -14,7 +14,8 @@
     '❓': 'help-circle', '📋': 'clipboard', '📦': 'package', '🍿': 'film', '⏬': 'download', '⬛': 'monitor', '😤': 'frown',
     '📣': 'volume-2', '🚪': 'log-in', '🔕': 'bell-off', '💀': 'crosshair', '🟣': 'star', '🌱': 'feather', '⚔️': 'shield', '⛏️': 'tool',
     '🔴': 'radio', '🗓️': 'calendar', '📌': 'map-pin', '🔊': 'volume-2', '✨': 'star', '❤️': 'heart', '🔧': 'tool', '📁': 'folder',
-    '🔑': 'key', '📄': 'file-text', '⏰': 'clock', '🧪': 'droplet', '💤': 'moon'
+    '🔑': 'key', '📄': 'file-text', '⏰': 'clock', '🧪': 'droplet', '💤': 'moon',
+    '☆': 'star', '★': 'star', '⟳': 'refresh-cw', '⏳': 'loader' // 0.16.0 consistency sweep
   };
   // RuneScape-flavoured spots use the server's own emoji art.
   const RS = {

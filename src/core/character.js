@@ -114,7 +114,7 @@ function presence(acts) { // acts: Discord activities of the owner
 }
 
 // ---- saved state
-const blank = () => ({ events: {}, mins: {}, area: {}, boss: {}, bossClues: {}, levels: {}, made: false, look: null, idle: null, clues: { held: [], opened: {}, finds: {}, last: null }, rest: null, last: null });
+const blank = () => ({ events: {}, mins: {}, area: {}, boss: {}, bossClues: {}, levels: {}, made: false, look: null, idle: null, clues: { held: [], opened: {}, finds: {}, last: null }, rest: null, last: null, recent: [], session: null, lastSession: null, rewards: {} });
 function S() { const s = store.get('char', null) || blank(); for (const [k, v] of Object.entries(blank())) if (s[k] == null) s[k] = v; return s; }
 const save = s => store.set('char', s);
 let realSkills = () => ({});
@@ -175,6 +175,13 @@ function tick(mins = 1) {
   }
   const drops = now.page ? clog.tick(s, now.page, mins) : [];
   s.last = { at: Date.now(), skill: now.skill || 'fishing', boss: now.boss };
+  // 0.16.0: this play session (Today's Now playing card). A gap of 15 minutes starts a new one.
+  if (!s.session || Date.now() - s.session.last > SESSION_GAP) { if (s.session) s.lastSession = s.session; s.session = { start: Date.now() - mins * 60e3, last: Date.now(), mins: {}, levels: [], clues: 0, drops: [], bosses: {} }; }
+  const ss = s.session; ss.last = Date.now();
+  for (const [k, m] of parts) if (k !== 'hitpoints') ss.mins[k] = (ss.mins[k] || 0) + m;
+  if (!parts.length) ss.mins.fishing = (ss.mins.fishing || 0) + mins;
+  if (now.boss) ss.bosses[now.boss] = (ss.bosses[now.boss] || 0) + mins;
+  for (const d of drops) ss.drops.push({ id: d.id, fresh: !!d.fresh });
   const after = appLevels(s), ups = [];
   for (const k of SKILLS) if (after[k] > before[k]) {
     const newly = (GEAR[k] || []).filter(([, req]) => req > before[k] && req <= after[k] && (realLevel(k) == null || realLevel(k) >= req)).map(([id]) => id);
@@ -182,14 +189,20 @@ function tick(mins = 1) {
   }
   if (now.skill && s.clues.held.length < 3 && Math.random() < mins / CLUE_EVERY) {
     let r = Math.random() * 100, t = TIERS[0]; for (const x of TIERS) { if (r < x[3]) { t = x; break; } r -= x[3]; }
-    s.clues.held.push({ tier: t[0], at: Date.now(), boss: now.boss || null }); events({ type: 'clue', tier: t[0], item: t[1] });
+    s.clues.held.push({ tier: t[0], at: Date.now(), boss: now.boss || null }); events({ type: 'clue', tier: t[0], item: t[1] }); ss.clues++;
   }
+  for (const u of ups) { ss.levels.push({ skill: u.skill, level: u.level }); addRecent(s, { type: 'level', skill: u.skill, level: u.level, items: u.items }); }
+  for (const o of got) addRecent(s, { type: 'outfit', key: o.key, name: o.name, items: o.items.map(x => x[0]) });
+  for (const d of drops) if (d.fresh) addRecent(s, { type: 'clog', id: d.id, name: clog.name(d.id) || `Item ${d.id}`, page: d.page, pet: clog.isPet(d.id) });
   save(s);
   for (const u of ups) events({ type: 'level', ...u });
   for (const o of got) events({ type: 'outfit', key: o.key, name: o.name, items: o.items.map(x => x[0]) });
   for (const d of drops) events(clogEvent(d));
   return ups;
 }
+// 0.16.0: the buddy's latest moments (levels, outfits, new log slots, caskets), for the Buddy page and share cards
+const SESSION_GAP = 15 * 60e3;
+function addRecent(s, e) { s.recent = [{ id: `b${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, at: Date.now(), ...e }, ...(s.recent || [])].slice(0, 40); }
 // a new collection log item: name, where it goes when worn, whether it's a pet (it can then walk by and hang out)
 function clogEvent(d) {
   if (d.fresh) store.log('clog', { id: d.id, page: d.page });
@@ -197,6 +210,12 @@ function clogEvent(d) {
 }
 // 0.13.0 random events: a clue from the Mysterious Old Man, a lamp's 10 minutes, outfit pieces
 const EVENT_SLOTS = { 6182: 0, 6180: 4, 6181: 7, 25129: 0, 25131: 4, 25133: 7, 25135: 9, 25137: 10, 6188: 0 };
+// 0.16.0: a casket for taking part in a clan competition, once per competition
+function reward(key, tier, why) {
+  const s = S(); s.rewards = s.rewards || {}; if (s.rewards[key]) return false;
+  s.rewards[key] = Date.now(); s.clues.held.push({ tier, at: Date.now(), boss: null, why }); if (s.clues.held.length > 8) s.clues.held.shift();
+  addRecent(s, { type: 'reward', tier, why }); save(s); events({ type: 'clue', tier, item: (TIERS.find(t => t[0] === tier) || TIERS[0])[1], why }); return true;
+}
 function giveClue(tier) { const s = S(); if (s.clues.held.length >= 5) return false; s.clues.held.push({ tier, at: Date.now(), boss: null }); save(s); events({ type: 'clue', tier, item: (TIERS.find(t => t[0] === tier) || TIERS[0])[1] }); return true; }
 function addMins(skill, m) { if (!SKILLS.includes(skill)) return null; const s = S(), before = levelOf(skill, s.mins[skill]); s.mins[skill] = (s.mins[skill] || 0) + m; save(s); const after = levelOf(skill, s.mins[skill]); if (after > before) events({ type: 'level', skill, level: after, items: [] }); return after; }
 const eventItems = () => Object.keys(S().events || {}).map(Number);
@@ -221,7 +240,9 @@ function openClue(rng = Math.random) {
   const third = rares.some(id => /^3rd age|^gilded/i.test(clog.name(id) || '') || AGE.some(a => a[0] === id));
   const worth = items.reduce((a, x) => a + (x.id === 995 ? x.qty : x.id === 10476 ? x.qty * 50 : x.id === 7329 ? x.qty * 30 : 0), 0) + rares.reduce((a, id) => a + (/^3rd age/i.test(clog.name(id) || '') ? 250e6 : 250e3), 0);
   const rare = rares[0] ?? null;
-  s.clues.last = { at: Date.now(), tier: c.tier, rare }; save(s);
+  s.clues.last = { at: Date.now(), tier: c.tier, rare };
+  addRecent(s, { type: 'casket', tier: c.tier, casket: t[2], items: items.map(x => ({ id: x.id, qty: x.qty, rare: !!x.rare })), worth, rares });
+  save(s);
   store.log('clue', { tier: c.tier, rare, rares });
   return { ok: true, tier: c.tier, casket: t[2], items, count: s.clues.opened[c.tier], worth, rare, rares, third, wearable: rares.some(id => slotOfFind(id) >= 0), left: s.clues.held.length };
 }
@@ -287,7 +308,7 @@ async function cached(name, job) {
   const f = path.join(dir(), `${name}.json`);
   try { const d = JSON.parse(fs.readFileSync(f, 'utf8')); if (d.cache === cache.mtime && d.v === 5) return d.data; } catch {}
   const r = await mascot.run({ ...job, cacheDir: cache.dir }); if (!r.ok) return null;
-  const data = name.endsWith('icons') ? r.icons : { kits: r.kits, colors: r.colors };
+  const data = name.endsWith('icons') ? r.icons : name === 'sprites' ? r.sprites : { kits: r.kits, colors: r.colors };
   try { fs.mkdirSync(dir(), { recursive: true }); fs.writeFileSync(f, JSON.stringify({ v: 5, cache: cache.mtime, data })); } catch {}
   return data;
 }
@@ -301,6 +322,11 @@ async function clogIcons() {
   return (clogIconCache = await cached('clogicons', { mode: 'icons', ids }));
 }
 async function allIcons() { const [a, b] = await Promise.all([icons(), clogIcons().catch(() => null)]); return { ...(b || {}), ...(a || {}) }; }
+// 0.16.0: interface pictures from the game files: the Old School skin, account-type icons, share cards
+const SPRITES = [[297, 0], [897, 0], [1040, 0], [1031, 0], [1017, 0], [913, 0], [914, 0], [915, 0], [916, 0], [917, 0], [918, 0], [919, 0], [920, 0], [170, 0], [1110, 0], [1111, 0],
+  [423, 2], [423, 3], [423, 10], [423, 41], [423, 42], [898, 0], [899, 0], [900, 0], [901, 0], [1103, 0]];
+let spriteCache = null;
+async function sprites() { return spriteCache || (spriteCache = await cached('sprites', { mode: 'sprites', ids: SPRITES })); }
 async function kits() { return kitCache || (kitCache = await cached('kits', { mode: 'kits' })); }
 
 // ---- the view for the panel (Today, Adventurer, Character tab)
@@ -318,14 +344,22 @@ function view() {
     clues: { held: s.clues.held.map(c => c.tier), opened: s.clues.opened, finds: s.clues.finds, last: s.clues.last },
     unlocks: unlocks(s).map(([id, slot, why]) => ({ id, slot, why })),
     outfits: OUTFITS.map(o => ({ key: o.key, name: o.name, skill: o.skill, where: o.where, need: o.hours * 60, have: Math.round(s.area[o.key] || 0), ok: outfitDone(o, s), items: o.items.map(([id, slot]) => ({ id, slot })) })),
-    now: { ...now }, last: latest, rest: REST, tiers: TIERS.map(([t, item, casket, w]) => ({ tier: t, item, casket, weight: w })),
+    now: { ...now }, last: latest, rest: REST,
+    session: sessView(s.session, true), lastSession: sessView(s.session && Date.now() - s.session.last > SESSION_GAP ? s.session : s.lastSession), recent: (s.recent || []).slice(0, 30), tiers: TIERS.map(([t, item, casket, w]) => ({ tier: t, item, casket, weight: w })),
     rare: { ...Object.fromEntries(Object.entries(RARE).map(([t, l]) => [t, l.map(x => x[0])])), age: AGE.map(x => x[0]) }, real: REAL, everyClue: CLUE_EVERY
   };
 }
 
+function sessView(x, live) {
+  if (!x) return null; const on = live ? !!(now.skill || now.boss) && Date.now() - x.last < SESSION_GAP : false;
+  if (live && !on) return null;
+  const mins = Object.values(x.mins || {}).reduce((a, m) => a + m, 0), top = Object.entries(x.mins || {}).sort((a, b) => b[1] - a[1]);
+  return { start: x.start, last: x.last, live: on, mins: Math.round(mins), skills: top.map(([k, m]) => ({ skill: k, mins: Math.round(m) })), levels: x.levels || [], clues: x.clues || 0, drops: x.drops || [],
+    bosses: Object.entries(x.bosses || {}).map(([name, m]) => ({ name, mins: Math.round(m) })) };
+}
 function init(o = {}) {
   if (o.onChange) onChange = o.onChange; if (o.events) events = o.events;
   if (o.realSkills) realSkills = o.realSkills; if (o.womGains) wom = o.womGains;
 }
-module.exports = { init, presence, tick, openClue, giveClue, addMins, eventItems, giveEventItem, setLook, setIdle, unlocks, bestFor, actAnim, appLevels, levelOf, minsFor, view, model, modelKey, jobFor,
+module.exports = { init, presence, tick, openClue, giveClue, reward, sprites, SPRITES, addMins, eventItems, giveEventItem, setLook, setIdle, unlocks, bestFor, actAnim, appLevels, levelOf, minsFor, view, model, modelKey, jobFor,
   icons, clogIcons, allIcons, poseJob, kits, current: () => ({ ...now }), REST, SKILLS, REAL, GEAR, OUTFITS, TF, _state: S, _save: save };

@@ -1,5 +1,5 @@
 // Burrow Buddy on your phone (approved phone mock-up v1). Talks only to Burrow Buddy on Homebase through /api.
-// Same pages, words and look as the desktop app: Today, The Burrow, Clan, Adventurer, plus Activity.
+// Same pages, words and look as the desktop app: Today, your account, Buddy, Clan, The Burrow, plus Activity.
 (() => {
   'use strict';
   const $ = (s, r = document) => r.querySelector(s);
@@ -175,7 +175,7 @@
   function feStrip() {
     const f = S.fe; if (!f?.ready) return f?.rsn ? `<section class="card"><div class="fe-n rs">${img('today/fe-helm.png')}<b>${esc(f.rsn)}</b></div><p class="muted" style="margin:6px 0 0">${esc(f.note || 'Loading your account…')}</p></section>` : '';
     const w = f.week;
-    return `<section class="card rs" data-go="fe"><div class="fe-n">${img('today/fe-badge.png')}<b>${esc(f.rsn)}</b><span>${esc(f.type === 'ironman' ? 'Ironman' : f.type)} · Combat ${f.combat ?? '?'}</span></div>
+    return `<section class="card rs" data-go="fe"><div class="fe-n">${img('today/fe-badge.png')}<b>${esc(f.rsn)}</b><span>${esc(TYPEN[f.type] || f.type || '')} · Combat ${f.combat ?? '?'}</span></div>
       <div class="stats4"><div><b>${num(f.total)}</b><span>total</span></div><div><b>${num(f.ehp)}</b><span>EHP</span></div><div><b>${num(f.ehb)}</b><span>EHB</span></div><div><b>${f.ttm == null ? '?' : num(f.ttm) + 'h'}</b><span>to max</span></div></div>
       ${w ? `<div class="wk"><span>This week</span><b class="gn">+${short(w.xp)} xp</b><b>+${w.levels} levels</b><b>+${w.clogs ?? 0} clog</b></div>` : '<div class="wk"><span>No gains yet this week.</span></div>'}</section>`;
   }
@@ -308,10 +308,11 @@
     return header(`Your Clan · ${d.members ?? '?'} members`, 'Clan', sum) + subnav('clan', [['overview', 'Overview'], ['post', 'Post'], ['members', 'Members']]) + body;
   }
 
-  // ---------- Adventurer ----------
+  // ---------- Account ----------
+  const TYPEN = { regular: 'Regular account', ironman: 'Ironman', hardcore: 'Hardcore ironman', ultimate: 'Ultimate ironman', group: 'Group ironman' };
   function fe() {
     const f = S.fe, sub = subs.fe;
-    if (!f?.ready) return header('Ironman', f?.rsn || 'Adventurer', esc(f?.note || 'Loading your account…'), { button: ['Update WOM', 'updateWom'] });
+    if (!f?.ready) return header('Account', f?.rsn || 'Your account', esc(f?.note || 'Loading your account…'), { button: ['Update WOM', 'updateWom'] });
     const w = f.week;
     const goal = (icon, name, right, p) => `<div class="goal">${img(icon)}<div><div class="t"><b>${esc(name)}</b><span>${esc(right)}</span></div>${p != null ? `<div class="pb"><i style="width:${p.toFixed(1)}%"></i></div>` : ''}</div></div>`;
     let body = '';
@@ -331,9 +332,30 @@
         <section class="card"><div class="ch">${img('today/t-daily.png', 'hico px')}<h3>Daily chores</h3><small>resets 6 PM</small><span class="r rs o">${choreCount('daily')}</span></div>${choreRows('daily')}</section>
         <section class="card"><div class="ch">${img('today/t-weekly.png', 'hico px')}<h3>Weekly resets</h3><small>Tue 6 PM</small><span class="r rs o">${choreCount('weekly')}</span></div>${choreRows('weekly')}</section>`;
     }
-    const eyebrow = `${img('today/fe-badge.png')} ${esc(f.type === 'ironman' ? 'Ironman' : f.type)} · Combat ${f.combat ?? '?'}`;
+    const eyebrow = `${img('today/fe-badge.png')} ${esc(TYPEN[f.type] || f.type || '')} · Combat ${f.combat ?? '?'}`;
     const sum = `${f.ttm == null ? '' : `${num(f.ttm)} hours to max.`} ${f.next ? `Next goal: ${esc(f.next)}.` : ''}`.trim();
     return `<div class="fe-wrap">${header(eyebrow, f.rsn, sum, { button: ['Update WOM', 'updateWom'] })}</div>` + subnav('fe', [['overview', 'Overview'], ['skills', 'Skills'], ['chores', 'Farm and chores']]) + body;
+  }
+
+  // ---------- Buddy (0.16.0) ----------
+  const hmS = (m) => { m = Math.round(m || 0); return m >= 60 ? `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m` : `${m}m`; };
+  const capS = (x) => (x ? x[0].toUpperCase() + x.slice(1) : '');
+  const CASKET = { easy: 'fe/rewardCasketEasy.png', medium: 'fe/rewardCasketMedium.png', hard: 'fe/rewardCasketHard.png', elite: 'fe/rewardCasketElite.png', master: 'fe/rewardCasketMaster.png', beginner: 'fe/rewardCasketBeginner.png' };
+  function buddy() {
+    const b = S.buddy;
+    if (!b) return header('Your buddy', 'Buddy', 'Your buddy levels up from the time Discord shows you playing. Nothing yet.', { button: null });
+    const live = b.session?.live ? b.session : null, last = !live ? b.lastSession : null;
+    const sessCard = live ? `<section class="card"><div class="ch">${img(`clan/skills/${b.now?.skill || live.top || 'attack'}.png`, 'hico px')}<h3>Now playing</h3><small>${esc(b.now?.boss || (b.now?.skill ? 'Training ' + capS(b.now.skill) : ''))}${b.now?.place ? ' · ' + esc(b.now.place) : ''}</small></div>
+        <div class="stats4"><div><b>${hmS(live.mins)}</b><span>this session</span></div><div><b>${live.levels.length}</b><span>levels</span></div><div><b>${live.clues}</b><span>clues</span></div><div><b>${live.drops}</b><span>drops</span></div></div></section>`
+      : last ? `<section class="card"><div class="ch"><h3>Last session</h3><small>${esc(agoS(last.last))}</small></div><div class="stats4"><div><b>${hmS(last.mins)}</b><span>${esc(capS(last.top || ''))}</span></div><div><b>${last.levels.length}</b><span>levels</span></div><div><b>${last.clues}</b><span>clues</span></div><div><b>${last.drops}</b><span>drops</span></div></div></section>` : '';
+    const held = b.held.length ? `<div class="row">${img(CASKET[b.held[0]] || CASKET.easy, 'px ri')}<div class="tx"><b>${b.held.length} clue scroll${b.held.length > 1 ? 's' : ''} to open</b><small>${b.held.map(capS).join(', ')}</small></div><button class="sm" data-op="openClue">Open one</button></div>` : `<div class="empty">No clue scrolls right now. About one every 45 minutes of play.</div>`;
+    const top = [...b.skills].sort((x, y) => y.level - x.level || y.mins - x.mins);
+    return header(`${esc(b.name || 'Your')}${b.name ? '\'s' : ''} buddy · levelled by playing`, 'Buddy', `Total level ${num(b.total)} · ${hmS(b.played)} played · ${b.count99} at 99.`, { button: null })
+      + sessCard
+      + `<section class="card"><div class="ch">${img('fe/clueScrollMaster.png', 'hico px')}<h3>Clue scrolls</h3><small>${b.opened} opened</small></div>${held}</section>`
+      + `<section class="card"><div class="ch"><h3>Skills</h3><small>time Discord saw you training</small></div><div class="skills">${top.map(x => `<div aria-label="${esc(capS(x.skill))} ${x.level}">${img(`clan/skills/${x.skill}.png`, 'px', capS(x.skill))}<b>${x.level}<small>/99</small></b></div>`).join('')}</div></section>`
+      + `<section class="card"><div class="ch"><h3>Skilling outfits</h3><small>time in their area</small></div>${b.outfits.map(o => `<div class="row">${img(`clan/skills/${o.skill}.png`, 'px ri')}<div class="tx"><b>${esc(o.name)}</b><small>${o.ok ? 'Unlocked' : `${hmS(o.have)} of ${hmS(o.need)}`}</small><div class="pb"><i style="width:${Math.min(100, (o.have || 0) / Math.max(1, o.need) * 100).toFixed(1)}%"></i></div></div></div>`).join('')}</section>`
+      + `<section class="card"><div class="ch"><h3>Latest</h3></div>${b.recent.map(r => `<div class="row"><div class="tx"><b>${esc(r.text)}</b></div><span class="w">${agoS(r.at)}</span></div>`).join('') || '<div class="empty">Nothing yet. Go get a level!</div>'}</section>`;
   }
 
   // ---------- Activity ----------
@@ -353,7 +375,7 @@
       out += `<div class="fd"><div class="ic">${feedIcon(a)}</div><div><b>${esc(a.title)}</b><small>${esc(a.message || '')}</small></div><span class="w">${dn === 'Today' ? agoS(a.t) : new Date(a.t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span></div>`;
     }
     store.set('bb.seen', Date.now());
-    return header('', 'Activity', 'Everything Burrow Buddy noticed, newest first.', { button: null, back: [view.from === 'activity' ? 'Today' : ({ today: 'Today', burrow: 'The Burrow', clan: 'Clan', fe: 'Adventurer' }[view.from] || 'Today'), view.from || 'today'] })
+    return header('', 'Activity', 'Everything Burrow Buddy noticed, newest first.', { button: null, back: [view.from === 'activity' ? 'Today' : ({ today: 'Today', burrow: 'The Burrow', clan: 'Clan', fe: S.fe?.rsn || 'Account', buddy: 'Buddy' }[view.from] || 'Today'), view.from || 'today'] })
       + `<div class="chips">${[['all', 'All'], ['burrow', 'Burrow'], ['clan', 'Clan'], ['fe', 'Adventurer'], ['phone', 'From phone']].map(([k, l]) => `<a class="${actFilter === k ? 'on' : ''}" data-filter="${k}">${l}</a>`).join('')}</div>`
       + (out || '<div class="empty" style="padding:12px 2px">Nothing here since Burrow Buddy started.</div>')
       + `<p class="foot2">Burrow Buddy keeps the newest 60 here. The weekly recap is on your PC.</p>
@@ -366,15 +388,17 @@
     const f = S.font || 'game';
     if (window.BBSkin && S.skin !== document.documentElement.dataset.skin) BBSkin.apply(document, S.skin || 'classic'); // 0.10.0: same skin as the PC
     document.body.classList.toggle('osrs', f !== 'off'); document.body.classList.toggle('osrs-fe', f === 'game'); document.body.classList.toggle('osrs-all', f === 'all');
-    const tabs = S.owner ? ['today', 'burrow', 'clan', 'fe'] : ['today', 'clan', 'fe'];
+    const tabs = S.owner ? ['today', 'fe', 'buddy', 'clan', 'burrow'] : ['today', 'fe', 'buddy', 'clan'];
     if (view.tab !== 'activity' && !tabs.includes(view.tab)) view.tab = 'today';
     const sc = $('#screen'), keep = window.scrollY;
     if (document.activeElement?.matches?.('#screen input, #screen textarea, #screen select')) return; // don't redraw while typing
-    const html = { today, burrow, clan, fe, activity }[view.tab]();
+    const html = { today, burrow, clan, fe, buddy, activity }[view.tab]();
     sc.innerHTML = html; window.scrollTo(0, keep);
     const clanN = clanNeeds().length;
-    const tb = [['today', 'Today', ic('home'), needsN() ? `<i class="tb-n">${needsN()}</i>` : ''], ['burrow', 'The Burrow', ic('burrow'), S.health.down.length ? '<i class="tb-d"></i>' : ''],
-      ['clan', 'Clan', img('clan/icons/clan-hub.png'), clanN && S.owner ? `<i class="tb-n">${clanN}</i>` : ''], ['fe', S.fe?.rsn || 'Adventurer', img('clan/icons/ironman-helm.png'), '']].filter(([k]) => tabs.includes(k));
+    // 0.16.0: the game first. Today, your account, your buddy, the clan, then The Burrow (owner only)
+    const tb = [['today', 'Today', ic('home'), needsN() ? `<i class="tb-n">${needsN()}</i>` : ''], ['fe', S.fe?.rsn || 'Account', img(S.fe?.type === 'regular' ? 'clan/icons/hiscores.png' : 'clan/icons/ironman-helm.png'), ''],
+      ['buddy', 'Buddy', img('fe/beaver.png'), S.buddy?.held?.length ? `<i class="tb-n">${S.buddy.held.length}</i>` : ''],
+      ['clan', 'Clan', img('clan/icons/clan-hub.png'), clanN && S.owner ? `<i class="tb-n">${clanN}</i>` : ''], ['burrow', 'The Burrow', ic('burrow'), S.health.down.length ? '<i class="tb-d"></i>' : '']].filter(([k]) => tabs.includes(k));
     $('#tabbar').innerHTML = tb.map(([k, l, i, b]) => `<a class="${view.tab === k ? 'on' : ''}" data-tab="${k}">${i}${b}<span>${esc(l)}</span></a>`).join('');
   }
   function go(where) {

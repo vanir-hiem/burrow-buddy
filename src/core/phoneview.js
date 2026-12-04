@@ -86,6 +86,25 @@ function clan(latest, post) {
     post: { channels: (post?.channels || []).map(c => ({ hook: s(c.hook, 30), name: s(c.name, 30), ready: !!c.ready })), posted: (post?.posted || []).slice(0, 6).map(p => ({ at: n(p.at), kind: s(p.kind, 10), title: s(p.title, 80), channel: s(p.channel, 30) })) }
   };
 }
+// 0.16.0 Buddy tab: your in-app character (levels from time seen playing, clue scrolls, outfits, latest moments)
+const cap = (x) => (x ? x[0].toUpperCase() + x.slice(1) : '');
+function sess(x) { return x ? { live: !!x.live, start: n(x.start), last: n(x.last), mins: n(x.mins), top: s(x.skills?.[0]?.skill, 20), levels: (x.levels || []).slice(0, 10).map(l => ({ skill: s(l.skill, 20), level: n(l.level) })), clues: n(x.clues), drops: (x.drops || []).length } : null; }
+function recentText(r) {
+  return r.type === 'level' ? `${cap(r.skill)} level ${r.level}` : r.type === 'clog' ? `New collection log item: ${r.name}` : r.type === 'outfit' ? `${r.name} unlocked`
+    : r.type === 'casket' ? `${cap(r.tier)} casket: ${(r.worth || 0).toLocaleString()} coins${r.rares?.length ? ' and a rare find' : ''}` : r.type === 'reward' ? `${cap(r.tier)} clue for ${r.why || 'a clan event'}` : '';
+}
+function buddy(c, acct) {
+  if (!c?.skills) return null;
+  return {
+    name: s(acct?.rsn, 20), total: n(c.total), played: n(c.played), count99: n(c.count99), ofSkills: c.skills.length,
+    now: c.now?.skill || c.now?.boss ? { skill: s(c.now.skill, 20), boss: s(c.now.boss, 60), place: s(c.now.place, 60), since: n(c.now.since) } : null,
+    session: sess(c.session), lastSession: sess(c.lastSession),
+    held: (c.clues?.held || []).slice(0, 8).map(t => s(t, 10)), opened: Object.values(c.clues?.opened || {}).reduce((a, x) => a + (x || 0), 0),
+    skills: c.skills.map(x => ({ skill: s(x.skill, 20), level: n(x.level), mins: n(x.mins) })),
+    outfits: (c.outfits || []).map(o => ({ name: s(o.name, 40), skill: s(o.skill, 20), ok: !!o.ok, have: n(o.have), need: n(o.need) })),
+    recent: (c.recent || []).slice(0, 10).map(r => ({ type: s(r.type, 10), at: n(r.at), text: s(recentText(r), 140) }))
+  };
+}
 function activity(feed) {
   return (feed || []).slice(0, 80).map(f => ({ t: n(f.t), level: s(f.level, 10), title: s(f.title, 120), message: s(f.message, 240), category: s(f.category, 20) }));
 }
@@ -99,10 +118,10 @@ function build(latest, { config, notify, clanpost, version, skin }) {
     font: ['game', 'num', 'all', 'off'].includes(cfg.ui?.font) ? cfg.ui.font : 'game',
     skin: /^[a-z]{3,12}$/.test(skin || '') ? skin : 'classic',
     needs: needsView(latest),
-    fe: fe(latest.account), iron: iron(latest.iron),
+    fe: fe(latest.account), iron: iron(latest.iron), buddy: buddy(latest.char, latest.account),
     discord: discord(latest.discord, latest.wom), jellyfin: jellyfin(latest.media, svc),
     burrow: burrow(latest, cfg), clan: clan(latest, clanpost.view()),
     activity: activity(notify.getFeed())
   };
 }
-module.exports = { build, needsView, _parts: { fe, iron, discord, jellyfin, burrow, clan, activity } };
+module.exports = { build, needsView, _parts: { buddy, fe, iron, discord, jellyfin, burrow, clan, activity } };

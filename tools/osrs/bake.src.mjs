@@ -296,7 +296,23 @@ async function kits(job) {
     if (k && !k.nonSelectable && k.bodyPartId >= 0 && k.bodyPartId < 14) out.push([id, k.bodyPartId]); }
   return { ok: true, kits: out, colors: COLORS };
 }
-const run = job => job.mode === 'npc' ? npc(job) : job.mode === 'model' ? plain(job) : job.mode === 'followers' ? followers(job) : job.mode === 'icons' ? icons(job) : job.mode === 'kits' ? kits(job) : job.mode === 'clog' ? clog(job) : bake(job);
+// 0.16.0: interface sprites from the game files (the Old School skin, account-type icons, share cards).
+// job.ids = [[sprite id, frame], ...]; each comes back as raw RGBA (base64) with its size.
+async function sprites(job) {
+  const cache = new RSCache(job.cacheDir.endsWith(path.sep) ? job.cacheDir : job.cacheDir + path.sep, () => {});
+  await cache.onload;
+  const out = {};
+  for (const [id, fr] of (job.ids || []).slice(0, 200)) {
+    try {
+      const d = await cache.getDef(IndexType.SPRITES.id, id), s = d?.sprites?.[fr | 0]; if (!s || !(s.width > 0 && s.height > 0)) continue;
+      const buf = Buffer.alloc(s.width * s.height * 4);
+      for (let i = 0; i < s.pixels.length; i++) { const p = s.pixels[i] | 0; buf[i * 4] = (p >> 16) & 255; buf[i * 4 + 1] = (p >> 8) & 255; buf[i * 4 + 2] = p & 255; buf[i * 4 + 3] = (p >>> 24) & 255; }
+      out[`${id}:${fr | 0}`] = { w: s.width, h: s.height, rgba: buf.toString('base64') };
+    } catch {}
+  }
+  return { ok: true, sprites: out };
+}
+const run = job => job.mode === 'sprites' ? sprites(job) : job.mode === 'npc' ? npc(job) : job.mode === 'model' ? plain(job) : job.mode === 'followers' ? followers(job) : job.mode === 'icons' ? icons(job) : job.mode === 'kits' ? kits(job) : job.mode === 'clog' ? clog(job) : bake(job);
 
 const port = process.parentPort;
 if (port) port.on('message', async (e) => { try { port.postMessage(await run(e.data)); } catch (err) { port.postMessage({ ok: false, msg: String(err?.message || err) }); } process.exit(0); });

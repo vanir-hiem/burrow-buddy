@@ -136,6 +136,23 @@ async function checks() {
   onView(view);
 }
 function view_() { return view; }
+// 0.16.0 Clan link: a member's RuneLite status (only that part), for their own Burrow Buddy, and the buddy board.
+const RL = /runelite|old ?school|runescape/i;
+function rlOf(m) { const a = (m?.presence?.activities || []).find(x => RL.test(x.name || '')); return a ? { details: String(a.details || '').slice(0, 120), state: String(a.state || '').slice(0, 120) } : null; }
+function presenceOf(name) {
+  if (!guild) return null; const n = String(name || '').toLowerCase().replace(/^@/, '');
+  const m = guild.members.cache.find(x => !x.user.bot && (x.user.username.toLowerCase() === n || (x.displayName || '').toLowerCase() === n || (x.user.globalName || '').toLowerCase() === n));
+  return m ? { member: true, activity: rlOf(m) } : { member: false, activity: null };
+}
+// every minute: who is playing (RuneLite status), for the clan's buddy board
+setInterval(() => {
+  if (!ready || !guild) return;
+  try { const link = require('../core/clanlink'), ch = require('../core/character');
+    for (const m of guild.members.cache.values()) { if (m.user.bot) continue; const a = rlOf(m); if (!a) continue;
+      const sk = /Training:\s*([A-Za-z]+)/i.exec(`${a.details} ${a.state}`)?.[1]?.toLowerCase();
+      link.addBoard(m.displayName || m.user.username, sk && ch.SKILLS.includes(sk) ? sk : null); }
+  } catch {}
+}, 60e3);
 // Reads a channel's recent messages, oldest first (the bot only needs View Channel + Read Message History).
 async function readChannel(channelId, limit = 30) {
   if (!ready || !client) throw new Error('The Discord bot isn\'t connected yet. Add its token in Settings and give it a minute.');
@@ -146,4 +163,4 @@ async function readChannel(channelId, limit = 30) {
     content: m.content, embeds: m.embeds.map(e => e.toJSON()), attachments: [...m.attachments.values()].map(a => ({ url: a.url, name: a.name, type: a.contentType, size: a.size })),
     reactions: [...m.reactions.cache.values()].map(r => ({ emoji: r.emoji.id ? `<:${r.emoji.name}:${r.emoji.id}>` : r.emoji.name, count: r.count })) }));
 }
-module.exports = { start, readChannel, view: view_, inviteUrl: (appId) => `https://discord.com/oauth2/authorize?client_id=${appId}&scope=bot&permissions=66560` };
+module.exports = { presenceOf, start, readChannel, view: view_, inviteUrl: (appId) => `https://discord.com/oauth2/authorize?client_id=${appId}&scope=bot&permissions=66560` };

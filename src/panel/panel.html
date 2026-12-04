@@ -8,9 +8,10 @@
   <button class="searchbtn" id="nav-search" type="button" aria-label="Search or run a command">🔍<span>Search or run…</span><kbd>Ctrl K</kbd></button>
   <nav aria-label="Main">
     <button data-tab="home" class="on"><span class="nico">🏠</span><span class="nlabel">Today</span><span class="ncount hidden" id="nav-count"></span></button>
-    <button data-tab="burrow" data-owner><span class="nico">🎬</span><span class="nlabel">The Burrow</span><span class="sdot hidden" id="nav-bdot"></span><span class="ncount hidden" id="nav-bcount"></span></button>
+    <button data-tab="iron"><span class="nico"><img class="px" id="nav-iron-ico" src="../assets/clan/icons/ironman-helm.png" alt=""></span><span class="nlabel" id="nav-iron">Your account</span></button>
+    <button data-tab="buddy"><span class="nico"><img class="px" src="../assets/fe/beaver.png" alt=""></span><span class="nlabel">Buddy</span><span class="ncount hidden" id="nav-buddy-count" title="Clue scrolls to open"></span></button>
     <button data-tab="clan"><span class="nico">⚔️</span><span class="nlabel">Clan</span><span class="ncount hidden" id="nav-ccount"></span></button>
-    <button data-tab="iron"><span class="nico"><img class="px" src="../assets/clan/icons/ironman-helm.png" alt=""></span><span class="nlabel" id="nav-iron">Adventurer</span></button>
+    <button data-tab="burrow" data-owner><span class="nico">🎬</span><span class="nlabel">The Burrow</span><span class="sdot hidden" id="nav-bdot"></span><span class="ncount hidden" id="nav-bcount"></span></button>
   </nav>
   <nav class="morenav" aria-label="More"><div class="morelabel">More</div>
     <button data-tab="recap"><span class="nico">📈</span><span class="nlabel">Recap</span></button>
@@ -30,14 +31,17 @@
     <div id="problems" class="hidden"></div>
     <section class="card needs" aria-label="Needs you"><div class="needs-head"><h3>Needs you</h3><span class="muted" id="needs-sub">Most urgent first</span></div><div id="needs"><div class="need-empty muted">Checking everything…</div></div></section>
     
-    <section class="card fe" id="q-iron" title="Open Adventurer">
-      <div class="fe-stage" id="fe-stage"><div class="char3d" id="char3d" title="Adventurer"><div class="aura"></div></div><div class="fe-fallback"><img src="../assets/clan/icons/ironman-helm.png" alt=""></div><div class="fe-custom" id="fe-custom"></div>
+    <section class="card fe" id="q-iron" title="Open your account">
+      <div class="fe-stage" id="fe-stage"><div class="char3d" id="char3d" title="Your account"><div class="aura"></div></div><div class="fe-fallback"><img src="../assets/clan/icons/ironman-helm.png" alt=""></div><div class="fe-custom" id="fe-custom"></div>
         <div class="fe-swap hidden"><button class="small" id="av-pick" title="Use your own picture, GIF, video or .glb model">Change</button><button class="small hidden" id="av-reset">Use my character</button></div></div>
-      <div class="fe-info" id="q-iron-body"><p class="muted">Loading Adventurer…</p></div>
+      <div class="fe-info" id="q-iron-body"><p class="muted">Loading your account…</p></div>
     </section>
     <!-- 0.12.0: the cards below the Adventurer card can be moved, resized, hidden and added back (Arrange) -->
     <div class="arrbar"><span class="muted">Your cards</span><span class="hiddenlist" id="hiddenlist"></span><span class="r"><button class="small ghost hidden" id="arr-reset">Back to default</button><button class="small ghost" id="arrange">Arrange</button></span></div>
     <div class="mods" id="mods">
+      <div class="mod" data-id="now" data-w="2" data-name="Now playing"><div class="modbar"><span class="grip" title="Drag to move">⋮⋮</span><b>Now playing</b><span class="mb-r"><button class="small ghost" data-mup title="Move up">↑</button><button class="small ghost" data-mdn title="Move down">↓</button><button class="small ghost" data-mwide>Width: full</button><button class="small ghost" data-mhide>Hide</button></span></div>
+        <!-- 0.16.0: what you're doing in game right now, and what your buddy got out of it this session -->
+        <section class="card nowcard" id="nowcard"><h3><img class="hico px" src="../assets/clan/skills/attack.png" alt="" id="np-ico"> <span id="np-title">Now playing</span> <small id="np-sub"></small><span class="go" data-tab-go="buddy" title="Open Buddy">›</span></h3><div id="np-body"><p class="muted">Loading…</p></div></section></div>
       <div class="mod" data-id="discord" data-w="1" data-name="Discord" data-owner><div class="modbar"><span class="grip" title="Drag to move">⋮⋮</span><b>Discord</b><span class="mb-r"><button class="small ghost" data-mup title="Move up">↑</button><button class="small ghost" data-mdn title="Move down">↓</button><button class="small ghost" data-mwide>Width: half</button><button class="small ghost" data-mhide>Hide</button></span></div>
         <section class="card qcard click" id="q-dc-card" data-owner title="Open the Clan page"><h3><img class="hico px" src="../assets/today/dc-logo.png" alt=""> Discord <small id="q-dc-sub"></small><span class="go">›</span></h3><div id="q-dc"><p class="muted">Connecting…</p></div></section></div>
       <div class="mod" data-id="jellyfin" data-w="1" data-name="Jellyfin" data-owner><div class="modbar"><span class="grip" title="Drag to move">⋮⋮</span><b>Jellyfin</b><span class="mb-r"><button class="small ghost" data-mup title="Move up">↑</button><button class="small ghost" data-mdn title="Move down">↓</button><button class="small ghost" data-mwide>Width: half</button><button class="small ghost" data-mhide>Hide</button></span></div>
@@ -51,8 +55,8 @@
           <div data-tpane="chores" hidden id="chorecard"><div class="tphead"><span class="ctabs" role="tablist"><button data-ctab="daily" class="on" role="tab">Daily <span class="prog" id="prog-daily"></span></button><button data-ctab="weekly" role="tab">Weekly <span class="prog" id="prog-weekly"></span></button></span><span class="h3r"><small id="ch-reset">resets 6 PM Central</small><button class="small ghost" data-edit="dailycard" id="ch-edit">Edit</button></span></div>
             <div data-cpane="daily" id="dailycard"><div id="daily"></div><div class="edit-only addrow"><button class="small ghost" data-addchore="daily">+ Add chore</button></div></div>
             <div data-cpane="weekly" id="weeklycard" hidden><div id="weekly-iron"></div><div class="edit-only addrow"><button class="small ghost" data-addchore="weekly">+ Add weekly</button></div></div></div></section></div>
-      <div class="mod" data-id="char" data-w="1" data-name="My character" hidden><div class="modbar"><span class="grip" title="Drag to move">⋮⋮</span><b>My character</b><span class="mb-r"><button class="small ghost" data-mup title="Move up">↑</button><button class="small ghost" data-mdn title="Move down">↓</button><button class="small ghost" data-mwide>Width: half</button><button class="small ghost" data-mhide>Hide</button></span></div>
-        <section class="card" id="charcard"><h3><img class="hico px" src="../assets/clan/icons/hiscores.png" alt="" id="cc-ico"> My character <small>from your Discord status</small><span class="go" data-cc-go title="Open your character">›</span></h3><div id="cc-body"><p class="muted">Loading…</p></div></section></div>
+      <div class="mod" data-id="char" data-w="1" data-name="Your buddy" hidden><div class="modbar"><span class="grip" title="Drag to move">⋮⋮</span><b>Your buddy</b><span class="mb-r"><button class="small ghost" data-mup title="Move up">↑</button><button class="small ghost" data-mdn title="Move down">↓</button><button class="small ghost" data-mwide>Width: half</button><button class="small ghost" data-mhide>Hide</button></span></div>
+        <section class="card" id="charcard"><h3><img class="hico px" src="../assets/clan/icons/hiscores.png" alt="" id="cc-ico"> Your buddy <small>levels from your Discord status</small><span class="go" data-tab-go="buddy" title="Open Buddy">›</span></h3><div id="cc-body"><p class="muted">Loading…</p></div></section></div>
     </div>
     <div hidden><span id="iron-sub"></span><div id="iron"></div></div>
       </section>
@@ -177,6 +181,7 @@
         <div class="card" data-owner><h3><img class="hico" src="../assets/clan/icons/chat.png" alt=""> Discord right now</h3><div id="dcinfo"></div></div>
         <div class="card"><h3><img class="hico" src="../assets/clan/icons/compass.png" alt=""> The basics</h3><div id="c-facts"></div><div class="row" id="c-links"></div></div>
       </div>
+      <section class="card" id="c-board-card"><div class="ch"><img class="hico px" src="../assets/fe/beaver.png" alt=""><h3>Buddy board</h3><small>time each member's RuneLite status showed them playing, last 7 days</small></div><div id="c-board"><p class="muted">Loading…</p></div></section>
       <div class="strip"></div>
       <div class="card"><h3><img class="hico" src="../assets/clan/icons/member.png" alt=""> What new people see</h3><p id="c-onboard"></p>
         <div class="quote" id="c-greeting"></div></div>
@@ -238,7 +243,7 @@
       </div>
       <h2 class="section">Clan bingo</h2>
       <div class="card"><h3><img class="hico" src="../assets/clan/icons/minigame.png" alt=""> Clan bingo board <small>shuffle until you like it, then save it</small></h3>
-        <div class="row"><select id="bingo-mix"><option value="mix">Mix of everything</option><option value="pvm">PVM heavy</option><option value="skill">Skilling heavy</option><option value="iron">Ironman friendly</option></select>
+        <div class="row"><select id="bingo-mix"><option value="mix">Mix of everything</option><option value="pvm">PVM heavy</option><option value="skill">Skilling heavy</option><option value="iron">Ironman friendly</option><option value="clog">From the collection log</option></select>
           <button class="small" id="bingo-new">🎲 Shuffle</button><button class="small ghost" id="bingo-save">Save picture + copy</button><button class="small ghost" id="bingo-text">Copy as text</button></div>
         <div id="bingo-out" class="muted"></div>
       </div>
@@ -334,7 +339,7 @@
   </section>
 
   <section id="tab-iron" class="tab">
-    <header class="pagehead"><div><span class="eyebrow"><img class="hico px" src="../assets/clan/icons/ironman-helm.png" alt="" style="width:9px;height:13px;vertical-align:-2px;margin-right:6px">Ironman</span><h1 id="ir-name">Ironman</h1><span class="muted" id="ir-sub">No GE. No trades. All you.</span></div>
+    <header class="pagehead"><div><span class="eyebrow" id="ir-eyebrow"><img class="hico px" id="ir-eyebrow-ico" src="../assets/clan/icons/ironman-helm.png" alt="" style="width:9px;height:13px;vertical-align:-2px;margin-right:6px"><span id="ir-type-name">Your account</span></span><h1 id="ir-name">Your account</h1><span class="muted" id="ir-sub">From the hiscores, Wise Old Man, WikiSync and RuneLite</span></div>
       <div class="row" style="margin:0"><select class="acctsw hidden" data-acctsw aria-label="Account"></select><button class="small ghost" id="ir-update" title="Ask Wise Old Man to re-read your hiscores">Update WOM</button><button class="small ghost" id="ir-refresh">Check now</button></div></header>
     <div class="subnav" id="iron-nav">
       <button data-isub="overview" class="on">Overview</button>
@@ -342,9 +347,9 @@
       <button data-isub="bosses">Bosses</button>
       <button data-isub="clog">Clog</button>
       <button data-isub="progress">Progress</button>
-      <div class="mtog" id="fe-mode" role="tablist" aria-label="Which stats"><button data-m="game" class="on" title="Your real OSRS account: hiscores, Wise Old Man, RuneLite">In game</button><button data-m="app" title="Your character in this app: levels from time seen on your Discord status, gear and clue finds">In app</button></div>
+      <button class="small ghost more" data-tab-go="buddy" title="Your buddy's own levels, gear and log">Your buddy ›</button>
     </div>
-    <!-- 0.12.0: the In app side of Overview, Skills, Bosses and Clog (drawn by character.js) -->
+    <!-- 0.16.0: the In app side moved to its own page (Buddy); kept empty so older code finds it -->
     <div class="isub-app hidden" id="isub-app"></div>
 
     <div class="isub on" id="isub-overview">
@@ -403,54 +408,54 @@
     </div>
   </section>
 
-  <section id="tab-browser" class="tab">
-    <div class="bbar"><button class="small ghost" id="br-back" title="Back (Alt+Left)">◀</button><button class="small ghost" id="br-fwd" title="Forward (Alt+Right)">▶</button><button class="small ghost" id="br-reload" title="Reload (F5)">⟳</button><button class="small ghost" id="br-home" title="Wiki front page">⌂</button>
-      <form class="url" id="br-form"><img class="px" src="../assets/clan/icons/compass.png" alt=""><input id="br-url" spellcheck="false" placeholder="Search the wiki or type an address" aria-label="Address"><button type="button" class="star" id="br-star" title="Add to favourites">☆</button></form>
-      <button class="small ghost" id="br-ext" title="Open this page in your normal browser">Open in my browser ↗</button></div>
-    <div class="quick" id="br-quick"></div>
-    <div class="btabs" id="br-tabs"></div>
-    <div class="brview" id="br-view"><div class="brmsg muted" id="br-msg">Loading…</div></div>
-  </section>
-  <section id="tab-settings" class="tab">
-    <header class="pagehead"><div><span class="eyebrow">Burrow Buddy · connections, alerts and look</span><h1>Settings</h1><span class="muted">Keys are encrypted with Windows (DPAPI) and never shown again after saving</span></div><div class="row"><button class="ghost small" id="conn-all-top">Test everything</button></div></header>
-    <div class="settings">
-      <div class="setmenu" role="tablist" aria-label="Settings sections">
-        <button data-set="conn" class="on">Connections</button>
-        <button data-set="account">Account</button>
-        <button data-set="alerts">Alerts</button>
-        <button data-set="appearance">Appearance</button>
-        <button data-set="links">Links</button>
-        <button data-set="about">About</button>
-      </div>
-      <div class="setbody">
-        <div class="setsec on" id="set-conn">
-          <div class="row" style="margin-top:0;align-items:center"><span class="muted" id="conn-sum" style="flex:1"></span><button class="small ghost" data-diag>Copy diagnostics</button><button class="small ghost" id="conn-all">Test everything</button></div>
-          <section class="card setupcard hidden" id="setup-card"></section>
-          <section class="card phonecard" id="phone-card" data-owner></section>
-          <div id="conns"></div>
-          <div class="card" data-owner><h3>Your addresses</h3><p class="muted">Where each app lives. Burrow Buddy checks these.</p><div class="form" id="addrs"></div></div>
-        </div>
-        <div class="setsec" id="set-account"><div class="card" id="acct-card"><h3>Your OSRS accounts <small>more than one is fine</small></h3>
-          <div id="acct-list"></div>
-          <div class="row acct-add"><span class="plus">+</span><input id="acct-rsn" placeholder="RSN" maxlength="12"><select id="acct-type"><option value="regular">Regular account</option><option value="ironman">Ironman</option><option value="hardcore">Hardcore ironman</option><option value="ultimate">Ultimate ironman</option><option value="group">Group ironman</option></select><button class="small" id="acct-add">Add account</button></div>
-          <p class="muted small" style="margin:4px 0 12px">Change the type if it's wrong. Each account has its own RSN and type, real look and Inventory Setups, in-app character, levels, unlocks and clue scrolls, farm timers, goals, Slayer task and Wise Old Man stats. Discord, Jellyfin, The Burrow, chores, the desktop window and Settings are shared.</p>
-          <div class="acct-now"><b>Playing now:</b> <select id="acct-now"></select> <label class="check" style="margin:0 0 0 10px"><input type="checkbox" id="acct-auto"> Pick it by itself from the RuneLite account you logged in last</label></div>
-          <p class="muted small">Discord's status doesn't say which account you're on, so play time goes to the one playing now.</p>
-          <div class="hidden"><input id="ir-rsn"><select id="ir-type"><option value="ironman">Ironman</option><option value="hardcore">Hardcore ironman</option><option value="ultimate">Ultimate ironman</option><option value="regular">Regular account</option></select><button id="ir-who"></button></div></div></div>
-        <div class="setsec" id="set-alerts">
-          <div class="card" data-owner><h3>Quiet hours</h3><div class="form" id="quiet"></div></div>
-          <div class="card" data-owner><h3>Auto-heal</h3><div class="form" id="autoheal"></div></div>
-          <div class="card"><h3>Reminders and limits</h3><div class="form" id="general"></div></div>
-          <details class="card" data-owner><summary><b>Restart buttons</b> <span class="muted">what each one-click restart runs</span></summary><p class="muted">Change a path if yours lives somewhere else.</p><div id="restarts" class="form"></div></details>
-        </div>
-        <div class="setsec" id="set-appearance"><div class="card" id="skincard"><h3>Skin</h3>
-          <p class="muted" style="margin:0 0 10px">How the whole app looks: every page, his bubble and the phone. Click one to switch straight away.</p>
-          <div class="skg" id="skg"></div>
-          <div class="skopts"><label class="check" style="margin:0"><input type="checkbox" id="sk-follow"> Follow Windows light/dark</label>
-            <div class="skpair hidden" id="sk-pair"><span>When Windows is light, use <select id="sk-lt"></select></span><span>When Windows is dark, use <select id="sk-dk"></select></span></div>
-            <label class="check" style="margin:0"><input type="checkbox" id="sk-bub"> His bubble follows the skin <small class="muted">· off keeps the cream bubble</small></label></div></div>
-        <div class="card" id="mascotcard"><h3>Mascot</h3>
-          <p class="muted" style="margin:0 0 10px">Who stands on your desktop. Right-click him there for the same choices. Your character is built from the game files RuneLite keeps on this PC, with your body and the gear from one of your Inventory Setups, and only plays official OSRS animations.</p>
+  <!-- 0.16.0: your buddy's own page. Everything the app tracks itself (levels from time seen playing, gear, outfits,
+       the in-app collection log, pets, caskets), laid out like the game's side panel. Your real account stays on its own page. -->
+  <section id="tab-buddy" class="tab">
+    <header class="pagehead"><div><span class="eyebrow" id="bd-eyebrow">Your buddy · levelled by playing</span><h1 id="bd-name">Buddy</h1><span class="muted" id="bd-sub">Levels, gear and loot from the time Discord shows you playing</span></div>
+      <div class="row" style="margin:0"><span class="mzseg dk" id="dk-pick" title="Who stands on your desktop"><button type="button" data-mz-kind="char">My character</button><button type="button" data-mz-kind="osrs">My real look</button></span></div></header>
+    <div class="subnav gametabs" id="buddy-nav">
+      <button data-bsub="overview" class="on">Overview</button>
+      <button data-bsub="skills">Skills</button>
+      <button data-bsub="gear">Equipment</button>
+      <button data-bsub="outfits">Outfits</button>
+      <button data-bsub="clog">Collection log</button>
+      <button data-bsub="pets">Pets</button>
+      <button data-bsub="loot">Loot</button>
+      <button data-bsub="make">Make</button>
+      <button data-bsub="desktop">Desktop</button>
+    </div>
+    <div class="bsub on" id="bsub-overview"><div id="bd-overview"><p class="muted">Loading your buddy…</p></div></div>
+    <div class="bsub" id="bsub-skills"><div id="bd-skills"></div></div>
+    <div class="bsub" id="bsub-gear"><div class="chpane on" data-chp="dress"><section class="card eqc"><div class="ch"><h3>Dress <span data-pr="him">him</span></h3><small><span data-pr="his">his</span> look when you're not playing · double-click a worn item to take it off</small></div>
+          <div class="sr"><input id="eq-q" placeholder="Search your unlocks: rune, cape, axe, boots…" autocomplete="off"></div>
+          <div class="chips" id="eq-chips"></div>
+          <div class="eg"><div class="worn"><div class="wt">Worn Equipment</div><div class="wg" id="eq-worn"></div><div class="wsum" id="eq-sum"></div></div><div class="eqr"><div id="eq-slname" class="eq-sl">Weapon</div><div class="eqlist" id="eq-list"></div></div></div>
+          <div class="muted small auto"><b>Automatic while training:</b> <span data-pr="he">he</span> swaps to <span data-pr="his">his</span> best unlocked gear for the skill Discord says you're training (best hatchet or pickaxe, plus the skill's outfit once you've earned it; fighting = best armour and weapon).</div></section></div>
+          </div>
+    <div class="bsub" id="bsub-outfits"><div class="chpane on" data-chp="outfits"><section class="card outs"><div class="ch"><h3>Skilling outfits</h3><small>earned by time in the place the game gives them out</small></div>
+        <p class="muted small" style="margin:0 0 8px">Each outfit unlocks after you spend time training its skill in its area, read from RuneLite's Discord status (it shows the skill and where you are). Once unlocked, every piece can be worn.</p>
+        <div class="og" id="outfits"></div></section>
+          <section class="card"><div class="ch"><h3>How it works</h3></div><ul class="muted small howl">
+        <li><b>Discord:</b> RuneLite's Discord plugin on, activity status showing in Discord, and you in the server with the app's bot (Presence permission on).</li>
+        <li><b>What counts:</b> minutes where your status says you're training a skill or at a boss. Combat time is split across Attack, Strength, Defence, Ranged and Magic by what you gained this week on Wise Old Man.</li>
+        <li><b>Pace:</b> each skill's 99 takes a tenth of a typical player's hours (Runecraft about 40 h). Early levels fly, the last ones take longest, like the game.</li>
+        <li><b>Gear:</b> unlocks at its level requirement, and your real level has to be there too. Skilling outfits unlock by time in their area instead.</li>
+        <li><b>Clue scrolls:</b> about one every 45 minutes of play. Open them on Buddy › Loot, or click the scroll next to your character on the desktop.</li>
+        <li><b>On the desktop:</b> pick My character at the top of this page, or right-click him on the desktop.</li></ul></section></div></div>
+    <div class="bsub" id="bsub-clog"><div id="bd-clog"></div></div>
+    <div class="bsub" id="bsub-pets"><div id="bd-pets"></div></div>
+    <div class="bsub" id="bsub-loot"><div id="bd-loot"></div></div>
+    <div class="bsub" id="bsub-make"><div class="chpane on" data-chp="make"><section class="card cre"><div class="ch"><h3>Make your character</h3><small>like the game's make-over screen</small></div>
+          <div class="cg"><div class="pv" id="cre-pv"><p class="muted small">Loading the game files…</p></div>
+            <div><div class="seg" id="cre-sex"><button data-s="m">Male</button><button data-s="f">Female</button></div>
+              <div class="cre-f"><div><div class="label">Look</div><div class="fl" id="cre-opts"></div></div>
+              <div><div class="label">Colours</div><div class="fl" id="cre-cols"></div></div></div>
+              <p class="muted small" style="margin:6px 0 0">The game gives most styles no name, so they're listed as Option 1, Option 2 and so on.</p>
+              <div class="row" style="margin-top:10px;gap:8px"><button class="small" id="cre-save">Save character</button><button class="small ghost" id="cre-real" title="Copies your body and colours from the game. Gear isn't copied.">Copy my real look</button><button class="small ghost" id="cre-undo">Undo changes</button></div>
+              <p class="muted small" id="cre-note"></p></div></div></section></div>
+          </div>
+    <div class="bsub" id="bsub-desktop"><div class="card" id="mascotcard"><h3>On your desktop</h3>
+          <p class="muted" style="margin:0 0 10px">Who stands on your desktop, and what he does there. Right-click him there for the same choices. Your character is built from the game files RuneLite keeps on this PC, with your body and the gear from one of your Inventory Setups, and only plays official OSRS animations.</p>
           <div class="skg" id="mz-pick"></div>
           <div id="mz-status" class="muted small" style="margin:-4px 0 10px"></div>
           <div id="mz-opts" class="hidden">
@@ -474,33 +479,85 @@
             </div>
             <table class="mzmoods" id="mz-moods"></table>
           </div></div>
-        <div class="card" id="chcard"><h3>Character <small>the one you make and dress here (In app)</small></h3>
-          <div class="mzseg chtabs" id="ch-tabs"><button type="button" data-ch="make" class="on">Make your character</button><button type="button" data-ch="dress">Dress <span data-pr="him">him</span></button><button type="button" data-ch="outfits">Skilling outfits</button></div>
-          <div class="chpane on" data-chp="make"><section class="card cre"><div class="ch"><h3>Make your character</h3><small>like the game's make-over screen</small></div>
-          <div class="cg"><div class="pv" id="cre-pv"><p class="muted small">Loading the game files…</p></div>
-            <div><div class="seg" id="cre-sex"><button data-s="m">Male</button><button data-s="f">Female</button></div>
-              <div class="cre-f"><div><div class="label">Look</div><div class="fl" id="cre-opts"></div></div>
-              <div><div class="label">Colours</div><div class="fl" id="cre-cols"></div></div></div>
-              <p class="muted small" style="margin:6px 0 0">The game gives most styles no name, so they're listed as Option 1, Option 2 and so on.</p>
-              <div class="row" style="margin-top:10px;gap:8px"><button class="small" id="cre-save">Save character</button><button class="small ghost" id="cre-real" title="Copies your body and colours from the game. Gear isn't copied.">Copy my real look</button><button class="small ghost" id="cre-undo">Undo changes</button></div>
-              <p class="muted small" id="cre-note"></p></div></div></section></div>
-          <div class="chpane" data-chp="dress"><section class="card eqc"><div class="ch"><h3>Dress <span data-pr="him">him</span></h3><small><span data-pr="his">his</span> look when you're not playing · double-click a worn item to take it off</small></div>
-          <div class="sr"><input id="eq-q" placeholder="Search your unlocks: rune, cape, axe, boots…" autocomplete="off"></div>
-          <div class="chips" id="eq-chips"></div>
-          <div class="eg"><div class="worn"><div class="wt">Worn Equipment</div><div class="wg" id="eq-worn"></div><div class="wsum" id="eq-sum"></div></div><div class="eqr"><div id="eq-slname" class="eq-sl">Weapon</div><div class="eqlist" id="eq-list"></div></div></div>
-          <div class="muted small auto"><b>Automatic while training:</b> <span data-pr="he">he</span> swaps to <span data-pr="his">his</span> best unlocked gear for the skill Discord says you're training (best hatchet or pickaxe, plus the skill's outfit once you've earned it; fighting = best armour and weapon).</div></section></div>
-          <div class="chpane" data-chp="outfits"><section class="card outs"><div class="ch"><h3>Skilling outfits</h3><small>earned by time in the place the game gives them out</small></div>
-        <p class="muted small" style="margin:0 0 8px">Each outfit unlocks after you spend time training its skill in its area, read from RuneLite's Discord status (it shows the skill and where you are). Once unlocked, every piece can be worn.</p>
-        <div class="og" id="outfits"></div></section>
-          <section class="card"><div class="ch"><h3>How it works</h3></div><ul class="muted small howl">
-        <li><b>Discord:</b> RuneLite's Discord plugin on, activity status showing in Discord, and you in the server with the app's bot (Presence permission on).</li>
-        <li><b>What counts:</b> minutes where your status says you're training a skill or at a boss. Combat time is split across Attack, Strength, Defence, Ranged and Magic by what you gained this week on Wise Old Man.</li>
-        <li><b>Pace:</b> each skill's 99 takes a tenth of a typical player's hours (Runecraft about 40 h). Early levels fly, the last ones take longest, like the game.</li>
-        <li><b>Gear:</b> unlocks at its level requirement, and your real level has to be there too. Skilling outfits unlock by time in their area instead.</li>
-        <li><b>Clue scrolls:</b> about one every 45 minutes of play. Open them by clicking the scroll next to your character on the desktop.</li>
-        <li><b>On the desktop:</b> Mascot › My character (In app), above, or right-click him on the desktop.</li></ul></section></div></div>
+        </div>
+  </section>
+
+  <!-- 0.16.0 first run: the game first, the server last -->
+  <section id="tab-welcome" class="tab">
+    <header class="pagehead"><div><span class="eyebrow">Welcome</span><h1>Hi, I'm Burrow Buddy!</h1><span class="muted">Four quick steps. Skip anything; it's all in Settings later.</span></div></header>
+    <div class="wsteps" id="w-steps"><span data-w="1" class="on">1 · Your account</span><span data-w="2">2 · Your character</span><span data-w="3">3 · Your clan</span><span data-w="4">4 · This PC</span></div>
+    <section class="card wcard" data-wpane="1"><h3>What's your RSN?</h3>
+      <p class="muted">Burrow Buddy reads your levels from the hiscores and Wise Old Man. Nothing to log in to.</p>
+      <div class="row"><input id="w-rsn" placeholder="RSN" maxlength="12" autocomplete="off"><button class="small" id="w-find">Find my account</button></div>
+      <div class="row"><label class="muted small" for="w-type">Account type</label><select id="w-type"><option value="regular">Regular account</option><option value="ironman">Ironman</option><option value="hardcore">Hardcore ironman</option><option value="ultimate">Ultimate ironman</option><option value="group">Group ironman</option></select></div>
+      <p class="small" id="w-find-note"></p>
+      <div class="row"><button id="w-next1">Next</button><button class="ghost small" data-wgo="2">Skip</button></div></section>
+    <section class="card wcard" data-wpane="2" hidden><h3>Your character</h3>
+      <p class="muted">Your buddy is built from the game files RuneLite keeps on this PC. No game files come with the app.</p>
+      <div id="w-cache"></div>
+      <div class="row"><button id="w-next2">Next</button><button class="ghost small" data-wgo="3">Skip</button></div></section>
+    <section class="card wcard" data-wpane="3" hidden><h3>Your clan <small>optional</small></h3>
+      <p class="muted">Your buddy levels up from your RuneLite status in Discord. If your clan runs Burrow Buddy, link to it and the clan's bot does the watching, so you don't need a bot of your own.</p>
+      <div class="form"><label>Clan address</label><input id="w-cl-url" placeholder="https://… (from your clan leader)"><label>Clan code</label><input id="w-cl-code" placeholder="from your clan leader"><label>Your Discord name</label><input id="w-cl-dc" placeholder="your Discord username"></div>
+      <p class="small" id="w-cl-note"></p>
+      <div class="row"><button id="w-link">Link and continue</button><button class="ghost small" data-wgo="4">Skip</button></div></section>
+    <section class="card wcard" data-wpane="4" hidden><h3>This PC</h3>
+      <p class="muted">Most people pick the first one. The second is for whoever runs The Burrow's Jellyfin server and Discord bot on this PC.</p>
+      <div class="wpick"><button class="wopt" data-wmode="friend"><b>Just me, playing</b><small>Account, buddy, clan, farm timers and pep talks</small></button>
+        <button class="wopt" data-wmode="owner"><b>I run The Burrow server here</b><small>Adds Jellyfin, the Discord bot and server health. Burrow Buddy restarts once.</small></button></div></section>
+  </section>
+
+  <section id="tab-browser" class="tab">
+    <div class="bbar"><button class="small ghost" id="br-back" title="Back (Alt+Left)">◀</button><button class="small ghost" id="br-fwd" title="Forward (Alt+Right)">▶</button><button class="small ghost" id="br-reload" title="Reload (F5)">⟳</button><button class="small ghost" id="br-home" title="Wiki front page">⌂</button>
+      <form class="url" id="br-form"><img class="px" src="../assets/clan/icons/compass.png" alt=""><input id="br-url" spellcheck="false" placeholder="Search the wiki or type an address" aria-label="Address"><button type="button" class="star" id="br-star" title="Add to favourites">☆</button></form>
+      <button class="small ghost" id="br-ext" title="Open this page in your normal browser">Open in my browser ↗</button></div>
+    <div class="quick" id="br-quick"></div>
+    <div class="btabs" id="br-tabs"></div>
+    <div class="brview" id="br-view"><div class="brmsg muted" id="br-msg">Loading…</div></div>
+  </section>
+  <section id="tab-settings" class="tab">
+    <header class="pagehead"><div><span class="eyebrow">Burrow Buddy · connections, alerts and look</span><h1>Settings</h1><span class="muted">Keys are encrypted with Windows (DPAPI) and never shown again after saving</span></div><div class="row"><button class="ghost small" id="conn-all-top">Test everything</button></div></header>
+    <div class="settings">
+      <div class="setmenu" role="tablist" aria-label="Settings sections">
+        <input class="setfind" id="set-find" type="search" placeholder="Find a setting" aria-label="Find a setting" autocomplete="off">
+        <button data-set="conn" class="on">Connections</button>
+        <button data-set="account">Account</button>
+        <button data-set="alerts">Alerts</button>
+        <button data-set="appearance">Appearance</button>
+        <button data-set="links">Links</button>
+        <button data-set="about">About</button>
+      </div>
+      <div class="setbody"><div class="setres hidden" id="set-res"></div>
+        <div class="setsec on" id="set-conn">
+          <div class="row" style="margin-top:0;align-items:center"><span class="muted" id="conn-sum" style="flex:1"></span><button class="small ghost" data-diag>Copy diagnostics</button><button class="small ghost" id="conn-all">Test everything</button></div>
+          <section class="card setupcard hidden" id="setup-card"></section>
+          <section class="card phonecard" id="phone-card" data-owner></section>
+          <section class="card" id="clanlink-card"><h3>Clan link <small id="cl-sub"></small></h3><div id="cl-body"><p class="muted">Loading…</p></div></section>
+          <div id="conns"></div>
+          <div class="card" data-owner><h3>Your addresses</h3><p class="muted">Where each app lives. Burrow Buddy checks these.</p><div class="form" id="addrs"></div></div>
+        </div>
+        <div class="setsec" id="set-account"><div class="card" id="acct-card"><h3>Your OSRS accounts <small>more than one is fine</small></h3>
+          <div id="acct-list"></div>
+          <div class="row acct-add"><span class="plus">+</span><input id="acct-rsn" placeholder="RSN" maxlength="12"><select id="acct-type"><option value="regular">Regular account</option><option value="ironman">Ironman</option><option value="hardcore">Hardcore ironman</option><option value="ultimate">Ultimate ironman</option><option value="group">Group ironman</option></select><button class="small" id="acct-add">Add account</button></div>
+          <p class="muted small" style="margin:4px 0 12px">Change the type if it's wrong. Each account has its own RSN and type, real look and Inventory Setups, in-app character, levels, unlocks and clue scrolls, farm timers, goals, Slayer task and Wise Old Man stats. Discord, Jellyfin, The Burrow, chores, the desktop window and Settings are shared.</p>
+          <div class="acct-now"><b>Playing now:</b> <select id="acct-now"></select> <label class="check" style="margin:0 0 0 10px"><input type="checkbox" id="acct-auto"> Pick it by itself from the RuneLite account you logged in last</label></div>
+          <p class="muted small">Discord's status doesn't say which account you're on, so play time goes to the one playing now.</p>
+          <div class="hidden"><input id="ir-rsn"><select id="ir-type"><option value="ironman">Ironman</option><option value="hardcore">Hardcore ironman</option><option value="ultimate">Ultimate ironman</option><option value="regular">Regular account</option></select><button id="ir-who"></button></div></div></div>
+        <div class="setsec" id="set-alerts">
+          <div class="card" data-owner><h3>Quiet hours</h3><div class="form" id="quiet"></div></div>
+          <div class="card" data-owner><h3>Auto-heal</h3><div class="form" id="autoheal"></div></div>
+          <div class="card"><h3>Reminders and limits</h3><div class="form" id="general"></div></div>
+          <details class="card" data-owner><summary><b>Restart buttons</b> <span class="muted">what each one-click restart runs</span></summary><p class="muted">Change a path if yours lives somewhere else.</p><div id="restarts" class="form"></div></details>
+        </div>
+        <div class="setsec" id="set-appearance"><div class="card" id="skincard"><h3>Skin</h3>
+          <p class="muted" style="margin:0 0 10px">How the whole app looks: every page, his bubble and the phone. Click one to switch straight away.</p>
+          <div class="skg" id="skg"></div>
+          <div class="skopts"><label class="check" style="margin:0"><input type="checkbox" id="sk-follow"> Follow Windows light/dark</label>
+            <div class="skpair hidden" id="sk-pair"><span>When Windows is light, use <select id="sk-lt"></select></span><span>When Windows is dark, use <select id="sk-dk"></select></span></div>
+            <label class="check" style="margin:0"><input type="checkbox" id="sk-bub"> His bubble follows the skin <small class="muted">· off keeps the cream bubble</small></label></div></div>
+        <div class="card movedcard"><h3>Your buddy moved</h3><p class="muted" style="margin:0">Making and dressing your character, skilling outfits and everything he does on the desktop live on their own page now.</p><div class="row"><button class="small" data-tab-go="buddy">Open Buddy</button><button class="small ghost" data-bgo="desktop">Desktop settings</button></div></div>
         <div class="card"><h3>Appearance</h3><div class="form">
-          <label>OSRS font</label><select id="ui-font"><option value="game">Numbers, and all of Adventurer</option><option value="num">Numbers only</option><option value="all">Everywhere</option><option value="off">Off</option></select>
+          <label>OSRS font</label><select id="ui-font"><option value="game">Numbers, and all of your account page</option><option value="num">Numbers only</option><option value="all">Everywhere</option><option value="off">Off</option></select>
           <label>Clan banners</label><label class="check" style="margin:0"><input type="checkbox" id="ui-banners"> Show the picture strips on Clan pages</label>
           <label>Reduce motion</label><label class="check" style="margin:0"><input type="checkbox" id="ui-calm"> Stop the 3D spin, aura and dances in the panel</label>
           <label>Text size</label><select id="ui-text"><option value="small">Smaller</option><option value="normal">Normal</option><option value="large">Larger</option></select>
@@ -509,7 +566,7 @@
         </div></div>
           <div class="card"><h3>Your own pictures</h3><p class="muted" style="margin:0 0 10px">Swap in a picture, GIF or short video of your own. Burrow Buddy keeps the original, so you can always switch back. You can also change them on the page itself: hover over the picture.</p>
             <div class="pics">
-              <div class="pic"><div class="t"><b>Today avatar</b><small>on Today and Adventurer</small></div><div class="view" id="sp-av"></div><div class="which" id="sp-av-which"></div>
+              <div class="pic"><div class="t"><b>Today avatar</b><small>on Today and your account page</small></div><div class="view" id="sp-av"></div><div class="which" id="sp-av-which"></div>
                 <div class="acts"><button class="small ghost" data-spic="av-pick">Change picture</button><button class="small ghost hidden" data-spic="av-reset" id="sp-av-reset">Use my character</button><small>PNG, JPG, GIF, MP4 or a .glb model</small></div></div>
               <div class="pic"><div class="t"><b>Clan welcome graphic</b><small>top of the Clan page</small></div><div class="view bn" id="sp-bn"></div><div class="which" id="sp-bn-which"></div>
                 <div class="acts"><button class="small ghost" data-banner="pick|welcome">Change picture</button><button class="small ghost hidden" data-banner="reset|welcome" id="sp-bn-reset">Use the original</button><small>Wide pictures fit best</small></div></div>
@@ -528,7 +585,7 @@
         <div class="setsec" id="set-about"><div class="card" id="upd"></div>
           <div class="card" id="errs-card"><div class="setup-h"><h3>Recent problems <small id="errs-n"></small></h3><div class="row" style="margin:0"><button class="small ghost" data-diag>Copy diagnostics</button><button class="small ghost hidden" id="errs-clear">Clear</button></div></div>
             <p class="muted small">Things that went wrong behind the scenes. Keys, tokens and webhook links are never kept here. Copy diagnostics puts a full report on your clipboard to paste wherever you need help.</p><ul class="errs" id="errs"></ul>
-            <p class="small"><button class="linkish" id="setup-show">Show the setup card again</button></p></div>
+            <p class="small"><button class="linkish" id="setup-show">Show the setup card again</button> · <button class="linkish" id="welcome-again">Show the welcome steps again</button></p></div>
           <div class="cards2" style="margin:0"><div class="card"><h3>About Burrow Buddy</h3><div class="kv" id="about"></div><div class="row" id="about-acts"></div></div>
             <div class="card"><h3>Backups</h3><div class="kv" id="bk"></div><p class="muted small">Burrow Buddy copies your settings (never the keys) once a day. Restoring is by hand: close Burrow Buddy and copy a file back over settings.json.</p><div class="row"><button class="small ghost" id="bk-now">Back up now</button><button class="small ghost" id="bk-open">Open the folder</button></div></div></div></div>
         <div class="savebar" id="savebar"><button id="save-config">Save settings</button> <span id="config-note" class="muted"></span></div>
@@ -554,4 +611,5 @@
 <script src="phone-settings.js"></script>
 <script src="v09.js"></script>
 <script src="browser.js"></script>
+<script src="buddy.js"></script>
 </body></html>

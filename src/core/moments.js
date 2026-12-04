@@ -19,7 +19,7 @@ function add(m) {
 async function share(id, note = '') {
   const url = config.secret('achievementsWebhook'); if (!url) return { ok: false, msg: 'Paste the #achievements webhook in Settings → Connections first.' };
   const m = list().find(x => x.id === id); if (!m) return { ok: false, msg: 'That moment is gone.' };
-  const rsn = config.get().owner?.rsn || 'Adventurer';
+  const rsn = config.get().owner?.rsn || 'Burrow Buddy';
   const content = `**${rsn}**: ${m.title}${note ? `\n${String(note).slice(0, 300)}` : ''}`;
   const form = new FormData();
   form.append('payload_json', JSON.stringify({ content, username: 'Burrow Buddy', allowed_mentions: { parse: [] } }));

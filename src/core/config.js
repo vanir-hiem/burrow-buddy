@@ -19,6 +19,8 @@ const DEFAULTS = {
   links: { browser: true, wiki: 'app', osrs: 'browser', other: 'browser', shift: true, persist: false,
     quick: [{ name: 'Wiki', url: 'https://oldschool.runescape.wiki/' }, { name: 'GE prices', url: 'https://prices.runescape.wiki/osrs/' },
       { name: 'Collection log', url: 'https://oldschool.runescape.wiki/w/Collection_log' }, { name: 'Quests', url: 'https://oldschool.runescape.wiki/w/Quests/List' }] },
+  // 0.16.0 Clan link: serve = this PC answers clanmates' apps (owner); url + discord = where a clanmate's app asks (code is the 'clanLinkCode' secret)
+  clanLink: { serve: false, url: '', discord: '' },
   pollSeconds: 60,
   mode: null, // 'owner' runs the server watchers, 'friend' is the clanmate edition. Asked on first run.
   autoHeal: { enabled: true, afterMinutes: 5, cooldownMinutes: 30, skip: ['qbittorrent', 'vlcstream', 'protonvpn'] },
