@@ -110,7 +110,7 @@
     const f = r.fe, best = f.best;
     const c = document.createElement('div'); c.className = 'card recap-fe';
     const hrs = f.playMin ? `${Math.floor(f.playMin / 60)}h ${f.playMin % 60}m` : null;
-    c.innerHTML = `<h3>${esc(f.rsn || 'Adventurer')}</h3><div class="kv">
+    c.innerHTML = `<h3>${esc(f.rsn || 'Your account')}</h3><div class="kv">
       <div>Played</div><div>${hrs ? `${hrs} over ${f.sessions} session${f.sessions === 1 ? '' : 's'}` : 'No RuneLite sessions logged'}</div>
       <div>Levels</div><div>${f.levels.length ? esc(f.levels.slice(0, 6).join(', ')) + (f.levels.length > 6 ? ` and ${f.levels.length - 6} more` : '') : 'None this week'}</div>
       <div>Collection log</div><div>${f.clogs.length ? esc(f.clogs.slice(0, 6).join(', ')) + (f.clogs.length > 6 ? ` and ${f.clogs.length - 6} more` : '') : 'No new slots'}</div>

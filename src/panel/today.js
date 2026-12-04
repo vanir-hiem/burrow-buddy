@@ -13,7 +13,7 @@
   function fe(v) {
     if (!v?.ready) return;
     const wk = v.gains?.week || null, q = v.quests, sk = wk?.skills || [];
-    const goal = (icon, name, right, p, sub) => `<div class="fe-goal${sub ? ' link' : ''}"${sub ? ` data-fego="${sub}" title="Open Adventurer"` : ''}>${img(icon)}<div><div class="t"><b>${name}</b><span>${right}</span></div>${p != null ? pb(p) : ''}</div></div>`;
+    const goal = (icon, name, right, p, sub) => `<div class="fe-goal${sub ? ' link' : ''}"${sub ? ` data-fego="${sub}" title="Open your account"` : ''}>${img(icon)}<div><div class="t"><b>${name}</b><span>${right}</span></div>${p != null ? pb(p) : ''}</div></div>`;
     const levels = sk.reduce((a, s) => a + (s.levels || 0), 0);
     const topBoss = (wk?.bosses || [])[0];
     const tiles = [

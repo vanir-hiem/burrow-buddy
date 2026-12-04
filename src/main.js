@@ -45,6 +45,7 @@ const extras = require('./core/extras');
 const accounts = require('./core/accounts');
 const character = require('./core/character');
 const clog = require('./core/clog');
+const clanlink = require('./core/clanlink');
 const REST_KEYS = Object.keys(character.REST); // 0.15.0: plus the Resting plugin's poses
 const isFriend = () => config.get().mode === 'friend';
 
@@ -141,17 +142,17 @@ function currentWear() {
   return w;
 }
 // 0.10.0 skins: the panel, popover, bubble and phone all get the same state and work out the skin from it.
-const SKIN_IDS = ['classic', 'dark', 'sunrise', 'lilac', 'dusk', 'midnight'];
+const SKIN_IDS = ['classic', 'osrs', 'dark', 'sunrise', 'lilac', 'dusk', 'midnight']; // 0.16.0 osrs = Old School
 function skinState() {
   const ui = config.get().ui || {}, ok = id => SKIN_IDS.includes(id);
   return { skin: ok(ui.skin) ? ui.skin : 'classic', follow: !!ui.skinFollow, lt: ok(ui.skinLight) ? ui.skinLight : 'sunrise', dk: ok(ui.skinDark) ? ui.skinDark : 'dark',
     bubble: ui.bubbleSkin !== false, dark: nativeTheme.shouldUseDarkColors };
 }
 function effectiveSkin(st = skinState()) { return st.follow ? (st.dark ? st.dk : st.lt) : st.skin; }
-const SKIN_BG = { classic: '#1c1512', dark: '#151617', sunrise: '#fff7ec', lilac: '#fcfaff', dusk: '#3a1d3c', midnight: '#1c2a4a' }; // window colour before the page paints
+const SKIN_BG = { classic: '#1c1512', osrs: '#3e3529', dark: '#151617', sunrise: '#fff7ec', lilac: '#fcfaff', dusk: '#3a1d3c', midnight: '#1c2a4a' }; // window colour before the page paints
 function sendSkin() { const st = skinState(); toBuddy('skin', st); toPanel('skin', st); try { browser.applyScheme(); } catch {} }
 // 0.15.0: the built-in browser's page colours. Match my skin: dark skins give dark pages, Classic follows Windows.
-const DARK_SKINS = new Set(['dark', 'dusk', 'midnight']);
+const DARK_SKINS = new Set(['dark', 'dusk', 'midnight', 'osrs']);
 function browserScheme() {
   const c = config.get().links?.colors; if (c === 'light' || c === 'dark') return c;
   const sk = effectiveSkin(); return sk === 'classic' ? (nativeTheme.shouldUseDarkColors ? 'dark' : 'light') : DARK_SKINS.has(sk) ? 'dark' : 'light';
@@ -211,7 +212,7 @@ function startCharacter() {
         if (config.get().mascot?.kind === 'char') toBuddy('mood', { mood: 'cheer', anim: 'joy', message: `${e.name} unlocked!` });
         store.log('charOutfit', { key: e.key }); charChanged();
       }
-      if (e.type === 'clue') toBuddy('clue', { held: character.view().clues.held, tier: e.tier });
+      if (e.type === 'clue') { toBuddy('clue', { held: character.view().clues.held, tier: e.tier }); if (e.why) notify.say('cheer', 'A clue for your buddy', `${e.tier[0].toUpperCase() + e.tier.slice(1)} clue scroll for ${e.why}. Click the scroll by his feet to open it.`, { category: 'iron', anim: 'joy' }); }
       if (e.type === 'clog') { // 0.15.0: a collection log drop in app
         if (config.get().mascot?.kind === 'char' && e.fresh) { toBuddy('mood', { mood: 'cheer', anim: 'joy', message: `New collection log item: ${e.name}!${e.pet ? ' A new pet!' : e.slot >= 0 && e.slot !== 13 ? ' Unlocked to wear.' : ''}` }); }
         if (e.slot >= 0 && e.fresh) charChanged();
@@ -222,7 +223,10 @@ function startCharacter() {
     }
   });
   clog.layout().then(async () => { refreshPets(); await character.clogIcons().catch(e => logErr('clog icons', e)); toPanel('clog', clog.view(character._state())); }).catch(e => logErr('clog', e));
-  setInterval(() => { try { if (character.tick(1)) toPanel('char', character.view()); } catch (e) { logErr('character tick', e); } }, 60e3);
+  // 0.16.0: tick every minute; the Now playing card needs the session to move even without a level-up
+  setInterval(() => { try { character.tick(1); toPanel('char', character.view()); } catch (e) { logErr('character tick', e); } }, 60e3);
+  toPanel('char', character.view());
+  if (isFriend()) clanlink.startClient((acts) => character.presence(acts), (b) => toPanel('clanBoard', { board: b, ...clanlink.status() }));
   refreshChar().catch(e => logErr('character', e));
 }
 async function doAction(id) {
@@ -237,7 +241,38 @@ async function doAction(id) {
   if (id.startsWith('visitor:')) return claimVisitor(id.slice(8));
   if (id.startsWith('iron-timer:')) { const [, t, v] = id.split(':'); iron.startTimer(t, v); notify.say('info', 'Timer started', `${iron.TIMERS[t]?.name || t}: I'll tell you when it's ready.`, { category: 'iron' }); return; }
   if (id.startsWith('copy:')) { clipboard.writeText(id.slice(5)); notify.say('info', 'Copied', id.slice(5), {}); return; }
+  if (id.startsWith('need:')) return needAction(id);
+  if (id.startsWith('nsnooze:')) { const m = /^nsnooze:(.*):(\d+)$/.exec(id); if (m) { needs.snooze(m[1], +m[2]); toPanel('needs', Date.now()); toBuddy('mood', { mood: 'idle', message: 'Snoozed. I\'ll bring it up again later.' }); } return; }
 }
+// 0.16.0: Needs you in his bubble too, with the same buttons as Today plus Snooze. Down apps and problems already
+// speak up on their own, so this covers the rest (farm runs, requests, rank-ups, Discord changes, stuck downloads).
+const NEED_ACT = new Map(), startedAt = Date.now();
+function needButtons(i) {
+  const out = (i.actions || []).filter(a => a.kind !== 'decline').slice(0, 2).map((a, n) => { const id = `need:${i.key}:${n}`; NEED_ACT.set(id, a); return { label: a.label, id }; });
+  return [...out, { label: 'Snooze', id: `nsnooze:${i.key}:${i.snooze || 60}` }];
+}
+async function needAction(id) {
+  const a = NEED_ACT.get(id); if (!a) return openPanel('home');
+  if (a.kind === 'restart') { const r = await services.restart(a.id); notify.say(r.ok ? 'info' : 'warn', 'Restart', r.msg, { category: 'health' }); return; }
+  if (a.kind === 'restartAll') { for (const x of a.ids || []) await services.restart(x).catch(() => {}); notify.say('info', 'Restarting', (a.names || []).join(', '), { category: 'health' }); return; }
+  if (a.kind === 'approve') { const r = await media.approve(a.id); notify.say(r.ok ? 'cheer' : 'warn', 'Jellyseerr', r.msg, { category: 'jellyseerr' }); return; }
+  if (a.kind === 'research') { const r = await media.research(a.app, a.id); notify.say(r.ok ? 'info' : 'warn', 'Search again', r.msg || '', { category: 'media' }); return; }
+  if (a.kind === 'act') return doAction(a.id);
+  if (a.kind === 'go') return openPanel(a.tab === 'home' ? 'home' : a.tab);
+  return openPanel('home');
+}
+function bubbleNeeds() {
+  if (!win || notify.quietNow() || config.get().muted) return;
+  const seen = store.get('needs.bubbled', {}), now = Date.now();
+  for (const k of Object.keys(seen)) if (now - seen[k] > 3 * 864e5) delete seen[k];
+  const fresh = needs.list(latest).items.filter(i => !seen[i.key] && !['down', 'problem'].includes(i.kind));
+  for (const i of fresh) seen[i.key] = now;
+  store.set('needs.bubbled', seen);
+  if (!fresh.length || now - startedAt < 3 * 60e3) return; // what's already waiting at start shows on Today, not all at once in his bubble
+  const i = fresh[0];
+  toBuddy('mood', { mood: 'nudge', message: `${i.title}${i.sub ? `: ${i.sub}` : ''}${fresh.length > 1 ? ` (+${fresh.length - 1} more on Today)` : ''}`, actions: needButtons(i) });
+}
+setInterval(() => { try { bubbleNeeds(); } catch (e) { logErr('needs bubble', e); } }, 60e3);
 // Hover peek: who's watching and whether anything is wrong, without opening the panel.
 let lastPeek = 0;
 function peek() {
@@ -436,6 +471,44 @@ ipcMain.handle('panel:invoke', async (e, ch, arg) => {
     return r;
   } catch (err) { logErr(`Panel: ${ch}`, err); throw err; }
 });
+// 0.16.0 game-style share cards: the panel draws the card, this saves it as a Moment and can post it to #achievements
+async function shareCard(a) {
+  if (typeof a.png !== 'string' || !a.png.startsWith('data:image/png;base64,') || a.png.length > 6e6) return { ok: false, msg: 'No picture.' };
+  const dir = path.join(app.getPath('userData'), 'cards'); fs.mkdirSync(dir, { recursive: true });
+  const file = path.join(dir, `card-${Date.now()}.png`); fs.writeFileSync(file, Buffer.from(a.png.split(',')[1], 'base64'));
+  for (const f of fs.readdirSync(dir).sort().slice(0, -60)) try { fs.unlinkSync(path.join(dir, f)); } catch {}
+  const m = moments.add({ kind: 'buddy', title: String(a.title || 'Burrow Buddy').slice(0, 160), file, at: Date.now() }) || moments.list().find(x => x.title === a.title);
+  if (a.op === 'copy') { clipboard.writeImage(nativeImage.createFromPath(file)); return { ok: true, msg: 'Copied. Paste it anywhere with Ctrl+V.' }; }
+  if (a.op === 'save') { const out = path.join(app.getPath('pictures'), `Burrow-Buddy-${new Date().toISOString().slice(0, 10)}-${Date.now() % 1e5}.png`); try { fs.copyFileSync(file, out); return { ok: true, msg: `Saved to ${out}`, file: out }; } catch (e) { return { ok: false, msg: e.message }; } }
+  if (a.op === 'post' && m) return moments.share(m.id, String(a.note || '').slice(0, 300));
+  return { ok: true };
+}
+// 0.16.0 first run: which hiscores list the RSN is on tells the account type
+async function detectType(rsn) {
+  rsn = rsn.trim().slice(0, 12); if (!rsn) return { ok: false, msg: 'Type your RSN first.' };
+  const list = [['ultimate', 'hiscore_oldschool_ultimate'], ['hardcore', 'hiscore_oldschool_hardcore_ironman'], ['ironman', 'hiscore_oldschool_ironman'], ['regular', 'hiscore_oldschool']];
+  for (const [type, hs] of list) {
+    try { const r = await fetch(`https://secure.runescape.com/m=${hs}/index_lite.json?player=${encodeURIComponent(rsn)}`, { signal: AbortSignal.timeout(10000) }); if (r.ok) return { ok: true, type, rsn }; }
+    catch { return { ok: false, msg: 'Couldn\'t reach the hiscores. Pick your account type below.' }; }
+  }
+  return { ok: false, msg: 'That name isn\'t on the hiscores yet (new accounts show up once a skill is high enough). Pick your account type below.' };
+}
+// 0.16.0 Clan link (Settings › Connections › Clan link, or the welcome steps)
+async function clanLinkOp(a) {
+  if (a.op === 'serve') { config.save({ clanLink: { serve: !!a.on } }); if (a.on && !clanlink.code()) clanlink.newCode(); if (!isFriend()) await startPhone(); }
+  if (a.op === 'newCode') clanlink.newCode();
+  if (a.op === 'copyInvite') { const c = config.get(); clipboard.writeText(`Burrow Buddy clan link\nAddress: ${c.phone?.address || ''}\nClan code: ${clanlink.code()}\nIn Burrow Buddy: Settings › Connections › Clan link. Type these and your Discord name.`); return { ok: true, msg: 'Copied. Send it to clanmates in a DM.' }; }
+  if (a.op === 'link') {
+    const url = String(a.url || '').trim().replace(/\/+$/, ''); if (!/^https:\/\/[\w.-]+(:\d+)?$/i.test(url)) return { ok: false, msg: 'The address should start with https:// (your clan leader has it).' };
+    config.save({ clanLink: { url, discord: String(a.discord || '').trim().replace(/^@/, '').slice(0, 40) } }); if (a.code) config.setSecrets({ clanLinkCode: String(a.code).trim().slice(0, 40) });
+    const r = await clanlink.poll((acts) => character.presence(acts), (b) => toPanel('clanBoard', { board: b, ...clanlink.status() }));
+    if (r.ok) clanlink.startClient((acts) => character.presence(acts), (b) => toPanel('clanBoard', { board: b, ...clanlink.status() }));
+    return { ...view(), ok: !!r.ok, msg: r.ok ? (r.found === false ? 'Linked, but the clan bot can\'t find that Discord name. Check the spelling.' : 'Linked. Your buddy now levels from your RuneLite status.') : r.msg };
+  }
+  if (a.op === 'unlink') { config.save({ clanLink: { url: '', discord: '' } }); config.setSecrets({ clanLinkCode: null }); }
+  return view();
+  function view() { const c = config.get(); return { ok: true, owner: !isFriend(), serve: !!c.clanLink?.serve, code: !isFriend() && c.clanLink?.serve ? clanlink.code() : null, address: c.phone?.address || '', phoneOn: !!c.phone?.enabled, running: phone.view?.()?.running ?? null, board: isFriend() ? (clanlink.status().board || []) : clanlink.board(), client: clanlink.status() }; }
+}
 async function invoke(_e, ch, arg) {
   switch (ch) {
     case 'config': { const wr = wardrobe(); return { config: config.get(), secretsSet: config.secretNames(), secretFields: SECRET_FIELDS, hats: wr.hats, locked: wr.locked, glasses: [], mode: config.get().mode }; }
@@ -468,6 +541,15 @@ async function invoke(_e, ch, arg) {
       if (m.kind === 'char') { await refreshChar(); return { ok: true, view: mascot.view() }; }
       sendMascot(); return { ok: true, view: mascot.view() }; }
     case 'buildMascot': return buildMascot();
+    // 0.16.0 interface pictures from the game files (Old School skin, account icons, share cards)
+    case 'sprites': return (await character.sprites().catch(() => null)) || {};
+    case 'shareCard': return shareCard(arg || {});
+    case 'clanLink': return clanLinkOp(arg || {});
+    case 'detectType': return detectType(String(arg?.rsn || ''));
+    case 'welcome': {
+      if (arg?.op === 'done') { store.set('welcome.done', Date.now()); if (arg.mode === 'owner' && isFriend()) { config.save({ mode: 'owner' }); setTimeout(() => { app.relaunch(); app.exit(0); }, 600); return { ok: true, restarting: true }; } return { ok: true }; }
+      if (arg?.op === 'again') { store.set('welcome.done', null); return { ok: true }; }
+      return { show: !store.get('welcome.done') && !!store.get('welcome.firstRun'), owner: !isFriend(), cache: !!mascot.findCache(), rsn: config.get().owner?.rsn || '' }; }
     // 0.12.0 your character
     case 'char': return character.view();
     case 'charIcons': return (await character.allIcons()) || {};
@@ -666,19 +748,29 @@ async function invoke(_e, ch, arg) {
   }
 }
 
+// 0.16.0: took part in a BOTW or SOTW? Your buddy gets a clue when it ends: master for 1st, elite for the top 3, hard for taking part.
+function compRewards(v) {
+  for (const c of v?.competitions || []) {
+    if (!c.ended || !c.me || !(c.me.gained > 0)) continue;
+    const tier = c.me.rank === 1 ? 'master' : c.me.rank <= 3 ? 'elite' : 'hard';
+    try { character.reward(`comp:${c.id}`, tier, `${c.me.rank <= 3 ? `placing ${['1st', '2nd', '3rd'][c.me.rank - 1]} in` : 'taking part in'} ${c.kind} (${c.title})`); } catch (e) { logErr('comp reward', e); }
+  }
+}
 function refreshAll() { if (!isFriend()) { services.checkAll(); system.tick(); network.tick(); media.refreshWishlist(); } wom.tick(); account.tick(); }
 
 // Burrow Buddy on your phone: owner edition only, off until turned on in Settings → Connections → Phone.
 function startPhone() {
-  phone.init({
+  return phone.init({
     config, store, notify, services, media, iron, account, clanpost, needs, latest, refresh: refreshAll,
+    presenceOf: (u) => discord.presenceOf(u), // 0.16.0 Clan link
+    openClue: async () => { const r = character.openClue(); if (r.ok) { toPanel('char', character.view()); if (r.wearable) charChanged(); toBuddy('clue', { held: character.view().clues.held }); r.names = (r.rares || []).map(id => clog.name(id)).filter(Boolean); } return r; },
     onNeeds: () => toPanel('needs', Date.now()),
     view: () => phoneview.build(latest, { config, notify, clanpost, version: app.getVersion(), skin: effectiveSkin() }),
     phoneDir: path.join(__dirname, 'phone'), assetsDir: path.join(__dirname, 'assets')
   }).then((s) => { if (s?.error) notify.say('warn', 'Phone app didn\'t start', s.error, { category: 'phone' }); }).catch((e) => logErr('phone', e));
 }
 
-// First run: owner (runs the server) or clanmate edition.
+// Before 0.16.0 the first run asked this in a box; the welcome steps ask it last now. Kept for reference.
 function askMode() {
   const r = dialog.showMessageBoxSync({ type: 'question', title: 'Burrow Buddy', message: 'Hi, I\'m Burrow Buddy! Do you run The Burrow server on this PC?',
     detail: 'Pick "I run the server" to watch Jellyfin, Discord and the rest. Pick "I\'m a clanmate" for the lite edition: clan events, ironman timers and pep talks.',
@@ -698,7 +790,8 @@ else {
       createBuddy(); buildTray();
       notify.wire({ toBuddy, toPanel: (k, v) => { toPanel(k, v); if (k === 'problems') updateTrayTooltip(); }, openPanel: () => openPanel() });
       toPanel('feed', []); toPanel('problems', []);
-      if (!config.get().mode) { if (store.get('welcomed')) config.save({ mode: 'owner' }); else askMode(); }
+      // 0.16.0: no question box on first run. Start in the lite edition and open the welcome steps (the game first; running the server is the last step)
+      if (!config.get().mode) { if (store.get('welcomed')) config.save({ mode: 'owner' }); else { config.save({ mode: 'friend', owner: { rsn: '', discordName: '' } }); store.set('welcome.firstRun', true); setTimeout(() => openPanel('welcome'), 1500); } }
       toPanel('mode', config.get().mode || 'owner');
       if (isFriend()) friend.start((s) => toPanel('services', s));
       else {
@@ -722,7 +815,7 @@ else {
         hub.start((h) => toPanel('hub', h));
         startPhone();
       }
-      wom.start((s) => { toPanel('wom', s); toPanel('wardrobe', wardrobe()); }, (tips) => { latest.tips = tips; toBuddy('tips', tips); });
+      wom.start((s) => { toPanel('wom', s); toPanel('wardrobe', wardrobe()); compRewards(s); }, (tips) => { latest.tips = tips; toBuddy('tips', tips); });
       wellness.start((s) => toPanel('wellness', s));
       updater.start((s) => toPanel('update', s));
       require('./core/errlog').watch((l) => toPanel('errs', l)); toPanel('errs', require('./core/errlog').list());

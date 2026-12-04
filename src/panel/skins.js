@@ -11,7 +11,10 @@
     sunrise:  { name: 'Sunrise',  mode: 'light', H: 22,  S: .55, grad: 'linear-gradient(160deg,#fff7ec 0%,#ffe6d2 55%,#ffd3c0 100%)', side: 'rgba(255,240,226,.55)', sw: ['#fff7ec', '#ffd3c0', '#c0601a'] },
     lilac:    { name: 'Lilac',    mode: 'light', H: 262, S: .32, grad: 'linear-gradient(160deg,#fcfaff 0%,#eee6fb 55%,#e1d4f6 100%)', side: 'rgba(244,238,253,.6)', accent: '#7a4fc4', sw: ['#fcfaff', '#e1d4f6', '#7a4fc4'] },
     dusk:     { name: 'Dusk',     mode: 'dark',  H: 318, S: .20, grad: 'linear-gradient(160deg,#3a1d3c 0%,#2b1b26 50%,#2a1d17 100%)', side: 'rgba(20,10,18,.45)', accent: '#e0559f', sw: ['#3a1d3c', '#2a1d17', '#e0559f'] },
-    midnight: { name: 'Midnight', mode: 'dark',  H: 222, S: .32, grad: 'linear-gradient(160deg,#1c2a4a 0%,#151d2e 50%,#121418 100%)', side: 'rgba(8,12,22,.45)', accent: '#6fa8ff', sw: ['#1c2a4a', '#121418', '#6fa8ff'] }
+    midnight: { name: 'Midnight', mode: 'dark',  H: 222, S: .32, grad: 'linear-gradient(160deg,#1c2a4a 0%,#151d2e 50%,#121418 100%)', side: 'rgba(8,12,22,.45)', accent: '#6fa8ff', sw: ['#1c2a4a', '#121418', '#6fa8ff'] },
+    // 0.16.0: the game's own look. Stone and brown come from the colours here; the panel tiles and borders are the
+    // interface sprites read from the player's own game cache (buddy.js adds them), so nothing from the game ships.
+    osrs:     { name: 'Old School', mode: 'dark', H: 36, S: .2, accent: '#ff981f', osrs: true, note: 'Panels from your game cache', sw: ['#3e3529', '#5a4c39', '#ff981f'] }
     // Light (solid) is on hold at X's request, 2026-12-02. Its entry was:
     // light: { name: 'Light', mode: 'light', H: 32, S: .30, sw: ['#f4efe8', '#ffffff', '#b36d1c'] }
   };
@@ -56,6 +59,7 @@
   function extraCSS(sk) {
     let c = `:root{color-scheme:${sk.mode}}`;
     if (sk.mode === 'light') c += `*{text-shadow:none!important}.pb,.skb{background:hsl(${sk.H},${Math.round(sk.S * 60)}%,86%)!important;outline-color:hsl(${sk.H},${Math.round(sk.S * 60)}%,78%)!important}`;
+    if (sk.osrs) c += `h1,h2,h3,.ttl,.navlbl,.chip,.btn,button{font-family:'RuneScape UF','RuneScape Bold','Segoe UI',sans-serif!important;letter-spacing:.2px}h1,h2,h3,.ttl{color:#ff981f!important;text-shadow:1px 1px 0 #000!important}`;
     if (sk.grad) c += `html,body{background:${sk.grad} fixed!important}aside,.side,.tabbar{background:${sk.side}!important}`;
     return c;
   }
@@ -94,6 +98,7 @@
     const sk = SKINS[id];
     if (!follows || !sk || id === 'classic') return CREAM;
     if (sk.mode === 'light') return [sk.sw[0], '#2e2433', '#2e2433', sk.sw[2], '#ffffff'];
+    if (sk.osrs) return ['#3e3529', '#ffff00', '#000000', '#5a4c39', '#ff981f'];
     return [id === 'dark' ? '#232425' : sk.sw[1], '#f2f2f2', id === 'dark' ? '#5a5c60' : sk.sw[2], sk.accent || '#e0a35a', '#1a1a1a'];
   }
 

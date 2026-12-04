@@ -172,6 +172,8 @@ const ACTIONS = {
     if (a.stop) ctx.iron.stopTimer(t.id); else ctx.iron.startTimer(t.id, v);
     return { ok: true, msg: a.stop ? `${t.name} cleared.` : `${t.name} started.` };
   },
+  // 0.16.0 Buddy tab: open a clue scroll your buddy is holding
+  async openClue() { if (!ctx.openClue) return { ok: false, msg: 'Not available.' }; const r = await ctx.openClue(); return r.ok ? { ok: true, msg: r.rare ? `${r.tier[0].toUpperCase() + r.tier.slice(1)} casket: ${(r.names || []).join(', ') || 'a rare find'}!` : `${r.tier[0].toUpperCase() + r.tier.slice(1)} casket: ${r.worth.toLocaleString()} coins.` } : { ok: false, msg: r.msg }; },
   async updateWom() { const r = await ctx.account.updateWom(); return { ok: r.ok, msg: r.ok ? 'Wise Old Man updated.' : scrub(r.msg) }; },
   async preview(a) { return { ok: true, body: ctx.clanpost.build(postArgs(a)) }; },
   async post(a) {
@@ -191,6 +193,12 @@ function postArgs(a) {
 async function handle(req, res) {
   const ip = ipOf(req), url = new URL(req.url, 'http://x'), p = url.pathname;
   if (limited(ip, 'all', 300)) return send(res, 429, { ok: false, msg: 'Slow down a little.' });
+  // 0.16.0 Clan link: clanmates' apps ask for their own RuneLite status and the buddy board (clan code, no pairing)
+  if (p === '/api/clan/buddy' && req.method === 'GET') {
+    if (limited(ip, 'clan', 30)) return send(res, 429, { ok: false, msg: 'Slow down a little.' });
+    const [code, out] = require('./clanlink').answer(req, url, (u) => ctx.presenceOf?.(u)); return send(res, code, out);
+  }
+  if (!cfg().enabled) return send(res, 404, { ok: false }); // only the clan link is on
   if (req.method === 'GET') {
     if (p === '/' || p === '/index.html') return serveFile(res, 'index.html', ctx.phoneDir);
     if (p === '/manifest.webmanifest') return manifest(req, res);
@@ -269,7 +277,7 @@ async function handle(req, res) {
 function stop() { return new Promise((resolve) => { if (!server) { status = { running: false, error: null, port: null }; return resolve(); } server.close(() => resolve()); server.closeAllConnections?.(); server = null; status = { running: false, error: null, port: null }; }); }
 async function start() {
   await stop();
-  const c = cfg(); if (!c.enabled) return status;
+  const c = cfg(); if (!c.enabled && !ctx.config.get().clanLink?.serve) return status;
   const port = Math.max(1024, Math.min(65535, parseInt(c.port, 10) || 8737));
   return new Promise((resolve) => {
     const s = http.createServer((req, res) => { handle(req, res).catch(() => { try { send(res, 500, { ok: false }); } catch {} }); });
