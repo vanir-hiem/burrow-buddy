@@ -6,12 +6,31 @@ const { WebContentsView, session, shell } = require('electron');
 const MAX_TABS = 8;
 const HOME = 'https://oldschool.runescape.wiki/';
 let host = null, send = () => {}, tabs = [], active = null, rect = null, shown = false, nextId = 1, partitionOf = () => 'burrow-browser';
+// 0.15.0: page colours follow the skin (dark skins and a dark Windows give dark pages), and the open tabs are remembered
+let schemeOf = () => 'light', session0 = { get: () => null, set: () => {} }, restored = false;
 const ready = new Set();
 const isWeb = (u) => /^https?:\/\//i.test(String(u || ''));
 
+// the wiki keeps its own dark theme in a cookie; other sites get the standard "prefers dark" signal
+function wikiTheme(part, dark) {
+  const s = session.fromPartition(part), exp = Math.floor(Date.now() / 1000) + 400 * 86400;
+  for (const [name, value] of [['theme', dark ? 'dark' : 'light'], ['darkmode', dark ? 'true' : 'false']])
+    s.cookies.set({ url: 'https://oldschool.runescape.wiki/', domain: '.runescape.wiki', name, value, path: '/', secure: true, expirationDate: exp }).catch(() => {});
+}
+function scheme(t) {
+  const dark = schemeOf() === 'dark', wc = t.view.webContents;
+  t.view.setBackgroundColor(dark ? '#1b1b1b' : '#ffffff');
+  try { if (!wc.debugger.isAttached()) wc.debugger.attach('1.3'); wc.debugger.sendCommand('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: dark ? 'dark' : 'light' }] }).catch(() => {}); } catch {}
+}
+function applyScheme() {
+  const dark = schemeOf() === 'dark'; for (const p of ready) wikiTheme(p, dark);
+  for (const t of tabs) { const was = t.dark; scheme(t); t.dark = dark; if (was != null && was !== dark && /runescape\.wiki/i.test(t.url)) t.view.webContents.reload(); }
+}
+let quiet = false; // closing because the window closed: keep the saved tabs
+function remember() { if (restored && !quiet) session0.set({ tabs: tabs.map(t => t.url).filter(isWeb), active: tabs.findIndex(t => t.id === active) }); }
 function setup(part) {
   if (ready.has(part)) return; ready.add(part);
-  const s = session.fromPartition(part);
+  const s = session.fromPartition(part); wikiTheme(part, schemeOf() === 'dark');
   s.on('will-download', (e, item) => { e.preventDefault(); const u = item.getURL(); if (isWeb(u)) shell.openExternal(u); });
   s.setPermissionRequestHandler((_wc, _perm, cb) => cb(false));
 }
@@ -20,7 +39,7 @@ function state() {
   return { tabs: tabs.map(x => ({ id: x.id, title: x.title, url: x.url, loading: x.loading })), active,
     canBack: !!wc && wc.navigationHistory.canGoBack(), canFwd: !!wc && wc.navigationHistory.canGoForward() };
 }
-const push = () => send('browser', state());
+const push = () => { remember(); send('browser', state()); };
 function layout() {
   for (const t of tabs) {
     const on = shown && t.id === active && rect;
@@ -28,17 +47,18 @@ function layout() {
     t.view.setVisible(!!on);
   }
 }
-function attach(win, sendFn, partFn) { if (host !== win) closeAll(); host = win; send = sendFn; if (partFn) partitionOf = partFn; }
+function attach(win, sendFn, partFn, o = {}) { if (host !== win) { quiet = true; closeAll(); quiet = false; restored = false; } host = win; send = sendFn; if (partFn) partitionOf = partFn; if (o.scheme) schemeOf = o.scheme; if (o.session) session0 = o.session; }
 function open(url, { background = false } = {}) {
   if (!host || host.isDestroyed()) return null;
+  if (!restored) { reopen(isWeb(url) ? url : null); if (!isWeb(url)) return active; }
   url = isWeb(url) ? url : HOME;
   const same = tabs.find(t => t.url === url);
   if (same) { active = same.id; layout(); push(); return same.id; }
   while (tabs.length >= MAX_TABS) close((tabs.find(t => t.id !== active) || tabs[0]).id, true);
   const part = partitionOf(); setup(part);
   const view = new WebContentsView({ webPreferences: { partition: part, sandbox: true, contextIsolation: true, nodeIntegration: false, webviewTag: false } });
-  view.setBackgroundColor('#ffffff');
   const t = { id: nextId++, view, title: 'Loading…', url, loading: true };
+  scheme(t); t.dark = schemeOf() === 'dark';
   const wc = view.webContents;
   wc.setWindowOpenHandler(({ url: u }) => { if (isWeb(u)) shell.openExternal(u); return { action: 'deny' }; });
   wc.on('will-navigate', (e, u) => { if (!isWeb(u)) e.preventDefault(); });
@@ -92,7 +112,7 @@ function go(op, arg) {
 function handle(arg = {}) {
   switch (arg.op) {
     case 'state': return state();
-    case 'show': rect = sane(arg.rect); shown = !!rect; if (shown && !tabs.length) open(HOME); layout(); return state();
+    case 'show': rect = sane(arg.rect); shown = !!rect; if (shown && !tabs.length) open(restored ? HOME : null); layout(); return state();
     case 'hide': shown = false; layout(); return { ok: true };
     case 'open': open(arg.url); return state();
     case 'select': if (tabs.some(t => t.id === arg.id)) { active = arg.id; layout(); push(); } return state();
@@ -102,9 +122,19 @@ function handle(arg = {}) {
     default: go(arg.op, arg.url); return state();
   }
 }
+// the tabs from last time (Settings › Links › Reopen my last tabs), opened before the first page this run; else the wiki
+function reopen(first) {
+  const last = arg0.reopen() ? session0.get() : null; restored = true;
+  const urls = (last?.tabs || []).filter(isWeb).slice(0, MAX_TABS - (first ? 1 : 0));
+  urls.forEach(u => open(u, { background: true }));
+  if (urls.length && !first) { const want = tabs[Math.max(0, Math.min(tabs.length - 1, last.active | 0))]; if (want) active = want.id; layout(); push(); send('browserRestored', urls.length); }
+  else if (!first) open(HOME);
+}
+const arg0 = { reopen: () => true };
 function sane(r) {
   if (!r) return null; const b = { x: Math.round(r.x), y: Math.round(r.y), width: Math.round(r.width), height: Math.round(r.height) };
   return b.width > 20 && b.height > 20 ? b : null;
 }
-function reset() { for (const t of tabs) { try { t.view.webContents.close(); } catch {} } tabs = []; active = null; shown = false; rect = null; host = null; }
-module.exports = { attach, open, handle, closeAll, reset, HOME, isWeb };
+function reset() { quiet = true; for (const t of tabs) { try { t.view.webContents.close(); } catch {} } tabs = []; active = null; shown = false; rect = null; host = null; quiet = false; restored = false; }
+function setReopen(fn) { arg0.reopen = fn; }
+module.exports = { attach, open, handle, closeAll, reset, applyScheme, setReopen, HOME, isWeb };

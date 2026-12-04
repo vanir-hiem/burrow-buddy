@@ -14,7 +14,7 @@ const MASCOT_MAP = { sleep: 'sit', wake: 'stand', idle: 'idle', hop: 'joy', nod:
 const BUBBLE_GAP = 6, TAIL = 11;
 function placeBubble(name) {
   if (M3) { // from the top of his head in the resting pose (sitting is lower than standing)
-    const r = M3.canvas.getBoundingClientRect(), headY = r.top + M3.headTop(name === 'sleep' ? 'sit' : 'idle');
+    const r = M3.canvas.getBoundingClientRect(), headY = r.top + M3.headTop(name === 'sleep' ? (M3.has('sit') ? 'sit' : poseLoop || 'idle') : 'idle');
     let bottom = Math.max(0, window.innerHeight - headY + BUBBLE_GAP + TAIL);
     const over = 2 - (window.innerHeight - bottom - bubble.offsetHeight); if (over > 0) bottom = Math.max(0, bottom - over);
     bubble.style.bottom = bottom + 'px'; return;
@@ -31,7 +31,7 @@ function play(name, { repeat = true, done = null } = {}) {
     if (restModel && name !== 'sleep') { swapModel(null).then(() => { if (cur === name) play(name, { repeat, done }); }); return; }
     const anim = MASCOT_MAP[name] || name;
     if (name === 'sleep' && was !== 'sleep') rest();
-    else if (name === 'sleep' && restModel) M3.play('rest');
+    else if (name === 'sleep' && restModel) M3.play(restModel === 'pose' ? poseLoop : 'rest');
     else if (!M3.play(anim, { repeat, done })) done && done();
     return;
   }
@@ -119,7 +119,7 @@ function onMood({ mood, message, actions = [], anim }) {
   clearTimeout(sleepTimer);
   if (mood === 'ok') { if (state === 'hurt') state = 'awake'; setDot(''); if (message) say(message, 7000, actions); if (state !== 'sleep') { play('idle'); scheduleSleep(5000); } return; }
   if (mood === 'cheer') {
-    const go = () => { if (!special(anim)) play(anim || 'hop', { repeat: false, done: () => play('idle') }); say(message || cheerLine(), 9000, actions); if (message) hearts(2, '★'); if (/\b99\b/.test(message || '')) bigBeam('white'); state = 'awake'; scheduleSleep(12000); };
+    const go = () => { if (!special(anim)) play(anim || 'hop', { repeat: false, done: () => play('idle') }); say(message || cheerLine(), 9000, actions); if (message) hearts(2, '★'); if (/\b99\b/.test(message || '')) bigBeam('white'); else if (/^New collection log item/.test(message || '')) bigBeam('purple'); state = 'awake'; scheduleSleep(12000); };
     if (state === 'sleep') wakeUp(go); else go();
     return;
   }
@@ -201,27 +201,34 @@ async function setMascot(m) {
   if (want && M3 && prev && prev.ver === mascotCfg.ver && !restModel) M3.set({ look: mascotCfg.look, size: mascotCfg.size, face: mascotCfg.face });
   else if (want) {
     let buf = null; try { buf = await window.buddy?.mascotData?.(); } catch {}
-    restModel = null; if (M3) { M3.dispose(); M3 = null; }
+    restModel = null; if (M3) { M3.dispose(); M3 = null; } for (const k of Object.keys(modelBufs)) delete modelBufs[k]; // the pose and cup follow his look
     if (buf) try { M3 = Mascot3D.create(wrap, buf, mascotCfg); } catch (e) { console.warn('mascot', e); M3 = null; }
   } else if (M3) { M3.dispose(); M3 = null; restModel = null; }
   cv.style.display = 'none';
   let name = cur || 'sleep'; cur = null; if (name === 'wake') name = 'idle';
   play(state === 'hurt' ? 'hurt' : name);
   if (!M3 && !told) { told = true; say("Open RuneLite once and log in, so I can build your character from the game files.", 12000); }
-  scheduleExtra(); paintLayers();
+  scheduleExtra(); paintLayers(); requestAnimationFrame(placeClue);
 }
 // 0.12.0 rest: he sits down once, then loops a rest animation. Several can be ticked in Settings; he takes turns
 // (each time he rests, or every 10 / 30 minutes). The tea break needs his cup, which is its own small model.
 let restModel = null, restIdx = 0, restAt = 0, restPick = null;
+// 0.15.0: the Resting plugin's poses use a model of their own (no weapon or shield). [sit down first, then loop]
+const POSES = { sleep: ['p_down', 'p_sleep'], rest: ['p_down', 'p_sleep'], lounge: [null, 'p_lounge'], deeplounge: [null, 'p_deeplounge'], relax: [null, 'p_relax'], leanback: [null, 'p_leanback'] };
+let poseLoop = null;
 function nextRest() {
-  const list = (mascotCfg?.rest || ['sit']).filter(r => r === 'sit' || mascotCfg.kind === 'char');
+  const list = (mascotCfg?.rest || ['sit']).filter(r => (r !== 'cup' && r !== 'doze') || mascotCfg.kind === 'char');
   const every = mascotCfg?.restEvery || '10', soon = Date.now() - restAt < 5000; // a settings refresh re-sends him to rest: keep the same one
   const fresh = !soon && (every === 'each' || !restPick || Date.now() - restAt > (+every || 10) * 60e3);
   if (fresh || !list.includes(restPick)) { restPick = list[restIdx++ % (list.length || 1)] || 'sit'; restAt = Date.now(); }
   return restPick;
 }
 function rest() {
-  const r = nextRest(); zzz.classList.toggle('on', r !== 'cup');
+  const r = nextRest(); zzz.classList.toggle('on', r === 'sit' || r === 'doze' || r === 'sleep');
+  if (POSES[r]) { const [down, loopA] = POSES[r];
+    swapModel('pose').then(ok => { if (cur !== 'sleep') return; if (!ok || !M3.has(loopA)) { if (restModel) swapModel(null).then(() => cur === 'sleep' && sitDown()); else sitDown(); return; }
+      poseLoop = loopA; if (down && M3.has(down)) M3.play(down, { repeat: false, done: () => { if (cur === 'sleep' && restModel === 'pose') M3.play(loopA); } }); else M3.play(loopA); });
+    return; }
   if (r === 'cup') { swapModel('cup').then(ok => { if (cur !== 'sleep') return; if (ok && M3.has('rest')) M3.play('rest'); else sitDown(); }); return; }
   if (r === 'doze' && M3.has('doze')) { M3.play('doze'); return; }
   sitDown();
@@ -240,27 +247,50 @@ const clueEl = document.getElementById('clue'), rw = document.getElementById('rw
 const TIER_ITEM = { easy: 2677, medium: 2801, hard: 2722, elite: 12073, master: 19835 };
 let clueHeld = [], afterReward = null;
 async function icon(id) { try { const g = await window.buddy?.icons?.([id]); return window.ItemIcon ? ItemIcon.draw(g?.[id], id) : ''; } catch { return ''; } }
+// 0.15.0: the scroll lies right on his feet
+function placeClue() {
+  if (!M3) { clueEl.style.left = '12px'; clueEl.style.bottom = '10px'; return; }
+  const r = M3.canvas.getBoundingClientRect();
+  clueEl.style.left = Math.round(r.left + r.width / 2 - 18) + 'px';
+  clueEl.style.bottom = Math.max(2, Math.round(window.innerHeight - r.bottom + r.height * 0.05 - 6)) + 'px';
+}
+window.addEventListener('resize', () => { placeClue(); if (rw.classList.contains('on')) placeReward(); });
+// coins show the game's stack picture for the amount; stack numbers like the game: K from 100,000, M from 10 million
+const coinPic = q => q >= 10000 ? 1004 : q >= 1000 ? 1003 : q >= 250 ? 1002 : q >= 100 ? 1001 : q >= 25 ? 1000 : q >= 5 ? 999 : q >= 2 ? 994 + q : 995;
+const stackTxt = q => q >= 1e7 ? [Math.floor(q / 1e6) + 'M', 'g'] : q >= 1e5 ? [Math.floor(q / 1e3) + 'K', 'w'] : [q.toLocaleString('en-US'), ''];
+// the reward window sits just above his head, its pointer on him; the window grows upward to make room
+async function placeReward() {
+  if (!M3) return;
+  const need = rw.offsetHeight + 14, r0 = M3.canvas.getBoundingClientRect(), head0 = r0.top + M3.headTop(cur === 'sleep' ? (M3.has('sit') ? 'sit' : poseLoop || 'idle') : 'idle');
+  const grow = Math.max(0, need + 6 - head0);
+  if (grow > 0 && window.innerHeight < 320 + grow) { await window.buddy?.grow?.(grow); await new Promise(res => setTimeout(res, 60)); }
+  const r = M3.canvas.getBoundingClientRect(), head = r.top + M3.headTop(cur === 'sleep' ? (M3.has('sit') ? 'sit' : poseLoop || 'idle') : 'idle');
+  const cx = r.left + r.width / 2, w = rw.offsetWidth, left = Math.round(Math.max(4, Math.min(window.innerWidth - w - 4, cx - w / 2)));
+  rw.style.left = left + 'px'; rw.style.bottom = Math.round(window.innerHeight - head + 12) + 'px'; rw.style.setProperty('--tip', Math.round(cx - left) + 'px');
+}
 async function onClue(p) {
   const had = clueHeld.length; clueHeld = p?.held || [];
-  clueEl.classList.toggle('on', clueHeld.length > 0); clueEl.querySelector('b').textContent = clueHeld.length > 1 ? clueHeld.length : '';
+  placeClue(); clueEl.classList.toggle('on', clueHeld.length > 0); clueEl.querySelector('b').textContent = clueHeld.length > 1 ? clueHeld.length : '';
   if (clueHeld.length) clueEl.querySelector('img').src = await icon(TIER_ITEM[clueHeld[0]]);
   if (p?.tier && clueHeld.length > had) say(`Ooh, a clue scroll (${p.tier})! Click it to open.`, 7000);
 }
 async function openClue() {
   const r = await window.buddy?.clueOpen?.(); if (!r?.ok) return;
   clueHeld = clueHeld.slice(1); onClue({ held: clueHeld });
-  const ids = [...new Set([r.casket, ...r.items.map(i => i.id)])], g = await window.buddy?.icons?.(ids) || {}, pic = id => window.ItemIcon ? ItemIcon.draw(g[id], id) : '';
+  const items = r.items.map(i => i.id === 995 ? { ...i, pic: coinPic(i.qty) } : { ...i, pic: i.id });
+  const ids = [...new Set([r.casket, ...items.map(i => i.pic), ...items.map(i => i.id)])], g = await window.buddy?.icons?.(ids) || {}, pic = id => window.ItemIcon ? ItemIcon.draw(g[id], id) : '';
   const t = r.tier[0].toUpperCase() + r.tier.slice(1);
   rw.querySelector('h4').innerHTML = `<img src="${pic(r.casket)}"> ${t} Treasure Trail`;
-  rw.querySelector('.g').innerHTML = r.items.map(i => `<div class="c ${i.rare ? 'rare' : ''}" title="${(g[i.id]?.name || '').replace(/"/g, '')}">${i.qty > 1 ? `<b>${i.qty.toLocaleString()}</b>` : ''}<img src="${pic(i.id)}"></div>`).join('');
+  rw.querySelector('.g').innerHTML = items.map(i => { const [t, c] = stackTxt(i.qty); return `<div class="c ${i.rare ? 'rare' : ''}" title="${(g[i.id]?.name || i.name || '').replace(/"/g, '')}">${i.qty > 1 ? `<b class="${c}">${t}</b>` : ''}<img src="${pic(i.pic) || pic(i.id)}"></div>`; }).join('');
   rw.querySelector('.n').innerHTML = `You have completed <span>${r.count}</span> ${r.tier} Treasure Trails.`;
   rw.querySelector('.v').innerHTML = `Your treasure is worth around <span>${r.worth.toLocaleString()}</span> coins!`;
-  rw.classList.add('on'); bubble.classList.remove('show');
-  const name = r.rare ? g[r.rare]?.name || 'Something shiny' : null;
-  afterReward = r.third ? `3RD AGE?! ${name}! Unlocked!` : r.rare ? (r.wearable ? `${name}! That one's wearable. Unlocked!` : `${name}! Into the log it goes.`) : 'Junk again. Next one, maybe.';
+  rw.style.visibility = 'hidden'; rw.classList.add('on'); bubble.classList.remove('show');
+  await placeReward(); rw.style.visibility = '';
+  const names = (r.rares || (r.rare ? [r.rare] : [])).map(id => g[id]?.name || r.items.find(i => i.id === id)?.name).filter(Boolean), name = r.rare ? names.join(', ') || 'Something shiny' : null;
+  afterReward = r.third ? `3RD AGE?! ${name}! Unlocked!` : r.rare ? (r.wearable ? `${name}! Into the log, and unlocked to wear.` : `${name}! Into the log it goes.`) : 'Junk again. Next one, maybe.';
   if (r.rare) { clearTimeout(sleepTimer); wakeUp(() => { state = 'awake'; play('cheer', { repeat: false, done: () => { play('idle'); scheduleSleep(9000); } }); }); }
 }
-function closeReward() { rw.classList.remove('on'); setHot(false); if (afterReward) { say(afterReward, 6000); afterReward = null; } }
+function closeReward() { rw.classList.remove('on'); window.buddy?.grow?.(0); setHot(false); if (afterReward) { say(afterReward, 6000); afterReward = null; } }
 clueEl.addEventListener('click', e => { e.stopPropagation(); openClue(); });
 rw.querySelector('.x').addEventListener('click', e => { e.stopPropagation(); closeReward(); });
 
@@ -308,17 +338,21 @@ function bigBeam(color) {
 function paintBeam() { const b = EX.beam || {}; if ((b.mode === 'white' || b.mode === 'purple') && b[b.mode]) { if (layers.beam?.color !== b.mode) showBeam(b.mode); } else if (layers.beam && !layers.beam.t) dropLayer('beam'); }
 // pets: every 10 to 20 minutes one of yours walks in from the side, says hello, and walks back out. Click it to see who it is.
 let petTimer = 0;
-function schedulePet() { clearTimeout(petTimer); if (!EX.pets?.length) return; petTimer = setTimeout(() => { walkPet(); schedulePet(); }, (10 + Math.random() * 10) * 60e3); }
+function schedulePet() { clearTimeout(petTimer); if (!EX.pets?.length || EX.follower) return; /* 0.15.0: none walk past while one hangs out */ petTimer = setTimeout(() => { walkPet(); schedulePet(); }, (10 + Math.random() * 10) * 60e3); }
 async function walkPet(now) {
   if (!M3 || layers.pet || layers.visitor || state === 'hurt' || (!now && document.hidden)) return;
+  if (EX.follower) { if (now) say('A pet is hanging out with me, so the others stay away.', 4000); return; }
   const list = (EX.pets || []).filter(p => p.id !== EX.follower); if (!list.length) return;
   const p = list[Math.floor(Math.random() * list.length)], fromRight = Math.random() < 0.5, edge = halfW() + 40, stop = fromRight ? 70 : -70;
-  const L = await addLayer('pet', { npc: p.id }, { dx: fromRight ? edge : -edge, face: fromRight ? 90 : -90, anim: 'walk' }); if (!L) return;
+  // 0.15.0: a model at +90 looks right, so it always faces the way it moves (moving left = -90), and turns on the spot before leaving
+  const FACE = d => (d < 0 ? -90 : 90);
+  const L = await addLayer('pet', { npc: p.id }, { dx: fromRight ? edge : -edge, face: FACE(fromRight ? -1 : 1), anim: 'walk' }); if (!L) return;
   L.click = () => say(`${p.name}. One of your pets.`, 4000);
   let x = L.x, dir = fromRight ? -1 : 1, stage2 = 0;
+  const turn = (from, to, then) => { const t0 = performance.now(); const f = (t) => { if (layers.pet !== L) return; const k = Math.min(1, (t - t0) / 450); L.m.set({ face: from + (to - from) * k }); if (k < 1) requestAnimationFrame(f); else then(); }; requestAnimationFrame(f); };
   const step = () => {
     if (layers.pet !== L) return;
-    if (stage2 === 0) { x += dir * 1.4; if ((dir < 0 && x <= stop) || (dir > 0 && x >= stop)) { stage2 = 1; L.m.play('idle'); L.m.set({ face: fromRight ? 30 : -30 }); setTimeout(() => { stage2 = 2; dir = -dir; L.m.set({ face: dir < 0 ? 90 : -90 }); L.m.play('walk'); }, 2500); } }
+    if (stage2 === 0) { x += dir * 1.4; L.m.set({ face: FACE(dir) }); if ((dir < 0 && x <= stop) || (dir > 0 && x >= stop)) { stage2 = 1; L.m.play('idle'); const look = dir < 0 ? -30 : 30; L.m.set({ face: look }); setTimeout(() => { if (layers.pet !== L) return; dir = -dir; turn(look, FACE(dir), () => { stage2 = 2; L.m.play('walk'); }); }, 2500); } }
     else if (stage2 === 2) { x += dir * 1.4; if (Math.abs(x) > edge) { dropLayer('pet'); return; } }
     L.el.style.transform = `translateX(calc(-50% + ${x}px))`; L.raf = requestAnimationFrame(step);
   };

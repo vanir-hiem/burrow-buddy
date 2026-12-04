@@ -5,9 +5,20 @@ cheers you on (with a lot of ironman advice), and keeps an eye on The Burrow: Je
 (It used to be called Bidoof Buddy. Your settings and keys carry over.)
 
 ## Install it
-Run **Burrow-Buddy-Setup-0.14.0.exe** (no admin needed). It replaces Bidoof Buddy if you have it, adds a desktop and Start menu shortcut and keeps your settings and keys.
+Run **Burrow-Buddy-Setup-0.15.0.exe** (no admin needed). It replaces Bidoof Buddy if you have it, adds a desktop and Start menu shortcut and keeps your settings and keys.
 First run asks if you run the server or are a clanmate. Clanmates get the lite edition (clan events, ironman timers, pep talks, and a single "is The Burrow up?" light).
 Uninstall from Windows Settings → Apps. start.bat still works too.
+
+## New in 0.15.0: the collection log, tools in hand and rest poses
+
+- **In-app collection log.** Every tab, page and slot of the real log, read from the game files. While Discord shows you at a boss or raid, each average kill adds a KC and rolls that page's real drop table (raids at average points: Chambers 30,000, normal Theatre, Tombs about 300). Only uniques are logged. Pages without a clear place yet (Slayer, minigames, Miscellaneous) show all their slots and get earned later.
+- **Clue caskets** roll every Treasure Trail unique at its real rate. They count for the log, and wearables unlock in Dress him.
+- **Clue scroll on his feet.** The reward window sits above his head, with coin stacks and sharp stack numbers in the game's font.
+- **Tools in hand while skilling**, read from the game's own animations (knife and logs, hammer, tinderbox...). The chisel is fitted on, and unlocked upgrades such as the Fletching knife take priority.
+- **Rest poses** from the Resting plugin: Sleep, Rest, Lounge, Deep Lounge, Relax and Lean Back.
+- **Pets** face the way they walk. One pet can hang out by his side, and while it does, the others don't walk past. In-app pets join in.
+- **Today:** Timers, Tasks and Chores are now one card with tabs. Drag a tab to reorder; the first one opens by default.
+- **Browser:** page colours follow your skin (Midnight gives dark pages), there's a ☆ favourites bar, and it reopens your last tabs.
 
 ## New in 0.14.0: a built-in browser for the OSRS Wiki
 

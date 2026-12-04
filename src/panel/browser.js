@@ -32,16 +32,23 @@
     $('#br-reload').textContent = t?.loading ? '✕' : '⟳'; $('#br-reload').title = t?.loading ? 'Stop' : 'Reload (F5)';
     $('#br-tabs').innerHTML = st.tabs.map(x => `<div class="btab ${x.id === st.active ? 'on' : ''}" data-btab="${x.id}" title="${esc(x.url)}"><span>${x.loading ? '⏳ ' : ''}${esc(x.title || host(x.url))}</span><b class="x" data-bclose="${x.id}" title="Close (Ctrl+W)">✕</b></div>`).join('')
       + '<div class="btab add" data-bnew title="New tab">＋</div>';
-    $('#br-msg').textContent = st.tabs.length ? '' : 'No pages open. Pick a quick link or type above.';
+    $('#br-msg').textContent = st.tabs.length ? '' : 'No pages open. Pick a favourite or type above.';
+    paintStar();
   }
+  // 0.15.0: the favourites bar (your old quick links moved over). ☆ in the address bar adds or removes the page you're on;
+  // drag a favourite to reorder it, right-click to rename or remove it.
+  const curTab = () => st.tabs.find(x => x.id === st.active);
+  function paintStar() { const t = curTab(), on = !!t && (links.quick || []).some(x => x.url === t.url); const b = $('#br-star'); if (!b) return; b.textContent = on ? '★' : '☆'; b.classList.toggle('on', on); b.title = on ? 'Remove from favourites' : 'Add to favourites'; b.disabled = !t; }
   function paintQuick() {
     const q = links.quick || [];
-    $('#br-quick').innerHTML = q.map((x, i) => `<span class="qchip" data-qopen="${i}" title="${esc(x.url)}">${esc(x.name)}<b class="x" data-qdel="${i}" title="Remove">✕</b></span>`).join('')
-      + '<span class="qchip" data-qadd title="Add the page you are on">＋ Add</span>';
+    $('#br-quick').innerHTML = q.map((x, i) => `<span class="qchip" draggable="true" data-qopen="${i}" title="${esc(x.url)}"><span class="fv">★</span>${esc(x.name)}<b class="x" data-qdel="${i}" title="Remove">✕</b></span>`).join('')
+      + (q.length ? '' : '<span class="muted small">☆ in the address bar adds the page you\'re on</span>');
+    paintStar();
   }
   api.onData((topic, v) => {
     if (topic === 'browser') paint(v);
     if (topic === 'browserFocusUrl') { $('#br-url').focus(); $('#br-url').select(); }
+    if (topic === 'browserRestored' && v > 0) toast(`Picked up where you left off: ${v} tab${v > 1 ? 's' : ''}.`);
   });
 
   // ---- controls ----
@@ -67,13 +74,30 @@
   $('#br-quick').addEventListener('click', async (e) => {
     const q = links.quick || [];
     const d = e.target.closest('[data-qdel]'); if (d) { e.stopPropagation(); await saveLinks({ quick: q.filter((_, i) => i !== +d.dataset.qdel) }); paintQuick(); return; }
-    if (e.target.closest('[data-qadd]')) {
-      const t = st.tabs.find(x => x.id === st.active); if (!t) { toast('Open a page first, then add it.'); return; }
-      if (q.some(x => x.url === t.url)) { toast('Already in your quick links.'); return; }
-      const name = (t.title || host(t.url)).replace(/\s*[-–|]\s*(OSRS Wiki|Old School RuneScape Wiki).*$/i, '').slice(0, 28);
-      await saveLinks({ quick: [...q, { name, url: t.url }] }); paintQuick(); toast(`Added ${name}.`); return;
-    }
     const o = e.target.closest('[data-qopen]'); if (o) br('open', { url: q[+o.dataset.qopen].url }).then(paint);
+  });
+  $('#br-star').addEventListener('click', async () => {
+    const t = curTab(), q = links.quick || []; if (!t) { toast('Open a page first, then add it.'); return; }
+    if (q.some(x => x.url === t.url)) { await saveLinks({ quick: q.filter(x => x.url !== t.url) }); paintQuick(); toast('Removed from favourites.'); return; }
+    const name = (t.title || host(t.url)).replace(/\s*[-–|]\s*(OSRS Wiki|Old School RuneScape Wiki).*$/i, '').slice(0, 28);
+    await saveLinks({ quick: [...q, { name, url: t.url }] }); paintQuick(); toast(`Added ${name} to favourites.`);
+  });
+  let qDrag = null;
+  $('#br-quick').addEventListener('dragstart', (e) => { const c = e.target.closest('[data-qopen]'); qDrag = c ? +c.dataset.qopen : null; });
+  $('#br-quick').addEventListener('dragover', (e) => e.preventDefault());
+  $('#br-quick').addEventListener('drop', async (e) => {
+    e.preventDefault(); const c = e.target.closest('[data-qopen]'); if (!c || qDrag == null) return; const to = +c.dataset.qopen; if (to === qDrag) return;
+    const q = [...(links.quick || [])], [it] = q.splice(qDrag, 1); q.splice(to, 0, it); qDrag = null; await saveLinks({ quick: q }); paintQuick();
+  });
+  $('#br-quick').addEventListener('contextmenu', async (e) => {
+    const c = e.target.closest('[data-qopen]'); if (!c) return; e.preventDefault();
+    // rename in place: Enter saves, Esc cancels, empty removes it
+    const q = [...(links.quick || [])], i = +c.dataset.qopen, inp = document.createElement('input');
+    inp.className = 'qedit'; inp.value = q[i].name; inp.maxLength = 28; inp.title = 'Enter to save, Esc to cancel. Empty removes it.';
+    c.replaceWith(inp); inp.focus(); inp.select(); let done = false;
+    const fin = async (save) => { if (done) return; done = true; if (save) { const n = inp.value.trim(); if (!n) q.splice(i, 1); else q[i] = { ...q[i], name: n }; await saveLinks({ quick: q }); } paintQuick(); };
+    inp.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') fin(true); if (ev.key === 'Escape') fin(false); });
+    inp.addEventListener('blur', () => fin(true));
   });
 
   // ---- Settings › Links ----
@@ -83,14 +107,15 @@
     if (!on && onTab) showTab('home');
   }
   window.onLinksSettings = () => {
-    $('#ln-browser').checked = links.browser !== false; $('#ln-shift').checked = links.shift !== false; $('#ln-persist').checked = !!links.persist;
-    document.querySelectorAll('.lseg').forEach(g => { const v = links[g.dataset.ln] || (g.dataset.ln === 'wiki' ? 'app' : 'browser'); g.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); });
+    $('#ln-browser').checked = links.browser !== false; $('#ln-shift').checked = links.shift !== false; $('#ln-persist').checked = !!links.persist; $('#ln-reopen').checked = links.reopen !== false;
+    document.querySelectorAll('.lseg').forEach(g => { const v = links[g.dataset.ln] || (g.dataset.ln === 'wiki' ? 'app' : g.dataset.ln === 'colors' ? 'skin' : 'browser'); g.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); });
     document.querySelectorAll('.ln-dep').forEach(r => r.classList.toggle('off', links.browser === false));
   };
   const saved = () => { $('#ln-note').textContent = 'Saved ✓'; setTimeout(() => { $('#ln-note').textContent = 'Changes save straight away.'; }, 2500); };
   $('#ln-browser').addEventListener('change', async (e) => { await saveLinks({ browser: e.target.checked }); applyLinks(); window.onLinksSettings(); saved(); });
   $('#ln-shift').addEventListener('change', async (e) => { await saveLinks({ shift: e.target.checked }); saved(); });
   $('#ln-persist').addEventListener('change', async (e) => { await saveLinks({ persist: e.target.checked }); saved(); });
+  $('#ln-reopen').addEventListener('change', async (e) => { await saveLinks({ reopen: e.target.checked }); saved(); });
   document.querySelectorAll('.lseg').forEach(g => g.addEventListener('click', async (e) => {
     const b = e.target.closest('button[data-v]'); if (!b) return;
     await saveLinks({ [g.dataset.ln]: b.dataset.v }); window.onLinksSettings(); saved();

@@ -69,15 +69,51 @@
       ${V.bosses.length ? `<table class="sktbl"><tr><th>Boss</th><th>Time</th><th>Clues found there</th></tr>${V.bosses.map(b => `<tr><td>${esc(b.name)}</td><td>${hm(b.mins)}</td><td class="muted">${b.clues || ''}</td></tr>`).join('')}</table>` : '<p class="muted">No boss time yet. When your Discord status shows a boss, the time lands here.</p>'}</section>
       <section class="card"><div class="ch"><h3>Clue scrolls</h3></div>${clueTiers()}</section>`;
   }
+  // 0.15.0: the in-app collection log, laid out like the game's (every tab, page and slot from the game files)
+  let CL = null, clTab = 0, clPage = null;
+  const clGot = (id) => !!CL?.items?.[id];
+  const pct = (c) => c == null ? '' : c >= 1 ? 'always' : `1/${Math.round(1 / c).toLocaleString()}`;
+  const KCN = { kc: (p) => `${p.name.replace(/^The /, '')} kills`, clue: (p) => `${p.name.replace(/ Treasure Trails?.*$/, '').replace(/ \(Rare\)/, '')} clues completed` };
+  function clogEarn(p) {
+    const t = p.mins ? `about every ${p.mins >= 1 ? p.mins + ' min' : Math.round(p.mins * 60) + ' s'}` : 'every average kill';
+    if (p.kind === 'kc') return `<span class="tagok">Earning on.</span> When Discord shows you at <b>${esc(p.name)}</b>, your character ${/Wintertodt|Tempoross|Zalcano|Hespori/.test(p.name) ? 'skills' : 'fights'} there; ${t} adds a KC and a roll at the in-game drop rates.`;
+    if (p.kind === 'clue') return '<span class="tagok">Earning on.</span> Every in-app casket rolls its tier\'s real reward table, so any of these slots can drop.';
+    if (p.kind === 'event') return '<span class="tagok">Earning on.</span> From the in-app random events.';
+    if (p.kind === 'pets') return '<span class="tagok">Earning on.</span> Pets you roll anywhere in app land here too.';
+    return `<span class="taglater">Not set up yet.</span> All ${p.items.length} slots are here; how they're earned gets decided later.`;
+  }
   function appClog() {
+    if (!CL?.ready) return '<section class="card"><p class="muted">Reading the collection log from the game files… Open RuneLite once and log in if this stays here.</p></section>';
+    const T = CL.tabs[clTab] || CL.tabs[0], pages = T.pages, p = pages.find(x => x.name === clPage) || pages[0]; clPage = p.name;
+    const uniq = new Set(CL.tabs.flatMap(t => t.pages.flatMap(x => x.items))), have = [...uniq].filter(clGot).length;
+    const nm = (id) => ICONS[id]?.name || CL.names?.[id] || `Item ${id}`;
+    const g = p.items.filter(clGot).length, col = g === p.items.length ? '#0dc10d' : g ? '#ffff00' : '#ff0000';
+    const rateT = (id) => { const r = (CL.rates[id] || []).filter(x => !p.src || x[0] === p.src || p.kind !== 'kc'); return r.length ? ` · ${pct(r[0][1])}${r[0][2] > 1 ? ` (${r[0][2]} rolls)` : ''}` : ''; };
+    return `<div class="clog">
+      <div class="hd"><span class="t">Collection Log</span><span class="cnt">Obtained: ${have}/${uniq.size}</span></div>
+      <div class="tabs2">${CL.tabs.map((t, i) => `<button class="${t === T ? 'on' : ''}" data-clt="${i}">${esc(t.name)}</button>`).join('')}</div>
+      <div class="body"><div class="list">${pages.map(x => { const n = x.items.filter(clGot).length; return `<div class="${n === x.items.length ? 'done' : n ? 'part' : ''} ${x === p ? 'on' : ''} ${x.kind === 'later' ? 'later' : ''}" data-clp="${esc(x.name)}">${esc(x.name)}</div>`; }).join('')}</div>
+      <div class="ent"><div class="nm">${esc(p.name)}</div><div class="ln">Obtained: <span style="color:${col}">${g}/${p.items.length}</span></div>
+        ${KCN[p.kind] ? `<div class="ln">${esc(KCN[p.kind](p))}: <span>${(p.kind === 'clue' ? (V.clues.opened[p.name.split(' ')[0].toLowerCase()] || 0) : p.kc).toLocaleString()}</span></div>` : ''}
+        <div class="items">${p.items.map(id => { const it = CL.items[id]; return `<div class="s ${it ? 'got' : ''}" title="${esc(nm(id))}${it ? `: ${it.n}x, first ${new Date(it.at).toLocaleDateString()}` : ''}${esc(rateT(id))}">${it && it.n > 1 ? `<b>${it.n}</b>` : ''}${ic(id)}</div>`; }).join('')}</div>
+        <div class="earn">${clogEarn(p)}</div></div></div></div>
+      ${appClogOld()}`;
+  }
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-clt]'), pg = e.target.closest('[data-clp]'); if (!t && !pg) return;
+    if (t) { clTab = +t.dataset.clt; clPage = null; } else clPage = pg.dataset.clp;
+    const sc = $('#isub-app .clog .list')?.scrollTop || 0; onIronSub('clog'); if (pg) { const l = $('#isub-app .clog .list'); if (l) l.scrollTop = sc; }
+  });
+  R.clog = (v) => { const first = !CL?.ready && v?.ready; CL = v; if (first) api.invoke('charIcons').then(i => { ICONS = i || ICONS; if (curSub() === 'clog') onIronSub('clog'); }); else if (curSub() === 'clog' && mode === 'app') onIronSub('clog'); };
+  api.invoke('clog').then(R.clog).catch(() => {});
+  function appClogOld() {
     const all = V.skills.flatMap(s => s.gear.map(g => ({ ...g, skill: s.skill }))), got = all.filter(g => g.ok).length;
-    const rare = [...Object.entries(V.rare).filter(([t]) => t !== 'age').flatMap(([t, l]) => l.map(id => [id, t])), ...V.rare.age.map(id => [id, '3rd age'])];
     return `<section class="card"><div class="ch"><h3>Gear unlocked</h3><small>${got} / ${all.length}</small></div><div class="logg">${all.map(g => `<div class="it ${g.ok ? '' : 'lock'}" title="${esc(iname(g.id))}: ${cap(g.skill)} ${g.req}">${ic(g.id)}</div>`).join('')}</div></section>
-      <section class="card"><div class="ch"><h3>Clue scroll finds</h3><small>${V.tiers.map(t => `${cap(t.tier)} ${V.clues.opened[t.tier] || 0}`).join(' · ')}</small></div><div class="logg">${rare.map(([id, t]) => { const n = V.clues.finds[id] || 0; return `<div class="it ${n ? '' : 'lock'}" title="${esc(iname(id))}: ${n ? `found ${n}x` : `not found yet (${t})`}">${ic(id)}</div>`; }).join('')}</div></section>`;
+`;
   }
   document.addEventListener('click', async (e) => {
     const s = e.target.closest('[data-appsk]'); if (s) { sel = s.dataset.appsk; if (curSub() !== 'skills') showIronSub('skills'); else onIronSub('skills'); return; }
-    if (e.target.closest('[data-openclue]')) { const r = await api.invoke('charOpenClue'); if (r?.ok) toast(r.rare ? `${iname(r.rare)}! ${r.wearable ? 'Unlocked to wear.' : 'Into the log.'}` : `${cap(r.tier)} casket: ${r.worth.toLocaleString()} coins of junk.`); return; }
+    if (e.target.closest('[data-openclue]')) { const r = await api.invoke('charOpenClue'); if (r?.ok) toast(r.rare ? `${(r.rares || [r.rare]).map(iname).join(', ')}! ${r.wearable ? 'Into the log, and unlocked to wear.' : 'Into the log.'}` : `${cap(r.tier)} casket: ${r.worth.toLocaleString()} coins.`); return; }
     if (e.target.closest('[data-cc-go]')) { e.stopPropagation(); openChar('make'); }
   });
 
@@ -177,7 +213,7 @@
   const layoutNow = () => [...mods.children].map(m => ({ id: m.dataset.id, w: +m.dataset.w, hidden: m.hidden }));
   function applyLayout(L) {
     if (!mods) return;
-    const seen = new Set(); L = (L || DEF).map(x => (x.id === 'daily' || x.id === 'weekly') ? { ...x, id: 'chores' } : x).filter(x => !seen.has(x.id) && seen.add(x.id));
+    const seen = new Set(); L = (L || DEF).map(x => (x.id === 'daily' || x.id === 'weekly' || x.id === 'chores') ? { ...x, id: 'timers' } : x) // 0.15.0: chores live in the Timers card now.filter(x => !seen.has(x.id) && seen.add(x.id));
     for (const x of L) { const m = mods.querySelector(`.mod[data-id="${x.id}"]`); if (!m) continue; m.dataset.w = x.w; m.hidden = !!x.hidden; m.querySelector('[data-mwide]').textContent = x.w === 2 ? 'Width: full' : 'Width: half'; mods.appendChild(m); }
     paintHidden();
   }

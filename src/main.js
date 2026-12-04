@@ -44,6 +44,8 @@ const mascot = require('./core/mascot');
 const extras = require('./core/extras');
 const accounts = require('./core/accounts');
 const character = require('./core/character');
+const clog = require('./core/clog');
+const REST_KEYS = Object.keys(character.REST); // 0.15.0: plus the Resting plugin's poses
 const isFriend = () => config.get().mode === 'friend';
 
 const WIN_W = 440, WIN_H = 320; // 0.9.1: was 300 x 380. 0.13.0: wider, so pets and visitors fit beside him
@@ -94,7 +96,9 @@ function openPanel(tab) {
     webPreferences: { preload: path.join(__dirname, 'panel', 'preload.js'), contextIsolation: true, nodeIntegration: false }
   });
   browser.attach(panel, (topic, v) => { if (panel && !panel.isDestroyed()) panel.webContents.send('panel:data', topic, v); },
-    () => (config.get().links?.persist ? 'persist:burrow-browser' : 'burrow-browser'));
+    () => (config.get().links?.persist ? 'persist:burrow-browser' : 'burrow-browser'),
+    { scheme: browserScheme, session: { get: () => store.get('browser.session', null), set: (v) => store.set('browser.session', v) } });
+  browser.setReopen(() => config.get().links?.reopen !== false);
   panel.loadFile(path.join(__dirname, 'panel', 'panel.html'));
   setBrand(savedBrand());
   panel.webContents.once('did-finish-load', () => { for (const [k, v] of Object.entries(latest)) panel.webContents.send('panel:data', k, v); if (tab) panel.webContents.send('panel:tab', tab); });
@@ -145,8 +149,14 @@ function skinState() {
 }
 function effectiveSkin(st = skinState()) { return st.follow ? (st.dark ? st.dk : st.lt) : st.skin; }
 const SKIN_BG = { classic: '#1c1512', dark: '#151617', sunrise: '#fff7ec', lilac: '#fcfaff', dusk: '#3a1d3c', midnight: '#1c2a4a' }; // window colour before the page paints
-function sendSkin() { const st = skinState(); toBuddy('skin', st); toPanel('skin', st); }
-nativeTheme.on('updated', () => { if (skinState().follow) sendSkin(); });
+function sendSkin() { const st = skinState(); toBuddy('skin', st); toPanel('skin', st); try { browser.applyScheme(); } catch {} }
+// 0.15.0: the built-in browser's page colours. Match my skin: dark skins give dark pages, Classic follows Windows.
+const DARK_SKINS = new Set(['dark', 'dusk', 'midnight']);
+function browserScheme() {
+  const c = config.get().links?.colors; if (c === 'light' || c === 'dark') return c;
+  const sk = effectiveSkin(); return sk === 'classic' ? (nativeTheme.shouldUseDarkColors ? 'dark' : 'light') : DARK_SKINS.has(sk) ? 'dark' : 'light';
+}
+nativeTheme.on('updated', () => { if (skinState().follow) sendSkin(); else try { browser.applyScheme(); } catch {} });
 // 0.11.0 mascot: the desktop window gets the settings plus a version (the build time), so it reloads after a rebuild
 function mascotState() {
   const m = config.get().mascot || {}, built = mascot.view().built;
@@ -202,9 +212,16 @@ function startCharacter() {
         store.log('charOutfit', { key: e.key }); charChanged();
       }
       if (e.type === 'clue') toBuddy('clue', { held: character.view().clues.held, tier: e.tier });
+      if (e.type === 'clog') { // 0.15.0: a collection log drop in app
+        if (config.get().mascot?.kind === 'char' && e.fresh) { toBuddy('mood', { mood: 'cheer', anim: 'joy', message: `New collection log item: ${e.name}!${e.pet ? ' A new pet!' : e.slot >= 0 && e.slot !== 13 ? ' Unlocked to wear.' : ''}` }); }
+        if (e.slot >= 0 && e.fresh) charChanged();
+        if (e.pet && e.fresh) refreshPets();
+        toPanel('clog', clog.view(character._state()));
+      }
       toPanel('char', character.view());
     }
   });
+  clog.layout().then(async () => { refreshPets(); await character.clogIcons().catch(e => logErr('clog icons', e)); toPanel('clog', clog.view(character._state())); }).catch(e => logErr('clog', e));
   setInterval(() => { try { if (character.tick(1)) toPanel('char', character.view()); } catch (e) { logErr('character tick', e); } }, 60e3);
   refreshChar().catch(e => logErr('character', e));
 }
@@ -251,9 +268,9 @@ function buddyMenu() {
     { type: 'separator' },
     { label: 'Cape emote', enabled: anims.has('cape'), click: () => toBuddy('mascot-play', 'cape') },
     { label: 'Emote', submenu: mascot.view().extras.map(([k, n]) => ({ label: n, click: () => toBuddy('mascot-play', k) })) },
-    { label: 'Pets', submenu: ex.pets.length ? [{ label: 'Walk past now', click: () => toBuddy('extras-do', 'pet') }, { type: 'separator' },
-      { label: 'No follower', type: 'radio', checked: !ex.follower, click: () => setMz({ follower: 0 }) },
-      ...ex.pets.map(p => ({ label: `${p.name} follows him`, type: 'radio', checked: ex.follower === p.id, click: () => setMz({ follower: p.id }) }))]
+    { label: 'Pets', submenu: ex.pets.length ? [{ label: 'Walk past now', enabled: !ex.follower, click: () => toBuddy('extras-do', 'pet') }, { type: 'separator' },
+      { label: 'Nobody hangs out (pets walk past)', type: 'radio', checked: !ex.follower, click: () => setMz({ hang: false }) },
+      ...ex.pets.map(p => ({ label: `Hang out with ${p.name}`, type: 'radio', checked: ex.follower === p.id, click: () => setMz({ hang: true, follower: p.id }) }))]
       : [{ label: 'No pets in your collection log yet', enabled: false }] },
     { label: 'Light beam', submenu: [['big', 'Only when something big happens'], ['white', 'Always: white'], ['purple', 'Always: purple'], ['off', 'Off']].map(([k, n]) => ({ label: n + (k === 'white' && !ex.beam.white ? ' (unlocks at your first 99)' : k === 'purple' && !ex.beam.purple ? ' (unlocks with a rare clue find or a new pet)' : ''),
       type: 'radio', checked: ex.beam.mode === k, enabled: k === 'big' || k === 'off' || ex.beam[k], click: () => setMz({ beam: k }) })) },
@@ -276,13 +293,15 @@ let petList = [];
 function extrasState() {
   const m = config.get().mascot || {}, v = character.view();
   const real99 = (account.get().skills || []).filter(x => x.skill !== 'overall' && x.level >= 99).length;
-  const rareFinds = Object.values(v.clues?.finds || {}).reduce((a, x) => a + x, 0), petsN = (latest.temple?.pets?.have || []).length;
+  const rareFinds = Object.values(v.clues?.finds || {}).reduce((a, x) => a + x, 0) + Object.keys(character._state().clog?.items || {}).length, petsN = (latest.temple?.pets?.have || []).length + clog.pets(character._state()).length;
   const u = extras.beamUnlocks({ count99: v.count99, real99, rareFinds, pets: petsN });
   const mode = ['big', 'white', 'purple', 'off'].includes(m.beam) ? m.beam : 'big';
-  return { capeEmotes: m.capeEmotes !== false, pets: m.pets === false ? [] : petList, petsOn: m.pets !== false, follower: petList.some(p => p.id === m.follower) ? m.follower : null,
+  // 0.15.0: one pet can hang out by his side (m.hang); while it does, the others don't walk past. The pick is remembered.
+  const hangPet = petList.some(p => p.id === m.follower) ? m.follower : (petList[0]?.id ?? null), hang = m.hang !== false && m.follower != null && hangPet != null;
+  return { capeEmotes: m.capeEmotes !== false, pets: m.pets === false ? [] : petList, petsOn: m.pets !== false, follower: m.pets !== false && hang ? hangPet : null, hang, hangPet,
     events: m.events !== false, turn: m.turn === true, beam: { mode: (mode === 'white' && !u.white) || (mode === 'purple' && !u.purple) ? 'big' : mode, white: u.white, purple: u.purple } };
 }
-async function refreshPets() { try { petList = await extras.pets(latest.temple?.pets?.have || []); } catch (e) { logErr('pets', e); } sendExtras(); }
+async function refreshPets() { try { petList = await extras.pets([...new Set([...(latest.temple?.pets?.have || []), ...clog.pets(character._state())])]); } catch (e) { logErr('pets', e); } sendExtras(); }
 function sendExtras() { const st = extrasState(); toBuddy('extras', st); toPanel('extras', st); }
 // a visitor every hour or two, only while you're not playing or streaming
 let visitor = null, visitT = 0;
@@ -375,16 +394,30 @@ function setBuddyMouse(ignore) {
 }
 ipcMain.on('buddy:ignore-mouse', (_e, ignore) => setBuddyMouse(!!ignore));
 ipcMain.on('buddy:drag', (_e, { dx, dy }) => { if (!win) return; const [x, y] = win.getPosition(); win.setPosition(Math.round(x + dx), Math.round(y + dy)); });
-ipcMain.on('buddy:drag-end', () => { if (win) { const [x, y] = win.getPosition(); store.set('window', { x, y }); } });
+ipcMain.on('buddy:drag-end', () => { if (win) { const [x, y] = win.getPosition(); store.set('window', { x, y: y + winGrow }); } });
+// 0.15.0: the clue reward sits above his head, so the window grows upward while it's open (his feet don't move)
+let winGrow = 0;
+ipcMain.handle('buddy:grow', (_e, px) => {
+  if (!win || win.isDestroyed()) return 0;
+  px = Math.max(0, Math.min(260, Math.round(+px || 0))); if (px === winGrow) return px;
+  const [x, y] = win.getPosition(), base = y + winGrow;
+  win.setResizable(true); win.setBounds({ x, y: base - px, width: WIN_W, height: WIN_H + px }); win.setResizable(false);
+  winGrow = px; return px;
+});
 ipcMain.on('buddy:action', (_e, id) => doAction(id).catch(e => logErr('action', e)));
 ipcMain.handle('buddy:mascot-data', async (_e, key) => {
   const st = mascotState();
+  if (key === 'pose' && (st.kind === 'char' || st.kind === 'osrs')) { // 0.15.0 rest poses: lying down, nothing in his hands
+    let job = character.jobFor('pose');
+    if (st.kind === 'osrs') { const m = config.get().mascot || {}, set = m.setup ? mascot.setups().find(x => x.name === m.setup) : null; job = character.poseJob(mascot.body(), set ? set.eq : []); }
+    const r = await character.model(st.kind === 'osrs' ? 'realpose' : 'pose', job); return r.ok ? mascot.data(r.file) : null;
+  }
   if (st.kind === 'char') { if (key && key !== charModel.key) { const r = await character.model(key); return r.ok ? mascot.data(r.file) : null; } return mascot.data(charModel.file); }
   return st.kind === 'osrs' ? mascot.data() : null;
 });
 // 0.12.0 clue scrolls: open one from the desktop, item pictures for the casket window
 ipcMain.handle('buddy:clue-open', () => { const r = character.openClue(); if (r.ok) { toPanel('char', character.view()); if (r.wearable) charChanged(); } return r; });
-ipcMain.handle('buddy:icons', async (_e, ids) => { const all = (await character.icons()) || {}; return Object.fromEntries((ids || []).filter(i => all[i]).map(i => [i, all[i]])); });
+ipcMain.handle('buddy:icons', async (_e, ids) => { const all = (await character.allIcons()) || {}; return Object.fromEntries((ids || []).filter(i => all[i]).map(i => [i, all[i]])); });
 ipcMain.on('buddy:ready', () => {
   toBuddy('skin', skinState()); toBuddy('mascot', mascotState()); toBuddy('extras', extrasState()); if (latest.tips) toBuddy('tips', latest.tips);
   try { const h = character.view().clues.held; if (h.length) toBuddy('clue', { held: h }); } catch {}
@@ -417,10 +450,10 @@ async function invoke(_e, ch, arg) {
     case 'extras': if (arg?.visitor) return { ok: tryVisitor(true) }; if (arg?.pet) { toBuddy('extras-do', 'pet'); return { ok: true }; } return extrasState();
     case 'setMascot': { const p = arg || {}, m = {};
       if (['osrs', 'char'].includes(p.kind)) m.kind = p.kind;
-      for (const k of ['turn', 'capeEmotes', 'pets', 'events']) if (typeof p[k] === 'boolean') m[k] = p[k]; // 0.13.0
+      for (const k of ['turn', 'capeEmotes', 'pets', 'events', 'hang']) if (typeof p[k] === 'boolean') m[k] = p[k]; // 0.13.0; 0.15.0 hang
       if (['big', 'white', 'purple', 'off'].includes(p.beam)) m.beam = p.beam;
-      if (Number.isInteger(p.follower) && p.follower >= 0) m.follower = p.follower || null;
-      if (Array.isArray(p.rest)) { const r = p.rest.filter(x => ['sit', 'cup', 'doze'].includes(x)); m.rest = r.length ? r : ['sit']; }
+      if (Number.isInteger(p.follower) && p.follower > 0) m.follower = p.follower; else if (p.follower === 0) m.hang = false; // 0 = nobody hangs out (old menus)
+      if (Array.isArray(p.rest)) { const r = p.rest.filter(x => REST_KEYS.includes(x)); m.rest = r.length ? r : ['sit']; }
       if (['each', '10', '30'].includes(p.restEvery)) m.restEvery = p.restEvery;
       if ([2, 5, 10].includes(+p.restAfter)) m.restAfter = +p.restAfter;
       if (typeof p.setup === 'string') m.setup = p.setup.trim().slice(0, 120);
@@ -429,7 +462,7 @@ async function invoke(_e, ch, arg) {
       if (Number.isFinite(+p.face)) m.face = Math.max(-180, Math.min(180, Math.round(+p.face)));
       if (['off', '3-8', '10-20', '1-2'].includes(p.every)) m.every = p.every;
       if (Array.isArray(p.extras)) m.extras = p.extras.filter(x => Object.prototype.hasOwnProperty.call(mascot.ANIMS, x)).slice(0, 20);
-      config.save({ mascot: m }); if (['turn', 'capeEmotes', 'pets', 'events', 'beam', 'follower'].some(k => k in m)) sendExtras();
+      config.save({ mascot: m }); if (['turn', 'capeEmotes', 'pets', 'events', 'beam', 'follower', 'hang'].some(k => k in m)) sendExtras();
       const needBuild = (m.kind === 'osrs' && !mascot.view().built) || ('setup' in m && config.get().mascot.kind === 'osrs');
       if (needBuild) return buildMascot();
       if (m.kind === 'char') { await refreshChar(); return { ok: true, view: mascot.view() }; }
@@ -437,7 +470,8 @@ async function invoke(_e, ch, arg) {
     case 'buildMascot': return buildMascot();
     // 0.12.0 your character
     case 'char': return character.view();
-    case 'charIcons': return (await character.icons()) || {};
+    case 'charIcons': return (await character.allIcons()) || {};
+    case 'clog': await clog.layout(); return clog.view(character._state()); // 0.15.0 the in-app collection log
     case 'charKits': { const k = await character.kits(); const b = mascot.body(); return k ? { ok: true, ...k, look: character.view().look, real: { female: b.female, kits: b.kits, colors: b.colors || {}, source: b.source, filled: b.filled || [] } } : { ok: false, msg: "Couldn't read the game files. Open RuneLite once and log in, then try again." }; }
     case 'charPreview': { const look = arg || {}, r = await character.model('preview', { body: { female: !!look.female, kits: look.kits || {}, colors: look.colors || {} }, eq: [], anims: { idle: 808, wave: 863 } });
       return r.ok ? { ok: true, data: mascot.data(r.file) } : r; }

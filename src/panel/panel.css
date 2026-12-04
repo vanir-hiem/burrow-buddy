@@ -1116,3 +1116,34 @@ main:has(#tab-browser.on){overflow:hidden}
 .lseg button{background:transparent;color:var(--muted);font-weight:400;border-radius:6px;padding:5px 12px}
 .lseg button.on{background:#3a2c24;color:var(--ink)}
 body:has(#tab-browser.on) .toast{bottom:auto;top:64px}
+
+/* 0.15.0: the in-app collection log, styled like the game's */
+.clog{background:#3e3529;border:2px solid #2b2419;box-shadow:inset 0 0 0 1px #5a4c3a;border-radius:4px;padding:6px;margin-bottom:12px;font:16px "RuneScape UF",monospace;color:#ff981f;text-shadow:1px 1px 0 #000;-webkit-font-smoothing:none}
+.clog .hd{display:flex;align-items:center;gap:10px;padding:2px 6px 6px}.clog .hd .t{flex:1;text-align:center;font-size:18px}.clog .hd .cnt{font-size:15px}
+.clog .tabs2{display:flex;flex-wrap:wrap;gap:2px;padding:0 4px}.clog .tabs2 button{font:16px "RuneScape UF",monospace;color:#ff981f;text-shadow:1px 1px 0 #000;background:#2b2419;border:1px solid #5a4c3a;border-bottom:0;padding:3px 12px;cursor:pointer;border-radius:4px 4px 0 0}
+.clog .tabs2 button.on{background:#4b4031;color:#fff}
+.clog .body{display:grid;grid-template-columns:230px minmax(0,1fr);gap:6px;background:#4b4031;border:1px solid #5a4c3a;padding:6px;height:470px}
+.clog .list{overflow:auto;background:#2e271f;border:1px solid #1a140e}
+.clog .list div{padding:1px 6px;cursor:pointer;color:#ff981f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.clog .list div.done{color:#0dc10d}.clog .list div.part{color:#ff0}.clog .list div.on{background:#5a4c3a}.clog .list div.later::after{content:" ·";color:#8d7d6a}
+.clog .list div:hover{background:#3a3126}
+.clog .ent{overflow:auto;background:#2e271f;border:1px solid #1a140e;padding:6px 8px}
+.clog .ent .nm{font-size:20px}.clog .ent .ln span{color:#fff}
+.clog .items{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.clog .items .s{position:relative;width:40px;height:36px}.clog .items .s img{width:36px;height:32px;image-rendering:pixelated;opacity:.28;filter:grayscale(.3)}
+.clog .items .s.got img{opacity:1;filter:none}.clog .items .s b{position:absolute;z-index:1;left:0;top:-2px;font:16px "RuneScape UF",monospace;color:#ff0;text-shadow:1px 1px 0 #000;font-weight:400}
+.clog .earn{margin-top:10px;font:12.5px/1.4 "Segoe UI",sans-serif;text-shadow:none;color:#e9dcc6;background:#241e18;border:1px solid #1a140e;border-radius:4px;padding:7px 9px}
+.clog .earn b{color:#ffcf6e}.clog .earn .tagok{color:#0dc10d;font-weight:700}.clog .earn .taglater{color:#bfae98;font-weight:700}
+@media (max-width:760px){.clog .body{grid-template-columns:1fr;height:auto}.clog .list{max-height:180px}}
+/* 0.15.0: Timers, Tasks and Chores in one card, tabs you can drag */
+.mtabs{display:flex;flex-wrap:wrap;gap:4px;margin:2px 0 10px;border-bottom:1px solid var(--line)}
+.mtab{display:flex;gap:6px;align-items:center;background:transparent;border:1px solid transparent;border-bottom:0;color:var(--muted);font-weight:600;font-size:13px;padding:6px 12px;border-radius:8px 8px 0 0;cursor:grab;user-select:none}
+.mtab:hover{color:var(--ink)}.mtab.on{background:rgba(0,0,0,.18);border-color:var(--line);color:var(--ink)}.mtab .gr{color:var(--muted);opacity:.6;font-size:11px;letter-spacing:-2px}.mtab img{width:22px;height:20px;image-rendering:pixelated}
+.mtab .df{font-size:10px;font-weight:700;color:#1c1512;background:var(--accent);border-radius:4px;padding:0 5px}
+.mtab.drag{opacity:.4}.mtab.over{border-color:var(--accent)}
+.tphead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}.tphead .h3r{margin-left:auto;display:flex;gap:6px;align-items:center}
+#timercard [data-tpane][hidden]{display:none}
+/* 0.15.0 browser favourites */
+.bbar .url .star{background:transparent;border:0;color:var(--muted);font-size:16px;cursor:pointer;padding:0 2px;line-height:1}.bbar .url .star.on{color:#ffcf3a}.bbar .url .star:hover{color:var(--accent)}
+.qchip .fv{color:#ffcf3a;font-size:11px}
+.qedit{background:var(--bg);border:1px solid var(--accent);border-radius:99px;padding:3px 10px;font-size:12px;color:var(--ink);width:140px}

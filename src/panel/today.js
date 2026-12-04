@@ -189,6 +189,38 @@
     const id = row.dataset.pid, arg = e.target.matches('[data-pon]') ? { id, on: e.target.checked } : e.target.matches('[data-pcrop]') ? { id, crop: e.target.value } : null; if (!arg) return;
     row.classList.toggle('on', row.querySelector('[data-pon]').checked); const v = await api.invoke('iron', { patch: arg }); data.iron = v; R.iron(v); });
   const _iron = R.iron; R.iron = (v) => { _iron(v); paintIron(v); };
+  // 0.15.0: Timers, Tasks and Chores share one section with a tab each. Drag a tab to reorder; whichever is first opens by default.
+  const TT = { timers: ['Timers', 't-farm'], tasks: ['Tasks', 't-weekly'], chores: ['Chores', 't-daily'] };
+  let ttOrder = ['timers', 'tasks', 'chores'], ttCur = null, ttDrag = null;
+  try { const o = JSON.parse(localStorage.getItem('bb.ttOrder') || 'null'); if (Array.isArray(o) && o.length === 3 && o.every(k => TT[k])) ttOrder = o; } catch {}
+  function ttCounts() {
+    const ready = document.querySelectorAll('#timers .tmr.ready').length, tasks = [...document.querySelectorAll('#t-slayer .tk')].filter(x => !x.querySelector(':scope > p.muted')).length;
+    const left = (k) => { const t = $(`#prog-${k}`)?.textContent || '', m = /(\d+)\s*\/\s*(\d+)/.exec(t); return m ? +m[2] - +m[1] : null; };
+    const d = left('daily');
+    return { timers: ready ? `${ready} ready` : '', tasks: tasks ? String(tasks) : '', chores: d != null ? (d ? `${d} left` : 'done') : '' };
+  }
+  function ttPaint() {
+    const box = $('#ttabs'); if (!box) return;
+    if (!ttCur) ttCur = ttOrder[0];
+    const c = ttCounts();
+    box.innerHTML = ttOrder.map((k, i) => `<div class="mtab ${k === ttCur ? 'on' : ''}" draggable="true" role="tab" data-tt="${k}" title="Drag to reorder. The first tab opens by default."><span class="gr">⋮⋮</span><img src="../assets/today/${TT[k][1]}.png" alt="">${TT[k][0]}${c[k] ? ` <span class="small muted">${c[k]}</span>` : ''}${i === 0 ? '<span class="df" title="Opens first">default</span>' : ''}</div>`).join('');
+    document.querySelectorAll('[data-tpane]').forEach(p => { p.hidden = p.dataset.tpane !== ttCur; });
+    if (ttCur !== 'timers' && editing('timercard')) { $('#timercard').classList.remove('editing'); const b = $('[data-edit=timercard]'); if (b) b.textContent = 'Manage'; paintIron(data.iron); }
+    $('#tt-ico').src = `../assets/today/${TT[ttCur][1]}.png`;
+  }
+  if ($('#ttabs')) {
+    const box = $('#ttabs');
+    box.addEventListener('click', (e) => { const t = e.target.closest('[data-tt]'); if (t) { e.stopPropagation(); ttCur = t.dataset.tt; ttPaint(); } });
+    box.addEventListener('dragstart', (e) => { const t = e.target.closest('[data-tt]'); ttDrag = t?.dataset.tt; t?.classList.add('drag'); e.stopPropagation(); });
+    box.addEventListener('dragover', (e) => { e.preventDefault(); e.stopPropagation(); box.querySelectorAll('.mtab').forEach(x => x.classList.toggle('over', x === e.target.closest('[data-tt]'))); });
+    box.addEventListener('drop', (e) => { e.preventDefault(); e.stopPropagation(); const t = e.target.closest('[data-tt]'); if (!t || !ttDrag || t.dataset.tt === ttDrag) { ttDrag = null; return ttPaint(); }
+      const first = ttOrder[0]; ttOrder = ttOrder.filter(k => k !== ttDrag); ttOrder.splice(ttOrder.indexOf(t.dataset.tt) + (e.offsetX > t.clientWidth / 2 ? 1 : 0), 0, ttDrag); ttDrag = null;
+      try { localStorage.setItem('bb.ttOrder', JSON.stringify(ttOrder)); } catch {}
+      if (ttOrder[0] !== first) toast(`${TT[ttOrder[0]][0]} opens first now.`); ttPaint(); });
+    box.addEventListener('dragend', () => { ttDrag = null; ttPaint(); });
+    const _ir = R.iron; R.iron = (v) => { _ir(v); ttPaint(); };
+    ttPaint(); setInterval(() => { if (!document.hidden) ttPaint(); }, 60e3);
+  }
   setInterval(() => { if (data.iron && $('#tab-home').classList.contains('on') && !document.querySelector('#tab-home .editing')) timers(data.iron); }, 30e3);
 
   const readTimers = () => [...document.querySelectorAll('#timers [data-tid]')].map(el => ({ id: el.dataset.tid, name: el.querySelector('[data-tf=name]').value, mins: (+el.querySelector('[data-tf=h]').value || 0) * 60 + (+el.querySelector('[data-tf=m]').value || 0), icon: el.querySelector('[data-tf=icon]').value }));
