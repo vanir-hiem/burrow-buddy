@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Burrow Buddy</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://cdn.discordapp.com https://image.tmdb.org https://oldschool.runescape.wiki; media-src 'self' data:; style-src 'self' 'unsafe-inline'">
-<link rel="stylesheet" href="panel.css"></head>
+<link rel="stylesheet" href="panel.css"><link rel="stylesheet" href="v17.css"></head>
 <body>
 <aside>
   <button class="brand" id="brand" type="button" title="Today"><img src="../assets/tray/tray32.png" alt=""><div><b>Burrow Buddy</b><small id="brand-sub">Life is good here.</small></div></button>
@@ -23,6 +23,7 @@
     <button class="bell" id="nav-bell" type="button" title="Activity" aria-label="Activity" data-owner>🔔<span class="ncount hidden" id="bell-count"></span></button>
   </div>
   <div class="foot" id="foot"></div>
+  <button class="navmin" id="nav-min" type="button" title="Hide the menu labels (Ctrl+B)" aria-label="Collapse the menu"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/><line x1="20" y1="5" x2="20" y2="19"/></svg></button>
 </aside>
 <main>
   <section id="tab-home" class="tab on">
@@ -550,11 +551,10 @@
           <details class="card" data-owner><summary><b>Restart buttons</b> <span class="muted">what each one-click restart runs</span></summary><p class="muted">Change a path if yours lives somewhere else.</p><div id="restarts" class="form"></div></details>
         </div>
         <div class="setsec" id="set-appearance"><div class="card" id="skincard"><h3>Skin</h3>
-          <p class="muted" style="margin:0 0 10px">How the whole app looks: every page, his bubble and the phone. Click one to switch straight away.</p>
-          <div class="skg" id="skg"></div>
-          <div class="skopts"><label class="check" style="margin:0"><input type="checkbox" id="sk-follow"> Follow Windows light/dark</label>
-            <div class="skpair hidden" id="sk-pair"><span>When Windows is light, use <select id="sk-lt"></select></span><span>When Windows is dark, use <select id="sk-dk"></select></span></div>
-            <label class="check" style="margin:0"><input type="checkbox" id="sk-bub"> His bubble follows the skin <small class="muted">· off keeps the cream bubble</small></label></div></div>
+          <!-- 0.17.0: one dropdown that still shows each skin's colours; his bubble always follows the skin -->
+          <div class="skrow"><div class="skdd" id="skg"></div><label class="check" style="margin:0"><input type="checkbox" id="sk-follow"> Follow Windows light/dark</label></div>
+          <div class="skpair hidden" id="sk-pair"><span>When Windows is light, use <select id="sk-lt"></select></span><span>When Windows is dark, use <select id="sk-dk"></select></span></div>
+          <p class="muted small" style="margin:8px 0 0">Every page, his speech bubble and the phone follow the skin.</p></div>
         <div class="card movedcard"><h3>Your buddy moved</h3><p class="muted" style="margin:0">Making and dressing your character, skilling outfits and everything he does on the desktop live on their own page now.</p><div class="row"><button class="small" data-tab-go="buddy">Open Buddy</button><button class="small ghost" data-bgo="desktop">Desktop settings</button></div></div>
         <div class="card"><h3>Appearance</h3><div class="form">
           <label>OSRS font</label><select id="ui-font"><option value="game">Numbers, and all of your account page</option><option value="num">Numbers only</option><option value="all">Everywhere</option><option value="off">Off</option></select>
@@ -612,4 +612,5 @@
 <script src="v09.js"></script>
 <script src="browser.js"></script>
 <script src="buddy.js"></script>
+<script src="v17.js"></script>
 </body></html>

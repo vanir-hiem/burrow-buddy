@@ -6,7 +6,10 @@
   const pct = (a, b) => (b ? Math.max(0, Math.min(100, (100 * a) / b)) : 0);
   const pb = (p) => `<div class="pb"><i style="width:${p.toFixed(1)}%"></i></div>`;
   const plus = (n, d = 0) => (n == null ? '?' : `+${(+n).toFixed(d)}`);
-  const goFe = (sub) => { showTab('iron'); window.showIronSub?.(sub); };
+  // 0.17.0: 'progress:quests' opens Progress and scrolls to that section (Quests, Achievement diaries)
+  const goFe = (sub) => { const [t, at] = String(sub).split(':'); showTab('iron'); window.showIronSub?.(t);
+    if (at) setTimeout(() => { const el = document.getElementById(at === 'quests' ? 'fe-quests' : at === 'diaries' ? 'fe-diary' : at === 'ca' ? 'fe-ca' : 'gains')?.closest('.card'); el?.scrollIntoView({ behavior: 'smooth', block: 'start' }); el?.classList.add('flash'); setTimeout(() => el?.classList.remove('flash'), 1400); }, 80); };
+  window.goFe = goFe;
 
   // ---------- Adventurer strip ----------
   let pet = null;
@@ -28,8 +31,8 @@
         <div class="fe-stats"><div><b>${num(v.total)}</b><span>total</span></div><div><b>${num(v.ehp)}</b><span>EHP</span></div><div><b>${num(v.ehb)}</b><span>EHB</span></div><div><b>${v.ttm == null ? '?' : Math.round(v.ttm).toLocaleString() + 'h'}</b><span>to max</span></div></div></div>
       <div class="fe-b">
         ${goal('g-maxcape.png', 'Max cape', `${v.maxPct.toFixed(1)}%`, v.maxPct, 'skills')}
-        ${q ? goal('g-quests.png', 'Quests', `${q.done} / ${q.total}`, pct(q.done, q.total)) : goal('g-quests.png', 'Quests', 'sync WikiSync', null)}
-        ${v.diaryOf ? goal('g-diaries.png', 'Achievement diaries', `${v.diaryDone} / ${v.diaryOf} tiers`, pct(v.diaryDone, v.diaryOf)) : goal('g-diaries.png', 'Achievement diaries', 'sync WikiSync', null)}
+        ${q ? goal('g-quests.png', 'Quests', `${q.done} / ${q.total}`, pct(q.done, q.total), 'progress:quests') : goal('g-quests.png', 'Quests', 'sync WikiSync', null, 'progress:quests')}
+        ${v.diaryOf ? goal('g-diaries.png', 'Achievement diaries', `${v.diaryDone} / ${v.diaryOf} tiers`, pct(v.diaryDone, v.diaryOf), 'progress:diaries') : goal('g-diaries.png', 'Achievement diaries', 'sync WikiSync', null, 'progress:diaries')}
         ${goal('g-clog.png', 'Collection log', `${v.clog?.count != null ? num(v.clog.count) : '?'} slots`, null, 'clog')}
       </div>
       <div class="fe-a2"><div class="fe-wk"><div class="wkh">This week <span>since Wed reset</span></div><div class="wkg">

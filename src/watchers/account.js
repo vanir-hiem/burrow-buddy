@@ -250,6 +250,7 @@ async function updateWom() {
   catch (e) { return { ok: false, msg: /429/.test(e.message) ? 'Wise Old Man says slow down. Try again in a minute.' : e.message }; }
   await tick(); return { ok: true };
 }
-function start(cb) { onView = cb; if (view?.ready) { view.goals = goalView(); onView(view); } tick(); return setInterval(tick, 20 * 60e3); }
+function start(cb) { onView = cb; if (!view?.ready) { const c = store.get('acct.cache', null); if (c?.ready) view = { ...c, errors: {} }; } // 0.17.0: the store isn't open yet when this file loads, so read the offline copy here
+  if (view?.ready) { view.goals = goalView(); onView(view); } tick(); return setInterval(tick, 20 * 60e3); }
 function get() { return { ...view, goals: goalView() }; }
 module.exports = { _ownEta: ownEta, _pickEdit: pickEdit, start, tick, get, editGoals, updateWom, xpFor, levelFor, SKILLS, _build: build, _progress: progress, _skillHours: skillHours };

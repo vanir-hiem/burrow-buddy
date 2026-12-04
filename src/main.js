@@ -146,7 +146,8 @@ const SKIN_IDS = ['classic', 'osrs', 'dark', 'sunrise', 'lilac', 'dusk', 'midnig
 function skinState() {
   const ui = config.get().ui || {}, ok = id => SKIN_IDS.includes(id);
   return { skin: ok(ui.skin) ? ui.skin : 'classic', follow: !!ui.skinFollow, lt: ok(ui.skinLight) ? ui.skinLight : 'sunrise', dk: ok(ui.skinDark) ? ui.skinDark : 'dark',
-    bubble: ui.bubbleSkin !== false, dark: nativeTheme.shouldUseDarkColors };
+    bubble: true, // 0.17.0: his bubble always follows the skin (the switch is gone)
+    dark: nativeTheme.shouldUseDarkColors };
 }
 function effectiveSkin(st = skinState()) { return st.follow ? (st.dark ? st.dk : st.lt) : st.skin; }
 const SKIN_BG = { classic: '#1c1512', osrs: '#3e3529', dark: '#151617', sunrise: '#fff7ec', lilac: '#fcfaff', dusk: '#3a1d3c', midnight: '#1c2a4a' }; // window colour before the page paints
@@ -543,6 +544,8 @@ async function invoke(_e, ch, arg) {
     case 'buildMascot': return buildMascot();
     // 0.16.0 interface pictures from the game files (Old School skin, account icons, share cards)
     case 'sprites': return (await character.sprites().catch(() => null)) || {};
+    case 'realClogIds': return { ids: store.get('temple.ids', []) }; // 0.17.0: your real collection log (TempleOSRS) in the game's log window
+    case 'gameFonts': return (await character.fonts().catch(() => null)) || {};
     case 'shareCard': return shareCard(arg || {});
     case 'clanLink': return clanLinkOp(arg || {});
     case 'detectType': return detectType(String(arg?.rsn || ''));
@@ -558,10 +561,11 @@ async function invoke(_e, ch, arg) {
     case 'charPreview': { const look = arg || {}, r = await character.model('preview', { body: { female: !!look.female, kits: look.kits || {}, colors: look.colors || {} }, eq: [], anims: { idle: 808, wave: 863 } });
       return r.ok ? { ok: true, data: mascot.data(r.file) } : r; }
     case 'realModelData': { // 0.12.1: In game on the Adventurer card shows your real look (built once if needed)
-      if (!mascot.view().built) { const r = await buildMascot(); if (!r.ok) return null; }
+      if (!mascot.view().built || (mascot.view().built.bake || 0) < 17) { const r = await buildMascot(); // 0.17.0: rebuilt once for the mask fix
+        if (!r.ok) return null; }
       return mascot.data(); }
     case 'charModelData': { const r = await character.model('idle'); return r.ok ? mascot.data(r.file) : null; }
-    case 'todayLayout': if (Array.isArray(arg)) store.set('today.layout', arg.filter(x => x && typeof x.id === 'string').slice(0, 20).map(x => ({ id: x.id.slice(0, 20), w: x.w === 2 ? 2 : 1, hidden: !!x.hidden }))); else if (arg === 'reset') store.set('today.layout', null); return store.get('today.layout', null);
+    case 'todayLayout': if (Array.isArray(arg)) store.set('today.layout', arg.filter(x => x && typeof x.id === 'string').slice(0, 60).map(x => ({ id: x.id.slice(0, 48), w: x.w === 2 ? 2 : 1, hidden: !!x.hidden }))); else if (arg === 'reset') store.set('today.layout', null); return store.get('today.layout', null);
     case 'charLook': { const look = character.setLook(arg); charChanged(); return { ok: true, look, view: character.view() }; }
     case 'charIdle': { character.setIdle(arg); charChanged(); return { ok: true, view: character.view() }; }
     case 'charOpenClue': { const r = character.openClue(); if (r.ok) { toPanel('char', character.view()); if (r.wearable) charChanged(); toBuddy('clue', { held: character.view().clues.held }); } return r; }

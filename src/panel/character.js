@@ -88,6 +88,31 @@
         <div class="earn">${clogEarn(p)}</div></div></div></div>
       ${appClogOld()}`;
   }
+  // 0.17.0: the same log window for your real account. Which slots you have comes from TempleOSRS (what the account
+  // page already reads); the tabs, pages, order and pictures come from the game files, like the buddy's log.
+  let gTab = 0, gPage = null;
+  function gameClog(ids) {
+    if (!CL?.ready) return '<p class="muted">Reading the collection log from the game files…</p>';
+    const have = new Set(ids || []), got = (id) => have.has(id);
+    const T = CL.tabs[gTab] || CL.tabs[0], pages = T.pages, p = pages.find(x => x.name === gPage) || pages[0]; gPage = p.name;
+    const uniq = new Set(CL.tabs.flatMap(t => t.pages.flatMap(x => x.items))), n = [...uniq].filter(got).length;
+    const nm = (id) => ICONS[id]?.name || CL.names?.[id] || `Item ${id}`;
+    const g = p.items.filter(got).length, col = g === p.items.length ? '#0dc10d' : g ? '#ffff00' : '#ff0000';
+    const k = (data.account?.bosses || []).find(b => b.name.toLowerCase().replace(/[^a-z]/g, '') === p.name.toLowerCase().replace(/^the /, '').replace(/[^a-z]/g, '') || b.name.toLowerCase().replace(/[^a-z]/g, '') === p.name.toLowerCase().replace(/[^a-z]/g, ''));
+    const clue = p.kind === 'clue' ? (data.account?.clues || []).find(c => p.name.toLowerCase().startsWith(c.name)) : null;
+    return `<div class="clog">
+      <div class="hd"><span class="t">Collection Log</span><span class="cnt">Obtained: ${n}/${uniq.size}</span></div>
+      <div class="tabs2">${CL.tabs.map((t, i) => `<button class="${t === T ? 'on' : ''}" data-gclt="${i}">${esc(t.name)}</button>`).join('')}</div>
+      <div class="body"><div class="list">${pages.map(x => { const c = x.items.filter(got).length; return `<div class="${c === x.items.length ? 'done' : c ? 'part' : ''} ${x === p ? 'on' : ''}" data-gclp="${esc(x.name)}">${esc(x.name)}</div>`; }).join('')}</div>
+      <div class="ent"><div class="nm">${esc(p.name)}</div><div class="ln">Obtained: <span style="color:${col}">${g}/${p.items.length}</span></div>
+        ${k ? `<div class="ln">${esc(k.name)} kills: <span>${k.kills.toLocaleString()}</span></div>` : clue ? `<div class="ln">${esc(p.name.replace(/ Treasure Trails?.*$/, ''))} clues completed: <span>${clue.score.toLocaleString()}</span></div>` : ''}
+        <div class="items">${p.items.map(id => `<div class="s ${got(id) ? 'got' : ''}" title="${esc(nm(id))}">${ic(id)}</div>`).join('')}</div></div></div></div>`;
+  }
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-gclt]'), pg = e.target.closest('[data-gclp]'); if (!t && !pg) return;
+    if (t) { gTab = +t.dataset.gclt; gPage = null; } else gPage = pg.dataset.gclp;
+    const l = document.querySelector('#fe-gclog .clog .list'), sc = l?.scrollTop || 0; window.paintGameClog?.(); if (pg) { const l2 = document.querySelector('#fe-gclog .clog .list'); if (l2) l2.scrollTop = sc; }
+  });
   document.addEventListener('click', (e) => {
     const t = e.target.closest('[data-clt]'), pg = e.target.closest('[data-clp]'); if (!t && !pg) return;
     if (t) { clTab = +t.dataset.clt; clPage = null; } else clPage = pg.dataset.clp;
@@ -175,17 +200,42 @@
   }
   window.dragTurn = dragTurn;
   // 0.13.0: the app's own picture (top-left, the tray and the window) is your character's head, drawn from the game files
+  // 0.17.0: the head is found in the picture instead of cut from a fixed spot, so it's centred whatever he holds or wears,
+  // and drawn bigger and sharper (96px). headShot() is also used by the Today buddy card.
+  async function headShot(buf, out = 96, face = 15) {
+    if (!buf || !window.Mascot3D) return null;
+    Mascot3D.SIZES.HEAD = [720, 720];
+    const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:-9999px;top:0'; document.body.appendChild(host);
+    try {
+      const h = Mascot3D.create(host, buf, { look: 'smooth', size: 'HEAD', face }); await new Promise(r => setTimeout(r, 300));
+      const cv = h.canvas, W = cv.width, H = cv.height, c1 = document.createElement('canvas'); c1.width = W; c1.height = H;
+      const g1 = c1.getContext('2d'); g1.drawImage(cv, 0, 0); const px = g1.getImageData(0, 0, W, H).data; h.dispose();
+      const on = (x, y) => px[(y * W + x) * 4 + 3] > 40;
+      const runAt = (y, x0) => { if (!on(x0, y)) return null; let a = x0, b = x0; while (a > 0 && on(a - 1, y)) a--; while (b < W - 1 && on(b + 1, y)) b++; return [a, b]; };
+      // 1. his middle: the widest run of pixels over the lower half of the picture is his body (not a staff, which is thin)
+      let cx = W / 2, best = 0;
+      for (let y = Math.round(H * 0.3); y < Math.round(H * 0.8); y += 3) for (let x = 0; x < W;) { if (!on(x, y)) { x++; continue; } const a = x; while (x < W && on(x, y)) x++; if (x - a > best) { best = x - a; cx = (a + x) / 2; } }
+      cx = Math.round(cx);
+      // 2. the top of his head: the first row, from the top, that has pixels right above his middle
+      let top = -1; for (let y = 0; y < H && top < 0; y++) for (let x = cx - Math.round(W * 0.02); x <= cx + Math.round(W * 0.02); x++) if (on(x, y)) { top = y; break; }
+      if (top < 0) return null;
+      // 3. his feet: the last row with pixels under his middle. A head is about a seventh of his height.
+      let feet = H - 1; for (let y = H - 1; y > top; y--) { let hit = false; for (let x = cx - Math.round(W * 0.08); x <= cx + Math.round(W * 0.08); x++) if (on(x, y)) { hit = true; break; } if (hit) { feet = y; break; } }
+      const tall = feet - top, size = tall * 0.21, sy = top - tall * 0.012;
+      let sumX = 0, nX = 0; for (let y = Math.round(top + tall * 0.03); y < top + tall * 0.11; y++) { const r = runAt(y, cx); if (r) { sumX += (r[0] + r[1]) / 2; nX++; } }
+      const hx = nX ? sumX / nX : cx;
+      const c2 = document.createElement('canvas'); c2.width = c2.height = out; const g2 = c2.getContext('2d'); g2.imageSmoothingQuality = 'high';
+      g2.drawImage(c1, hx - size / 2, sy, size, size, 0, 0, out, out);
+      return c2.toDataURL();
+    } catch { return null; } finally { host.remove(); }
+  }
   let headFor = null;
   async function brandHead(buf, key) {
-    if (!buf || !window.Mascot3D || headFor === key) return; headFor = key;
-    Mascot3D.SIZES.HEAD = [480, 480];
-    const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:-9999px;top:0'; document.body.appendChild(host);
-    try { const h = Mascot3D.create(host, buf, { look: 'smooth', size: 'HEAD', face: 15 }); await new Promise(r => setTimeout(r, 300));
-      const cv = h.canvas, c2 = document.createElement('canvas'); c2.width = c2.height = 64;
-      c2.getContext('2d').drawImage(cv, cv.width * 0.40, cv.height * 0.17, cv.width * 0.2, cv.height * 0.2, 0, 0, 64, 64);
-      const url = c2.toDataURL(); h.dispose(); const b = $('#brand img'); if (b) b.src = url; api.invoke('brandIcon', url);
-    } catch {} host.remove();
+    if (!buf || headFor === key) return; headFor = key;
+    const url = await headShot(buf, 96); if (!url) return;
+    const b = $('#brand img'); if (b) b.src = url; window.BBHead = url; document.dispatchEvent(new CustomEvent('bb-head', { detail: url })); api.invoke('brandIcon', url);
   }
+  window.headShot = headShot;
   window.mountFeChar = mountFeChar; window.unmountFeChar = unmountFeChar; window.brandHead = brandHead;
 
   // ---------- Today: My character card ----------
@@ -205,6 +255,7 @@
   function applyLayout(L) {
     if (!mods) return;
     const seen = new Set(); L = (L || DEF).map(x => (x.id === 'daily' || x.id === 'weekly' || x.id === 'chores') ? { ...x, id: 'timers' } : x) // 0.15.0: chores live in the Timers card now.filter(x => !seen.has(x.id) && seen.add(x.id));
+    window.BBPanels?.ensure(L); // 0.17.0: panels you added (a skill, a boss, raids, clues...) are made before they're placed
     for (const x of L) { const m = mods.querySelector(`.mod[data-id="${x.id}"]`); if (!m) continue; m.dataset.w = x.w; m.hidden = !!x.hidden; m.querySelector('[data-mwide]').textContent = x.w === 2 ? 'Width: full' : 'Width: half'; mods.appendChild(m); }
     paintHidden();
   }
@@ -230,15 +281,17 @@
       saveLayout();
     }, true);
     let dragEl = null;
-    [...mods.children].forEach(m => {
-      const g = m.querySelector('.grip'); g.draggable = true;
+    const bindMod = (m) => {
+      const g = m.querySelector('.grip'); if (!g || g.draggable) return; g.draggable = true;
       g.addEventListener('dragstart', (e) => { dragEl = m; m.classList.add('drag'); e.dataTransfer.setData('text/plain', m.dataset.id); });
       g.addEventListener('dragend', () => { m.classList.remove('drag'); dragEl = null; });
       m.addEventListener('dragover', (e) => { if (!dragEl || dragEl === m) return; e.preventDefault(); m.classList.add('over'); });
       m.addEventListener('dragleave', () => m.classList.remove('over'));
       m.addEventListener('drop', (e) => { e.preventDefault(); m.classList.remove('over'); if (!dragEl || dragEl === m) return; const r = m.getBoundingClientRect();
         const after = (e.clientY - r.top) > r.height / 2 || (e.clientX - r.left) > r.width / 2; mods.insertBefore(dragEl, after ? m.nextSibling : m); saveLayout(); });
-    });
+    };
+    [...mods.children].forEach(bindMod);
+    window.BBMods = { bindMod, save: saveLayout, paintHidden };
   }
 
   // ---------- Character tab: make him ----------
@@ -372,7 +425,7 @@
   R.char = (v) => { if (!v) return; V = v; todayFe(); charCard(); if (charOpen()) paintEq(); window.Buddy?.onChar?.(v); };
   Promise.all([api.invoke('char'), api.invoke('charIcons')]).then(([v, icons]) => { ICONS = icons || {}; R.char(v); onIronSub(curSub()); window.Buddy?.paint(); });
   // 0.16.0: what the Buddy page (buddy.js) draws with
-  window.BuddyParts = { get V() { return V; }, get CL() { return CL; }, get ICONS() { return ICONS; }, appOverview, appSkills, appBosses, appClog, clueTiers, ic, iname, hm, cap, SK, pbar, female, gearAll, opened, findsN, nowLine, charTab, paintEq, paintOutfits };
+  window.BuddyParts = { gameClog, get V() { return V; }, get CL() { return CL; }, get ICONS() { return ICONS; }, appOverview, appSkills, appBosses, appClog, clueTiers, ic, iname, hm, cap, SK, pbar, female, gearAll, opened, findsN, nowLine, charTab, paintEq, paintOutfits };
   const oldAcc = R.account; R.account = (v) => { oldAcc?.(v); todayFe(); };
   todayFe();
   setTimeout(() => window.TodayAvatar?.remount?.(), 50);

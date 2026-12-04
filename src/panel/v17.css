@@ -1,0 +1,120 @@
+/* 0.17.0 readability pass (see v17.js). Game-font text at the font's true size, never fake-bold, with the game's 1px shadow. */
+:root{--gf-b:"RS Bold 12","RuneScape UF","Segoe UI",sans-serif;--gf-p:"RS Plain 12","RuneScape UF","Segoe UI",sans-serif;--gf-s:"RS Plain 11","RuneScape UF","Segoe UI",sans-serif}
+body{font-synthesis:none}
+[data-gf]{font-weight:400!important;letter-spacing:0!important;-webkit-font-smoothing:none;font-kerning:none}
+[data-gf=b32]{font-family:var(--gf-b)!important;font-size:32px!important;line-height:32px!important;text-shadow:2px 2px 0 #000!important}
+[data-gf=b16]{font-family:var(--gf-b)!important;font-size:16px!important;line-height:18px!important;text-shadow:1px 1px 0 #000!important}
+[data-gf=p16]{font-family:var(--gf-p)!important;font-size:16px!important;line-height:18px!important;text-shadow:1px 1px 0 #000!important}
+[data-gf=s12]{font-family:var(--gf-s)!important;font-size:12px!important;line-height:14px!important;text-shadow:1px 1px 0 #000!important}
+[data-gf=sans]{font-family:"Segoe UI",system-ui,sans-serif!important;font-weight:700!important;text-shadow:none!important}
+/* the old fallback font (before the game fonts are read) is drawn 1px lower; keep its true size too */
+body:not(.gfb) [data-gf=b16],body:not(.gfb) [data-gf=b32]{font-family:"RuneScape UF","Segoe UI",sans-serif!important}
+/* dark text on light buttons doesn't take a black shadow */
+button:not(.ghost)[data-gf],.btn[data-gf],.ncount[data-gf],.pill[data-gf]{text-shadow:none!important}
+button[data-gf]{padding-top:3px;padding-bottom:3px}
+/* labels under numbers wrap instead of being cut off (xp gai…, Craft…) */
+.fe-wk .wkg span,.fe-wk .wkg b,.tiles .tile span,.bd-tiles span{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
+.fe-wk .wkg>div{min-width:0;padding-left:4px;padding-right:4px}
+/* contrast: quiet text and chips read at 4.5:1 or better on the brown cards */
+body.osrs .muted,body.osrs small,body.osrs .eyebrow{color:#cfc2ad}
+.chip,.pill{color:#e8dcc6}
+.pill.ok,.status.ok,.conn-st.ok{color:#b9f0b5}
+
+/* ---------- big numbers get room; the This week tiles fit their words ---------- */
+.fe-stats{gap:10px 14px!important;grid-template-columns:repeat(auto-fit,minmax(78px,1fr))!important}
+.wkg{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+.wkg b,.wkg span{word-break:keep-all;overflow-wrap:normal}
+
+/* ---------- half window: the character box only as tall as the top half, the rest of the card below it ---------- */
+@media (max-width:1100px){
+  #q-iron.fe{grid-template-columns:200px minmax(0,1fr)!important;grid-template-rows:auto auto auto auto}
+  #q-iron.fe>.fe-stage{grid-row:1!important;grid-column:1!important;min-height:0!important;height:auto!important;border-bottom:1px solid var(--line)}
+  #q-iron.fe>.fe-info{display:contents!important}
+  #q-iron .fe-a{grid-row:1;grid-column:2;padding:16px 20px 14px;border-bottom:1px solid var(--line)}
+  #q-iron .fe-b{grid-row:2;grid-column:1/-1;padding:14px 20px!important;border-left:0!important}
+  #q-iron .fe-a2{grid-row:3;grid-column:1/-1;padding:0 20px 12px}
+  #q-iron .fe-b2{grid-row:4;grid-column:1/-1;padding:0 20px 16px!important;border-left:0!important}
+  #q-iron .fe-b2:empty{display:none}
+  #fe2{grid-template-columns:200px minmax(0,1fr)!important}
+  #fe2>.info2{display:contents!important}
+  #fe2-slot{grid-row:1;grid-column:1;min-height:0!important;border-bottom:1px solid var(--line)}#fe2-slot .fe-stage{min-height:200px!important}
+  #fe2 .top2{grid-row:1;grid-column:2;flex-direction:column;align-items:flex-start;justify-content:center;padding:18px 20px 0;align-self:start}
+  #fe2 .goal{grid-row:1;grid-column:2;align-self:end;margin:0 20px 18px}
+  #fe2 .tiles{grid-row:2;grid-column:1/-1;padding:14px 20px 16px;grid-template-columns:repeat(4,minmax(0,1fr))!important;border-top:1px solid var(--line)}
+  #fe2-slot{border-bottom:0}
+}
+@media (max-width:900px){#fe2 .tiles{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+#tab-iron .wkg b,#tab-iron .wkg span,#tab-buddy .wkg b,#tab-buddy .wkg span{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;word-break:keep-all}
+.tile b{overflow-wrap:anywhere}
+
+/* ---------- sidebar: his head bigger, centred, sharp; the menu can shrink to icons ---------- */
+.brand img{width:44px!important;height:44px!important;border-radius:10px!important;image-rendering:auto!important;object-fit:cover;background:radial-gradient(circle at 50% 60%,#5a3f28 0%,#2a1f19 75%)!important;box-shadow:inset 0 0 0 1px rgba(0,0,0,.4)}
+aside{position:relative;transition:width .15s}
+.navmin{all:unset;cursor:pointer;position:absolute;right:8px;top:24px;width:24px;height:24px;border-radius:6px;display:none;align-items:center;justify-content:center;color:var(--muted)}
+aside:hover .navmin,.navmin:focus-visible{display:flex}.navmin:hover{background:rgba(255,255,255,.08);color:var(--ink)}
+body.navmini aside{width:64px!important;padding-left:8px!important;padding-right:8px!important}
+body.navmini .brand>div,body.navmini .nlabel,body.navmini .searchbtn span,body.navmini .searchbtn kbd,body.navmini .morelabel,body.navmini .foot,body.navmini #nav-health-text,body.navmini .healthpill small{display:none!important}
+body.navmini .brand{justify-content:center;padding:4px 0}body.navmini nav button,body.navmini .searchbtn{justify-content:center;padding-left:0!important;padding-right:0!important;position:relative}
+body.navmini nav button .ncount{position:absolute;top:0;right:2px;font-size:10px;line-height:15px;padding:0 4px}
+body.navmini .sidefoot{flex-direction:column}body.navmini .healthpill{justify-content:center;padding:8px 0}
+body.navmini .navmin{display:flex;position:static;margin:6px auto 0;transform:scaleX(-1)}
+
+/* ---------- Today: the buddy card (his head, his level, what he's doing); the whole card opens Buddy ---------- */
+#nowcard{cursor:pointer}#nowcard:hover{filter:brightness(1.06)}
+.np2{display:grid;grid-template-columns:auto minmax(0,1.2fr) minmax(0,1fr);gap:18px;align-items:center}
+.np-head{position:relative;width:88px;height:88px;border-radius:10px;background:radial-gradient(circle at 50% 62%,#6a4a2c 0%,#2f231b 72%);box-shadow:inset 0 0 0 2px #000,inset 0 0 0 3px #5a4c3a;overflow:hidden}
+.np-head img{width:100%;height:100%;object-fit:cover}.np-head.nohead img{width:44px;height:44px;margin:22px;object-fit:contain;image-rendering:pixelated}
+.np-lv{position:absolute;right:3px;bottom:2px;font:16px var(--gf-b);color:#ff0;text-shadow:1px 1px 0 #000}
+.np-who{display:flex;align-items:baseline;gap:10px;margin-bottom:8px}.np-who b{font-size:18px;color:var(--osrs-y,#ff0)}
+.np-st{font-size:12px;color:#cfc2ad}.np-st.live{color:#0dc10d}
+.np-sk{display:flex;gap:10px;align-items:center}.np-sk img{width:26px;height:26px}.np-sk>div{flex:1;min-width:0}
+.np-skt{display:flex;justify-content:space-between;gap:8px;margin-bottom:3px}.np-skt span:last-child{color:#cfc2ad}
+.np-farm{margin-top:8px;color:#cfc2ad}.np-farm .ok{color:#0dc10d}
+.np-b .np-clue{margin-top:8px}
+@media (max-width:860px){.np2{grid-template-columns:auto minmax(0,1fr)}.np2 .np-b{grid-column:1/-1}}
+
+/* ---------- Needs you: one quiet line when everything is fine ---------- */
+.card.needs.calm{padding-top:10px!important;padding-bottom:10px!important}
+.card.needs.calm .needs-head{margin:0;border:0;padding:0}
+.card.needs.calm #needs{display:none}
+.card.needs.calm .needs-head::after{content:attr(data-calm);flex:1;order:2;color:#0dc10d;margin-left:12px}
+.card.needs.calm #needs-sub{display:none}
+.card.needs .needs-tog{all:unset;cursor:pointer;color:var(--muted);padding:0 6px;order:4}
+
+/* a section you were sent to blinks once */
+.card.flash{animation:bbflash 1.2s ease-out}@keyframes bbflash{0%{box-shadow:0 0 0 3px #ff981f}100%{box-shadow:0 0 0 0 transparent}}
+
+/* ---------- panels you add to Today ---------- */
+.pcard{cursor:pointer}.pcard:hover{filter:brightness(1.06)}
+.pp-big{display:flex;align-items:baseline;gap:8px;margin:2px 0 8px}.pp-big b{font:32px/32px var(--gf-b);color:#ff981f;text-shadow:2px 2px 0 #000}.pp-big span{color:#cfc2ad}
+.pp-kv{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:4px 10px;margin-top:8px}.pp-kv span{color:#cfc2ad}.pp-kv b{text-align:right}.pp-kv b.g,.pp-tiers b.g{color:#0dc10d}
+.pp-row{display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:center;padding:4px 0;border-top:1px solid rgba(0,0,0,.25)}.pp-row img{max-width:22px;max-height:22px;margin:auto}
+.pp-tiers{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:6px;margin-bottom:6px}.pp-tiers>div{background:rgba(0,0,0,.22);border-radius:6px;padding:4px 6px;text-align:center}.pp-tiers b{display:block;color:#ff981f}.pp-tiers span{color:#cfc2ad}
+.pp-tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px 12px;margin-top:8px}.pp-tabs>div{display:grid;grid-template-columns:1fr auto;gap:2px 6px}.pp-tabs .pb{grid-column:1/-1}
+.pp-pets{display:flex;flex-wrap:wrap;gap:4px}.pp-pets span{background:rgba(0,0,0,.22);border-radius:6px;padding:2px 6px}
+.pp-sub{margin-top:8px;color:#cfc2ad}
+.pp-dia{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 12px;margin-top:8px}.pp-dia>div{display:flex;align-items:center;gap:3px}.pp-dia span{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.pp-dia i{width:10px;height:10px;border:1px solid #000;background:#3a0000}.pp-dia i.part{background:#a3970d}.pp-dia i.ok{background:#0dc10d}
+.pp-sheet{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.55);display:flex;align-items:flex-start;justify-content:center;padding-top:60px}
+.pp-box{width:min(760px,92vw);max-height:78vh;display:flex;flex-direction:column;background:#3e3529;border:2px solid #000;outline:2px solid #5a4c39;border-radius:6px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.pp-hd{display:flex;gap:10px;align-items:center;padding:12px 14px;border-bottom:1px solid rgba(0,0,0,.4)}.pp-hd b{color:#ff981f;white-space:nowrap}.pp-hd input{flex:1}
+.pp-list{overflow:auto;padding:6px 14px 14px}.pp-gh{color:#ff981f;margin:12px 0 6px}
+.pp-items{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px}
+.pp-it{all:unset;cursor:pointer;display:grid;grid-template-columns:24px 1fr;grid-template-rows:auto auto;column-gap:8px;align-items:center;background:rgba(0,0,0,.25);border:1px solid rgba(0,0,0,.45);border-radius:6px;padding:6px 8px;color:#ff981f}
+.pp-it img{grid-row:1/3;max-width:24px;max-height:24px;margin:auto}.pp-it small{color:#cfc2ad}.pp-it:hover{background:rgba(255,255,255,.06)}.pp-it.on{opacity:.55;cursor:default}
+.pinr{margin-left:auto}.bo{position:relative}.bopin{position:absolute;right:6px;bottom:6px;display:none}.bo:hover .bopin{display:block}
+
+/* ---------- Settings › Appearance: the skin dropdown ---------- */
+.skrow{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.skdd{position:relative;width:min(380px,100%)}
+.skdd .mini{width:54px;height:34px;border-radius:5px;position:relative;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.5)}
+.skdd .mini i{position:absolute;left:6px;right:6px;top:6px;height:9px;border-radius:2px}.skdd .mini u{position:absolute;left:6px;width:18px;bottom:6px;height:6px;border-radius:2px}
+.skdd .skt{display:flex;flex-direction:column;min-width:0;text-align:left}.skdd .skt small{color:#cfc2ad}
+.skcur{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:flex;gap:12px;align-items:center;padding:6px 12px 6px 6px;background:rgba(0,0,0,.28);border:1px solid rgba(0,0,0,.55);border-radius:8px}
+.skcur:hover{background:rgba(0,0,0,.38)}.skcur .caret{margin-left:auto;color:#cfc2ad}
+.sklist{display:none;position:absolute;z-index:30;left:0;right:0;top:calc(100% + 4px);background:#2b2419;border:1px solid #000;outline:1px solid #5a4c39;border-radius:8px;padding:4px;box-shadow:0 14px 40px rgba(0,0,0,.55);max-height:420px;overflow:auto}
+.skdd.open .sklist{display:block}
+.sklist button{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:flex;gap:12px;align-items:center;padding:5px 8px 5px 5px;border-radius:6px}
+.sklist button:hover,.sklist button.on{background:rgba(255,152,31,.14)}.sklist button.on .skt b{color:#ff981f}.sklist .soon{opacity:.5;cursor:default}.sklist .soon .mini{display:flex;align-items:center;justify-content:center;color:#cfc2ad;background:transparent;border:1px dashed #5a4c39}
+/* the character keeps his shape in any size of box: a short half-window box shows all of him, smaller */
+.fe-stage .char3d canvas{object-fit:contain!important}

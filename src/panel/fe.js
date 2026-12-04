@@ -86,7 +86,7 @@
   }
 
   // ---------- Skills ----------
-  let sel = null, view = 'grid', sort = 'game';
+  let sel = null, view = 'table', sort = 'game'; // 0.17.0: the table is the default
   function skills(v) {
     const L = [...v.skills].sort(sort === 'level' ? (a, b) => a.xp - b.xp : sort === 'to99' ? (a, b) => (a.level >= 99) - (b.level >= 99) || a.to99 - b.to99 : sort === 'xp' ? (a, b) => b.xp - a.xp : sort === 'rank' ? (a, b) => (a.rank || 9e9) - (b.rank || 9e9) : (a, b) => ORDER.indexOf(a.skill) - ORDER.indexOf(b.skill));
     if (!sel || !v.skills.some(s => s.skill === sel)) sel = (v.gains?.week?.skills?.[0]?.skill) || L.find(s => s.level < 99)?.skill || L[0]?.skill;
