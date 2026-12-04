@@ -7,7 +7,7 @@
 Rebuild (in any scratch folder):
 
 ```
-npm i osrscachereader@1.1.3 esbuild@0.24.0
+npm i osrscachereader@1.1.3 esbuild@0.24.0 lodash gl-matrix
 python3 <repo>/tools/osrs/patch.py
 cp <repo>/tools/osrs/bake.src.mjs .
 npx esbuild bake.src.mjs --bundle --platform=node --format=cjs --minify --legal-comments=eof --banner:js="/* (see osrs-bake.js header) */" \

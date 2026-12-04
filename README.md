@@ -5,9 +5,16 @@ cheers you on (with a lot of ironman advice), and keeps an eye on The Burrow: Je
 (It used to be called Bidoof Buddy. Your settings and keys carry over.)
 
 ## Install it
-Run **Burrow-Buddy-Setup-0.15.0.exe** (no admin needed). It replaces Bidoof Buddy if you have it, adds a desktop and Start menu shortcut and keeps your settings and keys.
+Run **Burrow-Buddy-Setup-0.18.0.exe** (no admin needed). It replaces Bidoof Buddy if you have it, adds a desktop and Start menu shortcut and keeps your settings and keys.
 First run asks if you run the server or are a clanmate. Clanmates get the lite edition (clan events, ironman timers, pep talks, and a single "is The Burrow up?" light).
 Uninstall from Windows Settings → Apps. start.bat still works too.
+
+## New in 0.18.0: Spaces
+
+- **Spaces.** The character boxes open up into a little 3D scene: a floor, a sky, decorations and your pets walking about, with the name, numbers and week tiles on top (the tiles are 50% see-through glass). In a full window your account's Space fills the card up to the divider; in a half window it covers the character, name and top numbers, and the Max cape, Quests, Diaries and Collection log rows stay on the plain card. Your buddy gets one on the Today Now playing card and on the Buddy page.
+- **Earn them.** 17 floors, 10 skies and 70 decorations. Your Space unlocks from your real account (WOM, WikiSync, TempleOSRS): 100 Fight Caves kc gives Lava, 500 Wintertodt gives Frozen ice, and so on. Your buddy's Space unlocks from what he does in the app, and his kill-count goals are half of yours. New unlocks get a "Space unlocked!" popup and a Moment you can share.
+- **The house's own art.** Trophy displays, mounted capes, portals and the whole player-owned house garden (trees, plants, flowers, fountains, pools, topiaries, benches, spirit tree, fairy ring, obelisk), unlocked by the Construction level to build them. Floors are the game's own tile textures, read from your game files like your character.
+- **Edit Space.** Hover the card for Edit Space (or right-click it): Floors, Skies, Decorations (up to 5 spots) and Pets (up to 6). Click a locked one to preview it on the card. Settings › Appearance turns either Space off.
 
 ## New in 0.17.0: sharp text, cleaner gear, your Today
 

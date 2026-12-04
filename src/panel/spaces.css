@@ -1,0 +1,66 @@
+/* 0.18.0 Spaces: the 3D scene behind the character cards. The text sits on top; tiles turn to 50% glass. */
+.has-space{position:relative}
+.space-l{position:absolute;z-index:0;overflow:hidden;pointer-events:none;border-radius:inherit}
+.space-l .sky{position:absolute;inset:0;z-index:0;background-size:cover;background-position:center}
+.space-l .sky .ov{position:absolute;inset:0;image-rendering:pixelated;background-repeat:repeat;opacity:.9;-webkit-mask-image:linear-gradient(#000 30%,transparent 70%);mask-image:linear-gradient(#000 30%,transparent 70%)}
+.space-l .sky .ov.a1{animation:sp-drift 30s linear infinite}.space-l .sky .ov.a2{animation:sp-rain 1.2s linear infinite}
+@keyframes sp-drift{to{background-position:0 -240px}}@keyframes sp-rain{to{background-position:-40px 244px}}
+body.calm .space-l .sky .ov{animation:none}
+.space-l canvas.space3d{position:absolute;inset:0;z-index:1;display:block}
+/* everything else in the card sits above the scene */
+.has-space>*:not(.space-l),.has-space>.fe-info>*{position:relative;z-index:1}
+.has-space>.acctsw{position:absolute;z-index:4}
+.sp-edit{position:absolute!important;z-index:5!important;left:8px;top:8px;background:rgba(0,0,0,.6);color:#fff;border:1px solid rgba(255,255,255,.25);opacity:0;transition:opacity .15s}
+.has-space:hover>.sp-edit,.sp-edit.on,.sp-edit:focus-visible{opacity:1}
+.sp-pv{position:absolute!important;z-index:5!important;left:50%;transform:translateX(-50%);bottom:8px;background:rgba(0,0,0,.78);border:1px solid var(--accent);color:#ffd28a;font-size:12.5px;padding:4px 10px;border-radius:6px;display:none;white-space:nowrap;max-width:96%;overflow:hidden;text-overflow:ellipsis}
+.sp-pv.on{display:block}.sp-pv button{margin-left:8px}
+/* glass: 50% see-through */
+.has-space .wkg>div,.has-space .np-g>div,.has-space .bd-sess .g>div{background:rgba(18,14,10,.5)!important;border:1px solid rgba(0,0,0,.6);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);backdrop-filter:blur(1.5px)}
+.has-space .fe-name,.has-space .fe-stats,.has-space .wkh,.has-space .np-who,.has-space .np-skt,.has-space .np-farm,.has-space .np-h{text-shadow:1px 1px 0 #000,0 0 6px rgba(0,0,0,.7)}
+.has-space .fe-tag{background:rgba(0,0,0,.45)}
+/* Today account card: the stage and the left half become see-through */
+#q-iron.has-space>.fe-stage{background:none!important;border-right-color:transparent}
+#q-iron.has-space>.fe-stage>.char3d{display:none}
+#q-iron.has-space>.fe-stage.has-custom>.char3d{display:block}
+#q-iron.has-space>.fe-stage:has(.char3d.failed){background:none!important}#q-iron.has-space .fe-fallback{display:none!important}
+#q-iron.has-space[data-space=half]>.fe-stage,#q-iron.has-space[data-space=half] .fe-a{border-bottom-color:rgba(0,0,0,.6)!important}
+#q-iron.has-space[data-space=full] .fe-b,#q-iron.has-space[data-space=full] .fe-b2{background:var(--card)}
+#q-iron.has-space[data-space=half] .fe-b,#q-iron.has-space[data-space=half] .fe-a2,#q-iron.has-space[data-space=half] .fe-b2{background:var(--card)}
+#q-iron.has-space[data-space=half] .fe-a2 .wkg>div{background:var(--card2)!important;border:0;box-shadow:none;backdrop-filter:none}
+/* the buddy's Now playing card: he stands where the head picture was */
+#nowcard.has-space{overflow:hidden}
+#nowcard.has-space .np-head{background:none;box-shadow:none;width:110px;height:150px;align-self:stretch}
+#nowcard.has-space .np-head img{visibility:hidden}
+#nowcard.has-space .np-b{background:rgba(18,14,10,.5);border-radius:6px;padding:6px 8px}
+/* the Buddy page top card */
+.bdhero.has-space{overflow:hidden}
+.bdhero.has-space .bd-stage{background:none}.bdhero.has-space .bd-stage canvas{visibility:hidden}
+.bdhero.has-space .bd-sess,.bdhero.has-space .bd-info .recent,.bdhero.has-space .bd-info>.ch{background:rgba(18,14,10,.5);border-radius:6px}
+/* Edit Space */
+.sp-ed{margin:-6px 0 14px;padding:10px 12px 12px}
+.sp-ed .sp-eh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}.sp-ed .sp-eh>b{color:var(--osrs-o,#ff981f)}
+.sp-ed .sp-tabs{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+.sp-ed .sp-tabs button{background:#3a3127;color:#e6dccb;border:1px solid #000;border-radius:4px 4px 0 0;padding:3px 10px;font-size:12px;cursor:pointer}
+.sp-ed .sp-tabs button.on{background:#5a4c39;color:var(--osrs-o,#ff981f)}
+.sp-ed .sp-hint{color:var(--muted);font-size:12.5px;margin:0 0 8px}
+.sp-ed .sp-gh{color:var(--accent);font-weight:600;margin:10px 0 6px}.sp-ed .sp-gh small{color:var(--muted);font-weight:400}
+.sp-ed .sp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px}
+.sp-ed .sp-it{position:relative;background:#2f281f;border:1px solid #000;box-shadow:inset 0 0 0 1px #57493a;border-radius:3px;padding:5px;cursor:pointer;text-align:center}
+.sp-ed .sp-it:hover,.sp-ed .sp-it:focus-visible{box-shadow:inset 0 0 0 1px var(--accent);outline:none}.sp-ed .sp-it.on{box-shadow:inset 0 0 0 2px #ff0;background:#3d3426}
+.sp-ed .sp-pic{height:62px;display:flex;align-items:center;justify-content:center;margin-bottom:3px}.sp-ed .sp-pic img{max-height:62px;max-width:100%}
+.sp-ed .sp-pic .sp-ld{width:18px;height:18px;border:2px solid #57493a;border-top-color:var(--accent);border-radius:50%;animation:sp-spin 1s linear infinite}
+@keyframes sp-spin{to{transform:rotate(360deg)}}
+.sp-ed .sp-sw{width:100%;height:62px;border:1px solid #000;image-rendering:pixelated;background-size:32px 32px;margin-bottom:3px}
+.sp-ed .sp-n{font-size:12.5px;color:#fff;text-shadow:1px 1px 0 #000;line-height:1.2}
+.sp-ed .sp-r{font-size:11px;color:var(--muted);line-height:1.25;margin-top:2px}.sp-ed .sp-pb{height:4px;background:#000;margin-top:3px}.sp-ed .sp-pb i{display:block;height:100%;background:#d18b1b}
+.sp-ed .sp-it.lock .sp-pic,.sp-ed .sp-it.lock .sp-sw{filter:grayscale(.85) brightness(.55)}.sp-ed .sp-it.lock .sp-n{color:#a49580}
+.sp-ed .sp-lk{position:absolute;z-index:2;right:4px;top:4px;font-size:10px;background:rgba(0,0,0,.7);color:#ffcf6a;border-radius:3px;padding:0 4px}
+.sp-ed .sp-tick{position:absolute;z-index:2;left:4px;top:4px;min-width:14px;height:14px;border-radius:3px;background:#ff0;color:#000;font:bold 11px/14px system-ui;padding:0 2px}
+/* right-click menu */
+.sp-menu{position:fixed;z-index:9000;background:#5d5447;border:1px solid #000;box-shadow:inset 0 0 0 1px #726451,0 4px 14px rgba(0,0,0,.5);padding:3px;display:flex;flex-direction:column;min-width:150px}
+.sp-menu button{background:none;border:0;color:#fff;text-align:left;padding:4px 10px;font-size:12.5px;cursor:pointer;text-shadow:1px 1px 0 #000}.sp-menu button:hover{background:#000;color:#ff0}
+/* "Space unlocked!" like the game's collection log popup */
+.sp-pop{position:fixed;z-index:9001;left:50%;transform:translateX(-50%);min-width:260px;background:#3e3529;border:2px solid #000;box-shadow:inset 0 0 0 1px #6f6150,0 6px 20px rgba(0,0,0,.5);padding:8px 18px;text-align:center;cursor:pointer;transition:opacity .6s;animation:sp-in .3s ease-out}
+.sp-pop.go{opacity:0}.sp-pop .t{font:16px var(--gf-b,system-ui);color:#ff981f;text-shadow:1px 1px 0 #000}.sp-pop .b{font:16px var(--gf,system-ui);color:#fff;text-shadow:1px 1px 0 #000;margin-top:2px}
+.sp-pop .s{font-size:12px;color:#cfc2ad;margin-top:2px}
+@keyframes sp-in{from{transform:translate(-50%,-12px);opacity:0}}

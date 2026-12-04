@@ -110,4 +110,4 @@ function beamUnlocks({ count99 = 0, real99 = 0, rareFinds = 0, pets = 0 } = {}) 
   store.set('extras.beam', st); return u;
 }
 
-module.exports = { CAPES, capeEmote, withCape, npcModel, beamModel, pets, followerList, EVENTS, pickEvent, reward, beamUnlocks, ITEM_IDS, OUTFITS };
+module.exports = { built, CAPES, capeEmote, withCape, npcModel, beamModel, pets, followerList, EVENTS, pickEvent, reward, beamUnlocks, ITEM_IDS, OUTFITS };

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Burrow Buddy</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://cdn.discordapp.com https://image.tmdb.org https://oldschool.runescape.wiki; media-src 'self' data:; style-src 'self' 'unsafe-inline'">
-<link rel="stylesheet" href="panel.css"><link rel="stylesheet" href="v17.css"></head>
+<link rel="stylesheet" href="panel.css"><link rel="stylesheet" href="v17.css"><link rel="stylesheet" href="spaces.css"></head>
 <body>
 <aside>
   <button class="brand" id="brand" type="button" title="Today"><img src="../assets/tray/tray32.png" alt=""><div><b>Burrow Buddy</b><small id="brand-sub">Life is good here.</small></div></button>
@@ -560,6 +560,7 @@
           <label>OSRS font</label><select id="ui-font"><option value="game">Numbers, and all of your account page</option><option value="num">Numbers only</option><option value="all">Everywhere</option><option value="off">Off</option></select>
           <label>Clan banners</label><label class="check" style="margin:0"><input type="checkbox" id="ui-banners"> Show the picture strips on Clan pages</label>
           <label>Reduce motion</label><label class="check" style="margin:0"><input type="checkbox" id="ui-calm"> Stop the 3D spin, aura and dances in the panel</label>
+          <label>Spaces</label><div><label class="check" style="margin:0"><input type="checkbox" id="sp-on-ig" checked> Your account's Space on Today</label><label class="check" style="margin:4px 0 0"><input type="checkbox" id="sp-on-bd" checked> Your buddy's Space (Today and Buddy)</label></div>
           <label>Text size</label><select id="ui-text"><option value="small">Smaller</option><option value="normal">Normal</option><option value="large">Larger</option></select>
           <label>Tray icon</label><label class="check" style="margin:0"><input type="checkbox" id="ui-popover"> Left-click shows a small Needs you window (off opens the full panel)</label>
           <label>Window</label><div class="muted">Burrow Buddy remembers where you put the panel and how big it was.</div>
@@ -598,6 +599,7 @@
 <script src="clan-guide.js"></script>
 <script src="vendor/char3d.js"></script>
 <script src="../renderer/mascot3d.js"></script>
+<script src="../renderer/space3d.js"></script>
 <script src="../renderer/itemicon.js"></script>
 <script src="icons.js"></script>
 <script src="panel.js"></script>
@@ -613,4 +615,5 @@
 <script src="browser.js"></script>
 <script src="buddy.js"></script>
 <script src="v17.js"></script>
+<script src="spaces.js"></script>
 </body></html>
