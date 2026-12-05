@@ -358,6 +358,47 @@
       + `<section class="card"><div class="ch"><h3>Latest</h3></div>${b.recent.map(r => `<div class="row"><div class="tx"><b>${esc(r.text)}</b></div><span class="w">${agoS(r.at)}</span></div>`).join('') || '<div class="empty">Nothing yet. Go get a level!</div>'}</section>`;
   }
 
+  // ---------- Hub (0.19.0): the smart home screen, sized for one thumb ----------
+  const SCN = [['movie', 'Movie night'], ['raid', 'Raid night'], ['bedtime', 'Bedtime'], ['leaving', 'Leaving']];
+  function hubTab() {
+    const h = S.hub; if (!h) return header('Smart home', 'Hub', 'Turn the Hub on in Settings › Hub on your PC.', { button: null });
+    const tm = (t) => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), who = (id) => (h.people.find(p => p.id === id) || {}).name || '';
+    const scenes = `<section class="card hubsc">${SCN.map(([id, n]) => `<button class="${h.scene?.id === id && Date.now() - h.scene.at < 6 * 3600e3 ? '' : 'g'}" data-hub='${esc(JSON.stringify({ op: 'scene', id }))}'>${esc(n)}</button>`).join('')}</section>`;
+    const rooms = h.rooms.map(r => `<section class="card"><div class="ch"><h3>${esc(r.name)}</h3></div>
+      ${r.lights.map(l => `<div class="row"><div class="tx"><b>${esc(l.name)}</b><small>${l.on ? `${l.bri}%` : 'Off'}</small></div><span class="acts">${l.on ? [15, 40, 100].map(b => `<button class="sm g" data-hub='${esc(JSON.stringify({ op: 'light', id: l.id, on: true, bri: b }))}'>${b}%</button>`).join('') : ''}<button class="sm ${l.on ? '' : 'g'}" data-hub='${esc(JSON.stringify({ op: 'light', id: l.id, on: !l.on }))}'>${l.on ? 'Off' : 'On'}</button></span></div>`).join('')}
+      ${r.chips.length ? `<div class="hubchips">${r.chips.map(([k, t]) => `<span class="pill ${k === 'ok' ? 'on' : k === 'bad' ? 'bad' : ''}">${esc(t)}</span>`).join('')}</div>` : ''}</section>`).join('');
+    const tvs = h.tvs.length ? `<section class="card"><div class="ch"><h3>TVs</h3></div>${h.tvs.map(t => `<div class="row"><div class="tx"><b>${esc(t.name)}</b><small>${t.on ? (t.playing ? `${t.playing.paused ? 'Paused' : 'Playing'} ${esc(t.playing.title)}` : 'On') : 'Standby'}</small></div><span class="acts">${t.playing ? `<button class="sm g" data-hub='${esc(JSON.stringify({ op: 'tvMedia', id: t.id, cmd: 'pause' }))}'>${t.playing.paused ? 'Play' : 'Pause'}</button>` : ''}<button class="sm ${t.on ? '' : 'g'}" data-hub='${esc(JSON.stringify({ op: 'tv', id: t.id, power: !t.on }))}'>${t.on ? 'Turn off' : 'Turn on'}</button></span></div>`).join('')}</section>` : '';
+    const c = h.cameras, cams = c.signedIn ? `<section class="card"><div class="ch"><h3>Cameras</h3><small>${c.armed ? 'armed' : 'disarmed'}</small><div class="r"><button class="sm ${c.armed ? 'g' : ''}" data-hub='${esc(JSON.stringify({ op: 'arm', on: !c.armed }))}'>${c.armed ? 'Disarm' : 'Arm'}</button></div></div>
+      ${c.list[0]?.img ? `<img class="hubshot" src="${esc(c.list[0].img)}" alt="">` : ''}
+      ${c.list.map(x => `<div class="row"><div class="tx"><b>${esc(x.name)}</b><small>${x.lastMotion ? `motion ${tm(x.lastMotion)}` : 'quiet'} · ${x.armed ? 'armed' : 'off'}</small></div><button class="sm g" data-hub='${esc(JSON.stringify({ op: 'snap', id: x.id }))}'>Snapshot</button></div>`).join('')}
+      <p class="foot2">Disarm asks for your PIN.</p></section>` : '';
+    const list = `<section class="card"><div class="ch"><h3>Shared list</h3><div class="r"><button class="sm" data-hubadd="list">Add</button></div></div>${h.list.map(x => `<div class="row" data-hub='${esc(JSON.stringify({ op: 'list', toggle: x.id }))}'><div class="tx"><b style="${x.done ? 'text-decoration:line-through;opacity:.5' : ''}">${esc(x.text)}</b>${x.who ? `<small>${esc(who(x.who))}</small>` : ''}</div><span class="w">${x.done ? '✓' : ''}</span></div>`).join('') || '<div class="empty">Nothing on the list.</div>'}</section>`;
+    const chores = `<section class="card"><div class="ch"><h3>Chores &amp; timers</h3><div class="r"><button class="sm" data-hubadd="chore">Add</button></div></div>
+      ${h.timers.map(t => `<div class="row"><div class="tx"><b>${esc(t.name)}</b><small>${t.endAt <= Date.now() ? 'done' : `done at ${tm(t.endAt)}`}</small></div><button class="sm g" data-hub='${esc(JSON.stringify({ op: 'timer', stop: t.id }))}'>Stop</button></div>`).join('')}
+      ${h.chores.map(x => `<div class="row" data-hub='${esc(JSON.stringify({ op: 'chore', toggle: x.id }))}'><div class="tx"><b style="${x.done ? 'text-decoration:line-through;opacity:.5' : ''}">${esc(x.text)}</b>${x.who ? `<small>${esc(who(x.who))}</small>` : ''}</div><span class="w">${x.done ? '✓' : ''}</span></div>`).join('') || (h.timers.length ? '' : '<div class="empty">All done.</div>')}</section>`;
+    const home = h.people.map(p => `${esc(p.name)} ${p.home === true ? 'home' : p.home === false ? 'out' : ''}`).join(' · ');
+    return header(`Hub${h.weather ? ` · ${h.weather.temp}° ${esc(h.weather.text.toLowerCase())}` : ''}`, 'Hub', home, { button: null }) + scenes + rooms + tvs + cams + list + chores;
+  }
+  async function hubDo(a) {
+    const risky = (a.op === 'arm' && a.on === false) || (a.op === 'scene' && a.id === 'leaving');
+    if (a.op === 'scene' && a.id === 'leaving') { const ok = await confirmSheet({ title: 'Leaving?', text: 'Turns off every light, both TVs and the PS4, and arms the cameras.', button: 'Next' }); if (!ok) return; }
+    if (risky) {
+      const r = await confirmSheet({ title: 'Type your PIN', text: a.op === 'arm' ? 'Disarming the cameras needs your PIN.' : 'Leaving needs your PIN.', extra: '<input class="pin" type="password" inputmode="numeric" maxlength="8" data-val autocomplete="off">', button: 'OK' });
+      if (!r || !r.value) return; return act('home', { a, pin: r.value });
+    }
+    return act('home', { a }, a.op === 'list' || a.op === 'chore');
+  }
+  async function hubAdd(kind) {
+    const el = sheet(`<h3>${kind === 'list' ? 'Add to the list' : 'Add a chore or a timer'}</h3><input id="ha-t" maxlength="80" placeholder="${kind === 'list' ? 'Milk, batteries…' : 'Trash out, laundry…'}">
+      ${kind === 'chore' ? '<label for="ha-m">Minutes (for a timer, leave empty for a chore)</label><input id="ha-m" inputmode="numeric" maxlength="4">' : ''}
+      <label for="ha-w">Who</label><select id="ha-w"><option value="">Anyone</option>${(S.hub?.people || []).map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select>
+      <button class="big" data-yes>Add</button><button class="big g" data-no>Cancel</button>`);
+    el.querySelector('#ha-t').focus();
+    el.querySelector('[data-no]').onclick = closeSheet; $('#sheet-root [data-close]').onclick = closeSheet;
+    el.querySelector('[data-yes]').onclick = () => { const text = $('#ha-t').value.trim(), who = $('#ha-w').value || null, mins = +($('#ha-m')?.value || 0); if (!text) return; closeSheet();
+      act('home', { a: kind === 'list' ? { op: 'list', add: text, who } : mins > 0 ? { op: 'timer', add: text, mins, who } : { op: 'chore', add: text, who, repeat: 'once' } }); };
+  }
+
   // ---------- Activity ----------
   const CAT = { health: 'burrow', jellyseerr: 'burrow', media: 'burrow', jellyfin: 'burrow', stream: 'burrow', system: 'burrow', clan: 'clan', discord: 'clan', wom: 'clan', iron: 'fe', account: 'fe', fe: 'fe', phone: 'phone' };
   function feedIcon(a) {
@@ -388,17 +429,17 @@
     const f = S.font || 'game';
     if (window.BBSkin && S.skin !== document.documentElement.dataset.skin) BBSkin.apply(document, S.skin || 'classic'); // 0.10.0: same skin as the PC
     document.body.classList.toggle('osrs', f !== 'off'); document.body.classList.toggle('osrs-fe', f === 'game'); document.body.classList.toggle('osrs-all', f === 'all');
-    const tabs = S.owner ? ['today', 'fe', 'buddy', 'clan', 'burrow'] : ['today', 'fe', 'buddy', 'clan'];
+    const tabs = S.owner ? ['today', 'fe', 'buddy', 'clan', 'burrow', ...(S.hub ? ['hub'] : [])] : ['today', 'fe', 'buddy', 'clan'];
     if (view.tab !== 'activity' && !tabs.includes(view.tab)) view.tab = 'today';
     const sc = $('#screen'), keep = window.scrollY;
     if (document.activeElement?.matches?.('#screen input, #screen textarea, #screen select')) return; // don't redraw while typing
-    const html = { today, burrow, clan, fe, buddy, activity }[view.tab]();
+    const html = { today, burrow, clan, fe, buddy, activity, hub: hubTab }[view.tab]();
     sc.innerHTML = html; window.scrollTo(0, keep);
     const clanN = clanNeeds().length;
     // 0.16.0: the game first. Today, your account, your buddy, the clan, then The Burrow (owner only)
     const tb = [['today', 'Today', ic('home'), needsN() ? `<i class="tb-n">${needsN()}</i>` : ''], ['fe', S.fe?.rsn || 'Account', img(S.fe?.type === 'regular' ? 'clan/icons/hiscores.png' : 'clan/icons/ironman-helm.png'), ''],
       ['buddy', 'Buddy', img('fe/beaver.png'), S.buddy?.held?.length ? `<i class="tb-n">${S.buddy.held.length}</i>` : ''],
-      ['clan', 'Clan', img('clan/icons/clan-hub.png'), clanN && S.owner ? `<i class="tb-n">${clanN}</i>` : ''], ['burrow', 'The Burrow', ic('burrow'), S.health.down.length ? '<i class="tb-d"></i>' : '']].filter(([k]) => tabs.includes(k));
+      ['clan', 'Clan', img('clan/icons/clan-hub.png'), clanN && S.owner ? `<i class="tb-n">${clanN}</i>` : ''], ['burrow', 'The Burrow', ic('burrow'), S.health.down.length ? '<i class="tb-d"></i>' : ''], ['hub', 'Hub', ic('home'), '']].filter(([k]) => tabs.includes(k));
     $('#tabbar').innerHTML = tb.map(([k, l, i, b]) => `<a class="${view.tab === k ? 'on' : ''}" data-tab="${k}">${i}${b}<span>${esc(l)}</span></a>`).join('');
   }
   function go(where) {
@@ -501,6 +542,8 @@
 
   // ---------- taps ----------
   document.addEventListener('click', async (e) => {
+    const h = e.target.closest('[data-hub],[data-hubadd]');
+    if (h) { if (h.dataset.hubadd) return hubAdd(h.dataset.hubadd); try { return hubDo(JSON.parse(h.dataset.hub)); } catch { return; } }
     const t = e.target.closest('[data-tab],[data-go],[data-sub],[data-op],[data-need],[data-snooze],[data-restart],[data-req],[data-timer],[data-chore],[data-compose],[data-filter],[data-forget]');
     if (!t || t.disabled) return;
     if (t.dataset.tab) return go(t.dataset.tab);

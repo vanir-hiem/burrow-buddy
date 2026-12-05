@@ -82,7 +82,16 @@ const DEFAULTS = {
   twitch: { login: '' },
   wellness: { breakMinutes: 60, waterMinutes: 90, fangameApps: ['GameMaker.exe', 'Unity.exe'], bedtimeHour: 1 },
   clan: { birthdays: [], shoutoutHour: 10, overrides: {}, banners: {} }, // notion: { hubPage, todosDb } and posts: { ranking } can override the built-in IDs
-  iron: { choresReminderHour: 19, clogGoals: [], goals: [] }
+  iron: { choresReminderHour: 19, clogGoals: [], goals: [] },
+  // 0.19.0 Hub mode (Settings › Hub): the smart home screen on the TV above the desk. Secrets: hueKey, sonyPsk:<tv>,
+  // ps4Cred, blinkAuth (tokens only, never the password), calUrl:<person> (Google Calendar secret iCal addresses).
+  home: { enabled: false, display: null, nightAt: '00:30', view: 'household', care: true,
+    auto: { patioSun: true, lightsFollow: true, leftOn: true, ps4Nudge: true, welcome: true },
+    people: [{ id: 'alex', name: 'Alex', color: '#e0a35a', ip: '' }, { id: 'sam', name: 'Sam', color: '#5fcf5f', ip: '' }],
+    tvs: [{ id: 'living', name: 'Living room TV', room: 'Living room', ip: '', jfDevice: '' }, { id: 'bedroom', name: 'Bedroom TV', room: 'Bedroom', ip: '', jfDevice: '' }],
+    ps4: { ip: '', room: 'Living room' }, hue: { ip: '', id: '', room: 'Living room' }, rooms: ['Living room', 'Patio', 'Bedroom'],
+    cameraRooms: {}, lightRooms: {}, weather: { place: null, units: 'f', alerts: true }, dismissed: [], pcRoom: 'Living room', patioBri: 40,
+    scenes: { movieRoom: 'Living room' } }
 };
 
 let file, secretFile, cfg, secrets = {};

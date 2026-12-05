@@ -174,6 +174,19 @@ const ACTIONS = {
   },
   // 0.16.0 Buddy tab: open a clue scroll your buddy is holding
   async openClue() { if (!ctx.openClue) return { ok: false, msg: 'Not available.' }; const r = await ctx.openClue(); return r.ok ? { ok: true, msg: r.rare ? `${r.tier[0].toUpperCase() + r.tier.slice(1)} casket: ${(r.names || []).join(', ') || 'a rare find'}!` : `${r.tier[0].toUpperCase() + r.tier.slice(1)} casket: ${r.worth.toLocaleString()} coins.` } : { ok: false, msg: r.msg }; },
+  // 0.19.0 Hub tab. Disarming the cameras and Leaving ask for the PIN again, every time.
+  async home(a) {
+    if (!ctx.home || !ctx.config.get().home?.enabled) return { ok: false, msg: 'The Hub is off.' };
+    const OK = ['scene', 'light', 'room', 'allOff', 'tv', 'tvMedia', 'snap', 'arm', 'list', 'chore', 'timer'];
+    const x = a.a && typeof a.a === 'object' ? a.a : {}; if (!OK.includes(x.op)) return { ok: false, msg: 'That can\'t be done from a phone.' };
+    const pick = (o, keys) => Object.fromEntries(keys.filter(k => o[k] !== undefined).map(k => [k, typeof o[k] === 'string' ? o[k].slice(0, 120) : o[k]]));
+    const args = { op: x.op, ...pick(x, ['id', 'room', 'on', 'bri', 'color', 'power', 'input', 'volume', 'cmd', 'add', 'who', 'toggle', 'remove', 'clearDone', 'repeat', 'mins', 'stop']) };
+    const risky = (x.op === 'arm' && x.on === false) || (x.op === 'scene' && x.id === 'leaving');
+    if (risky && !pinOk(a.pin)) return { ok: false, needPin: true, msg: a.pin ? 'Wrong PIN.' : 'Type your PIN.' };
+    const r = await ctx.home.op(args, 'Phone');
+    if (x.op === 'scene' || x.op === 'arm') log(x.op === 'arm' ? `Cameras ${x.on ? 'armed' : 'disarmed'} from your phone` : `${r.msg || x.id} (from your phone)`, 'Hub', r.ok ? 'info' : 'warn');
+    return { ok: r.ok !== false, msg: scrub(r.msg || '') || undefined };
+  },
   async updateWom() { const r = await ctx.account.updateWom(); return { ok: r.ok, msg: r.ok ? 'Wise Old Man updated.' : scrub(r.msg) }; },
   async preview(a) { return { ok: true, body: ctx.clanpost.build(postArgs(a)) }; },
   async post(a) {

@@ -526,6 +526,7 @@
         <button data-set="alerts">Alerts</button>
         <button data-set="appearance">Appearance</button>
         <button data-set="links">Links</button>
+        <button data-set="hub" data-owner>Hub</button>
         <button data-set="about">About</button>
       </div>
       <div class="setbody"><div class="setres hidden" id="set-res"></div>
@@ -583,6 +584,7 @@
           <div class="lopt ln-dep"><div><b>Stay signed in</b><small>Keep wiki and site logins and cookies between restarts. Applies to tabs you open next.</small></div><label class="sw"><input type="checkbox" id="ln-persist"><i></i></label></div>
           <div class="muted" id="ln-note" style="font-size:12px;margin-top:8px">Changes save straight away.</div>
         </div></div>
+        <div class="setsec" id="set-hub" data-owner><div id="hub-set"><p class="muted">Loading…</p></div></div>
         <div class="setsec" id="set-about"><div class="card" id="upd"></div>
           <div class="card" id="errs-card"><div class="setup-h"><h3>Recent problems <small id="errs-n"></small></h3><div class="row" style="margin:0"><button class="small ghost" data-diag>Copy diagnostics</button><button class="small ghost hidden" id="errs-clear">Clear</button></div></div>
             <p class="muted small">Things that went wrong behind the scenes. Keys, tokens and webhook links are never kept here. Copy diagnostics puts a full report on your clipboard to paste wherever you need help.</p><ul class="errs" id="errs"></ul>
@@ -611,6 +613,7 @@
 <script src="settings.js"></script>
 <script src="accounts.js"></script>
 <script src="phone-settings.js"></script>
+<script src="hub-settings.js"></script>
 <script src="v09.js"></script>
 <script src="browser.js"></script>
 <script src="buddy.js"></script>

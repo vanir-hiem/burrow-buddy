@@ -1,6 +1,6 @@
 {
   "name": "bidoof-buddy",
-  "version": "0.18.0",
+  "version": "0.19.0",
   "description": "Burrow Buddy: your OSRS character on the desktop, watching The Burrow and cheering the ironman grind",
   "main": "src/main.js",
   "scripts": {
@@ -10,7 +10,8 @@
     "electron": "33.4.11"
   },
   "dependencies": {
-    "discord.js": "^14.16.3"
+    "discord.js": "^14.16.3",
+    "playactor": "0.5.0"
   },
   "build": {
     "appId": "burrow.bidoof.buddy",

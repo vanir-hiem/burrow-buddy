@@ -5,9 +5,21 @@ cheers you on (with a lot of ironman advice), and keeps an eye on The Burrow: Je
 (It used to be called Bidoof Buddy. Your settings and keys carry over.)
 
 ## Install it
-Run **Burrow-Buddy-Setup-0.18.0.exe** (no admin needed). It replaces Bidoof Buddy if you have it, adds a desktop and Start menu shortcut and keeps your settings and keys.
+Run **Burrow-Buddy-Setup-0.19.0.exe** (no admin needed). It replaces Bidoof Buddy if you have it, adds a desktop and Start menu shortcut and keeps your settings and keys.
 First run asks if you run the server or are a clanmate. Clanmates get the lite edition (clan events, ironman timers, pep talks, and a single "is The Burrow up?" light).
 Uninstall from Windows Settings → Apps. start.bat still works too.
+
+## New in 0.19.0: Hub mode
+
+- **The Hub.** A full-screen smart home screen for the TV above your desk (Settings › Hub). It sits under every other window but still takes clicks, so you can drag RuneLite or a browser over it and click the Hub around them. Clicking it never pulls it to the front, and after Win+D it puts itself straight back. Tray menu › Hide the Hub tucks it away.
+- **Rooms.** Living room, Patio and Bedroom with everything in each: Hue lights (tap to switch, tap the bar for brightness, crystals for colour), the Sony TVs, the PS4, the Blink cameras, the bridge and Homebase.
+- **Cameras.** Your Blink cameras with the last picture and today's motion. Tap a tile for a fresh snapshot (only on tap, to save battery). Arm and disarm.
+- **Screens.** Both Sonys (power, HDMI, Jellyfin, YouTube, volume), the PS4 (wake, rest, what's playing and for how long today) and Jellyfin now playing with pause and stop.
+- **Weather and calendar.** Now, high and low, sunset and the next hours by the clock, National Weather Service warnings as a banner, and your and Sam's Google Calendars on one timeline for today, with a Both lane, a Clan lane (Discord events and BOTW/SOTW) and tomorrow's first few things.
+- **Scenes.** Movie night, Raid night, Bedtime and Leaving. Movie night opens a picker with three films (one you're partway through, one new, one unwatched) and plays it on the living room TV.
+- **Home life.** Who's home (from your phones on the Wi-Fi), a welcome home recap for whoever gets in first, a shared list, chores and timers for both of you, the patio light following the sun, lights dimming with the movie, a 1 AM "still on" check, a PS4 bedtime nudge, night dim, and TV care (a few pixels of shift every 10 minutes, dim when nobody's home).
+- **Phone.** A Hub tab in the phone app with scenes, lights, TVs, cameras, the list and chores. Disarm and Leaving ask for your PIN.
+- Set up once in Settings › Hub: press the Hue bridge button and Pair, sign in to Blink (with the code it sends), turn on IP control on each Sony and type its key, pair the PS4 with the Second Screen app and the 8-digit code, pick your town, and paste each calendar's secret iCal address.
 
 ## New in 0.18.0: Spaces
 
