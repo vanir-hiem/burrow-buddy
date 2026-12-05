@@ -31,13 +31,18 @@
   // region(host) -> { l, t, w, h, kind } in the host's own pixels; stage() is where the character stands
   const SLOTS = { full: [[0.45, 0.60], [0.62, 0.58], [0.79, 0.60], [0.31, 0.62], [0.95, 0.62]], half: [[0.50, 0.62], [0.65, 0.60], [0.80, 0.62], [0.36, 0.64], [0.94, 0.64]],
     bud: [[0.50, 0.62], [0.66, 0.60], [0.82, 0.62], [0.36, 0.64], [0.95, 0.64]] };
+  // pets that fly keep a little gap over the floor so their wings don't clip (everything else stands on its lowest point)
+  const HOVER = { Heron: 16 };
   const ROAM = { full: [0.22, 0.70, 0.98, 0.97], half: [0.28, 0.72, 0.98, 0.97], bud: [0.26, 0.72, 0.98, 0.97] };
   const DEF = [
-    { id: 'today-ig', w: 'ig', main: 'realModelData', find: () => $('#tab-today #q-iron') || $('#q-iron'), stage: h => h.querySelector(':scope > #fe-stage'),
-      region(h) { const r = h.getBoundingClientRect(), a = h.querySelector('.fe-a'), b = h.querySelector('.fe-b'), st = h.querySelector(':scope > #fe-stage');
-        if (!a || !b) return null; const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
-        if (rb.top > ra.top + 20) { const bot = Math.max(ra.bottom, st ? st.getBoundingClientRect().bottom : 0); return { l: 0, t: 0, w: r.width, h: bot - r.top, kind: 'half' }; }
-        return { l: 0, t: 0, w: rb.left - r.left, h: r.height, kind: 'full' }; } },
+    // 0.19.1: the Today card's Space is a 230px band across the top; he stands 130px in, the plate takes the right
+    { id: 'today-ig', w: 'ig', main: 'realModelData', band: 230, cx: 130, find: () => $('#tab-today #q-iron') || $('#q-iron'), stage: h => h.querySelector(':scope > #fe-stage'),
+      region(h) { const a = h.querySelector('.fe-a'); if (!a) return null; const W = h.getBoundingClientRect().width;
+        return { l: 0, t: 0, w: W, h: this.band, kind: W >= 1100 ? 'full' : W >= 720 ? 'half' : 'narrow' }; },
+      // the open floor between him and the plate: decorations and pets keep to it, so nothing walks behind a number
+      zone(h) { const W = Math.max(1, h.getBoundingClientRect().width), pw = h.querySelector('.fe-a')?.offsetWidth || W * 0.45;
+        return [Math.min(0.6, (this.cx + 70) / W), Math.max(0.3, (W - pw + 10) / W)]; },
+      fit: { full: [5, 6], half: [3, 3], narrow: [2, 2] } },
     { id: 'now-bd', w: 'bd', main: 'charModelData', find: () => $('#nowcard'), stage: h => h.querySelector('.np-head'),
       region(h) { const r = h.getBoundingClientRect(); return { l: 0, t: 0, w: r.width, h: r.height, kind: 'bud' }; } },
     { id: 'page-bd', w: 'bd', main: 'charModelData', find: () => $('#bd-overview .bdhero'), stage: h => h.querySelector('.bd-stage'),
@@ -76,6 +81,13 @@
     L.left = R.l + 'px'; L.top = R.t + 'px'; L.width = Math.max(50, R.w) + 'px'; L.height = Math.max(50, R.h) + 'px';
     const kind = R.kind, changed = kind !== c.kind; c.kind = kind; c.host.dataset.space = kind;
     const st = c.d.stage(c.host), lr = c.layer.getBoundingClientRect();
+    if (c.d.cx != null) { // straight-on camera at his spot, same size and place at every width, room above him for emotes
+      if (c.me) { c.me.o.sx = c.d.cx / Math.max(1, lr.width); c.me.o.sy = 0.88; }
+      const z = c.d.zone(c.host); c.decor.forEach(a => { a.o.sx = z[0] + (z[1] - z[0]) * a.slotAt; });
+      c.sp.set({ height: 0.66, cx: c.d.cx });
+      const zk = kind + Math.round(lr.width / 60); if (zk !== c.zk) { c.zk = zk; c.dkey = ''; c.pkey = ''; paint(c); }
+      return;
+    }
     if (st && c.me) { const r = st.getBoundingClientRect(); c.me.o.sx = Math.min(0.5, Math.max(0.04, (r.left + r.width / 2 - lr.left) / lr.width)); c.me.o.sy = Math.min(0.97, Math.max(0.86, (r.bottom - lr.top - Math.min(16, r.height * 0.06)) / lr.height)); }
     c.sp.set({ height: kind === 'full' ? 0.6 : kind === 'half' ? 0.7 : 0.64 });
     if (changed) { c.dkey = ''; c.pkey = ''; paint(c); }
@@ -87,7 +99,7 @@
     const buf = await model('m:' + c.d.main, c.d.main); if (!buf || !CARDS.has(c.d.id)) return;
     if (c.me && c.meKey === buf) return;
     if (c.me) c.sp.remove(c.me);
-    c.me = c.sp.add(buf, { main: true, sx: 0.12, sy: 0.9, face: c.face }); c.meKey = buf; place(c);
+    c.me = c.sp.add(buf, { main: true, sx: c.d.cx != null ? c.d.cx / Math.max(1, c.layer.getBoundingClientRect().width) : 0.12, sy: c.d.cx != null ? 0.88 : 0.9, face: c.face }); c.meKey = buf; place(c);
     clearInterval(c.emote);
     c.emote = setInterval(() => { const m = c.me; if (!m || calm() || document.hidden) return; const n = ['wave', 'yes', 'dance', 'yawn', 'flex'].filter(x => m.has(x));
       if (n.length && Math.random() < 0.6) m.play(n[Math.floor(Math.random() * n.length)], { repeat: false, done: () => m.play('idle') }); }, 14000 + Math.random() * 4000);
@@ -112,14 +124,18 @@
     if (!V) return; await art(); if (!CARDS.has(c.d.id)) return;
     const p = picks(c.w), s = byId(p.sky) || byId('day'), f = byId(p.floor) || byId('grass');
     sky(c, s); c.sp.setFog(s.fog); c.sp.setFloor(tex(f.tex));
-    const slots = SLOTS[c.kind] || SLOTS.full, want = (p.decor || []).slice(0, V.max.decor).map((id, i) => ({ id, slot: slots[i] })).filter(x => byId(x.id));
+    const fit = c.d.fit?.[c.kind], z = c.d.zone?.(c.host), nd = fit ? Math.min(fit[0], V.max.decor) : V.max.decor;
+    const ids = (p.decor || []).slice(0, nd).filter(id => byId(id));
+    const slots = z ? ids.map((_, i) => [z[0] + (z[1] - z[0]) * (ids.length === 1 ? 0.5 : (i + 0.5) / ids.length), 0.6, ids.length === 1 ? 0.5 : (i + 0.5) / ids.length]) : (SLOTS[c.kind] || SLOTS.full);
+    const want = ids.map((id, i) => ({ id, slot: slots[i] }));
     const key = JSON.stringify(want) + c.kind;
     if (c.dkey !== key) { c.dkey = key; c.decor.forEach(a => c.sp.remove(a)); c.decor = [];
       for (const x of want) { const it = byId(x.id), b = await objBuf(x.id); if (!b || c.dkey !== key || !CARDS.has(c.d.id)) continue;
-        try { c.decor.push(c.sp.add(b, { sx: x.slot[0], sy: x.slot[1], face: x.slot[0] > 0.7 ? -25 : x.slot[0] < 0.4 ? 25 : 0, shadow: 0.6, scale: it.scale || 1 })); } catch {} } }
-    const pets = (V.pets?.[c.w] || []).filter(x => p.pets == null || p.pets.includes(x.name)).slice(0, V.max.pets), pk = JSON.stringify(pets.map(x => x.id)) + c.kind;
+        try { const a = c.sp.add(b, { sx: x.slot[0], sy: x.slot[1], face: z ? 0 : x.slot[0] > 0.7 ? -25 : x.slot[0] < 0.4 ? 25 : 0, shadow: 0.6, scale: (it.scale || 1) * (z ? 0.85 : 1), ground: true }); a.slotAt = x.slot[2]; c.decor.push(a); } catch {} } }
+    const pets = (V.pets?.[c.w] || []).filter(x => p.pets == null || p.pets.includes(x.name)).slice(0, fit ? Math.min(fit[1], V.max.pets) : V.max.pets), pk = JSON.stringify(pets.map(x => x.id)) + c.kind;
     if (c.pkey !== pk) { c.pkey = pk; c.pets.forEach(a => c.sp.remove(a)); c.pets = [];
-      for (const x of pets) { const b = await petBuf(x.id); if (!b || c.pkey !== pk || !CARDS.has(c.d.id)) continue; try { c.pets.push(c.sp.roam(b, ROAM[c.kind])); } catch {} } }
+      for (const x of pets) { const b = await petBuf(x.id); if (!b || c.pkey !== pk || !CARDS.has(c.d.id)) continue; const box = z ? [z[0], 0.74, z[1] - 0.02, 0.96] : ROAM[c.kind] || ROAM.full;
+        try { c.pets.push(c.sp.roam(b, box, { hover: HOVER[x.name] || 0 })); } catch {} } }
     const P = PREV[c.w];
     if (P) { const it = byId(P.id), r = V.unlock[c.w][P.id];
       c.pv.innerHTML = `Preview: <b>${esc(it.name)}</b> · unlocks at ${esc(r.t)} (${c.w === 'ig' ? 'you' : 'buddy'}: ${fmt(Math.min(r.have, r.need))})<button type="button" class="small">End preview</button>`; c.pv.classList.add('on');

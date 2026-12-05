@@ -5,9 +5,17 @@ cheers you on (with a lot of ironman advice), and keeps an eye on The Burrow: Je
 (It used to be called Bidoof Buddy. Your settings and keys carry over.)
 
 ## Install it
-Run **Burrow-Buddy-Setup-0.19.0.exe** (no admin needed). It replaces Bidoof Buddy if you have it, adds a desktop and Start menu shortcut and keeps your settings and keys.
+Run **Burrow-Buddy-Setup-0.19.1.exe** (no admin needed). It replaces Bidoof Buddy if you have it, adds a desktop and Start menu shortcut and keeps your settings and keys.
 First run asks if you run the server or are a clanmate. Clanmates get the lite edition (clan events, ironman timers, pep talks, and a single "is The Burrow up?" light).
 Uninstall from Windows Settings → Apps. start.bat still works too.
+
+## New in 0.19.1: a cleaner Spaces card on Today
+
+- **One layout at every size.** Your Space is now a band across the top of the Today account card, the same height in a full window, a half window and with the sidebar collapsed. Your character stands in the same spot at the same size at every width.
+- **Readable numbers.** Your name and the four big numbers sit on a dark plate on the right of the band. Decorations and pets keep to the open floor next to it, so nothing walks behind a number, and 777h stays on the same row as the rest.
+- **Goals, This week and Latest pet** sit under the band with one heading and tile style: three columns in a full window, stacked in a half window. The This week numbers are bigger (the game font at exactly twice its size, so they stay sharp) and the tiles fill their section.
+- **Collection log bar.** The Collection log goal has a bar now, out of the log's total from TempleOSRS.
+- **Fixes.** Your character no longer looks stretched at the edge of a wide card (the camera now looks straight at him), Skotos no longer sinks into the floor, and the heron hovers just above it.
 
 ## New in 0.19.0: Hub mode
 
