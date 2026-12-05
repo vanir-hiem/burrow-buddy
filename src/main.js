@@ -47,6 +47,7 @@ const character = require('./core/character');
 const clog = require('./core/clog');
 const spaces = require('./core/spaces');
 const clanlink = require('./core/clanlink');
+const home = require('./home'); // 0.19.0 Hub mode (smart home screen); src/watchers/hub.js is the Notion clan hub
 const REST_KEYS = Object.keys(character.REST); // 0.15.0: plus the Resting plugin's poses
 const isFriend = () => config.get().mode === 'friend';
 
@@ -132,6 +133,61 @@ function placePopover() {
   popover.setPosition(x, y);
 }
 
+// ---------- 0.19.0 Hub mode ----------
+// A borderless window filling the TV display. focusable:false keeps it from ever coming to the front when clicked
+// (Windows: WS_EX_NOACTIVATE), so it sits under everything else you drag onto that screen but still takes clicks.
+// Show desktop (Win+D) minimizes it like any window, so a guard puts it back without taking focus.
+let hubWin = null, hubGuard = null, hubTyping = false;
+function hubDisplay() {
+  const id = config.get().home?.display, all = screen.getAllDisplays(), primary = screen.getPrimaryDisplay();
+  return all.find(d => String(d.id) === String(id)) || all.find(d => d.id !== primary.id) || primary;
+}
+function placeHub() { if (hubWin && !hubWin.isDestroyed()) hubWin.setBounds(hubDisplay().bounds); }
+function syncHub() {
+  const want = !isFriend() && !!config.get().home?.enabled && store.get('hub.hidden') !== true;
+  if (!want) { clearInterval(hubGuard); hubGuard = null; if (hubWin && !hubWin.isDestroyed()) hubWin.close(); hubWin = null; return; }
+  if (hubWin && !hubWin.isDestroyed()) { placeHub(); return; }
+  hubWin = new BrowserWindow({
+    ...hubDisplay().bounds, frame: false, resizable: false, movable: false, minimizable: true, maximizable: false, fullscreenable: false,
+    skipTaskbar: true, focusable: false, show: false, backgroundColor: '#14100d', title: 'Burrow Buddy Hub', hasShadow: false,
+    webPreferences: { preload: path.join(__dirname, 'hub', 'preload.js'), contextIsolation: true, nodeIntegration: false, backgroundThrottling: false }
+  });
+  hubWin.loadFile(path.join(__dirname, 'hub', 'hub.html'));
+  hubWin.webContents.once('did-finish-load', () => { if (!hubWin) return; hubWin.showInactive(); hubWin.webContents.send('hub:data', 'home', home.view()); });
+  hubWin.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  hubWin.webContents.on('will-navigate', (e) => e.preventDefault());
+  hubWin.on('closed', () => { hubWin = null; });
+  clearInterval(hubGuard);
+  hubGuard = setInterval(() => {
+    if (!hubWin || hubWin.isDestroyed()) return;
+    if (hubWin.isMinimized()) { hubWin.restore(); hubWin.showInactive(); }
+    else if (!hubWin.isVisible()) hubWin.showInactive();
+    const b = hubWin.getBounds(), d = hubDisplay().bounds; if (b.x !== d.x || b.y !== d.y || b.width !== d.width) placeHub();
+  }, 1500);
+}
+function toHub(topic, v) { if (hubWin && !hubWin.isDestroyed()) hubWin.webContents.send('hub:data', topic, v); }
+// typing into the shared list needs keyboard focus for a moment; it gives it back when the box loses focus
+ipcMain.handle('hub:typing', (_e, on) => {
+  if (!hubWin || hubWin.isDestroyed()) return false;
+  hubTyping = !!on; hubWin.setFocusable(hubTyping); if (hubTyping) hubWin.focus(); else hubWin.blur();
+  return true;
+});
+ipcMain.handle('hub:brand', () => { try { const f = path.join(app.getPath('userData'), 'brand.png'); return fs.existsSync(f) ? `data:image/png;base64,${fs.readFileSync(f).toString('base64')}` : null; } catch { return null; } });
+ipcMain.handle('hub:invoke', async (_e, a) => {
+  try { if (a?.op === 'hide') { store.set('hub.hidden', true); syncHub(); return { ok: true }; } if (a?.op === 'panel') { openPanel('settings'); return { ok: true }; }
+    if (a?.op === 'scene' && home.SCENES[a.id]?.pin && !a.confirmed) return { ok: false, confirm: true };
+    return await home.op(a, 'Hub'); }
+  catch (err) { logErr('Hub', err); return { ok: false, msg: err.message }; }
+});
+function startHome() {
+  home.init({ config, store, notify, latest,
+    toHub: (t, v) => { toHub(t, v); if (t === 'home') phone.push?.('home'); },
+    say: (msg, actions) => { toHub('say', { msg, actions: actions || [], at: Date.now() }); notify.say('info', 'Hub', msg, { category: 'home', actions }); },
+    motion: (m) => notify.say('event', `${m.camera}: motion`, 'Tap the camera on the Hub for a fresh look.', { category: 'home' }),
+    onEnabled: () => syncHub() });
+  syncHub();
+  screen.on('display-added', placeHub); screen.on('display-removed', placeHub); screen.on('display-metrics-changed', placeHub);
+}
 // ---------- wardrobe ----------
 function currentWear() {
   const w = config.get().wear;
@@ -239,6 +295,7 @@ async function doAction(id) {
   if (id.startsWith('restart:')) { const r = await services.restart(id.slice(8)); notify.say(r.ok ? 'info' : 'warn', 'Restart', r.msg, { category: 'health' }); return r; }
   if (id.startsWith('approve:')) { const r = await media.approve(id.slice(8)); notify.say(r.ok ? 'cheer' : 'warn', 'Jellyseerr', r.msg, { category: 'jellyseerr' }); return r; }
   if (id.startsWith('open:')) { const svc = config.get().services.find(s => s.id === id.slice(5)); if (svc?.web) openLink(svc.web); return; }
+  if (id.startsWith('home:scene:')) { const r = await home.op({ op: 'scene', id: id.slice(11) }, 'Buddy'); notify.say(r.ok ? 'info' : 'warn', 'Hub', r.msg, { category: 'home' }); return r; }
   if (id === 'peek') return peek();
   if (id.startsWith('visitor:')) return claimVisitor(id.slice(8));
   if (id.startsWith('iron-timer:')) { const [, t, v] = id.split(':'); iron.startTimer(t, v); notify.say('info', 'Timer started', `${iron.TIMERS[t]?.name || t}: I'll tell you when it's ready.`, { category: 'iron' }); return; }
@@ -402,6 +459,7 @@ function trayMenu() {
     { label: 'Open control panel', click: () => openPanel() },
     { label: 'Check for updates', click: () => { openPanel('update'); updater.check({ quiet: true }); } },
     { label: win?.isVisible() ? `Hide ${himHer()}` : `Show ${himHer()}`, click: () => (win.isVisible() ? win.hide() : win.show()) },
+    ...(!isFriend() && c.home?.enabled ? [{ label: hubWin ? 'Hide the Hub' : 'Show the Hub', click: () => { store.set('hub.hidden', !!hubWin); syncHub(); } }] : []),
     ...(isFriend() ? [] : [{ label: 'Going live? Pre-flight check', click: () => openPanel('stream') }, { label: 'Log it (mod log)…', click: () => openPanel('modlog') }]),
     { type: 'separator' },
     { label: 'Mute friendly alerts (outages still show)', type: 'checkbox', checked: c.muted, click: (i) => { config.save({ muted: i.checked }); } },
@@ -735,6 +793,10 @@ async function invoke(_e, ch, arg) {
       return clan.view();
     }
     case 'wardrobe': return wardrobe();
+    case 'home': return home.op(arg || {}, 'Panel');
+    case 'homeSetup': { if (arg?.op === 'displays') return { ok: true, list: screen.getAllDisplays().map((d, i) => ({ id: String(d.id), name: `Screen ${i + 1}${d.id === screen.getPrimaryDisplay().id ? ' (main)' : ''}`, size: `${d.size.width} × ${d.size.height}` })), current: String(hubDisplay().id), shown: !!hubWin };
+      if (arg?.op === 'show') { store.set('hub.hidden', !arg.on); syncHub(); return { ok: true, shown: !!hubWin }; }
+      const r = await home.setup(arg || {}); if (arg?.op === 'save') placeHub(); return r; }
     case 'ntfyTest': return notify.ntfyTest();
     case 'popover': if (arg === 'open-panel') { popover?.hide(); openPanel(); } else if (arg?.startsWith?.('tab:')) { popover?.hide(); openPanel(arg.slice(4)); } else popover?.hide(); return { ok: true };
     case 'connTest': return require('./core/conntest').test(arg);
@@ -846,6 +908,7 @@ else {
         serverdoc.start((s) => toPanel('serverdoc', s));
         hub.start((h) => toPanel('hub', h));
         startPhone();
+        startHome();
       }
       wom.start((s) => { toPanel('wom', s); toPanel('wardrobe', wardrobe()); compRewards(s); }, (tips) => { latest.tips = tips; toBuddy('tips', tips); });
       wellness.start((s) => toPanel('wellness', s));
