@@ -24,6 +24,11 @@ class Actor {
   constructor(buf, o = {}) {
     const { H, idx, col, frames } = parse(buf); Object.assign(this, { H, frames, anim: null, fi: 0, next: 0, o });
     this.group = new Group(); this.pivot = new Group(); this.group.add(this.pivot);
+    // stand it on the floor by its lowest point over its idle and walk frames: some pets are modelled hovering below
+    // their own centre (Skotos) or up in the air (the heron). o.hover keeps a little gap so wings don't clip.
+    if (o.ground) { const A = H.anims || {}, use = new Set([...(A.idle?.frames || []), ...(A.walk?.frames || [])]); if (!use.size) use.add(0);
+      let lo = Infinity; for (const fi of use) { const f = frames[fi] || frames[0]; for (let i = 1; i < f.length; i += 3) if (f[i] < lo) lo = f[i]; }
+      if (!isFinite(lo)) lo = H.bounds.minY; this.pivot.position.y = -lo + (o.hover || 0); }
     const headT = new Set(H.head || []); this.parts = [];
     for (const solid of [true, false]) for (const onTop of [false, true]) {
       const tris = []; for (let t = 0; t < H.T; t++) if ((col[t * 4 + 3] === 255) === solid && headT.has(t) === onTop) tris.push(t);
@@ -93,11 +98,15 @@ window.Space3D = { TILE, parse, thumb, create(host, opts = {}) {
   const ray = new Raycaster(), ground = new Plane(new Vector3(0, 1, 0), 0), hit = new Vector3();
   // where a point on screen (0..1 across, 0..1 down) lands on the floor
   function at(sx, sy) { ray.setFromCamera(new Vector2(sx * 2 - 1, -(sy * 2 - 1)), cam); return ray.ray.intersectPlane(ground, hit) ? hit.clone() : new Vector3(); }
-  const st = { anchor: opts.anchor || [0.12, 0.9], height: opts.height || 0.62 };
+  const st = { anchor: opts.anchor || [0.12, 0.9], height: opts.height || 0.62, cx: opts.cx ?? null };
   function layout() {
     const r = host.getBoundingClientRect(); W = Math.max(50, r.width); Hh = Math.max(50, r.height);
     renderer.setSize(W, Hh, false); cv.style.width = W + 'px'; cv.style.height = Hh + 'px';
     cam.aspect = W / Hh;
+    // st.cx (pixels from the left): point the lens straight at the character there, so a very wide card can't bend him
+    // at its edge (an off-centre view of the same scene; the rest of the band is drawn around him)
+    if (st.cx != null) { const cx = Math.min(W - 1, Math.max(1, st.cx)), Wf = 2 * Math.max(cx, W - cx); cam.setViewOffset(Wf, Hh, Wf / 2 - cx, 0, W, Hh); }
+    else if (cam.view) cam.clearViewOffset();
     // scale the view so the main character stands st.height of the card tall, whatever size the card is
     const tall = actors.find(a => a.o.main)?.tall || 200, vfov = MathUtils.degToRad(cam.fov);
     const dist = (tall / st.height) / (2 * Math.tan(vfov / 2)), pitch = MathUtils.degToRad(opts.pitch ?? 14);
@@ -112,7 +121,7 @@ window.Space3D = { TILE, parse, thumb, create(host, opts = {}) {
   function add(buf, o = {}) { const a = new Actor(buf, o); a.group.rotation.y = MathUtils.degToRad(o.face || 0); if (o.scale) a.group.scale.setScalar(o.scale); scene.add(a.group); actors.push(a); layout(); return a; }
   function remove(a) { const i = actors.indexOf(a); if (i >= 0) actors.splice(i, 1); const j = walkers.findIndex(w => w.a === a); if (j >= 0) walkers.splice(j, 1); scene.remove(a.group); a.dispose(); dirty = true; }
   // pets wander inside a box of the screen (0..1 across, down) and stop now and then
-  function roam(buf, box = [0.04, 0.72, 0.96, 0.97]) { const a = add(buf, { shadow: 0.7 }); const p = at(box[0] + Math.random() * (box[2] - box[0]), box[1] + Math.random() * (box[3] - box[1]));
+  function roam(buf, box = [0.04, 0.72, 0.96, 0.97], o = {}) { const a = add(buf, { shadow: 0.7, ground: true, ...o }); const p = at(box[0] + Math.random() * (box[2] - box[0]), box[1] + Math.random() * (box[3] - box[1]));
     a.group.position.copy(p); walkers.push({ a, box, to: null, wait: performance.now() + 500 + Math.random() * 3000 }); return a; }
   function setFloor(t) { if (floorTex) floorTex.dispose(); floorTex = t ? texFrom(t) : null; floorMat.map = floorTex; floorMat.color.set(t ? 0xffffff : (opts.floorColor || 0x555555));
     if (floorTex) floorTex.repeat.set(80, 40); floorMat.needsUpdate = true;

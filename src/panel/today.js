@@ -29,17 +29,26 @@
       <div class="fe-a"><div class="fe-name">${img('fe-helm.png', 'px helm', 'Ironman')}<b>${esc(v.rsn)}</b></div>
         <span class="fe-tag">${img('fe-badge.png')}${esc(v.type === 'ironman' ? 'Ironman' : v.type)} · Combat ${v.combat ?? '?'}</span>
         <div class="fe-stats"><div><b>${num(v.total)}</b><span>total</span></div><div><b>${num(v.ehp)}</b><span>EHP</span></div><div><b>${num(v.ehb)}</b><span>EHB</span></div><div><b>${v.ttm == null ? '?' : Math.round(v.ttm).toLocaleString() + 'h'}</b><span>to max</span></div></div></div>
-      <div class="fe-b">
+      <div class="fe-b"><div class="sec-h">Goals</div><div class="fe-goals">
         ${goal('g-maxcape.png', 'Max cape', `${v.maxPct.toFixed(1)}%`, v.maxPct, 'skills')}
         ${q ? goal('g-quests.png', 'Quests', `${q.done} / ${q.total}`, pct(q.done, q.total), 'progress:quests') : goal('g-quests.png', 'Quests', 'sync WikiSync', null, 'progress:quests')}
         ${v.diaryOf ? goal('g-diaries.png', 'Achievement diaries', `${v.diaryDone} / ${v.diaryOf} tiers`, pct(v.diaryDone, v.diaryOf), 'progress:diaries') : goal('g-diaries.png', 'Achievement diaries', 'sync WikiSync', null, 'progress:diaries')}
-        ${goal('g-clog.png', 'Collection log', `${v.clog?.count != null ? num(v.clog.count) : '?'} slots`, null, 'clog')}
-      </div>
+        ${clogGoal(v)}
+      </div></div>
       <div class="fe-a2"><div class="fe-wk"><div class="wkh">This week <span>since Wed reset</span></div><div class="wkg">
         ${wk ? tiles.map(([b, s, c]) => `<div><b class="${c || ''}">${esc(String(b))}</b><span>${esc(s)}</span></div>`).join('') : '<p class="muted" style="grid-column:1/-1;margin:0">No gains yet. Hit Update WOM after a session.</p>'}</div></div></div>
       <div class="fe-b2" id="fe-pet">${petHtml()}</div>`;
   }
+  // 0.19.1: the collection log gets a bar too, out of the log's total from TempleOSRS (no total known: slots only, like before)
+  function clogGoal(v) {
+    const goal = (icon, name, right, p, sub) => `<div class="fe-goal${sub ? ' link' : ''}"${sub ? ` data-fego="${sub}" title="Open your account"` : ''}>${img(icon)}<div><div class="t"><b>${name}</b><span>${right}</span></div>${p != null ? pb(p) : ''}</div></div>`;
+    const n = v.clog?.count ?? data.temple?.got ?? null, of = data.temple?.of || null;
+    return goal('g-clog.png', 'Collection log', n == null ? '? slots' : of ? `${num(n)} / ${num(of)} slots` : `${num(n)} slots`, n != null && of ? pct(n, of) : null, 'clog');
+  }
   function petHtml() {
+    return '<div class="sec-h">Latest pet</div>' + petBox();
+  }
+  function petBox() {
     if (!pet) return '<div class="pet"><div class="petinfo"><div class="pt"><b>Latest pet</b></div><div class="psub">No pet screenshots yet. RuneLite saves one in its Pets folder when you get one. Burrow Buddy is manifesting.</div></div></div>';
     const p = pet.pet, wiki = p.name ? `https://oldschool.runescape.wiki/images/${encodeURIComponent(p.name.replace(/ /g, '_'))}_(follower).png` : null;
     const art = wiki ? `<img src="${wiki}" alt="${esc(p.name)}" data-fallback="${p.shot ? 'shot' : 'pet'}">` : p.shot ? `<img class="shot" src="${p.shot}" alt="Pet screenshot">` : img('pet-fallback.png');
@@ -253,6 +262,8 @@
   document.addEventListener('click', (e) => { const b = e.target.closest('[data-ctab]'); if (b) { e.stopPropagation(); choreTab(b.dataset.ctab); } });
   try { choreTab(localStorage.getItem('bb.choreTab')); } catch { choreTab('daily'); }
   window.Today = { fe, dc, jf };
+  // the collection log total arrives with TempleOSRS, after the account
+  { const o = R.temple; R.temple = (v) => { o?.(v); if (data.account) fe(data.account); }; }
   api.onData((topic) => { if (topic === 'wom') dc(); if (topic === 'moments') loadPet(); });
   loadPet();
   // panel.js may have rendered before this file loaded
