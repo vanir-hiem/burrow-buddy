@@ -181,7 +181,7 @@ ipcMain.handle('hub:invoke', async (_e, a) => {
 });
 function startHome() {
   home.init({ config, store, notify, latest,
-    toHub: (t, v) => { toHub(t, v); if (t === 'home') phone.push?.('home'); },
+    toHub: (t, v) => toHub(t, v),
     say: (msg, actions) => { toHub('say', { msg, actions: actions || [], at: Date.now() }); notify.say('info', 'Hub', msg, { category: 'home', actions }); },
     motion: (m) => notify.say('event', `${m.camera}: motion`, 'Tap the camera on the Hub for a fresh look.', { category: 'home' }),
     onEnabled: () => syncHub() });
@@ -859,7 +859,8 @@ function startPhone() {
     presenceOf: (u) => discord.presenceOf(u), // 0.16.0 Clan link
     openClue: async () => { const r = character.openClue(); if (r.ok) { toPanel('char', character.view()); if (r.wearable) charChanged(); toBuddy('clue', { held: character.view().clues.held }); r.names = (r.rares || []).map(id => clog.name(id)).filter(Boolean); } return r; },
     onNeeds: () => toPanel('needs', Date.now()),
-    view: () => phoneview.build(latest, { config, notify, clanpost, version: app.getVersion(), skin: effectiveSkin() }),
+    home: config.get().home ? home : null,
+    view: () => phoneview.build(latest, { config, notify, clanpost, version: app.getVersion(), skin: effectiveSkin(), home: () => (config.get().home?.enabled ? home.view() : null) }),
     phoneDir: path.join(__dirname, 'phone'), assetsDir: path.join(__dirname, 'assets')
   }).then((s) => { if (s?.error) notify.say('warn', 'Phone app didn\'t start', s.error, { category: 'phone' }); }).catch((e) => logErr('phone', e));
 }

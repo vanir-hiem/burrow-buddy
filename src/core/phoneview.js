@@ -109,7 +109,26 @@ function activity(feed) {
   return (feed || []).slice(0, 80).map(f => ({ t: n(f.t), level: s(f.level, 10), title: s(f.title, 120), message: s(f.message, 240), category: s(f.category, 20) }));
 }
 
-function build(latest, { config, notify, clanpost, version, skin }) {
+// 0.19.0 Hub tab: scenes, rooms and lights, the shared list, chores and timers, and the cameras (one picture at most)
+function hub(v) {
+  if (!v || !v.enabled) return null;
+  const cams = (v.cameras?.list || []).slice().sort((a, b) => (b.lastMotion || 0) - (a.lastMotion || 0));
+  const ppl = (v.people || []).map(p => ({ id: s(p.id, 20), name: s(p.name, 24), color: /^#[0-9a-f]{6}$/i.test(p.color) ? p.color : '#888888', home: p.home ?? null }));
+  return {
+    scene: v.scene ? { id: s(v.scene.id, 20), at: n(v.scene.at) } : null, people: ppl,
+    rooms: (v.rooms || []).map(r => ({ name: s(r.name, 30), lights: r.lights.map(l => ({ id: s(l.id, 60), name: s(l.name, 40), on: !!l.on, bri: n(l.bri) })),
+      chips: [...r.tvs.map(t => [t.power === 'on' ? 'ok' : '', `Sony TV · ${t.power === 'setup' ? 'not set up' : t.power === 'on' ? 'on' : 'standby'}`]), ...(r.ps4 ? [[r.ps4.power === 'on' ? 'ok' : '', `PS4 · ${r.ps4.power === 'on' ? (r.ps4.game || 'on') : r.ps4.power}`]] : []),
+        ...r.cameras.map(c => [c.lastMotion && Date.now() - c.lastMotion < 3600e3 ? 'bad' : c.armed ? 'ok' : '', `${s(c.name, 30)} · ${c.lastMotion && Date.now() - c.lastMotion < 3600e3 ? 'motion' : c.armed ? 'armed' : 'off'}`])].map(([k, t]) => [k, s(t, 60)]) })),
+    tvs: (v.tvs || []).filter(t => t.power !== 'setup').map(t => ({ id: s(t.id, 20), name: s(t.name, 30), on: t.power === 'on', playing: t.playing ? { title: s(t.playing.title, 80), paused: !!t.playing.paused } : null })),
+    cameras: { signedIn: !!v.cameras?.signedIn, armed: v.cameras?.armed ?? null, list: cams.slice(0, 4).map((c, i) => ({ id: s(c.id, 30), name: s(c.name, 30), armed: !!c.armed, lastMotion: n(c.lastMotion), img: i === 0 ? img(c.img) : null })) },
+    list: (v.list || []).slice(0, 30).map(x => ({ id: s(x.id, 20), text: s(x.text, 80), done: !!x.done, who: s(x.who, 20) })),
+    chores: (v.chores || []).map(c => ({ id: s(c.id, 20), text: s(c.text, 60), done: !!c.done, who: s(c.who, 20) })),
+    timers: (v.timers || []).filter(t => !t.game).map(t => ({ id: s(t.id, 20), name: s(t.name, 40), endAt: n(t.endAt) })),
+    weather: v.weather?.now ? { temp: n(v.weather.now.temp), text: s(v.weather.now.text, 60) } : null
+  };
+}
+
+function build(latest, { config, notify, clanpost, version, skin, home }) {
   const cfg = config.get();
   const svc = latest.services || [];
   return {
@@ -121,7 +140,8 @@ function build(latest, { config, notify, clanpost, version, skin }) {
     fe: fe(latest.account), iron: iron(latest.iron), buddy: buddy(latest.char, latest.account),
     discord: discord(latest.discord, latest.wom), jellyfin: jellyfin(latest.media, svc),
     burrow: burrow(latest, cfg), clan: clan(latest, clanpost.view()),
-    activity: activity(notify.getFeed())
+    activity: activity(notify.getFeed()),
+    hub: home ? hub(home()) : null
   };
 }
-module.exports = { build, needsView, _parts: { buddy, fe, iron, discord, jellyfin, burrow, clan, activity } };
+module.exports = { build, needsView, _parts: { hub, buddy, fe, iron, discord, jellyfin, burrow, clan, activity } };

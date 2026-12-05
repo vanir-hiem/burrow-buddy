@@ -1260,7 +1260,8 @@ function applyUi(ui = {}) {
 function showSet(k) {
   document.querySelectorAll('.setmenu button').forEach(b => b.classList.toggle('on', b.dataset.set === k));
   document.querySelectorAll('.setsec').forEach(x => x.classList.toggle('on', x.id === `set-${k}`));
-  $('#savebar').classList.toggle('hidden', k === 'conn' || k === 'about' || k === 'account' || k === 'links');
+  $('#savebar').classList.toggle('hidden', k === 'conn' || k === 'about' || k === 'account' || k === 'links' || k === 'hub');
+  if (k === 'hub') setTimeout(() => window.onHubSettings?.());
   if (k === 'links') setTimeout(() => window.onLinksSettings?.());
   if (k === 'appearance') setTimeout(() => window.onCharSettings?.());
   if (k === 'about') api.invoke('update').then(R.update);
