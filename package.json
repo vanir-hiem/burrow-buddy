@@ -1,6 +1,6 @@
 {
   "name": "bidoof-buddy",
-  "version": "0.21.0",
+  "version": "0.21.1",
   "description": "Burrow Buddy: your OSRS character on the desktop, watching The Burrow and cheering the ironman grind",
   "main": "src/main.js",
   "scripts": {
