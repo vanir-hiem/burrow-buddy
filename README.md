@@ -5,9 +5,17 @@ cheers you on (with a lot of ironman advice), and keeps an eye on The Burrow: Je
 (It used to be called Bidoof Buddy. Your settings and keys carry over.)
 
 ## Install it
-Run **Burrow-Buddy-Setup-0.19.1.exe** (no admin needed). It replaces Bidoof Buddy if you have it, adds a desktop and Start menu shortcut and keeps your settings and keys.
+Run **Burrow-Buddy-Setup-0.20.0.exe** (no admin needed). It replaces Bidoof Buddy if you have it, adds a desktop and Start menu shortcut and keeps your settings and keys.
 First run asks if you run the server or are a clanmate. Clanmates get the lite edition (clan events, ironman timers, pep talks, and a single "is The Burrow up?" light).
 Uninstall from Windows Settings → Apps. start.bat still works too.
+
+## New in 0.20.0: real places for your Spaces
+
+- **Real places.** Eight floors made from the game's own map, read from the game files RuneLite keeps on your PC (nothing from the game ships with the app): Varlamore savanna, Lovakengj snowline, Jungle valley, Mushroom forest, Lumbridge riverside, Falador park, the Fight Caves and Your POH (your garden and menagerie side by side). The ground, paths, water, bridges, trees, rocks, fences, walls and roofs are all there, with the game's own textures. The first time you pick one it takes a few seconds to build, then it's kept until the next game update.
+- **Life.** Animals only: ducks and swans on the water, cows and calves, squirrels, geckos, a monkey and a parrot, a herbiboar, kebbits, fishing spots bubbling at the shore, crows overhead by day and bats at night, a few butterflies, and the Fight Caves' own Tz-Kih, Tz-Kek and Jad at the back. Chimneys smoke, Lovakengj has a real campfire, and a coin stack (or Tokkul) glints right by your feet.
+- **Light and weather.** Each place has its own light and particles (leaves, petals, snow, spores, fireflies, embers), night falls outside after 7 PM, and you sit down in Falador park and your garden. The Fight Caves get a flatter, lower camera and the lava glows.
+- **Goals.** Varlamore, Lumbridge and Your POH are open from the start; the rest unlock from your account (Mining 60, Woodcutting 70, Fossil Island hard diary, Falador easy diary, a Fight Caves kc) or your buddy's progress. A real place brings its own sky; the Skies and Decorations lists stay with the texture floors.
+- **Account page and Buddy cards.** The Account page's top card, Today's Now playing card and the Buddy page's top card now have the same Space band as the Today card: the name and four numbers on a plate at the right, and everything else below. The Account card keeps all ten numbers (total level, combat, total XP, EHP and rank, EHB, time to max, 99s, clog slots, quests, diaries) plus the max cape bar.
 
 ## New in 0.19.1: a cleaner Spaces card on Today
 

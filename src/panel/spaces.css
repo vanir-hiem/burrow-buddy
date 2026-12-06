@@ -64,3 +64,7 @@ body.calm .space-l .sky .ov{animation:none}
 .sp-pop.go{opacity:0}.sp-pop .t{font:16px var(--gf-b,system-ui);color:#ff981f;text-shadow:1px 1px 0 #000}.sp-pop .b{font:16px var(--gf,system-ui);color:#fff;text-shadow:1px 1px 0 #000;margin-top:2px}
 .sp-pop .s{font-size:12px;color:#cfc2ad;margin-top:2px}
 @keyframes sp-in{from{transform:translate(-50%,-12px);opacity:0}}
+/* 0.20.0 real places: wider tiles with a picture of the place, and the lava glow over the Fight Caves */
+.sp-ed .sp-grid.sp-wide{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+.sp-ed .sp-pic.sp-place{height:68px;background:#1d1813;border:1px solid #000;overflow:hidden}.sp-ed .sp-pic.sp-place img{width:100%;height:100%;max-height:none;object-fit:cover}
+.space-l .fxg{position:absolute;inset:0;z-index:1;pointer-events:none;mix-blend-mode:screen}

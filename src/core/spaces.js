@@ -5,6 +5,7 @@
 const { app } = require('electron');
 const fs = require('fs');
 const path = require('path');
+const zlib = require('zlib');
 const mascot = require('./mascot');
 const store = require('./store');
 
@@ -35,6 +36,21 @@ const FLOORS = [
   ['sandstone', 'Sandstone', 35, KC('Tombs of Amascut', 'Tombs of Amascut', 'Tombs of Amascut', 25)],
   ['blood', 'Blood', 56, KC('Theatre of Blood', 'Theatre of Blood', 'Theatre of Blood', 1)]
 ].map(([id, name, tex, g]) => ({ id, kind: 'floor', name, tex, ...g }));
+
+// 0.20.0: real places from the game's own map (the floor, its scenery, water, bridges and animals). Each is built from
+// this PC's game files the first time it shows (osrs-bake.js 'place', a few seconds) and kept until the game updates.
+// A place brings its own sky (night after 7 PM outside); decorations stay on the texture floors for now.
+const DIA = (area, tier) => ['dia', area, tier];
+const PLACES = [
+  ['varlamore', 'Varlamore savanna', 'day', START],
+  ['lovakengj', 'Lovakengj snowline', 'kebos', { ig: ['lv', 'mining', 60], bd: ['blv', 'mining', 30] }],
+  ['jungle', 'Jungle valley', 'day', { ig: ['lv', 'woodcutting', 70], bd: ['blv', 'woodcutting', 35] }],
+  ['fossil', 'Mushroom forest', 'mist', { ig: DIA('Fossil Island', 'Hard'), bd: ['bn', 'Total level 400', 'total', 400] }],
+  ['lumbridge', 'Lumbridge riverside', 'day', START],
+  ['falador', 'Falador park', 'day', { ig: DIA('Falador', 'Easy'), bd: ['bn', 'Total level 250', 'total', 250] }],
+  ['fightcaves', 'Fight Caves', 'volcano', KC('Fight Caves', 'TzTok-Jad', 'The Fight Caves', 1)],
+  ['poh', 'Your POH', 'day', { ig: START.ig, bd: ['blv', 'construction', 37] }]
+].map(([id, name, sky, g]) => ({ id, kind: 'floor', place: id, name, sky, ...g }));
 
 // skies: the game's area sky colours (RuneLite's Skybox plugin list, BSD-2) + a texture or picture from the game files
 const SKIES = [
@@ -104,9 +120,9 @@ const DECOR = [
   ['fence', 'Redwood fence', 29262, 'garden', CON(75)]
 ].map(([id, name, obj, group, g, scale]) => ({ id, kind: 'decor', name, obj, group, scale: scale || 1, ...g }));
 
-const ALL = [...FLOORS, ...SKIES, ...DECOR], BY = new Map(ALL.map(x => [x.id, x]));
+const ALL = [...PLACES, ...FLOORS, ...SKIES, ...DECOR], BY = new Map(ALL.map(x => [x.id, x]));
 const MAX_DECOR = 5, MAX_PETS = 6;
-const DEFAULT = { ig: { floor: 'grass', sky: 'day', decor: ['hanger'], pets: null }, bd: { floor: 'grass', sky: 'day', decor: ['hanger'], pets: null } };
+const DEFAULT = { ig: { floor: 'lumbridge', sky: 'day', decor: ['hanger'], pets: null }, bd: { floor: 'lumbridge', sky: 'day', decor: ['hanger'], pets: null } };
 
 // ---- the numbers the goals read. ig = your account (WOM + WikiSync + TempleOSRS); bd = the buddy's own progress
 function numbers({ acct = {}, char = {}, charState = {}, clogCount = 0 } = {}) {
@@ -114,6 +130,7 @@ function numbers({ acct = {}, char = {}, charState = {}, clogCount = 0 } = {}) {
   const lv = Object.fromEntries((acct.skills || []).map(x => [x.skill, x.level]));
   const q = acct.quests || {}, quests = Array.isArray(q.done) ? q.done.length : (q.done || 0);
   const ig = { kc, lv, total: acct.total || 0, xp: acct.totalXp || 0, c99: acct.count99 || 0, quests, qtotal: q.total || 0, diaries: acct.diaryDone || 0, dof: acct.diaryOf || 0,
+    dia: Object.fromEntries((acct.diaries || []).map(d => [d.area, Object.fromEntries((d.tiers || []).map(t => [t.tier, !!t.done]))])),
     maxTotal: acct.maxTotal || 2376, clog: acct.clog?.count || 0, clues: (acct.clues || []).find(c => c.name === 'all')?.score || 0, ready: !!acct.ready };
   const blv = Object.fromEntries((char.skills || []).map(x => [x.skill, x.level]));
   const bd = { kc: charState.clog?.kc || {}, lv: blv, total: char.total || 0, c99: char.count99 || 0, caskets: Object.values(char.clues?.opened || {}).reduce((a, x) => a + x, 0),
@@ -129,6 +146,7 @@ function goal(g, N) {
   if (k === 'bkc') return { t: `${c.toLocaleString('en-US')} ${a} kc`, have: N.bd.kc[b] || 0, need: c };
   if (k === 'lv') return { t: `${a[0].toUpperCase() + a.slice(1)} ${b}`, have: N.ig.lv[a] || 1, need: b };
   if (k === 'blv') return { t: `${a[0].toUpperCase() + a.slice(1)} ${b}`, have: N.bd.lv[a] || 1, need: b };
+  if (k === 'dia') { const ok = !!N.ig.dia?.[a]?.[b]; return { t: `${a} ${b.toLowerCase()} diary`, have: ok ? 1 : 0, need: 1, ok }; }
   if (k === 'n') return { t: a, have: N.ig[b] || 0, need: c };
   if (k === 'bn') return { t: a, have: N.bd[b] || 0, need: c };
   if (k === 'all') { const need = N.ig[c] || 0; return { t: a, have: N.ig[b] || 0, need: need || 1, ok: need > 0 && (N.ig[b] || 0) >= need }; }
@@ -183,10 +201,28 @@ async function textures() {
   return texCache;
 }
 
+// ---- 0.20.0 real places: built once per game update into userData/mascot/space/places (objects shared by all places)
+const PLACE_VER = 1, placeDir = () => path.join(dir(), 'places'), placeJobs = new Map();
+async function place(id) {
+  if (!PLACES.some(x => x.id === id)) return null;
+  const cache = mascot.findCache(); if (!cache) return { error: "Couldn't find the game files. Open RuneLite once and log in." };
+  const tag = `${Math.round(cache.mtime)}-${PLACE_VER}`, out = path.join(placeDir(), `${id}-${tag}.json.gz`), objDir = path.join(placeDir(), `obj-${tag}`);
+  if (!fs.existsSync(out)) {
+    if (!placeJobs.has(out)) placeJobs.set(out, mascot.run({ mode: 'place', place: id, cacheDir: cache.dir, out, objDir }, 600e3).finally(() => placeJobs.delete(out)));
+    const r = await placeJobs.get(out); if (!r?.ok) return { error: r?.msg || 'Building the place failed.' };
+    // an older game update's places and objects aren't needed any more
+    try { for (const f of fs.readdirSync(placeDir())) if (!f.includes(tag)) fs.rmSync(path.join(placeDir(), f), { recursive: true, force: true }); } catch {}
+  }
+  let m; try { m = JSON.parse(zlib.gunzipSync(fs.readFileSync(out)).toString()); } catch { try { fs.unlinkSync(out); } catch {} return { error: 'The saved place was damaged; it will be built again.' }; }
+  const keys = new Set([...(m.scenery || []), ...(m.props || [])].map(s => s.m)); if (m.fire) keys.add(m.fire);
+  const models = {}; for (const k of keys) { const d = mascot.data(path.join(objDir, k + '.bbm')); if (d) models[k] = d; }
+  return { map: m, models };
+}
+
 // what the panel needs to draw and edit both Spaces
 function view(N, st, petsFor) {
-  const strip = x => { const o = { id: x.id, kind: x.kind, name: x.name }; for (const k of ['tex', 'obj', 'group', 'scale', 'top', 'bot', 'fog', 'over', 'anim']) if (x[k] != null) o[k] = x[k]; return o; };
+  const strip = x => { const o = { id: x.id, kind: x.kind, name: x.name }; for (const k of ['tex', 'obj', 'group', 'scale', 'top', 'bot', 'fog', 'over', 'anim', 'place', 'sky']) if (x[k] != null) o[k] = x[k]; return o; };
   return { catalogue: ALL.map(strip), unlock: st, picks: { ig: picks('ig'), bd: picks('bd') }, pets: petsFor, max: { decor: MAX_DECOR, pets: MAX_PETS }, ready: N.ig.ready };
 }
 
-module.exports = { FLOORS, SKIES, DECOR, ALL, BY, numbers, goal, check, picks, setPicks, newly, textures, view, half, MAX_DECOR, MAX_PETS };
+module.exports = { PLACES, place, FLOORS, SKIES, DECOR, ALL, BY, numbers, goal, check, picks, setPicks, newly, textures, view, half, MAX_DECOR, MAX_PETS };

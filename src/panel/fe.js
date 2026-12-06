@@ -57,9 +57,17 @@
       ['EHP', num(v.ehp) + (v.ehpRank ? `<small>#${short(v.ehpRank)}</small>` : ''), C + 'icons/wom.png'], ['EHB', num(v.ehb), C + 'icons/wom.png'], ['Time to max', hrs(v.ttm), C + 'icons/wom.png'],
       ['99s', `${v.count99}<small>/${v.skills.length}</small>`, C + 'icons/thieving-cape.png'], ['Clog slots', `${v.clog?.count ?? '?'}${data.temple?.of ? `<small>/${num(data.temple.of)}</small>` : ''}`, C + 'icons/clog.png'],
       ['Quests', v.quests ? `${v.quests.done}<small>/${v.quests.total}</small>` : '?', C + 'icons/compass.png'], ['Diaries', v.diaryDone != null ? `${v.diaryDone}<small>/${v.diaryOf}</small>` : '?', C + 'icons/diary.png']];
-    $('#fe2-info').innerHTML = `<div class="top2"><div class="name">${px(T + 'fe-badge.png')}<b>${esc(v.rsn)}</b></div><span class="tag">${px(T + 'fe-helm.png')}${esc(v.type === 'ironman' ? 'Ironman' : v.type)} · Combat ${v.combat ?? '?'}</span></div>
-      <div class="tiles">${tiles.map(([l, x, i]) => `<div class="tile"><div class="ti"><img class="px" src="${i}" alt=""></div><b>${x}</b><span>${l}</span></div>`).join('')}</div>
-      <div class="goal link" data-feskill="" title="Open Skills">${px(C + 'icons/thieving-cape.png')}<div class="grow"><div class="t"><b>Max cape</b><span>${v.maxPct.toFixed(1)}% · ${short(v.xpToMax)} XP to go · about ${hrs(v.ttm)} of efficient play</span></div>${pb(v.maxPct)}</div></div>`;
+    // 0.20.0: the Space card layout (band + plate, the ten numbers and the max cape below)
+    $('#fe2-plate').innerHTML = `<div class="sc-nm">${px(T + 'fe-helm.png', 'Ironman')}<b>${esc(v.rsn)}</b></div>
+      <div class="sc-pill">${px(T + 'fe-badge.png')}${esc(v.type === 'ironman' ? 'Ironman' : v.type)} · Combat ${v.combat ?? '?'}</div>
+      <div class="sc-four"><div><b>${num(v.total)}</b><span>total</span></div><div><b>${num(v.ehp)}</b><span>EHP</span></div><div><b>${num(v.ehb)}</b><span>EHB</span></div><div><b>${v.ttm == null ? '?' : Math.round(v.ttm).toLocaleString() + 'h'}</b><span>to max</span></div></div>`;
+    const upd = v.womUpdated ? `from Wise Old Man, updated ${ago(v.womUpdated)}` : 'from Wise Old Man';
+    $('#fe2-info').innerHTML = `<div class="sc-blk"><div class="sc-sh">Your account</div><div class="sc-tiles ten">${tiles.map(([l, x, i]) => `<div><span class="ti"><img class="px" src="${i}" alt=""></span><b>${x}</b>${l}</div>`).join('')}</div></div>
+      <div class="sc-blk"><div class="sc-sh">Max cape <span>${v.maxPct.toFixed(1)}%</span></div><div class="sc-rows">
+        <div class="sc-row link" data-feskill="" title="Open Skills"><span class="ic">${px(C + 'icons/thieving-cape.png')}</span><span class="t">Max cape ›</span><span class="v">${v.maxPct.toFixed(1)}%</span><div class="sc-bar"><i style="width:${Math.max(0, Math.min(100, v.maxPct)).toFixed(1)}%"></i></div></div>
+        <div class="sc-t2">${short(v.xpToMax)} XP to go · about ${hrs(v.ttm)} of efficient play</div>
+        <div class="sc-row"><span class="ic">${px(C + 'icons/wom.png')}</span><span class="t">EHP rank</span><span class="v">${v.ehpRank ? '#' + short(v.ehpRank) : '?'}</span></div>
+        <div class="sc-t2">${esc(upd)}</div></div></div>`;
     goals(v);
     const wk = v.gains?.week, sk = wk?.skills || [], levels = sk.reduce((a, s) => a + (s.levels || 0), 0), tb = wk?.bosses?.[0];
     $('#fe-week').innerHTML = wk ? `<div class="wkg"><div><b class="g">+${short(wk.xp)}</b><span>xp gained</span></div><div><b>+${(wk.ehp || 0).toFixed(1)}</b><span>EHP</span></div><div><b>+${(wk.ehb || 0).toFixed(1)}</b><span>EHB</span></div><div><b>+${levels}</b><span>levels</span></div>
@@ -188,7 +196,7 @@
   // ---------- 3D model: one model, shown on Today or here ----------
   function moveStage(on) {
     const st = $('#fe-stage'); if (!st) return;
-    const to = on ? $('#fe2-slot') : $('#q-iron'); if (!to || st.parentElement === to) return;
+    const to = on ? $('#fe2-slot') : $('#q-iron'); if (!to || st.parentElement === to) return; // 0.20.0: the slot sits in the Account card's band
     if (on) to.appendChild(st); else to.insertBefore(st, $('#q-iron-body'));
   }
   new MutationObserver(() => moveStage($('#tab-iron').classList.contains('on'))).observe($('#tab-iron'), { attributes: true, attributeFilter: ['class'] });

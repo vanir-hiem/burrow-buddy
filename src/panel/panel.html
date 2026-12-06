@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Burrow Buddy</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://cdn.discordapp.com https://image.tmdb.org https://oldschool.runescape.wiki; media-src 'self' data:; style-src 'self' 'unsafe-inline'">
-<link rel="stylesheet" href="panel.css"><link rel="stylesheet" href="v17.css"><link rel="stylesheet" href="spaces.css"><link rel="stylesheet" href="spacecard.css"></head>
+<link rel="stylesheet" href="panel.css"><link rel="stylesheet" href="v17.css"><link rel="stylesheet" href="spaces.css"><link rel="stylesheet" href="spacecard.css"><link rel="stylesheet" href="bandcard.css"></head>
 <body>
 <aside>
   <button class="brand" id="brand" type="button" title="Today"><img src="../assets/tray/tray32.png" alt=""><div><b>Burrow Buddy</b><small id="brand-sub">Life is good here.</small></div></button>
@@ -42,7 +42,7 @@
     <div class="mods" id="mods">
       <div class="mod" data-id="now" data-w="2" data-name="Now playing"><div class="modbar"><span class="grip" title="Drag to move">⋮⋮</span><b>Now playing</b><span class="mb-r"><button class="small ghost" data-mup title="Move up">↑</button><button class="small ghost" data-mdn title="Move down">↓</button><button class="small ghost" data-mwide>Width: full</button><button class="small ghost" data-mhide>Hide</button></span></div>
         <!-- 0.16.0: what you're doing in game right now, and what your buddy got out of it this session -->
-        <section class="card nowcard" id="nowcard"><h3><img class="hico px" src="../assets/clan/skills/attack.png" alt="" id="np-ico"> <span id="np-title">Now playing</span> <small id="np-sub"></small><span class="go" data-tab-go="buddy" title="Open Buddy">›</span></h3><div id="np-body"><p class="muted">Loading…</p></div></section></div>
+        <section class="card nowcard scard" id="nowcard" title="Open Buddy"><div class="sc-band" id="np-band"><div class="sc-stage np-stage" id="np-stage"></div><div class="sc-plate" id="np-plate"></div></div><div class="sc-body bud" id="np-body"><p class="muted" style="padding:12px 18px">Loading…</p></div></section></div>
       <div class="mod" data-id="discord" data-w="1" data-name="Discord" data-owner><div class="modbar"><span class="grip" title="Drag to move">⋮⋮</span><b>Discord</b><span class="mb-r"><button class="small ghost" data-mup title="Move up">↑</button><button class="small ghost" data-mdn title="Move down">↓</button><button class="small ghost" data-mwide>Width: half</button><button class="small ghost" data-mhide>Hide</button></span></div>
         <section class="card qcard click" id="q-dc-card" data-owner title="Open the Clan page"><h3><img class="hico px" src="../assets/today/dc-logo.png" alt=""> Discord <small id="q-dc-sub"></small><span class="go">›</span></h3><div id="q-dc"><p class="muted">Connecting…</p></div></section></div>
       <div class="mod" data-id="jellyfin" data-w="1" data-name="Jellyfin" data-owner><div class="modbar"><span class="grip" title="Drag to move">⋮⋮</span><b>Jellyfin</b><span class="mb-r"><button class="small ghost" data-mup title="Move up">↑</button><button class="small ghost" data-mdn title="Move down">↓</button><button class="small ghost" data-mwide>Width: half</button><button class="small ghost" data-mhide>Hide</button></span></div>
@@ -354,7 +354,7 @@
     <div class="isub-app hidden" id="isub-app"></div>
 
     <div class="isub on" id="isub-overview">
-      <section class="card fe fe2" id="fe2"><div class="fe2-slot" id="fe2-slot"></div><div class="info2" id="fe2-info"><p class="muted">Loading your account…</p></div></section>
+      <section class="card fe2 scard" id="fe2"><div class="sc-band" id="fe2-band"><div class="sc-stage" id="fe2-slot"></div><div class="sc-plate" id="fe2-plate"></div></div><div class="sc-body acct" id="fe2-info"><p class="muted" style="padding:12px 18px">Loading your account…</p></div></section>
       <div class="cards2">
         <section class="card" id="goalcard"><div class="ch"><img class="hico px" src="../assets/clan/icons/hiscores.png" alt=""><h3>Your goals</h3><small>he cheers when one is done</small><div class="r"><button class="small ghost edbtn" data-for="goalcard">Edit</button></div></div>
           <div id="ir-goals"></div>
