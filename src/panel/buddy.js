@@ -87,6 +87,7 @@
     if (k === 'clog') $('#bd-clog').innerHTML = P().appClog();
     if (k === 'pets') pets(V);
     if (k === 'loot') loot(V);
+    if (k === 'unlocks') $('#bd-unlocks').innerHTML = P().appUnlocks(); // 0.21.0
   }
   window.Buddy = { paint: (k) => paint(k), onChar: () => { paint(); nowCard(); } };
 

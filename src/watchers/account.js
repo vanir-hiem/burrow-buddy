@@ -71,12 +71,12 @@ function build(hs, wom, sync, gains) {
   let quests = null, diaries = null, ca = null;
   if (sync && sync.quests) {
     const q = Object.entries(sync.quests);
-    quests = { done: q.filter(([, v]) => v === 2).length, started: q.filter(([, v]) => v === 1).map(([n]) => n).sort(), notStarted: q.filter(([, v]) => v === 0).map(([n]) => n).sort(), total: q.length };
+    quests = { doneNames: q.filter(([, v]) => v === 2).map(([n]) => n), done: q.filter(([, v]) => v === 2).length, started: q.filter(([, v]) => v === 1).map(([n]) => n).sort(), notStarted: q.filter(([, v]) => v === 0).map(([n]) => n).sort(), total: q.length };
   }
   if (sync && sync.achievement_diaries) {
     diaries = Object.entries(sync.achievement_diaries).map(([area, tiers]) => ({ area, tiers: DIARY_TIERS.map(t => { const x = tiers?.[t]; const tasks = Array.isArray(x?.tasks) ? x.tasks : []; return { tier: t, done: !!x?.complete, got: tasks.filter(Boolean).length, of: tasks.length }; }) })).sort((a, b) => a.area.localeCompare(b.area));
   }
-  if (sync && Array.isArray(sync.combat_achievements)) ca = { count: sync.combat_achievements.length };
+  if (sync && Array.isArray(sync.combat_achievements)) ca = { count: sync.combat_achievements.length, ids: sync.combat_achievements.filter(Number.isInteger) }; // 0.21.0: task ids, for the reward tiers
   if (sync && sync.collection_log && clog.count == null) clog.count = Array.isArray(sync.collection_log) ? sync.collection_log.length : Object.keys(sync.collection_log).length;
   const maxXp = skills.reduce((s, x) => s + Math.min(x.xp, MAX_XP), 0), maxOf = skills.length * MAX_XP;
   const g = {};

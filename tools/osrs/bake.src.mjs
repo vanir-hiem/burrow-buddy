@@ -261,7 +261,10 @@ async function clog(job) {
   const names = {}, slots = {}; // slots: where a wearable item goes (its worn model), so drops can unlock in Dress him
   for (const id of ids) { try { const it = await cache.getItem(id); names[id] = it?.name; if (it?.maleModel0 >= 0 && it.wearPos1 >= 0 && it.wearPos1 < 14) slots[id] = it.wearPos1; } catch {} }
   if (!tabs.length) throw new Error('No collection log found in the game files.');
-  return { ok: true, tabs, names, slots };
+  // 0.21.0: combat achievement tasks, one enum per tier (3981 Easy .. 3986 Grandmaster); task struct param 1306 = task id, 1310 = tier (= points)
+  const ca = {};
+  for (let e = 3981; e <= 3986; e++) for (const sid of en(e)) { const T = st(sid); if (T[1306] != null && T[1310] > 0) ca[T[1306]] = T[1310]; }
+  return { ok: true, tabs, names, slots, ca };
 }
 // 0.13.0: an NPC (your pets, random event visitors) with its own walk and stand animations
 async function npc(job) {

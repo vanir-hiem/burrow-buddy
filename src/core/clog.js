@@ -9,6 +9,9 @@ const path = require('path');
 const { app } = require('electron');
 const mascot = require('./mascot');
 const RATES = require('./clog-rates.json');
+// 0.21.0: Yama and The Fractured Archive (the plugin has no rates for them yet), see gear.js
+const gear = require('./gear');
+for (const [id, r] of Object.entries(gear.EXTRA_RATES)) if (!RATES[id]) RATES[id] = r;
 
 // ---- the layout from the game files (cached per game update)
 let L = null, loading = null;
@@ -18,10 +21,10 @@ function layout() {
   if (loading) return loading;
   loading = (async () => {
     const cache = mascot.findCache(); if (!cache) return null;
-    try { const d = JSON.parse(fs.readFileSync(file(), 'utf8')); if (d.cache === cache.mtime && d.v === 1) return (L = index(d.data)); } catch {}
+    try { const d = JSON.parse(fs.readFileSync(file(), 'utf8')); if (d.cache === cache.mtime && d.v === 2) return (L = index(d.data)); } catch {}
     const r = await mascot.run({ mode: 'clog', cacheDir: cache.dir }); if (!r.ok) return null;
-    const data = { tabs: r.tabs, names: r.names, slots: r.slots || {} };
-    try { fs.mkdirSync(path.dirname(file()), { recursive: true }); fs.writeFileSync(file(), JSON.stringify({ v: 1, cache: cache.mtime, data })); } catch {}
+    const data = { tabs: r.tabs, names: r.names, slots: r.slots || {}, ca: r.ca || {} };
+    try { fs.mkdirSync(path.dirname(file()), { recursive: true }); fs.writeFileSync(file(), JSON.stringify({ v: 2, cache: cache.mtime, data })); } catch {}
     return (L = index(data));
   })().finally(() => { loading = null; });
   return loading;
@@ -41,7 +44,7 @@ const KTIME = {
   "Kree'arra": 2, "K'ril Tsutsaroth": 2, 'The Leviathan': 2.5, 'The Mad Angel': 2, 'Maggot King': 2, 'Moons of Peril': 6, Nex: 5, 'The Nightmare': 5, Obor: 2,
   'Phantom Muspah': 2.5, 'Royal Titans': 2, Sarachnis: 1.5, Scorpia: 1.5, Scurrius: 1.5, 'Shellbane Gryphon': 2, Skotizo: 2, Tempoross: 5,
   'Thermonuclear Smoke Devil': 1.5, Vardorvis: 2, 'Venenatis and Spindel': 2, "Vet'ion and Calvar'ion": 2, Vorkath: 2.5, 'The Whisperer': 3, Wintertodt: 4,
-  Yama: 6, Zalcano: 1.5, Zulrah: 1.5, 'Chambers of Xeric': 30, 'Theatre of Blood': 25, 'Tombs of Amascut': 30
+  Yama: 6, Zalcano: 1.5, Zulrah: 1.5, 'Chambers of Xeric': 30, 'Theatre of Blood': 25, 'Tombs of Amascut': 30, ...gear.EXTRA_KTIME
 };
 // how RuneLite's Discord status names a page when it isn't simply the page's own name
 const ALIAS = { 'Barrows Chests': /barrows/, 'Callisto and Artio': /callisto|artio/, 'Venenatis and Spindel': /venenatis|spindel/, "Vet'ion and Calvar'ion": /vet'?ion|calvar'?ion/,
@@ -70,7 +73,7 @@ function index(d) {
     tabOf.set(p.name, t.name);
   }
   for (const [id, rows] of Object.entries(RATES)) for (const [s] of rows) { if (!bySource.has(s)) bySource.set(s, []); bySource.get(s).push(+id); }
-  return { tabs: d.tabs, names: d.names, slots: d.slots, pages, bySource };
+  return { tabs: d.tabs, names: d.names, slots: d.slots, ca: d.ca || {}, pages, bySource };
 }
 
 // the page Discord says you're at (bosses and raids that roll); text = RuneLite's details and state
@@ -144,4 +147,12 @@ function view(s) {
     rates: Object.fromEntries([...new Set(L.tabs.flatMap(t => t.pages.flatMap(p => p.items)))].filter(id => RATES[id]).map(id => [id, RATES[id].filter(r => !VARIANT.test(r[0])).map(r => [r[0], r[1], r[2]])]))
   };
 }
-module.exports = { layout, match, pageOf, skillFor, tick, rollPage, rollClue, add, name, slot, isPet, pets, wearables, view, rateOf, CLUE_SRC, KTIME, EVENT_PAGE, _st: st, _index: index };
+// 0.21.0: combat achievement task id -> its tier (points), from the game files
+const caTiers = () => L?.ca || null;
+// the pages that roll (bosses and raids), for loot keys
+const kcPages = () => L ? [...L.pages.values()].filter(p => p.kind === 'kc').map(p => ({ name: p.name, items: p.items })) : [];
+const pageItems = (page) => L?.pages.get(page)?.items || null;
+// an item's chance per in-app KC on the page that rolls it (1 in N), and that page's minutes per KC
+function rateFor(id) { const r = (RATES[id] || []).filter(x => !VARIANT.test(x[0])); if (!r.length) return null; const c = r.reduce((a, x) => Math.max(a, 1 - Math.pow(1 - x[1], x[2] * (PER_KC[x[0]] || 1))), 0); return c > 0 ? Math.round(1 / c) : null; }
+const pageMins = (page) => L?.pages.get(page)?.mins || KTIME[page] || 0;
+module.exports = { rateFor, pageMins, caTiers, kcPages, pageItems, layout, match, pageOf, skillFor, tick, rollPage, rollClue, add, name, slot, isPet, pets, wearables, view, rateOf, CLUE_SRC, KTIME, EVENT_PAGE, _st: st, _index: index };

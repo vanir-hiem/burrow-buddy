@@ -366,11 +366,14 @@
   const SLOTS = [null, ['Head', 0, 'head'], null, ['Cape', 1, 'cape'], ['Neck', 2, 'neck'], ['Ammo', 13, 'ammo'], ['Weapon', 3, 'weapon'], ['Body', 4, 'body'], ['Shield', 5, 'shield'],
     null, ['Legs', 7, 'legs'], null, ['Hands', 9, 'hands'], ['Feet', 10, 'feet'], ['Ring', 12, 'ring']];
   const SPR = (n) => `../assets/osrs/slots/${n}.png`;
-  const CH = ['All', 'Weapons', 'Armour', 'Skilling', 'Capes and jewellery', 'Clue finds'];
+  const CH = ['All', 'Weapons', 'Armour', 'Skilling', 'Outfits', 'Capes and jewellery', 'Skill capes', 'Quests and diaries', 'Holidays', 'Clue finds', 'Collection log'];
   const SKILLING = /axe|pickaxe|lumberjack|prospector|angler|harpoon|net|chef|cooking/i;
   let wsel = 3, q = '', chip = 'All', worn = null, eqT = 0;
   const inChip = (u) => { const n = iname(u.id); return chip === 'All' || (chip === 'Weapons' && u.slot === 3 && !SKILLING.test(n)) || (chip === 'Armour' && [0, 4, 5, 7, 9, 10].includes(u.slot) && !SKILLING.test(n) && !/clue/.test(u.why))
-    || (chip === 'Skilling' && SKILLING.test(n)) || (chip === 'Capes and jewellery' && [1, 2, 12].includes(u.slot)) || (chip === 'Clue finds' && /clue/.test(u.why)); };
+    || (chip === 'Skilling' && SKILLING.test(n)) || (chip === 'Capes and jewellery' && [1, 2, 12].includes(u.slot)) || (chip === 'Clue finds' && /clue/.test(u.why))
+    || (chip === 'Outfits' && (V.outfits || []).some(o => o.name === u.why)) || (chip === 'Skill capes' && / 99$/.test(u.why)) || (chip === 'Holidays' && u.why === 'Holiday')
+    || (chip === 'Quests and diaries' && accIds().has(u.id)) || (chip === 'Collection log' && !!CL?.tabs?.some(t => t.pages.some(p => p.name === u.why))); };
+  const accIds = () => new Set(['quests', 'diaries', 'ca'].flatMap(k => (V.account?.[k] || []).map(r => r.id)));
   function paintEq() {
     if (!V || !$('#eq-worn')) return;
     if (!worn) worn = (V.idle || Array(14).fill(-1)).slice();
@@ -387,10 +390,13 @@
   // skilling outfits: time in their area
   function paintOutfits() {
     const box = $('#outfits'); if (!box || !V?.outfits) return;
-    box.innerHTML = V.outfits.map(o => { const p = Math.min(100, o.have / o.need * 100);
-      return `<div class="oc ${o.ok ? '' : 'lock'}"><div class="nm"><img class="px" src="${SK(o.skill)}" alt="">${esc(o.name)}</div><div class="r">${o.items.map(x => `<span title="${esc(iname(x.id))}">${ic(x.id)}</span>`).join('')}</div>
-        <div class="why">${hm(o.need)} of ${esc(o.where)}</div>${pbar(p)}
-        ${o.ok ? '<span class="ok">Unlocked</span> <span class="small muted">· every piece can be worn</span>' : `<span class="small muted">${hm(o.have)} so far · ${hm(o.need - o.have)} to go</span>`}</div>`; }).join('');
+    // 0.21.0: grouped (skilling, minigames and guilds, Graceful colours); defenders come one at a time
+    const card = (o) => { const p = Math.min(100, o.have / o.need * 100);
+      return `<div class="oc ${o.ok || o.got ? '' : 'lock'}"><div class="nm"><img class="px" src="${SK(o.skill === 'combat' ? 'attack' : o.skill)}" alt="">${esc(o.name)}</div><div class="r">${o.items.map((x, i) => `<span title="${esc(iname(x.id))}" class="${o.step && i >= o.got ? 'off' : ''}">${ic(x.id)}</span>`).join('')}</div>
+        <div class="why">${o.step ? `one every ${o.step} min in ${esc(o.where)}` : `${hm(o.need)} of ${esc(o.where)}`}</div>${pbar(p)}
+        ${o.ok ? '<span class="ok">Unlocked</span> <span class="small muted">· every piece can be worn</span>' : o.step && o.got ? `<span class="small muted">${o.got} of ${o.items.length} · next in ${hm(o.step - o.have % o.step)}</span>` : `<span class="small muted">${hm(o.have)} so far · ${hm(o.need - o.have)} to go</span>`}</div>`; };
+    const G = [['Skilling outfits', o => o.group === 'old' || o.group === 'skill'], ['Minigames and guilds', o => o.group === 'mini'], ['Graceful colours, after the first Graceful set', o => o.group === 'graceful']];
+    box.innerHTML = G.map(([t, f]) => { const L = V.outfits.filter(f); return L.length ? `<div class="ogh">${t} <small>${L.filter(o => o.ok).length} / ${L.length}</small></div>${L.map(card).join('')}` : ''; }).join('');
   }
   // which one stands on the desktop (the same setting as Settings › Appearance › Mascot)
   let desk = null;
@@ -425,7 +431,38 @@
   R.char = (v) => { if (!v) return; V = v; todayFe(); charCard(); if (charOpen()) paintEq(); window.Buddy?.onChar?.(v); };
   Promise.all([api.invoke('char'), api.invoke('charIcons')]).then(([v, icons]) => { ICONS = icons || {}; R.char(v); onIronSub(curSub()); window.Buddy?.paint(); });
   // 0.16.0: what the Buddy page (buddy.js) draws with
-  window.BuddyParts = { gameClog, get V() { return V; }, get CL() { return CL; }, get ICONS() { return ICONS; }, appOverview, appSkills, appBosses, appClog, clueTiers, ic, iname, hm, cap, SK, pbar, female, gearAll, opened, findsN, nowLine, charTab, paintEq, paintOutfits };
+  // ---------- 0.21.0: Buddy › Unlocks (loot keys, mega rares, skill capes, holidays, quests and diaries) ----------
+  function appUnlocks() {
+    const k = V.keys || { n: 0 }, H = V.holidays || { list: [] }, A = V.account || {};
+    const megaRow = (m) => `<div class="mg ${m.got ? 'got' : ''}" title="${esc(iname(m.id))}">${ic(m.id)}<div><div>${esc(iname(m.id).replace(' (uncharged)', ''))}</div><small>${esc(m.page || '')}</small></div><span class="r">${m.got ? '<b class="ok">Got it</b>' : m.per ? `1 in ${num(m.per)}${m.mins ? `<br>~${num(Math.round(m.per * m.mins / 60))} h there` : ''}` : ''}</span></div>`;
+    const clue = (m) => /Treasure Trails/.test(m.page || '');
+    const keys = `<section class="card"><div class="ch"><h3>Buddy loot keys</h3><small>one for every hour at bosses and raids · ${k.mega ? `1 in ${k.mega}` : ''} for a mega rare, else a boss or raid unique</small></div>
+      <div class="keyrow"><div class="keyb">🗝️<b>${k.n}</b></div><div class="small muted">${k.n ? `You have ${k.n} key${k.n > 1 ? 's' : ''} to open.` : 'No keys yet.'} Next key in ${hm(k.next)} of bossing. Opened ${k.opened || 0}${k.megas ? ` · ${k.megas} mega rare${k.megas > 1 ? 's' : ''}` : ''}. Real drops still roll as they do.</div>
+      <button data-openkey ${k.n ? '' : 'disabled'}>Open a key</button></div></section>`;
+    const mega = `<section class="card"><div class="ch"><h3>Mega rares</h3><small>the chase list, at real rates · hours = average time Discord needs to see you there for one</small></div>
+      <div class="mega">${(V.mega || []).filter(m => !clue(m)).map(megaRow).join('')}</div><div class="ogh">From clue caskets</div><div class="mega">${(V.mega || []).filter(clue).map(megaRow).join('')}</div></section>`;
+    const n99 = (V.capes || []).filter(c => c.level >= 99).length;
+    const capes = `<section class="card"><div class="ch"><h3>Skill capes</h3><small>99 in app gives the cape and its hood · trimmed once you have a second 99 · every 99 gives the Max cape</small></div>
+      <div class="capeg">${(V.capes || []).map(c => `<div class="cc ${c.level >= 99 ? '' : 'lock'}">${ic(c.level >= 99 && n99 >= 2 ? c.trim : c.cape)}<span>${cap(c.skill)}</span><small>${c.level >= 99 ? '99 ✓' : c.level}</small></div>`).join('')}
+      <div class="cc ${n99 && n99 === (V.capes || []).length ? '' : 'lock'}">${ic(13280)}<span>Max cape</span><small>${n99} / ${(V.capes || []).length}</small></div></div></section>`;
+    const hol = `<div class="holg">${H.list.map(h => `<section class="card holc ${h.live ? 'hon' : ''}"><div class="ch"><h3>${esc(h.name)}</h3><span class="pill ${h.live ? '' : 'off'}">${h.live ? 'ON NOW' : esc(h.when)}</span></div>
+      <div class="small muted">${h.live ? `${hm(h.mins)} played this ${esc(h.when === 'December' ? 'month' : h.when === 'October' ? 'month' : 'week')}` : `Comes back every year · ${esc(h.when)}`}</div>
+      ${h.items.map(it => `<div class="hi">${ic(it.ids[0])}<div><div>${esc(it.name)}</div><small>${esc(it.how)}</small></div>${it.got ? '<span class="ok">Unlocked</span>' : h.live && it.need ? `<span class="to">${hm(Math.max(0, it.need - h.mins))} to go</span>` : '<span class="to">locked</span>'}</div>`).join('')}
+      ${h.key === 'xmas' && H.crackers ? `<div class="cracker">${ic(962)}<div><b>Christmas cracker</b><div class="small muted">Pull it for a partyhat, colour picked at random.</div></div><button data-pullcracker>Pull</button></div>` : ''}</section>`).join('')}</div>
+      <p class="small muted">Holiday items are handed out during the holiday, by this PC's date. Missed one? It comes back next year. Unlocked items stay.</p>`;
+    const row = (r, name, src) => `<tr class="${r.ok ? '' : 'lk'}"><td>${ic(r.id)}</td><td>${esc(name)}</td><td class="muted">${esc(src)}</td><td>${r.ok ? '<span class="ok">Unlocked</span>' : 'not yet'}</td></tr>`;
+    const acc = `<section class="card"><div class="ch"><h3>Quest, diary and combat achievement rewards</h3><small>${A.synced ? 'from your real account, read through WikiSync' : 'turn on the WikiSync plugin in RuneLite so the app can see your quests and diaries'}</small></div>
+      <div class="cards2"><div><div class="ogh">Quests</div><table class="qt">${(A.quests || []).map(r => row(r, iname(r.id), r.quest)).join('')}</table></div>
+      <div><div class="ogh">Achievement diaries</div><table class="qt">${(A.diaries || []).map(r => row(r, iname(r.id), r.tier ? `${r.area} ${['', 'easy', 'medium', 'hard', 'elite'][r.tier]}` : r.area)).join('')}</table>
+      <div class="ogh">Combat achievements${A.caPoints != null ? ` <small>${num(A.caPoints)} points</small>` : ''}</div><table class="qt">${(A.ca || []).map(r => row(r, iname(r.id), `${r.tier} (${num(r.need)} points)`)).join('')}</table></div></div></section>`;
+    return keys + mega + capes + `<section class="card"><div class="ch"><h3>Holidays</h3></div>${hol}</section>` + acc;
+  }
+  document.addEventListener('click', async (e) => {
+    if (e.target.closest('[data-openkey]')) { const r = await api.invoke('charOpenKey'); if (!r?.ok) return toast(r?.msg || 'No key.');
+      toast(r.mega ? `MEGA RARE! ${iname(r.id)}! Into the log${r.wearable ? ', and unlocked to wear' : ''}.` : r.id ? `${iname(r.id)} from the chest.${r.fresh ? ' New log slot!' : ''}` : 'The chest was empty.'); window.Buddy?.paint('unlocks'); }
+    if (e.target.closest('[data-pullcracker]')) { const r = await api.invoke('charPullCracker'); if (r?.ok) { toast(`Bang! A ${iname(r.id)}.`); window.Buddy?.paint('unlocks'); } }
+  });
+  window.BuddyParts = { appUnlocks, gameClog, get V() { return V; }, get CL() { return CL; }, get ICONS() { return ICONS; }, appOverview, appSkills, appBosses, appClog, clueTiers, ic, iname, hm, cap, SK, pbar, female, gearAll, opened, findsN, nowLine, charTab, paintEq, paintOutfits };
   const oldAcc = R.account; R.account = (v) => { oldAcc?.(v); todayFe(); };
   todayFe();
   setTimeout(() => window.TodayAvatar?.remount?.(), 50);

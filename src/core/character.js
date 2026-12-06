@@ -11,6 +11,7 @@ const config = require('./config');
 const store = require('./store');
 const mascot = require('./mascot');
 const clog = require('./clog');
+const gear = require('./gear'); // 0.21.0: more gear to find and unlock
 
 // ---- levels
 const XP = [0]; for (let l = 1, p = 0; l < 99; l++) { p += Math.floor(l + 300 * Math.pow(2, l / 7)); XP.push(Math.floor(p / 4)); }
@@ -56,7 +57,13 @@ const OUTFITS = [
   { key: 'farmer', name: "Farmer's outfit", skill: 'farming', where: 'Farming at the Tithe Farm', place: /tithe farm/i, hours: 3, items: [[13646, 0], [13642, 4], [13640, 7], [13644, 10]] },
   { key: 'rogue', name: 'Rogue equipment', skill: 'thieving', where: "Thieving in the Rogues' Den", place: /rogues'? den/i, hours: 2, items: [[5554, 0], [5553, 4], [5555, 7], [5556, 9], [5557, 10]] }
 ];
-const outfitDone = (o, s) => (s.area[o.key] || 0) >= o.hours * 60;
+// 0.21.0: gear for every skill (a fourth field marks the new ones), and the minigame, guild and Graceful colour sets
+for (const [k, l] of Object.entries(gear.LADDER)) GEAR[k] = [...(GEAR[k] || []), ...l.map(([id, req, slot]) => [id, req, slot, true])];
+OUTFITS.push(...gear.OUTFITS);
+const outMins = (o, s) => s.area[o.of || o.key] || 0;
+const outfitDone = (o, s) => outMins(o, s) >= o.hours * 60;
+// the pieces you have (defenders come one at a time)
+const outfitHave = (o, s) => o.step ? o.items.slice(0, Math.min(o.items.length, Math.floor(outMins(o, s) / o.step))) : outfitDone(o, s) ? o.items : [];
 // the starter look before anything is unlocked
 const STARTER = [[1019, 0, 1, 'Starter'], [1059, 0, 9, 'Starter']];
 
@@ -118,6 +125,7 @@ const blank = () => ({ events: {}, mins: {}, area: {}, boss: {}, bossClues: {}, 
 function S() { const s = store.get('char', null) || blank(); for (const [k, v] of Object.entries(blank())) if (s[k] == null) s[k] = v; return s; }
 const save = s => store.set('char', s);
 let realSkills = () => ({});
+let realAccount = () => null; // 0.21.0: the account page's data (WikiSync quests, diaries, combat achievements)
 function realLevel(skill) { const r = realSkills(); return r[skill] ?? null; }
 function appLevels(s = S()) { const o = {}; for (const k of SKILLS) o[k] = levelOf(k, s.mins[k]); return o; }
 function unlocked(skill, req, s = S(), lv = appLevels(s)) { const r = realLevel(skill); return lv[skill] >= req && (r == null || r >= req); }
@@ -125,12 +133,14 @@ function unlocked(skill, req, s = S(), lv = appLevels(s)) { const r = realLevel(
 function unlocks(s = S()) {
   const lv = appLevels(s), out = STARTER.map(([id, , slot, why]) => [id, slot, why]);
   for (const [sk, list] of Object.entries(GEAR)) for (const [id, req, slot] of list) if (unlocked(sk, req, s, lv)) out.push([id, slot, `${cap(sk)} ${req}`]);
-  for (const o of OUTFITS) if (outfitDone(o, s)) for (const [id, slot] of o.items) out.push([id, slot, o.name]);
+  for (const o of OUTFITS) for (const [id, slot] of outfitHave(o, s)) out.push([id, slot, o.name]);
+  // 0.21.0: capes at 99, holiday items, and what your real account has earned (quests, diaries, combat achievements)
+  out.push(...gear.capes(lv), ...gear.holidayItems(s), ...gear.accountRewards(realAccount(), clog.caTiers()).items);
   for (const id of Object.keys(s.events || {})) { const it = EVENT_SLOTS[id]; if (it != null) out.push([+id, it, 'Random event']); }
   const have = new Set(out.map(x => x[0]));
   for (const [id, slot, page] of clog.wearables(s)) if (!have.has(id)) { have.add(id); out.push([id, slot, page]); }
   for (const [id, n] of Object.entries(s.clues.finds)) { const slot = slotOfFind(+id); if (n > 0 && slot >= 0 && !have.has(+id)) out.push([+id, slot, `${cap(tierOfFind(+id))} clue`]); }
-  return out;
+  const seen = new Set(); return out.filter(x => !seen.has(x[0]) && seen.add(x[0])); // an item two ways shows once
 }
 const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
 function slotOfFind(id) { for (const l of [...Object.values(RARE), AGE]) for (const [i, sl] of l) if (i === id) return sl; const c = clog.slot(id); return c === 13 ? -1 : c; }
@@ -139,13 +149,15 @@ function tierOfFind(id) { for (const [t, l] of Object.entries(RARE)) if (l.some(
 // the best gear for an activity: highest-requirement item per slot from the skill's list (plus defence armour while fighting)
 function bestFor(skill, s = S()) {
   const lv = appLevels(s), eq = Array(14).fill(-1);
-  const take = (sk, onlySlots) => { for (const [id, req, slot] of GEAR[sk] || []) if ((!onlySlots || onlySlots.includes(slot)) && unlocked(sk, req, s, lv)) eq[slot] = id; };
+  const best = {}; // 0.21.0: the highest requirement wins a slot (the original item on a tie); made things stay in the wardrobe
+  const take = (sk, onlySlots) => { for (const [id, req, slot, extra] of GEAR[sk] || []) { if (extra && slot === 3 && gear.WARDROBE_ONLY.has(sk)) continue;
+    if ((!onlySlots || onlySlots.includes(slot)) && unlocked(sk, req, s, lv) && !(best[slot] > req) && !(extra && best[slot] === req && eq[slot] > 0)) { eq[slot] = id; best[slot] = req; } } };
   const style = skill === 'combat' ? 'melee' : skill;
   if (['melee', 'attack', 'strength', 'defence', 'slayer', 'hitpoints'].includes(style)) { take('defence'); take('attack'); take('strength'); take('slayer'); }
   else if (style === 'ranged') { take('defence', [0, 10]); take('ranged'); }
   else if (style === 'magic') { take('magic'); }
   else take(skill);
-  for (const o of OUTFITS) if (o.skill === skill && outfitDone(o, s)) for (const [id, slot] of o.items) eq[slot] = id;
+  for (const o of OUTFITS) if (o.skill === skill && !o.group && outfitDone(o, s)) for (const [id, slot] of o.items) eq[slot] = id;
   // keep the cape, neck and ring you picked, so he still looks like yours
   const idle = s.idle || []; for (const sl of [1, 2, 12]) if (eq[sl] < 0 && idle[sl] > 0) eq[sl] = idle[sl];
   return eq;
@@ -164,27 +176,39 @@ function split(mins) { // combat time spread over the combat skills you gained X
   return tot > 0 ? got.map(([k, v]) => [k, mins * v / tot]) : [['attack', mins / 3], ['strength', mins / 3], ['defence', mins / 3]];
 }
 function tick(mins = 1) {
-  if (!now.skill && !(now.place && /fishing trawler/i.test(now.place))) return null;
+  const txt = [now.place, now.boss, now.raw].filter(Boolean).join(' | '), trawler = !!(now.place && /fishing trawler/i.test(now.place));
+  // 0.21.0: minigames and places where the status doesn't say "Training" count too
+  const atPlace = !!txt && (OUTFITS.some(o => o.placeOnly && o.place.test(txt)) || !!gear.placeFor(txt));
+  if (!now.skill && !trawler && !atPlace) return null;
   const s = S(), before = appLevels(s), parts = !now.skill ? [] : now.skill === 'combat' ? split(mins) : [[now.skill, mins]];
   if (now.skill === 'combat' || COMBAT.includes(now.skill)) parts.push(['hitpoints', mins / 3]);
   for (const [k, m] of parts) s.mins[k] = (s.mins[k] || 0) + m;
   if (now.boss) s.boss[now.boss] = (s.boss[now.boss] || 0) + mins;
-  const got = [], txt = [now.place, now.boss, now.raw].filter(Boolean).join(' | ');
-  for (const o of OUTFITS) if (txt && o.place.test(txt) && (now.skill === o.skill || (o.key === 'angler' && !now.skill) || (o.key === 'pyromancer' && now.boss === 'Wintertodt'))) {
-    const was = outfitDone(o, s); s.area[o.key] = (s.area[o.key] || 0) + mins; if (!was && outfitDone(o, s)) got.push(o);
+  const got = [], had = new Map(OUTFITS.map(o => [o.key, outfitHave(o, s).length]));
+  for (const o of OUTFITS) { if (o.of) continue;
+    const at = o.place ? !!txt && o.place.test(txt) : true;
+    if (!(o.placeOnly ? at : at && (now.skill === o.skill || (o.key === 'angler' && !now.skill) || (o.key === 'pyromancer' && now.boss === 'Wintertodt')))) continue;
+    s.area[o.key] = (s.area[o.key] || 0) + mins;
   }
+  for (const o of OUTFITS) { const n = outfitHave(o, s).length; if (n > had.get(o.key)) got.push(o.step ? { ...o, name: n >= o.items.length ? o.name : `${clogName(o.items[n - 1][0]) || o.name}`, items: [o.items[n - 1]] } : o); }
   const drops = now.page ? clog.tick(s, now.page, mins) : [];
-  s.last = { at: Date.now(), skill: now.skill || 'fishing', boss: now.boss };
+  // 0.21.0: Slayer time rolls the Slayer log page; TzHaar, Shayzien and the Lizardman shamans by place
+  const fighting = now.skill === 'combat' || now.skill === 'slayer' || COMBAT.includes(now.skill);
+  if (now.skill === 'slayer') for (const id of gear.slayerTick(s, mins)) drops.push({ id, page: 'Slayer', fresh: clog.add(s, id, 'Slayer') });
+  for (const d of gear.placeTick(s, txt, mins, fighting, clog.pageItems)) drops.push({ ...d, fresh: clog.add(s, d.id, d.page) });
+  const hol = gear.holidayTick(s, mins), keys = (now.page || now.boss) && fighting ? gear.keyTick(s, mins) : 0;
+  s.last = { at: Date.now(), skill: now.skill || (trawler ? 'fishing' : 'combat'), boss: now.boss };
   // 0.16.0: this play session (Today's Now playing card). A gap of 15 minutes starts a new one.
   if (!s.session || Date.now() - s.session.last > SESSION_GAP) { if (s.session) s.lastSession = s.session; s.session = { start: Date.now() - mins * 60e3, last: Date.now(), mins: {}, levels: [], clues: 0, drops: [], bosses: {} }; }
   const ss = s.session; ss.last = Date.now();
   for (const [k, m] of parts) if (k !== 'hitpoints') ss.mins[k] = (ss.mins[k] || 0) + m;
-  if (!parts.length) ss.mins.fishing = (ss.mins.fishing || 0) + mins;
+  if (!parts.length && trawler) ss.mins.fishing = (ss.mins.fishing || 0) + mins;
   if (now.boss) ss.bosses[now.boss] = (ss.bosses[now.boss] || 0) + mins;
   for (const d of drops) ss.drops.push({ id: d.id, fresh: !!d.fresh });
   const after = appLevels(s), ups = [];
   for (const k of SKILLS) if (after[k] > before[k]) {
     const newly = (GEAR[k] || []).filter(([, req]) => req > before[k] && req <= after[k] && (realLevel(k) == null || realLevel(k) >= req)).map(([id]) => id);
+    if (after[k] >= 99 && before[k] < 99) { const c = gear.cape(k); if (c) newly.push(c.cape); } // 0.21.0: the skill cape
     ups.push({ skill: k, level: after[k], items: newly });
   }
   if (now.skill && s.clues.held.length < 3 && Math.random() < mins / CLUE_EVERY) {
@@ -193,15 +217,19 @@ function tick(mins = 1) {
   }
   for (const u of ups) { ss.levels.push({ skill: u.skill, level: u.level }); addRecent(s, { type: 'level', skill: u.skill, level: u.level, items: u.items }); }
   for (const o of got) addRecent(s, { type: 'outfit', key: o.key, name: o.name, items: o.items.map(x => x[0]) });
+  for (const h of hol) addRecent(s, { type: 'holiday', key: h.key, name: h.name, items: h.ids });
   for (const d of drops) if (d.fresh) addRecent(s, { type: 'clog', id: d.id, name: clog.name(d.id) || `Item ${d.id}`, page: d.page, pet: clog.isPet(d.id) });
   save(s);
   for (const u of ups) events({ type: 'level', ...u });
   for (const o of got) events({ type: 'outfit', key: o.key, name: o.name, items: o.items.map(x => x[0]) });
   for (const d of drops) events(clogEvent(d));
+  for (const h of hol) events({ type: 'holiday', ...h });
+  if (keys) events({ type: 'key', n: gear.kstate(s).n });
   return ups;
 }
 // 0.16.0: the buddy's latest moments (levels, outfits, new log slots, caskets), for the Buddy page and share cards
 const SESSION_GAP = 15 * 60e3;
+const clogName = (id) => clog.name(id);
 function addRecent(s, e) { s.recent = [{ id: `b${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, at: Date.now(), ...e }, ...(s.recent || [])].slice(0, 40); }
 // a new collection log item: name, where it goes when worn, whether it's a pet (it can then walk by and hang out)
 function clogEvent(d) {
@@ -303,14 +331,14 @@ const modelKey = () => (now.skill ? `act-${now.skill}` : 'idle');
 // ---- item pictures and body kits from the game files (cached on disk; rebuilt when the game updates)
 let iconCache = null, kitCache = null;
 const ALL_IDS = () => [...new Set([...Object.values(GEAR).flat().map(x => x[0]), ...STARTER.map(x => x[0]), ...TIERS.flatMap(t => [t[1], t[2]]),
-  ...Object.values(RARE).flat().map(x => x[0]), ...AGE.map(x => x[0]), ...JUNK.map(x => x[0]), ...OUTFITS.flatMap(o => o.items.map(x => x[0])), 7732, 6568, 1704, ...extras.ITEM_IDS, ...require('../watchers/iron').CROP_IDS()])];
+  ...Object.values(RARE).flat().map(x => x[0]), ...AGE.map(x => x[0]), ...JUNK.map(x => x[0]), ...OUTFITS.flatMap(o => o.items.map(x => x[0])), 7732, 6568, 1704, ...extras.ITEM_IDS, ...require('../watchers/iron').CROP_IDS(), ...gear.ALL_IDS()])];
 async function cached(name, job) {
   const cache = mascot.findCache(); if (!cache) return null;
   const f = path.join(dir(), `${name}.json`);
-  try { const d = JSON.parse(fs.readFileSync(f, 'utf8')); if (d.cache === cache.mtime && d.v === 5) return d.data; } catch {}
+  try { const d = JSON.parse(fs.readFileSync(f, 'utf8')); if (d.cache === cache.mtime && d.v === 6) return d.data; } catch {}
   const r = await mascot.run({ ...job, cacheDir: cache.dir }); if (!r.ok) return null;
   const data = name.endsWith('icons') ? r.icons : name === 'sprites' ? r.sprites : name === 'fonts' ? r.fonts : { kits: r.kits, colors: r.colors };
-  try { fs.mkdirSync(dir(), { recursive: true }); fs.writeFileSync(f, JSON.stringify({ v: 5, cache: cache.mtime, data })); } catch {}
+  try { fs.mkdirSync(dir(), { recursive: true }); fs.writeFileSync(f, JSON.stringify({ v: 6, cache: cache.mtime, data })); } catch {}
   return data;
 }
 async function icons() { return iconCache || (iconCache = await cached('icons', { mode: 'icons', ids: ALL_IDS() })); }
@@ -337,7 +365,7 @@ async function kits() { return kitCache || (kitCache = await cached('kits', { mo
 function view() {
   const s = S(), lv = appLevels(s), real = realSkills();
   const skills = SKILLS.map(k => ({ skill: k, level: lv[k], mins: Math.round(s.mins[k] || 0), to99: Math.round(REAL[k] / 10 * 60), from: Math.round(minsFor(k, lv[k])), next: lv[k] < 99 ? Math.round(minsFor(k, lv[k] + 1) - (s.mins[k] || 0)) : 0,
-    real: real[k] ?? null, gear: (GEAR[k] || []).map(([id, req, slot]) => ({ id, req, slot, ok: unlocked(k, req, s, lv) })) }));
+    real: real[k] ?? null, gear: (GEAR[k] || []).map(([id, req, slot, extra]) => ({ id, req, slot, ok: unlocked(k, req, s, lv), nw: !!extra })).sort((a, b) => a.req - b.req) }));
   const total = skills.reduce((a, x) => a + x.level, 0);
   // hitpoints time is a share of combat time, so it isn't counted twice
   const played = Object.entries(s.mins).filter(([k]) => k !== 'hitpoints').reduce((a, [, x]) => a + x, 0);
@@ -347,13 +375,34 @@ function view() {
     bosses: Object.entries(s.boss).map(([name, m]) => ({ name, mins: Math.round(m), clues: s.bossClues[name] || 0 })).sort((a, b) => b.mins - a.mins),
     clues: { held: s.clues.held.map(c => c.tier), opened: s.clues.opened, finds: s.clues.finds, last: s.clues.last },
     unlocks: unlocks(s).map(([id, slot, why]) => ({ id, slot, why })),
-    outfits: OUTFITS.map(o => ({ key: o.key, name: o.name, skill: o.skill, where: o.where, need: o.hours * 60, have: Math.round(s.area[o.key] || 0), ok: outfitDone(o, s), items: o.items.map(([id, slot]) => ({ id, slot })) })),
+    outfits: OUTFITS.map(o => ({ key: o.key, name: o.name, skill: o.skill, group: o.group || (gear.OUTFITS.includes(o) ? 'skill' : 'old'), step: o.step || 0, got: outfitHave(o, s).length, where: o.where, need: Math.round(o.hours * 60), have: Math.round(outMins(o, s)), ok: outfitDone(o, s), items: o.items.map(([id, slot]) => ({ id, slot })) })),
     now: { ...now }, last: latest, rest: REST,
     session: sessView(s.session, true), lastSession: sessView(s.session && Date.now() - s.session.last > SESSION_GAP ? s.session : s.lastSession), recent: (s.recent || []).slice(0, 30), tiers: TIERS.map(([t, item, casket, w]) => ({ tier: t, item, casket, weight: w })),
+    ...extraView(s, lv),
     rare: { ...Object.fromEntries(Object.entries(RARE).map(([t, l]) => [t, l.map(x => x[0])])), age: AGE.map(x => x[0]) }, real: REAL, everyClue: CLUE_EVERY
   };
 }
 
+// 0.21.0: a Buddy loot key (one per hour at bosses and raids): 1 in 50 a mega rare, else a boss or raid unique. Into the log.
+function openKey() {
+  const s = S(), r = gear.openKey(s, clog.kcPages(), clog.isPet); if (!r) return { ok: false, msg: 'No loot key to open.' };
+  let fresh = false, page = r.page || null;
+  if (r.id) { page = page || clog.pageOf(r.id) || 'Loot key'; fresh = clog.add(s, r.id, page); }
+  addRecent(s, { type: 'key', id: r.id, mega: r.mega, page }); save(s); store.log('lootKey', { id: r.id, mega: r.mega });
+  return { ok: true, id: r.id, mega: r.mega, page, fresh, name: r.id ? clog.name(r.id) : null, wearable: r.id ? clog.slot(r.id) >= 0 && clog.slot(r.id) !== 13 : false, left: gear.kstate(s).n };
+}
+// the Christmas cracker: a partyhat in a random colour
+function pullCracker() { const s = S(), id = gear.pullCracker(s); if (!id) return { ok: false, msg: 'No cracker to pull.' }; addRecent(s, { type: 'holiday', key: 'partyhat', name: 'Partyhat', items: [id] }); save(s); return { ok: true, id }; }
+// 0.21.0: capes, holidays, your account's rewards, loot keys and the mega rares
+function extraView(s, lv) {
+  const acc = gear.accountRewards(realAccount(), clog.caTiers()), k = gear.kstate(s), have = clog._st(s).items;
+  return {
+    capes: SKILLS.map(sk => { const c = gear.cape(sk); return c && { skill: sk, level: lv[sk], ...c }; }).filter(Boolean),
+    holidays: gear.holidayView(s), account: { ...acc.rows, caPoints: acc.caPoints, synced: acc.synced },
+    keys: { n: k.n, opened: k.opened, megas: k.megas, next: Math.max(0, Math.round(gear.KEY_MINS - k.t)), every: gear.KEY_MINS, mega: gear.KEY_MEGA },
+    mega: gear.MEGA.map(id => ({ id, page: clog.pageOf(id), got: !!have[id], per: clog.rateFor(id), mins: clog.pageMins(clog.pageOf(id)) }))
+  };
+}
 function sessView(x, live) {
   if (!x) return null; const on = live ? !!(now.skill || now.boss) && Date.now() - x.last < SESSION_GAP : false;
   if (live && !on) return null;
@@ -363,7 +412,7 @@ function sessView(x, live) {
 }
 function init(o = {}) {
   if (o.onChange) onChange = o.onChange; if (o.events) events = o.events;
-  if (o.realSkills) realSkills = o.realSkills; if (o.womGains) wom = o.womGains;
+  if (o.realSkills) realSkills = o.realSkills; if (o.womGains) wom = o.womGains; if (o.realAccount) realAccount = o.realAccount;
 }
-module.exports = { init, presence, tick, openClue, giveClue, reward, sprites, fonts, SPRITES, addMins, eventItems, giveEventItem, setLook, setIdle, unlocks, bestFor, actAnim, appLevels, levelOf, minsFor, view, model, modelKey, jobFor,
+module.exports = { openKey, pullCracker, init, presence, tick, openClue, giveClue, reward, sprites, fonts, SPRITES, addMins, eventItems, giveEventItem, setLook, setIdle, unlocks, bestFor, actAnim, appLevels, levelOf, minsFor, view, model, modelKey, jobFor,
   icons, clogIcons, allIcons, poseJob, kits, current: () => ({ ...now }), REST, SKILLS, REAL, GEAR, OUTFITS, TF, _state: S, _save: save };
