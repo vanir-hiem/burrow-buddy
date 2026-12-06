@@ -257,7 +257,7 @@ function startCharacter() {
   const weekGains = () => Object.fromEntries((account.get().gains?.week?.skills || []).map(x => [x.skill, x.xp]));
   const NAMES = { 1359: 'Rune axe', 6739: 'Dragon axe', 23673: 'Crystal axe', 1275: 'Rune pickaxe', 11920: 'Dragon pickaxe', 4587: 'Dragon scimitar', 4151: 'Abyssal whip' };
   character.init({
-    realSkills: slugs, womGains: weekGains,
+    realSkills: slugs, womGains: weekGains, realAccount: () => account.get(),
     onChange: () => charChanged(),
     events: async (e) => {
       if (e.type === 'level') {
@@ -271,6 +271,11 @@ function startCharacter() {
         store.log('charOutfit', { key: e.key }); charChanged();
       }
       if (e.type === 'clue') { toBuddy('clue', { held: character.view().clues.held, tier: e.tier }); if (e.why) notify.say('cheer', 'A clue for your buddy', `${e.tier[0].toUpperCase() + e.tier.slice(1)} clue scroll for ${e.why}. Click the scroll by his feet to open it.`, { category: 'iron', anim: 'joy' }); }
+      if (e.type === 'holiday') { // 0.21.0: holiday items (Santa hat, the cracker, masks...)
+        if (config.get().mascot?.kind === 'char') toBuddy('mood', { mood: 'cheer', anim: 'joy', message: e.cracker ? 'A Christmas cracker! Pull it on the Buddy page for a partyhat.' : `Found: ${e.name}! It's in Dress ${himHer()}.` });
+        store.log('charHoliday', { key: e.key }); charChanged();
+      }
+      if (e.type === 'key' && config.get().mascot?.kind === 'char') toBuddy('mood', { mood: 'cheer', anim: 'joy', message: `A loot key! That's ${e.n} to open on the Buddy page.` });
       if (e.type === 'clog') { // 0.15.0: a collection log drop in app
         if (config.get().mascot?.kind === 'char' && e.fresh) { toBuddy('mood', { mood: 'cheer', anim: 'joy', message: `New collection log item: ${e.name}!${e.pet ? ' A new pet!' : e.slot >= 0 && e.slot !== 13 ? ' Unlocked to wear.' : ''}` }); }
         if (e.slot >= 0 && e.fresh) charChanged();
@@ -659,6 +664,9 @@ async function invoke(_e, ch, arg) {
     case 'todayLayout': if (Array.isArray(arg)) store.set('today.layout', arg.filter(x => x && typeof x.id === 'string').slice(0, 60).map(x => ({ id: x.id.slice(0, 48), w: x.w === 2 ? 2 : 1, hidden: !!x.hidden }))); else if (arg === 'reset') store.set('today.layout', null); return store.get('today.layout', null);
     case 'charLook': { const look = character.setLook(arg); charChanged(); return { ok: true, look, view: character.view() }; }
     case 'charIdle': { character.setIdle(arg); charChanged(); return { ok: true, view: character.view() }; }
+    case 'charOpenKey': { const r = character.openKey(); if (r.ok) { toPanel('char', character.view()); toPanel('clog', clog.view(character._state())); if (r.wearable && r.fresh) charChanged();
+      if (r.mega && config.get().mascot?.kind === 'char') toBuddy('mood', { mood: 'cheer', anim: 'joy', message: `MEGA RARE! ${r.name || 'Something shiny'}!` }); } return r; }
+    case 'charPullCracker': { const r = character.pullCracker(); if (r.ok) { toPanel('char', character.view()); charChanged(); } return r; }
     case 'charOpenClue': { const r = character.openClue(); if (r.ok) { toPanel('char', character.view()); if (r.wearable) charChanged(); toBuddy('clue', { held: character.view().clues.held }); } return r; }
     case 'mascotPlay': if (arg === 'cape' || Object.prototype.hasOwnProperty.call(mascot.ANIMS, arg)) toBuddy('mascot-play', arg); return { ok: true };
     case 'setSkin': { const p = arg || {}, ui = {};
@@ -928,7 +936,7 @@ else {
       try { config.backup(); } catch {} setInterval(() => { try { config.backup(); } catch {} }, 6 * 3600e3);
       accounts.init({ onSwitch: switchedAccount, lastSeen: () => runelite.lastLogin() }); toPanel('accounts', accounts.view());
       accounts.auto(); setInterval(() => { try { accounts.auto(); } catch (e) { logErr('accounts', e); } }, 60e3);
-      account.start((s) => { toPanel('account', s); refreshSpaces(); });
+      account.start((s) => { toPanel('account', s); refreshSpaces(); try { toPanel('char', character.view()); } catch {} }); // 0.21.0: quest and diary rewards follow the account
       startCharacter(); refreshSpaces();
       clan.start((s) => toPanel('clan', s));
       if (process.argv.includes('--panel')) openPanel(process.argv.includes('--tab') ? process.argv[process.argv.indexOf('--tab') + 1] : undefined);
