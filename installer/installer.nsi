@@ -1,7 +1,7 @@
 Unicode true
 !include "MUI2.nsh"
 !define APPNAME "Burrow Buddy"
-!define VERSION "0.19.1"
+!define VERSION "0.20.0"
 !define EXE "Burrow Buddy.exe"
 !define OLDEXE "Bidoof Buddy.exe"
 !define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\BurrowBuddy"

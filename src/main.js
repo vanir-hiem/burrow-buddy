@@ -649,6 +649,11 @@ async function invoke(_e, ch, arg) {
     case 'spacesSet': { const w = arg?.who === 'bd' ? 'bd' : 'ig', N = spaceNumbers(), st = spaces.check(N); spaces.setPicks(w, arg || {}, st[w]); const v = spaces.view(N, st, spacePets); toPanel('spaces', v); return v; }
     case 'spaceArt': { const t = await spaces.textures(); return t || { textures: {}, title: null }; }
     case 'spaceObj': { const x = spaces.BY.get(String(arg)); if (!x?.obj) return null; const r = await extras.built(`obj${x.obj}`, { mode: 'object', id: x.obj }); return r.ok ? mascot.data(r.file) : null; }
+    case 'spacePlace': return spaces.place(String(arg));
+    // 0.20.0: animals, fishing spots, bosses (n<id> / boss<id>) and the loot by his feet (i<id>) for a real place
+    case 'spaceModel': { const k = String(arg), n = /^(?:n|boss)(\d+)$/.exec(k), i = /^i(\d+)$/.exec(k); let r = null;
+      if (n) r = await extras.npcModel(+n[1]); else if (i) r = await extras.built(`item${+i[1]}`, { mode: 'item', id: +i[1], count: +i[1] === 995 ? 10000 : 0 });
+      return r?.ok ? mascot.data(r.file) : null; }
     case 'spacePet': { const r = await extras.npcModel(+arg); return r.ok ? mascot.data(r.file) : null; }
     case 'charModelData': { const r = await character.model('idle'); return r.ok ? mascot.data(r.file) : null; }
     case 'todayLayout': if (Array.isArray(arg)) store.set('today.layout', arg.filter(x => x && typeof x.id === 'string').slice(0, 60).map(x => ({ id: x.id.slice(0, 48), w: x.w === 2 ? 2 : 1, hidden: !!x.hidden }))); else if (arg === 'reset') store.set('today.layout', null); return store.get('today.layout', null);

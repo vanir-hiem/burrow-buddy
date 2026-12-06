@@ -10,6 +10,7 @@ import { ModelDefinition } from 'osrs-src/cacheReader/loaders/ModelLoader.js';
 import fs from 'fs';
 import path from 'path';
 import zlib from 'zlib';
+import { place } from './place.mjs';
 
 // equipment slot of each body kit part (game order: hair, jaw, torso, arms, hands, legs, feet)
 const PARTS = ['hair', 'jaw', 'torso', 'arms', 'hands', 'legs', 'boots'];
@@ -119,20 +120,22 @@ async function pack(cache, model, job, { t0, log, worn = [], female = false, cap
   // faces: indices + colour (alpha 255 = see-through in the game; we drop fully hidden faces)
   // 0.13.0: textured faces (fire cape lava, infernal cape, some gear) keep white as their colour; the game draws them with
   // a picture instead. We use that picture's average colour from the game files, so they no longer come out white or black.
-  const tex = await texColors(cache, model.faceTextures), idx = [], col = [], cape = [], head = [];
+  const tex = await texColors(cache, model.faceTextures), idx = [], col = [], cape = [], head = [], tid = [], tuv = [];
   for (let f = 0; f < F; f++) {
     const a = model.faceAlphas?.[f] ?? 0; if (a >= 250) continue;
     if (model.faceRenderTypes?.[f] === 2) continue; // 0.13.0: the game never draws these (the big black or white triangle on some capes)
     idx.push(model.faceVertexIndices1[f], model.faceVertexIndices2[f], model.faceVertexIndices3[f]);
     const t = model.faceTextures?.[f], c = t >= 0 && tex.has(t) ? tex.get(t) : model.faceColors[f] & 0xffff;
     const [r, g, b] = hslToRgb(c); col.push(r, g, b, 255 - (a & 255));
+    if (job.uv) { const U = model.faceTextureUCoordinates?.[f], W = model.faceTextureVCoordinates?.[f];
+      if (t >= 0 && U && W && [...U, ...W].every(Number.isFinite)) { tid.push(t); tuv.push(U[0], W[0], U[1], W[1], U[2], W[2]); } else tid.push(-1); }
     if (capeFaces && f >= capeFaces[0] && f < capeFaces[1]) cape.push(idx.length / 3 - 1);
     if (headFaces && f >= headFaces[0] && f < headFaces[1]) head.push(idx.length / 3 - 1);
   }
   for (const g of fx) { const m = g.model, gt = await texColors(cache, m.faceTextures);
     for (let f = 0; f < m.faceVertexIndices1.length; f++) { const a = m.faceAlphas?.[f] ?? 0; if (a >= 250 || m.faceRenderTypes?.[f] === 2) continue;
       idx.push(m.faceVertexIndices1[f] + g.at, m.faceVertexIndices2[f] + g.at, m.faceVertexIndices3[f] + g.at);
-      const t = m.faceTextures?.[f], c = t >= 0 && gt.has(t) ? gt.get(t) : m.faceColors[f] & 0xffff; const [r, gg, b] = hslToRgb(c); col.push(r, gg, b, 255 - (a & 255)); } }
+      const t = m.faceTextures?.[f], c = t >= 0 && gt.has(t) ? gt.get(t) : m.faceColors[f] & 0xffff; const [r, gg, b] = hslToRgb(c); col.push(r, gg, b, 255 - (a & 255)); if (job.uv) tid.push(-1); } }
   // frames: every frame of every wanted animation, as whole-model positions (deduplicated)
   const frames = [], frameKey = new Map(), anims = {};
   const addFrame = (key, verts, name, t) => { if (frameKey.has(key)) return frameKey.get(key); const i = frames.length;
@@ -158,12 +161,15 @@ async function pack(cache, model, job, { t0, log, worn = [], female = false, cap
   let minY = Infinity, maxY = -Infinity, minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
   for (let v = 0; v < Vp; v++) { const x = ref[v * 3], y = ref[v * 3 + 1], z = ref[v * 3 + 2];
     minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z); }
-  const header = { v: 1, kind, V, T: idx.length / 3, cape, head, nFrames: frames.length, anims, bounds: { minX, maxX, minY, maxY, minZ, maxZ }, worn, female, built: new Date().toISOString(), ms: Date.now() - t0, log };
+  const texIds = [...new Set(tid.filter(t => t >= 0))];
+  const header = { v: 1, kind, V, T: idx.length / 3, ...(job.uv && texIds.length ? { tex: texIds, texT: tuv.length / 6 } : {}), cape, head, nFrames: frames.length, anims, bounds: { minX, maxX, minY, maxY, minZ, maxZ }, worn, female, built: new Date().toISOString(), ms: Date.now() - t0, log };
   const h = Buffer.from(JSON.stringify(header));
   const pad = (4 - ((8 + h.length) % 4)) % 4;
   const bufs = [Buffer.from('BBM1'), Buffer.alloc(4), h, Buffer.alloc(pad), Buffer.from(new Uint32Array(idx).buffer), Buffer.from(Uint8Array.from(col).buffer)];
   bufs[1].writeUInt32LE(h.length + pad);
   for (const fr of frames) bufs.push(Buffer.from(fr.buffer));
+  // after the frames: one texture id per face (-1 = plain colour), then u,v for the three corners of each textured face
+  if (header.tex) { const ti = Buffer.from(new Int16Array(tid).buffer); bufs.push(ti, Buffer.alloc((4 - ti.length % 4) % 4), Buffer.from(new Float32Array(tuv).buffer)); }
   const out = zlib.deflateSync(Buffer.concat(bufs), { level: 6 });
   fs.mkdirSync(path.dirname(job.out), { recursive: true });
   fs.writeFileSync(job.out + '.tmp', out); fs.renameSync(job.out + '.tmp', job.out);
@@ -273,6 +279,25 @@ async function npc(job) {
   for (const k of Object.keys(anims)) if (!(anims[k] >= 0)) delete anims[k];
   const r = await pack(cache, model, { ...job, anims }, { t0, log, kind: 'npc' });
   return { ...r, name: d.name, scale: [sx, sy] };
+}
+// v8 mock-up: an item as it lies on the ground (its inventory model, recoloured), for the loot glint by his feet
+async function groundItem(job) {
+  const t0 = Date.now(), log = [];
+  const cache = new RSCache(job.cacheDir.endsWith(path.sep) ? job.cacheDir : job.cacheDir + path.sep, () => {});
+  await cache.onload;
+  let it = await cache.getItem(job.id);
+  if (job.count && it.countObj) { let best = null; it.countObj.forEach((o, i) => { if (o && it.countCo[i] && job.count >= it.countCo[i]) best = o; }); if (best) it = await cache.getItem(best); }
+  const m = await cache.getDef(IndexType.MODELS.id, it.inventoryModel), model = new ModelDefinition(); model.rev229 = m.rev229; model.mergeWith(m);
+  if (it.recolorToFind) it.recolorToFind.forEach((c, i) => model.recolor(c, it.recolorToReplace[i]));
+  return pack(cache, model, { ...job, anims: {} }, { t0, log, kind: 'model' });
+}
+// v8 mock-up: every NPC's id, name, size and stand/walk animations (to pick animals for Spaces)
+async function npclist(job) {
+  const cache = new RSCache(job.cacheDir.endsWith(path.sep) ? job.cacheDir : job.cacheDir + path.sep, () => {});
+  await cache.onload;
+  const all = await cache.getAllDefs(IndexType.CONFIGS.id, ConfigType.NPC.id), out = [];
+  for (const d of Object.values(all)) if (d?.name && d.name !== 'null' && d.models?.length) out.push([d.id, d.name, d.size, d.standingAnimation, d.walkingAnimation, d.combatLevel, (d.actions || []).filter(Boolean).join('|')]);
+  return { ok: true, npcs: out };
 }
 // 0.13.0: one plain model (the raids light beam), recoloured, with no animation. Shown behind the character.
 async function plain(job) {
@@ -411,19 +436,23 @@ async function fonts(job) {
 }
 // 0.18.0 Spaces: a piece of scenery (trophy displays, mounted capes, braziers, statues) from the game's object list,
 // with its own idle animation when it has one (flames, flags). Shown standing on the Space's floor.
-async function object(job) {
+// 0.20.0: a real place bakes many objects with one open cache and the object list read once (shared, def)
+async function object(job, shared, def) {
   const t0 = Date.now(), log = [];
-  const cache = new RSCache(job.cacheDir.endsWith(path.sep) ? job.cacheDir : job.cacheDir + path.sep, () => {});
-  await cache.onload;
-  const d = await cache.getDef(IndexType.CONFIGS.id, ConfigType.OBJECT.id, job.id);
+  const cache = shared || new RSCache(job.cacheDir.endsWith(path.sep) ? job.cacheDir : job.cacheDir + path.sep, () => {});
+  if (!shared) await cache.onload;
+  const d = def !== undefined ? def : await cache.getDef(IndexType.CONFIGS.id, ConfigType.OBJECT.id, job.id);
   if (!d?.objectModels?.length) throw new Error(`Object ${job.id} has no model.`);
   // objects list one model per shape type; 10 (a normal standing object) or 11, else whatever there is
   let mids = d.objectModels;
-  if (d.objectTypes?.length) { const want = d.objectTypes.includes(10) ? 10 : d.objectTypes.includes(11) ? 11 : d.objectTypes.includes(4) ? 4 : d.objectTypes[0]; mids = d.objectModels.filter((_, i) => d.objectTypes[i] === want); }
+  if (d.objectTypes?.length) { const want = job.type != null && d.objectTypes.includes(job.type) ? job.type : d.objectTypes.includes(10) ? 10 : d.objectTypes.includes(11) ? 11 : d.objectTypes.includes(4) ? 4 : d.objectTypes[0]; mids = d.objectModels.filter((_, i) => d.objectTypes[i] === want); }
   const model = new ModelDefinition(); let first = true;
   for (const mid of mids) { const m = await cache.getDef(IndexType.MODELS.id, mid); if (first) { model.rev229 = m.rev229; first = false; } model.mergeWith(m); }
   if (d.recolorToFind) d.recolorToFind.forEach((c, i) => model.recolor(c, d.recolorToReplace[i]));
   for (const [f, r] of job.recolor || []) model.recolor(f, r);
+  // v8 mock-up: retextures, and the mirror flag (op 62) the game applies before turning the object (benches, signs...)
+  if (d.retextureToFind && model.faceTextures) d.retextureToFind.forEach((c, i) => model.retexture(c, d.textureToReplace[i]));
+  if (d.rotated) model.method1194();
   const sx = (d.modelSizeX || 128) / 128, sy = (d.modelSizeHeight || 128) / 128, sz = (d.modelSizeY || 128) / 128;
   if (sx !== 1 || sy !== 1 || sz !== 1) for (let i = 0; i < model.vertexPositionsX.length; i++) { model.vertexPositionsX[i] = Math.round(model.vertexPositionsX[i] * sx); model.vertexPositionsY[i] = Math.round(model.vertexPositionsY[i] * sy); model.vertexPositionsZ[i] = Math.round(model.vertexPositionsZ[i] * sz); }
   const anims = d.animationID >= 0 ? { idle: d.animationID } : {};
@@ -448,7 +477,9 @@ async function textures(job) {
     title = Buffer.from(raw.buffer ? raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength) : raw).toString('base64'); } catch {}
   return { ok: true, textures: out, title };
 }
-const run = job => job.mode === 'sprites' ? sprites(job) : job.mode === 'npc' ? npc(job) : job.mode === 'model' ? plain(job) : job.mode === 'followers' ? followers(job) : job.mode === 'icons' ? icons(job) : job.mode === 'kits' ? kits(job) : job.mode === 'clog' ? clog(job) : job.mode === 'fonts' ? fonts(job) : job.mode === 'object' ? object(job) : job.mode === 'textures' ? textures(job) : bake(job);
+// 0.20.0 Spaces: a real place from the game's map (see place.mjs)
+async function placeJob(job) { const cache = new RSCache(job.cacheDir.endsWith(path.sep) ? job.cacheDir : job.cacheDir + path.sep, () => {}); await cache.onload; return place(job, cache, object); }
+const run = job => job.mode === 'place' ? placeJob(job) : job.mode === 'sprites' ? sprites(job) : job.mode === 'npc' ? npc(job) : job.mode === 'model' ? plain(job) : job.mode === 'followers' ? followers(job) : job.mode === 'npclist' ? npclist(job) : job.mode === 'item' ? groundItem(job) : job.mode === 'icons' ? icons(job) : job.mode === 'kits' ? kits(job) : job.mode === 'clog' ? clog(job) : job.mode === 'fonts' ? fonts(job) : job.mode === 'object' ? object(job) : job.mode === 'textures' ? textures(job) : bake(job);
 
 const port = process.parentPort;
 if (port) port.on('message', async (e) => { try { port.postMessage(await run(e.data)); } catch (err) { port.postMessage({ ok: false, msg: String(err?.message || err) }); } process.exit(0); });

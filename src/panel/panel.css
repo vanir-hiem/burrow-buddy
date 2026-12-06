@@ -799,9 +799,6 @@ body.osrs #tab-iron .bo .kc,body.osrs #tab-iron .clue b,body.osrs #tab-iron .bos
 #tab-iron .sub2 .h,#tab-buddy .sub2 .h{text-transform:none;letter-spacing:0}
 #tab-iron .ch,#tab-buddy .ch{display:flex;align-items:center;gap:8px;margin:0 0 10px;flex-wrap:wrap}#tab-iron .ch h3,#tab-buddy .ch h3{margin:0}#tab-iron .ch small,#tab-buddy .ch small{color:var(--muted);font-size:12px}#tab-iron .ch .r,#tab-buddy .ch .r{margin-left:auto}
 #tab-iron .isub>.card,#tab-iron .isub>section.card,#tab-buddy .isub>.card,#tab-buddy .isub>section.card{margin-bottom:14px}#tab-iron .cards2,#tab-buddy .cards2{margin:0 0 14px}
-#fe2{display:grid;grid-template-columns:230px minmax(0,1fr);padding:0;overflow:hidden}
-#fe2-slot{position:relative;min-height:300px;display:flex}#fe2-slot .fe-stage{flex:1;min-height:300px}
-#fe2-slot:empty{background:radial-gradient(ellipse at 50% 78%,#4a3220 0%,#2a1f19 60%,#221a15 100%);border-right:1px solid var(--line)}
 #tab-iron .name,#tab-buddy .name{display:flex;align-items:center;gap:8px}#tab-iron .name b,#tab-buddy .name b{font-size:18px}#tab-iron .name img,#tab-buddy .name img{width:18px;height:18px;object-fit:contain}
 #tab-iron .tag,#tab-buddy .tag{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--muted);background:#3a2c24;border-radius:999px;padding:1px 9px;width:max-content}#tab-iron .tag img,#tab-buddy .tag img{height:14px}
 #tab-iron .goal,#tab-buddy .goal{display:grid;grid-template-columns:22px 1fr;gap:8px;align-items:center}#tab-iron .goal img,#tab-buddy .goal img{max-width:22px;max-height:22px}
@@ -817,7 +814,6 @@ body.osrs #tab-iron .bo .kc,body.osrs #tab-iron .clue b,body.osrs #tab-iron .bos
 #tab-iron .clue .dim,#tab-buddy .clue .dim{color:var(--dim);font-size:11px}
 #tab-iron .skdet,#tab-buddy .skdet{margin:0}#tab-iron .sc,#tab-buddy .sc{user-select:none}
 #tab-iron .chip,#tab-buddy .chip{display:inline-block}
-@media (max-width:900px){#fe2{grid-template-columns:1fr}#fe2-slot{min-height:220px}}
 /* ---- Settings: your own pictures, update banner, backups ---- */
 .pics{display:grid;grid-template-columns:1fr 1.6fr;gap:12px}
 .pic{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}

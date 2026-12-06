@@ -97,19 +97,39 @@
     const buf = (await api.invoke('charModelData')) || (await api.invoke('realModelData')); if (!buf) { el.innerHTML = '<p class="muted small">Make your character on the Make tab and he stands here.</p>'; return; }
     const key = buf.byteLength; if (stageM && stageKey === key && el.querySelector('canvas')) return;
     stageM?.dispose(); el.querySelectorAll('canvas').forEach(c => c.remove()); stageKey = key;
-    Mascot3D.SIZES.BD = [220, 320];
+    Mascot3D.SIZES.BD = [180, 226]; // 0.20.0: fits the 230px band
     try { stageM = Mascot3D.create(el, buf, { look: 'smooth', size: 'BD', face: 20 }); stageM.play('idle'); el._face = 20; window.dragTurn?.(el, () => stageM); } catch { return; }
     setTimeout(() => window.brandHead?.(buf, key), 1200); // the app's picture is his head
   }
+  // 0.20.0: the Buddy page's top card in the Space card layout (band + plate, last session and latest below).
+  // The band is made once and kept, so the Space in it isn't rebuilt every time the numbers change.
   function overview(V) {
-    const sess = V.session || V.lastSession;
-    $('#bd-overview').innerHTML = `<section class="card bdhero"><div class="bd-stage" id="bd-stage" title="Drag to turn"></div>
-        <div class="bd-info">
-          ${sessionBlock(V, sess)}
-          <div class="ch" style="margin-top:12px"><h3>Latest</h3><small>share any of these as a picture</small></div>${recentList(V.recent || [], 5)}
-          <div class="row" style="margin-top:10px"><button class="small" data-bgo="gear">Dress ${P().female?.() ? 'her' : 'him'}</button><button class="small ghost" data-bgo="make">Make</button>${V.clues?.held?.length ? '<button class="small ghost" data-openclue>Open a clue</button>' : ''}<button class="small ghost" data-bgo="desktop">On your desktop</button></div></div></section>
-      ${P().appOverview()}`;
+    if (!$('#bd-band')) $('#bd-overview').innerHTML = `<section class="card bdhero scard"><div class="sc-band" id="bd-band"><div class="sc-stage bd-stage" id="bd-stage" title="Drag to turn"></div><div class="sc-plate" id="bd-plate"></div></div><div class="sc-body acc" id="bd-body"></div></section><div id="bd-app"></div>`;
+    const s = V.session || V.lastSession, live = !!s?.live;
+    $('#bd-plate').innerHTML = budPlate(V);
+    $('#bd-body').innerHTML = `<div class="sc-blk">${s ? `<div class="sc-sh">${live ? 'This session' : 'Last session'} <span>${live ? '' : ago(s.last) + ' · '}${hm(s.mins)}${s.skills?.[0] ? ` · mostly ${cap(s.skills[0].skill)}` : ''}</span></div>
+        <div class="sc-tiles fix"><div><b>${s.levels.length}</b>levels</div><div><b>${s.clues}</b>clues</div><div><b>${s.drops.length}</b>drops</div><div><b>${(s.bosses || []).length}</b>bosses</div></div>
+        ${s.drops.length ? `<div class="strip">${s.drops.slice(-10).map(d => `<span title="${esc(iname(d.id))}">${ic(d.id)}</span>`).join('')}</div>` : ''}`
+      : '<div class="sc-sh">Last session</div><div class="sc-ln">Not seen playing yet. Turn on RuneLite\'s Discord plugin and he starts levelling.</div>'}
+        <div class="sc-btns"><button class="small" data-bgo="gear">Dress ${P().female?.() ? 'her' : 'him'}</button><button class="small ghost" data-bgo="make">Make</button>${V.clues?.held?.length ? '<button class="small ghost" data-openclue>Open a clue</button>' : ''}<button class="small ghost" data-bgo="desktop">On your desktop</button></div></div>
+      <div class="sc-blk"><div class="sc-sh">Latest <span>share any of these as a picture</span></div>${latestList(V.recent || [], 5)}</div>`;
+    $('#bd-app').innerHTML = P().appOverview();
     mountStage();
+  }
+  // the plate on both buddy cards: his name, what he's up to, and four numbers
+  function budPlate(V) {
+    const s = V.session, live = !!(s && s.live), now = V.now || {}, last = V.lastSession, held = V.clues?.held?.length || 0, ss = live ? s : last;
+    const doing = now.boss ? `Fighting at ${now.boss}` : now.skill === 'combat' ? 'Fighting' : now.skill ? `Training ${cap(now.skill)}` : 'Playing';
+    const pill = live ? `<div class="sc-pill live"><span class="dot"></span>${esc(doing)} · ${hm((Date.now() - s.start) / 60e3)}</div>`
+      : `<div class="sc-pill">${last ? 'resting · played ' + ago(last.last) : 'waiting for you to play'}</div>`;
+    const h = (V.played || 0) / 60;
+    return `<div class="sc-nm"><img class="px" src="../assets/clan/icons/hiscores.png" alt=""><b>${esc(data.account?.rsn ? 'Buddy' : 'Your buddy')}</b></div>${pill}
+      <div class="sc-four"><div><b>${num(V.total)}</b><span>total level</span></div><div><b>${h >= 100 ? Math.round(h).toLocaleString() : h.toFixed(1)}h</b><span>played</span></div>
+        <div><b>${ss ? ss.levels.length : 0}</b><span>levels</span></div><div><b>${held}</b><span>clue${held === 1 ? '' : 's'}</span></div></div>`;
+  }
+  function latestList(list, n) {
+    if (!list.length) return '<div class="sc-ln">Nothing yet. Levels, new log slots, outfits and caskets land here.</div>';
+    return `<div class="sc-lat">${list.slice(0, n).map(r => `<div class="r"><span class="i">${recentIcon(r)}</span><span>${esc(recentText(r))}<small>${ago(r.at)}</small></span>${r.type === 'reward' ? '<span></span>' : `<button class="small ghost" data-share="${esc(r.id)}">Share</button>`}</div>`).join('')}</div>`;
   }
   function sessionBlock(V, s) {
     if (!s) return `<div class="bd-sess muted small">Not seen playing yet. Turn on RuneLite's Discord plugin and he starts levelling.</div>`;
@@ -219,32 +239,29 @@
   window.Buddy.share = share;
 
   // ---------- Today: Now playing ----------
+  // 0.20.0: the Space card layout. Band + plate (him, what he's up to, four numbers); Training, Last session and Latest below.
   function nowCard() {
-    const V = P().V, box = $('#np-body'); if (!box || !V) return;
+    const V = P().V, box = $('#np-body'), plate = $('#np-plate'); if (!box || !plate || !V) return;
     const s = V.session, live = !!(s && s.live), now = V.now || {}, last = V.lastSession;
     const skill = now.skill && now.skill !== 'combat' ? now.skill : s?.skills?.[0]?.skill || (now.skill === 'combat' ? 'attack' : V.last?.skill) || 'attack';
-    $('#np-ico').src = SK(skill === 'combat' ? 'attack' : skill);
-    $('#np-title').textContent = live ? (now.boss ? `Fighting at ${now.boss}` : now.skill === 'combat' ? 'Fighting' : `Training ${cap(now.skill || skill)}`) : 'Not playing right now';
-    $('#np-sub').textContent = live ? `${now.place && now.place !== now.boss ? now.place + ' · ' : ''}for ${hm((Date.now() - s.start) / 60e3)}` : last ? `last played ${ago(last.last)}` : 'from your RuneLite status in Discord';
-    const sk = V.skills.find(x => x.skill === skill), pb = P().pbar || (() => '');
+    const sk = V.skills.find(x => x.skill === skill);
     const timers = (data.iron?.timers || []).filter(t => t.endAt), soon = timers.filter(t => t.endAt > Date.now()).sort((a, b) => a.endAt - b.endAt)[0], ready = timers.filter(t => t.endAt <= Date.now());
-    const farm = ready.length ? `<b class="ok">${esc(ready.map(t => t.name).join(', '))} ready</b>` : soon ? `${esc(soon.name)} ${until(soon.endAt)}` : 'no farm runs going';
+    const farm = ready.length ? `<b class="ok">${esc(ready.map(t => t.name).join(', '))} ready</b>` : soon ? `<b>${esc(soon.name)}</b> ${until(soon.endAt)}` : 'no farm runs going';
     const ss = live ? s : last;
-    // 0.17.0: the card is about him: his head (the same picture as the app's, top left), his level and what he's up to.
-    // The whole card opens the Buddy page.
-    const head = window.BBHead ? `<img src="${window.BBHead}" alt="Your buddy">` : `<img class="px" src="${SK(skill === 'combat' ? 'attack' : skill)}" alt="">`;
+    // with no Space showing, his head (the same picture as the app's) stands in the band
+    const st = $('#np-stage'), head = window.BBHead ? `<img src="${window.BBHead}" alt="Your buddy">` : '';
+    if (st && st.dataset.head !== (window.BBHead || '')) { st.innerHTML = head; st.dataset.head = window.BBHead || ''; }
     const prog = sk ? (sk.level >= 99 ? 100 : (sk.mins - sk.from) / Math.max(1, sk.mins - sk.from + sk.next) * 100) : 0;
-    box.innerHTML = `<div class="np2">
-      <div class="np-head${window.BBHead ? '' : ' nohead'}">${head}<span class="np-lv" title="Total level">${num(V.total)}</span></div>
-      <div class="np-main">
-        <div class="np-who"><b>${esc(data.account?.rsn ? 'Buddy' : 'Your buddy')}</b><span class="np-st ${live ? 'live' : ''}">${live ? 'playing now' : last ? 'resting · played ' + ago(last.last) : 'waiting for you to play'}</span></div>
-        ${sk ? `<div class="np-sk"><img class="px" src="${SK(sk.skill)}" alt=""><div><div class="np-skt"><span>${cap(sk.skill)} ${sk.level}</span><span>${sk.level < 99 ? `${hm(sk.next)} to ${sk.level + 1}` : 'Maxed'}</span></div>${pb(prog)}</div></div>` : ''}
-        <div class="np-farm">Farm runs: ${farm}</div>
-      </div>
-      ${ss ? `<div class="np-b"><div class="np-h">${live ? 'This session' : 'Last session'}</div><div class="np-g"><div><b>${hm(ss.mins)}</b><span>played</span></div><div><b>${ss.levels.length}</b><span>levels</span></div><div><b>${ss.clues}</b><span>clues</span></div><div><b>${ss.drops.length}</b><span>drops</span></div></div>
-        ${ss.drops.length ? `<div class="strip">${ss.drops.slice(-8).map(d => `<span title="${esc(iname(d.id))}">${ic(d.id)}</span>`).join('')}</div>` : ''}
-        ${V.clues?.held?.length ? `<div class="np-clue"><img class="px" src="../assets/fe/${CASKET[V.clues.held[0]] || CASKET.easy}.png" alt=""><span>${V.clues.held.length} clue${V.clues.held.length > 1 ? 's' : ''} to open</span><button class="small" data-openclue>Open one</button></div>` : ''}</div>`
-        : '<div class="np-b muted small">He levels up from the time Discord shows you playing. Turn on RuneLite\'s Discord plugin and play a bit.</div>'}</div>`;
+    plate.innerHTML = budPlate(V);
+    box.innerHTML = `<div class="sc-blk"><div class="sc-sh">Training</div><div class="sc-rows">
+        ${sk ? `<div class="sc-row"><span class="ic"><img class="px" src="${SK(sk.skill)}" alt=""></span><span class="t">${cap(sk.skill)} ${sk.level}</span><span class="v">${sk.level < 99 ? `${hm(sk.next)} to ${sk.level + 1}` : 'Maxed'}</span><div class="sc-bar"><i style="width:${Math.max(0, Math.min(100, prog)).toFixed(1)}%"></i></div></div>` : ''}
+        <div class="sc-ln">Farm runs: ${farm}</div><div class="sc-ln">He levels from the time Discord shows you playing.</div></div></div>
+      <div class="sc-blk">${ss ? `<div class="sc-sh">${live ? 'This session' : 'Last session'} <span>${live ? 'now' : ago(ss.last)}</span></div>
+        <div class="sc-tiles fix"><div><b>${hm(ss.mins)}</b>played</div><div><b>${ss.levels.length}</b>levels</div><div><b>${ss.clues}</b>clues</div><div><b>${ss.drops.length}</b>drops</div></div>
+        ${ss.drops.length ? `<div class="strip">${ss.drops.slice(-8).map(d => `<span title="${esc(iname(d.id))}">${ic(d.id)}</span>`).join('')}</div>` : ''}`
+        : '<div class="sc-sh">Last session</div><div class="sc-ln">He levels up from the time Discord shows you playing. Turn on RuneLite\'s Discord plugin and play a bit.</div>'}
+        ${V.clues?.held?.length ? `<div class="sc-lat" style="margin-top:10px"><div class="r"><img class="px" src="../assets/fe/${CASKET[V.clues.held[0]] || CASKET.easy}.png" alt=""><span>${V.clues.held.length} clue${V.clues.held.length > 1 ? 's' : ''} to open</span><button class="small" data-openclue>Open one</button></div></div>` : ''}</div>
+      <div class="sc-blk"><div class="sc-sh">Latest</div>${latestList(V.recent || [], 3)}</div>`;
   }
   document.addEventListener('bb-head', () => nowCard());
   document.addEventListener('click', (e) => { const c = e.target.closest('#nowcard'); if (!c || e.target.closest('button,a,input,select,[data-openclue]')) return; showTab('buddy'); });
