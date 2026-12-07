@@ -94,7 +94,8 @@ const DEFAULTS = {
     scenes: { movieRoom: 'Living room' } }
 };
 
-let file, secretFile, cfg, secrets = {};
+let file, secretFile, cfg, secrets = {}, secretsBroken = false;
+const recovered = { settings: false, secrets: false };
 function merge(base, over) {
   if (over === null) return null; // 0.13.0: null clears a saved list or group (Back to the defaults)
   if (Array.isArray(base)) return Array.isArray(over) ? over : base;
@@ -109,7 +110,16 @@ function init() {
   const dir = app.getPath('userData');
   file = path.join(dir, 'settings.json'); secretFile = path.join(dir, 'secrets.bin');
   let saved = {};
-  try { saved = JSON.parse(fs.readFileSync(file, 'utf8')); } catch {}
+  // 0.21.2: a hard restart can leave settings.json empty or half-written. Keep the broken copy and fall back to the
+  // last good copy (settings.json.bak, then the newest nightly backup) instead of silently starting from defaults.
+  saved = readJson(file);
+  if (saved === undefined) {
+    keepBroken(file);
+    saved = readJson(file + '.bak');
+    if (saved === undefined) { const b = newestBackup(); saved = b ? readJson(b) : undefined; }
+    if (saved !== undefined) { recovered.settings = true; try { atomicWrite(file, JSON.stringify(saved, null, 2)); } catch {} }
+    else saved = {};
+  }
   cfg = merge(DEFAULTS, saved);
   // Services merge by id, so new health checks reach people who already saved their settings.
   if (Array.isArray(saved.services)) {
@@ -117,24 +127,64 @@ function init() {
     cfg.services = [...DEFAULTS.services.map(d => byId[d.id] ? { ...d, ...byId[d.id], cmdMatch: d.cmdMatch, logFresh: d.logFresh, restart: (!byId[d.id].restart || byId[d.id].restart.kind === 'none') ? d.restart : { ...d.restart, ...byId[d.id].restart } } : d),
       ...saved.services.filter(x => !DEFAULTS.services.some(d => d.id === x.id))];
   }
-  try {
-    const raw = fs.readFileSync(secretFile);
-    secrets = JSON.parse(safeStorage.isEncryptionAvailable() ? safeStorage.decryptString(raw) : raw.toString('utf8'));
-  } catch { secrets = {}; }
+  // 0.21.2: if secrets.bin exists but can't be opened (Windows lost the key in "Local State", or the file was cut short),
+  // never overwrite it: keep it aside, try the last good copy, and tell the person which keys need entering again.
+  secrets = {}; secretsBroken = false;
+  if (fs.existsSync(secretFile)) {
+    let got = readSecrets(secretFile);
+    if (got === undefined) {
+      keepBroken(secretFile);
+      got = readSecrets(secretFile + '.bak');
+      if (got !== undefined) { recovered.secrets = true; try { fs.copyFileSync(secretFile + '.bak', secretFile); } catch {} }
+      else secretsBroken = true;
+    }
+    secrets = got || {};
+  }
   return cfg;
 }
+function readJson(f) {
+  try { const t = fs.readFileSync(f, 'utf8'); if (!t.trim() || /^\0+$/.test(t)) return undefined; return JSON.parse(t); } catch { return undefined; }
+}
+function readSecrets(f) {
+  try {
+    const raw = fs.readFileSync(f); if (!raw.length) return undefined;
+    const o = JSON.parse(safeStorage.isEncryptionAvailable() ? safeStorage.decryptString(raw) : raw.toString('utf8'));
+    return o && typeof o === 'object' ? o : undefined;
+  } catch { return undefined; }
+}
+// Write to a temp file, keep the previous good file as .bak, then swap, so a power cut never leaves a half file.
+function atomicWrite(f, data) {
+  fs.mkdirSync(path.dirname(f), { recursive: true });
+  const tmp = f + '.tmp';
+  const fd = fs.openSync(tmp, 'w'); try { fs.writeSync(fd, data); fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
+  try { if (fs.existsSync(f) && fs.statSync(f).size > 0) fs.copyFileSync(f, f + '.bak'); } catch {}
+  fs.renameSync(tmp, f);
+}
+function keepBroken(f) {
+  try { if (fs.existsSync(f)) fs.copyFileSync(f, `${f}.unreadable-${Date.now()}`); } catch {}
+}
+function newestBackup() {
+  try {
+    const dir = path.join(path.dirname(file), 'backups');
+    const list = fs.readdirSync(dir).filter(f => /^settings-\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort().reverse();
+    for (const f of list) if (readJson(path.join(dir, f)) !== undefined) return path.join(dir, f);
+  } catch {}
+  return null;
+}
+function health() { return { recovered: { ...recovered }, secretsBroken }; }
 function get() { return cfg; }
 function save(patch) {
   cfg = merge(cfg, patch);
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, JSON.stringify(cfg, null, 2));
+  atomicWrite(file, JSON.stringify(cfg, null, 2));
   return cfg;
 }
 function secret(name) { return secrets[name] || ''; }
 function setSecrets(patch) {
   for (const [k, v] of Object.entries(patch)) { if (v === null || v === '') delete secrets[k]; else secrets[k] = String(v); }
   const json = JSON.stringify(secrets);
-  fs.writeFileSync(secretFile, safeStorage.isEncryptionAvailable() ? safeStorage.encryptString(json) : Buffer.from(json));
+  // The unreadable secrets.bin was copied aside in init(), so saving new keys now is safe.
+  atomicWrite(secretFile, safeStorage.isEncryptionAvailable() ? safeStorage.encryptString(json) : Buffer.from(json));
+  secretsBroken = false;
 }
 function secretNames() { return Object.keys(secrets); }
 // Nightly copy of settings.json (never secrets.bin) into userData/backups, keeping the last 14.
@@ -157,4 +207,4 @@ function backup(force) {
   for (const f of old) { try { fs.unlinkSync(path.join(dir, f)); } catch {} }
   return backups();
 }
-module.exports = { init, get, save, secret, setSecrets, secretNames, backup, backups, DEFAULTS };
+module.exports = { init, get, save, secret, setSecrets, secretNames, backup, backups, health, DEFAULTS };

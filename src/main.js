@@ -898,6 +898,11 @@ else {
       createBuddy(); buildTray();
       notify.wire({ toBuddy, toPanel: (k, v) => { toPanel(k, v); if (k === 'problems') updateTrayTooltip(); }, openPanel: () => openPanel() });
       toPanel('feed', []); toPanel('problems', []);
+      // 0.21.2: say so when settings or keys had to be recovered after a hard restart
+      setTimeout(() => { try { const h = config.health();
+        if (h.recovered.settings || h.recovered.secrets) notify.say('warn', 'Settings recovered', 'Windows shut down while I was saving, so I put back the last good copy of your settings. Check Settings in case anything from today is missing.', { category: 'health' });
+        if (h.secretsBroken) notify.say('warn', 'Keys need entering again', 'I could not open your saved keys after the restart. I kept the old file (secrets.bin.unreadable) and nothing was overwritten. Re-enter them in Settings.', { category: 'health' });
+      } catch {} }, 4000);
       // 0.16.0: no question box on first run. Start in the lite edition and open the welcome steps (the game first; running the server is the last step)
       if (!config.get().mode) { if (store.get('welcomed')) config.save({ mode: 'owner' }); else { config.save({ mode: 'friend', owner: { rsn: '', discordName: '' } }); store.set('welcome.firstRun', true); setTimeout(() => openPanel('welcome'), 1500); } }
       toPanel('mode', config.get().mode || 'owner');
