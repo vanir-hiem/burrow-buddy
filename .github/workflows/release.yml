@@ -1,7 +1,9 @@
 # Run it from GitHub: Actions → Release → Run workflow (leave the box empty for the newest version). A pushed v* tag also works.
 # Publishes a GitHub release when a version tag (v0.8.2) is pushed. The installer is already built and
 # committed as 20 MB parts under installer/parts-<version>/; this joins them, checksums the result and
-# attaches it. The app's updater reads (it still looks for the Bidoof-Buddy-Setup name, so the asset keeps it) "SHA-256: <hex>" from the release notes.
+# attaches it as Burrow-Buddy-Setup-<v>.exe. The app's updater reads "SHA-256: <hex>" from the release notes.
+# A byte-identical copy is also attached as Bidoof-Buddy-Setup-<v>.exe: updaters older than 0.13.0 only look for
+# that name. It can be dropped once nobody is on 0.12.x or older.
 name: Release
 on:
   push:
@@ -26,13 +28,14 @@ jobs:
           if [ -z "$V" ]; then case "$GITHUB_REF_NAME" in v*) V="${GITHUB_REF_NAME#v}";; *) V=$(node -p "require('./package.json').version");; esac; fi
           D="installer/parts-$V"
           test -d "$D" || { echo "::error::No installer for version $V. Versions with installers: $(ls -d installer/parts-* | sed 's#installer/parts-##' | tr '\n' ' ')"; exit 1; }
-          cat $(ls "$D"/*part* | sort) > "Bidoof-Buddy-Setup-$V.exe"
-          sha256sum "Bidoof-Buddy-Setup-$V.exe" > "Bidoof-Buddy-Setup-$V.exe.sha256"
-          echo "SUM=$(cut -d' ' -f1 Bidoof-Buddy-Setup-$V.exe.sha256)" >> "$GITHUB_ENV"
+          cat $(ls "$D"/*part* | sort) > "Burrow-Buddy-Setup-$V.exe"
+          sha256sum "Burrow-Buddy-Setup-$V.exe" > "Burrow-Buddy-Setup-$V.exe.sha256"
+          cp "Burrow-Buddy-Setup-$V.exe" "Bidoof-Buddy-Setup-$V.exe"
+          echo "SUM=$(cut -d' ' -f1 Burrow-Buddy-Setup-$V.exe.sha256)" >> "$GITHUB_ENV"
           echo "V=$V" >> "$GITHUB_ENV"
       - name: Publish
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           NOTES=$(awk -v v="$V" '$0 ~ "^## New in "v":" {f=1; next} /^## New in / {f=0} f' README.md)
           printf '%s\n\nSHA-256: %s\n' "$NOTES" "$SUM" > notes.md
-          gh release create "v$V" --target "$GITHUB_SHA" "Bidoof-Buddy-Setup-$V.exe" "Bidoof-Buddy-Setup-$V.exe.sha256" --title "$V" --notes-file notes.md
+          gh release create "v$V" --target "$GITHUB_SHA" "Burrow-Buddy-Setup-$V.exe" "Burrow-Buddy-Setup-$V.exe.sha256" "Bidoof-Buddy-Setup-$V.exe" --title "$V" --notes-file notes.md
