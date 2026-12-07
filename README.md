@@ -5,9 +5,16 @@ cheers you on (with a lot of ironman advice), and keeps an eye on The Burrow: Je
 (It used to be called Bidoof Buddy. Your settings and keys carry over.)
 
 ## Install it
-Run **Burrow-Buddy-Setup-0.20.0.exe** (no admin needed). It replaces Bidoof Buddy if you have it, adds a desktop and Start menu shortcut and keeps your settings and keys.
+Run **Burrow-Buddy-Setup-0.21.3.exe** (no admin needed). It replaces Bidoof Buddy if you have it, adds a desktop and Start menu shortcut and keeps your settings and keys.
 First run asks if you run the server or are a clanmate. Clanmates get the lite edition (clan events, ironman timers, pep talks, and a single "is The Burrow up?" light).
 Uninstall from Windows Settings → Apps. start.bat still works too.
+
+## New in 0.21.3: Burrow Buddy all the way down
+
+- **Its own settings folder.** Settings, state and your saved keys now live in `%APPDATA%\burrow-buddy`. The first start after updating copies them over from the old `bidoof-buddy` folder, so there's nothing to do. The old folder stays put as a backup.
+- **"Start with Windows" fixed for early installs.** If you ticked it before 0.13.0, it pointed at the old Bidoof Buddy program, which is gone. Burrow Buddy now points it at itself, so it starts with Windows again.
+- **New installer name.** Updates download as `Burrow-Buddy-Setup-<version>.exe`. Very old versions still find the update under the old name.
+- Also since 0.20.0 (those releases went out without notes): unlockable buddy gear (0.21.0), one card on Today for your account and your buddy (0.21.1), and settings and keys that survive a hard restart (0.21.2).
 
 ## New in 0.20.0: real places for your Spaces
 
