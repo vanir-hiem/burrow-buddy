@@ -94,7 +94,7 @@ const DEFAULTS = {
     scenes: { movieRoom: 'Living room' } }
 };
 
-let file, secretFile, cfg, secrets = {}, secretsBroken = false;
+let file, secretFile, cfg, secrets = {}, secretsBroken = false, plainOnDisk = false;
 const recovered = { settings: false, secrets: false };
 function merge(base, over) {
   if (over === null) return null; // 0.13.0: null clears a saved list or group (Back to the defaults)
@@ -139,6 +139,7 @@ function init() {
       else secretsBroken = true;
     }
     secrets = got || {};
+    if (plainOnDisk && got && safeStorage.isEncryptionAvailable()) { try { setSecrets({}); plainOnDisk = false; } catch {} }
   }
   return cfg;
 }
@@ -148,7 +149,12 @@ function readJson(f) {
 function readSecrets(f) {
   try {
     const raw = fs.readFileSync(f); if (!raw.length) return undefined;
-    const o = JSON.parse(safeStorage.isEncryptionAvailable() ? safeStorage.decryptString(raw) : raw.toString('utf8'));
+    // 0.21.2: a save made while Windows encryption wasn't ready leaves plain JSON. Read either form, so keys
+    // written that way aren't treated as lost; the next save encrypts them again.
+    let o;
+    try { o = JSON.parse(raw.toString('utf8')); if (o && typeof o === 'object') { plainOnDisk = true; return o; } } catch {}
+    if (!safeStorage.isEncryptionAvailable()) return undefined;
+    o = JSON.parse(safeStorage.decryptString(raw));
     return o && typeof o === 'object' ? o : undefined;
   } catch { return undefined; }
 }
