@@ -6,10 +6,20 @@ let file, logFile, state = {};
 function init() {
   const dir = app.getPath('userData');
   file = path.join(dir, 'state.json'); logFile = path.join(dir, 'events.jsonl');
-  try { state = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { state = {}; }
+  try { state = JSON.parse(fs.readFileSync(file, 'utf8')); } catch {
+    try { if (fs.existsSync(file)) fs.copyFileSync(file, `${file}.unreadable-${Date.now()}`); } catch {}
+    try { state = JSON.parse(fs.readFileSync(file + '.bak', 'utf8')); } catch { state = {}; }
+  }
 }
 let saveTimer = null;
-function flush() { try { fs.writeFileSync(file, JSON.stringify(state)); } catch {} }
+function flush() {
+  // 0.21.2: temp file + rename, keeping state.json.bak, so a hard restart can't leave a half-written file.
+  try {
+    const tmp = file + '.tmp'; const fd = fs.openSync(tmp, 'w'); try { fs.writeSync(fd, JSON.stringify(state)); fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
+    try { if (fs.existsSync(file) && fs.statSync(file).size > 0) fs.copyFileSync(file, file + '.bak'); } catch {}
+    fs.renameSync(tmp, file);
+  } catch {}
+}
 function get(k, d) { return k in state ? state[k] : d; }
 // 0.13.0: setting undefined forgets a key
 function set(k, v) { if (v === undefined) delete state[k]; else state[k] = v; clearTimeout(saveTimer); saveTimer = setTimeout(flush, 500); return v; }
