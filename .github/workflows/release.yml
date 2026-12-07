@@ -1,9 +1,10 @@
 # Run it from GitHub: Actions → Release → Run workflow (leave the box empty for the newest version). A pushed v* tag also works.
-# Publishes a GitHub release when a version tag (v0.8.2) is pushed. The installer is already built and
-# committed as 20 MB parts under installer/parts-<version>/; this joins them, checksums the result and
-# attaches it as Burrow-Buddy-Setup-<v>.exe. The app's updater reads "SHA-256: <hex>" from the release notes.
-# A byte-identical copy is also attached as Bidoof-Buddy-Setup-<v>.exe: updaters older than 0.13.0 only look for
-# that name. It can be dropped once nobody is on 0.12.x or older.
+# Publishes a GitHub release when a version tag (v0.8.2) is pushed. From 0.21.2 on the installer is built here
+# (tools/release/build-installer.sh: Electron from package.json, dependencies from package-lock.json, NSIS), so
+# nothing big is committed to git. Older versions that have installer/parts-<version>/ are joined from those
+# parts as before. The result is checksummed and attached as Burrow-Buddy-Setup-<v>.exe. The app's updater reads
+# "SHA-256: <hex>" from the release notes. A byte-identical copy is also attached as Bidoof-Buddy-Setup-<v>.exe:
+# updaters older than 0.13.0 only look for that name. It can be dropped once nobody is on 0.12.x or older.
 name: Release
 on:
   push:
@@ -22,20 +23,32 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { lfs: false }
-      - name: Join installer parts
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Pick the version
         run: |
           V="${{ inputs.version }}"; V="${V#v}"
           if [ -z "$V" ]; then case "$GITHUB_REF_NAME" in v*) V="${GITHUB_REF_NAME#v}";; *) V=$(node -p "require('./package.json').version");; esac; fi
-          D="installer/parts-$V"
-          test -d "$D" || { echo "::error::No installer for version $V. Versions with installers: $(ls -d installer/parts-* | sed 's#installer/parts-##' | tr '\n' ' ')"; exit 1; }
-          cat $(ls "$D"/*part* | sort) > "Burrow-Buddy-Setup-$V.exe"
+          echo "V=$V" >> "$GITHUB_ENV"
+      - name: Join committed installer parts (versions up to 0.21.x)
+        if: hashFiles(format('installer/parts-{0}/*', env.V)) != ''
+        run: cat $(ls "installer/parts-$V"/*part* | sort) > "Burrow-Buddy-Setup-$V.exe"
+      - name: Build the installer
+        if: hashFiles(format('installer/parts-{0}/*', env.V)) == ''
+        run: |
+          test "$(node -p "require('./package.json').version")" = "$V" || { echo "::error::package.json is $(node -p "require('./package.json').version"), not $V. Run this from the commit that has version $V."; exit 1; }
+          sudo apt-get update -qq && sudo apt-get install -y -qq nsis >/dev/null
+          tools/release/build-installer.sh out
+          mv "out/Burrow-Buddy-Setup-$V.exe" "Burrow-Buddy-Setup-$V.exe"
+      - name: Checksum
+        run: |
           sha256sum "Burrow-Buddy-Setup-$V.exe" > "Burrow-Buddy-Setup-$V.exe.sha256"
           cp "Burrow-Buddy-Setup-$V.exe" "Bidoof-Buddy-Setup-$V.exe"
           echo "SUM=$(cut -d' ' -f1 Burrow-Buddy-Setup-$V.exe.sha256)" >> "$GITHUB_ENV"
-          echo "V=$V" >> "$GITHUB_ENV"
       - name: Publish
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           NOTES=$(awk -v v="$V" '$0 ~ "^## New in "v":" {f=1; next} /^## New in / {f=0} f' README.md)
+          [ -n "$NOTES" ] || echo "::warning::README.md has no '## New in $V:' section, so the release notes are empty."
           printf '%s\n\nSHA-256: %s\n' "$NOTES" "$SUM" > notes.md
           gh release create "v$V" --target "$GITHUB_SHA" "Burrow-Buddy-Setup-$V.exe" "Burrow-Buddy-Setup-$V.exe.sha256" "Bidoof-Buddy-Setup-$V.exe" --title "$V" --notes-file notes.md
