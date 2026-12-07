@@ -205,7 +205,7 @@ Safety: Bidoof only listens on this PC (Caddy brings it the HTTPS traffic), only
 
 ## New in 0.8.1: Bidoof updates himself
 
-Paste a GitHub token in Settings → Connections (fine-grained, only the bidoof-buddy repo, Contents: Read-only). Bidoof checks the repo's releases on start and every 6 hours, says when a new version is ready, and Settings → About has the notes and an Install button. Install downloads the installer, checks its SHA-256 against the release, then closes and reopens Bidoof on the new version. Settings and keys stay. The tray menu has "Check for updates" too.
+Paste a GitHub token in Settings → Connections (fine-grained, only the Burrow Buddy repo (`vanir-hiem/bidoof-buddy`, soon `burrow-buddy`; a token keeps working after the rename), Contents: Read-only). Bidoof checks the repo's releases on start and every 6 hours, says when a new version is ready, and Settings → About has the notes and an Install button. Install downloads the installer, checks its SHA-256 against the release, then closes and reopens Bidoof on the new version. Settings and keys stay. The tray menu has "Check for updates" too.
 
 ## New in 0.8.0: Burrow, RuneLite, Temple and clan tools
 
@@ -313,5 +313,5 @@ Wise Old Man (ironman tips from Adventurer's stats, promotions, milestones, BOTW
 5. Quit Bidoof from the tray and run start.bat again.
 
 ## Files
-- Settings, state and the encrypted keys live in `%APPDATA%\bidoof-buddy`.
-- If something breaks, check `bidoof-error.log` and `bidoof-run.log` in this folder.
+- Settings, state and the encrypted keys live in `%APPDATA%\burrow-buddy`. Older versions used `%APPDATA%\bidoof-buddy`; the first start after updating copies it over and leaves the old folder as a backup.
+- If something breaks, check `burrow-error.log` and `burrow-run.log` in this folder.

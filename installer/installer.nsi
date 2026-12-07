@@ -74,5 +74,5 @@ Section "Uninstall"
   RMDir /r "$INSTDIR"
   DeleteRegKey HKCU "${UNINSTKEY}"
   DeleteRegKey HKCU "Software\BurrowBuddy"
-  ; settings in %APPDATA%\bidoof-buddy are kept on purpose
+  ; settings in %APPDATA%\burrow-buddy (and the older backup in %APPDATA%\bidoof-buddy) are kept on purpose
 SectionEnd

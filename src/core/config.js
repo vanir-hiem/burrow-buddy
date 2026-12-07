@@ -1,4 +1,4 @@
-// Settings live in %APPDATA%/bidoof-buddy/settings.json. Secrets (API keys, tokens, passwords) are encrypted with
+// Settings live in %APPDATA%/burrow-buddy/settings.json (copied from %APPDATA%/bidoof-buddy on first start, see main.js). Secrets (API keys, tokens, passwords) are encrypted with
 // Windows DPAPI through Electron's safeStorage and stored separately in secrets.bin, never in plain text.
 const { app, safeStorage } = require('electron');
 const fs = require('fs');

@@ -1,6 +1,6 @@
 # Burrow Buddy
 
-Windows tray app (Electron 33, plain JS, no build step for `src/`) that puts the owner's OSRS character on the desktop and watches The Burrow's servers, Discord and clan. Formerly Bidoof Buddy, so the package name, `%APPDATA%\bidoof-buddy` and the `Bidoof-Buddy-Setup-*.exe` release asset keep the old name.
+Windows tray app (Electron 33, plain JS, no build step for `src/`) that puts the owner's OSRS character on the desktop and watches The Burrow's servers, Discord and clan. Formerly Bidoof Buddy. The install identity keeps the old name on purpose (`build.appId` / AppUserModelId `burrow.bidoof.buddy`, so Windows upgrades in place); the package is `burrow-buddy`, settings live in `%APPDATA%\burrow-buddy` (copied once from `%APPDATA%\bidoof-buddy` at startup), errors go to `burrow-error.log`, and releases attach `Burrow-Buddy-Setup-*.exe` plus a `Bidoof-Buddy-Setup-*.exe` copy for pre-0.13 updaters. Bidoof the mascot keeps his name.
 
 ## Run and check
 - Run from source: `npm install`, then `npm start` (on Windows, `start.bat` does both and logs to `burrow-run.log`).

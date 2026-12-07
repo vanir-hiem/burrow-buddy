@@ -2,7 +2,7 @@
 # Runs the real app on Linux under xvfb with a throwaway home folder, opens the control panel, then
 # screenshots it and lists page errors over the DevTools port (tools/smoke/cdp.js, Playwright).
 #   tools/smoke/smoke-test.sh [tab]        e.g. tools/smoke/smoke-test.sh today
-# Results: /tmp/bb-smoke/panel.png, buddy.png, run.log, and the app's bidoof-error.log.
+# Results: /tmp/bb-smoke/panel.png, buddy.png, run.log, and the app's burrow-error.log.
 # Windows-only checks (PowerShell, tasklist, DPAPI) fail quietly here; that's expected.
 # Needs: xvfb-run, node, Playwright (preinstalled in cloud sessions), and node_modules (npm ci) in the repo.
 set -euo pipefail
@@ -14,7 +14,7 @@ if [ ! -x "$EL/electron" ]; then
 fi
 [ -d "$ROOT/node_modules/discord.js" ] || ( cd "$ROOT" && npm ci --omit=dev --ignore-scripts --no-audit --no-fund >/dev/null )
 R=/tmp/bb-smoke; pkill -f "$EL/electron" 2>/dev/null || true; rm -rf "$R"; mkdir -p "$R/home"
-rm -f "$ROOT/bidoof-error.log"
+rm -f "$ROOT/burrow-error.log"
 PORT=${PORT:-9222}
 ARGS=(--no-sandbox --remote-debugging-port=$PORT --use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader "$ROOT" --panel)
 [ -n "${1:-}" ] && ARGS+=(--tab "$1")
@@ -22,4 +22,4 @@ ARGS=(--no-sandbox --remote-debugging-port=$PORT --use-gl=angle --use-angle=swif
 sleep 14
 NODE_PATH="$(npm root -g)" PORT=$PORT OUT="$R" node "$ROOT/tools/smoke/cdp.js" || true
 pkill -f "$EL/electron" 2>/dev/null || true
-if [ -s "$ROOT/bidoof-error.log" ]; then echo "--- bidoof-error.log"; tail -20 "$ROOT/bidoof-error.log"; else echo "bidoof-error.log: empty"; fi
+if [ -s "$ROOT/burrow-error.log" ]; then echo "--- burrow-error.log"; tail -20 "$ROOT/burrow-error.log"; else echo "burrow-error.log: empty"; fi
