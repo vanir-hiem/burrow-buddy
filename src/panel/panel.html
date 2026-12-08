@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Burrow Buddy</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://cdn.discordapp.com https://image.tmdb.org https://oldschool.runescape.wiki; media-src 'self' data:; style-src 'self' 'unsafe-inline'">
-<link rel="stylesheet" href="panel.css"><link rel="stylesheet" href="v17.css"><link rel="stylesheet" href="spaces.css"><link rel="stylesheet" href="spacecard.css"><link rel="stylesheet" href="spacepair.css"><link rel="stylesheet" href="bandcard.css"></head>
+<link rel="stylesheet" href="panel.css"><link rel="stylesheet" href="v17.css"><link rel="stylesheet" href="spaces.css"><link rel="stylesheet" href="spacecard.css"><link rel="stylesheet" href="spacepair.css"><link rel="stylesheet" href="bandcard.css"><link rel="stylesheet" href="intake.css"></head>
 <body>
 <aside>
   <button class="brand" id="brand" type="button" title="Today"><img src="../assets/tray/tray32.png" alt=""><div><b>Burrow Buddy</b><small id="brand-sub">Life is good here.</small></div></button>
@@ -168,6 +168,7 @@
       <button data-csub="ranks">Ranks</button>
       <button data-csub="events">Events</button>
       <button data-csub="members">Members</button>
+      <button data-csub="intake" data-owner>Intake <span class="ncount hidden" id="ci-count"></span></button>
       <button data-csub="server" data-owner>Server</button>
     </div>
 
@@ -266,6 +267,32 @@
     </div>
 
     
+
+    <div class="csub" id="csub-intake" data-owner>
+      <div class="ktiles" id="ci-kpis"></div>
+      <div class="ci-grid"><div>
+        <section class="card needs ci-head"><div class="needs-head"><h3><img class="hico" src="../assets/clan/icons/poll.png" alt=""> Needs you</h3><span class="muted" id="ci-sub"></span></div></section>
+        <div id="ci-queue"></div>
+        <section class="card"><h3><img class="hico" src="../assets/clan/icons/clog.png" alt=""> Saved on their own <small id="ci-saved-sub"></small></h3><table class="ci-at" id="ci-saved"></table><div class="row" style="margin-top:8px"><span class="muted" style="font-size:12px" id="ci-more"></span></div></section>
+      </div><div>
+        <section class="card ci-rules"><h3><img class="hico" src="../assets/clan/icons/diary.png" alt=""> Rules</h3>
+          <label class="check" style="margin-top:0"><input type="checkbox" id="ci-on"> Read clan drops for me</label>
+          <div class="thr"><span class="muted">Save on its own when it's at least</span><b class="gf" id="ci-thr-v"></b></div>
+          <input type="range" min="50" max="100" step="5" id="ci-thr">
+          <div class="muted" style="font-size:12px" id="ci-thr-hint"></div>
+          <label class="rl">Read from</label><div id="ci-chans"></div>
+          <label class="check"><input type="checkbox" id="ci-pics"> Pictures in those channels (read on this PC)</label>
+          <label class="rl">Send saved records to</label>
+          <label class="check"><input type="checkbox" id="ci-notion"> Notion clan hub (Drops table)</label><div id="ci-notion-st" class="muted" style="font-size:12px"></div>
+          <label class="check"><input type="checkbox" disabled> Discord <small>never on its own</small></label>
+          <label class="rl">Learned from your fixes</label><div id="ci-alias"></div>
+        </section>
+        <section class="card"><h3><img class="hico" src="../assets/clan/icons/chat.png" alt=""> Paste a drop log</h3>
+          <textarea id="ci-paste" class="ci-ta" maxlength="20000" placeholder="Paste a Loot Tracker list, a message, or a few lines. Put a clan member's name on the first line if it's theirs."></textarea>
+          <div class="row" style="margin-top:8px"><span class="muted" style="font-size:12px" id="ci-paste-out"></span><span class="sp" style="flex:1"></span><button class="small" id="ci-paste-go">Read it</button></div>
+        </section>
+      </div></div>
+    </div>
 
     <div class="csub" id="csub-server">
       <div class="row" data-owner style="justify-content:flex-end;margin-top:0"><button class="small" id="ml-open">📝 Log it</button></div>
@@ -611,6 +638,7 @@
 <script src="today.js"></script>
 <script src="burrow.js"></script>
 <script src="clan.js"></script>
+<script src="intake.js"></script>
 <script src="fe.js"></script>
 <script src="character.js"></script>
 <script src="settings.js"></script>

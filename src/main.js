@@ -74,6 +74,7 @@ const character = require('./core/character');
 const clog = require('./core/clog');
 const spaces = require('./core/spaces');
 const clanlink = require('./core/clanlink');
+const intake = require('./core/intake');
 const home = require('./home'); // 0.19.0 Hub mode (smart home screen); src/watchers/hub.js is the Notion clan hub
 const REST_KEYS = Object.keys(character.REST); // 0.15.0: plus the Resting plugin's poses
 const isFriend = () => config.get().mode === 'friend';
@@ -623,6 +624,23 @@ async function clanLinkOp(a) {
   return view();
   function view() { const c = config.get(); return { ok: true, owner: !isFriend(), serve: !!c.clanLink?.serve, code: !isFriend() && c.clanLink?.serve ? clanlink.code() : null, address: c.phone?.address || '', phoneOn: !!c.phone?.enabled, running: phone.view?.()?.running ?? null, board: isFriend() ? (clanlink.status().board || []) : clanlink.board(), client: clanlink.status() }; }
 }
+// 0.22.0 Clan > Intake: the view gets item pictures from the collection log icons and the server's channel names
+async function sendIntake(v) {
+  const ids = [...(v.queue || []), ...(v.saved || [])].flatMap(r => r.fields.filter(f => f.k === 'item' && f.id).map(f => f.id));
+  let icons = {}; try { const all = await character.clogIcons(); if (all) for (const id of ids) if (all[id]) icons[id] = all[id]; } catch {}
+  toPanel('intake', { ...v, icons, dcChannels: discord.textChannels() });
+}
+async function intakeOp(a) {
+  switch (a.op) {
+    case 'review': return intake.review(a);
+    case 'undo': return intake.undo(String(a.id || ''));
+    case 'forget': return intake.forget(a.kind === 'item' ? 'item' : 'who', String(a.key || ''));
+    case 'paste': return intake.fromPaste(String(a.text || '').slice(0, 20000), config.get().owner?.rsn || '');
+    case 'rules': return intake.setRules(a);
+    case 'notionTable': try { return await intake.makeTable(); } catch (e) { return { ok: false, msg: e.message }; }
+    default: sendIntake(intake.view()); return { ok: true };
+  }
+}
 async function invoke(_e, ch, arg) {
   switch (ch) {
     case 'config': { const wr = wardrobe(); return { config: config.get(), secretsSet: config.secretNames(), secretFields: SECRET_FIELDS, hats: wr.hats, locked: wr.locked, glasses: [], mode: config.get().mode }; }
@@ -661,6 +679,7 @@ async function invoke(_e, ch, arg) {
     case 'gameFonts': return (await character.fonts().catch(() => null)) || {};
     case 'shareCard': return shareCard(arg || {});
     case 'clanLink': return clanLinkOp(arg || {});
+    case 'intake': return isFriend() ? { ok: false, msg: 'Intake is part of the owner edition.' } : intakeOp(arg || {}); // 0.22.0
     case 'detectType': return detectType(String(arg?.rsn || ''));
     case 'welcome': {
       if (arg?.op === 'done') { store.set('welcome.done', Date.now()); if (arg.mode === 'owner' && isFriend()) { config.save({ mode: 'owner' }); setTimeout(() => { app.relaunch(); app.exit(0); }, 600); return { ok: true, restarting: true }; } return { ok: true }; }
@@ -968,6 +987,7 @@ else {
         recap.schedule();
         serverdoc.start((s) => toPanel('serverdoc', s));
         hub.start((h) => toPanel('hub', h));
+        intake.start(sendIntake, () => (latest.wom?.members || []).map(m => m.name)); // 0.22.0
         startPhone();
         startHome();
       }

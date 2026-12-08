@@ -155,4 +155,4 @@ const pageItems = (page) => L?.pages.get(page)?.items || null;
 // an item's chance per in-app KC on the page that rolls it (1 in N), and that page's minutes per KC
 function rateFor(id) { const r = (RATES[id] || []).filter(x => !VARIANT.test(x[0])); if (!r.length) return null; const c = r.reduce((a, x) => Math.max(a, 1 - Math.pow(1 - x[1], x[2] * (PER_KC[x[0]] || 1))), 0); return c > 0 ? Math.round(1 / c) : null; }
 const pageMins = (page) => L?.pages.get(page)?.mins || KTIME[page] || 0;
-module.exports = { rateFor, pageMins, caTiers, kcPages, pageItems, layout, match, pageOf, skillFor, tick, rollPage, rollClue, add, name, slot, isPet, pets, wearables, view, rateOf, CLUE_SRC, KTIME, EVENT_PAGE, _st: st, _index: index };
+module.exports = { rateFor, pageMins, caTiers, kcPages, pageItems, layout, match, pageOf, skillFor, tick, rollPage, rollClue, add, name, slot, isPet, pets, wearables, view, rateOf, CLUE_SRC, KTIME, EVENT_PAGE, _st: st, _index: index, _layout: () => L };
