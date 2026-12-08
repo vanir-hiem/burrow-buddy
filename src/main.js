@@ -75,6 +75,7 @@ const clog = require('./core/clog');
 const spaces = require('./core/spaces');
 const clanlink = require('./core/clanlink');
 const intake = require('./core/intake');
+const mcp = require('./core/mcp');
 const home = require('./home'); // 0.19.0 Hub mode (smart home screen); src/watchers/hub.js is the Notion clan hub
 const REST_KEYS = Object.keys(character.REST); // 0.15.0: plus the Resting plugin's poses
 const isFriend = () => config.get().mode === 'friend';
@@ -330,6 +331,7 @@ async function doAction(id) {
   if (id.startsWith('open:')) { const svc = config.get().services.find(s => s.id === id.slice(5)); if (svc?.web) openLink(svc.web); return; }
   if (id.startsWith('home:scene:')) { const r = await home.op({ op: 'scene', id: id.slice(11) }, 'Buddy'); notify.say(r.ok ? 'info' : 'warn', 'Hub', r.msg, { category: 'home' }); return r; }
   if (id === 'peek') return peek();
+  if (id.startsWith('mcp-ok:') || id.startsWith('mcp-no:')) { mcp.answer(id.slice(7), id.startsWith('mcp-ok:')); return; } // 0.23.0 Claude asked to change something
   if (id.startsWith('visitor:')) return claimVisitor(id.slice(8));
   if (id.startsWith('iron-timer:')) { const [, t, v] = id.split(':'); iron.startTimer(t, v); notify.say('info', 'Timer started', `${iron.TIMERS[t]?.name || t}: I'll tell you when it's ready.`, { category: 'iron' }); return; }
   if (id.startsWith('copy:')) { clipboard.writeText(id.slice(5)); notify.say('info', 'Copied', id.slice(5), {}); return; }
@@ -630,6 +632,21 @@ async function sendIntake(v) {
   let icons = {}; try { const all = await character.clogIcons(); if (all) for (const id of ids) if (all[id]) icons[id] = all[id]; } catch {}
   toPanel('intake', { ...v, icons, dcChannels: discord.textChannels() });
 }
+// 0.23.0 Claude (MCP): a draft from Claude goes into Clan > Events. It never posts.
+function clanDraft(d) {
+  toPanel('clanDraft', { ...d, at: Date.now() });
+  notify.say('info', 'Claude wrote a clan post draft', 'It is in Clan > Events. Nothing was posted. Read it over and press Post if it is right.', { category: 'clan', actions: [{ label: 'Open it', id: 'open-panel:clan' }] });
+}
+function mcpOp(a) {
+  switch (a.op) {
+    case 'set': return mcp.set(a);
+    case 'desktop': return mcp.addToDesktop();
+    case 'copyCode': clipboard.writeText(mcp.view().codeCmd); return { ok: true };
+    case 'answer': return { ok: mcp.answer(String(a.id || ''), !!a.yes) };
+    case 'clearLog': store.set('mcp.log', []); { const v = mcp.view(); toPanel('mcp', v); return v; }
+    default: return mcp.view();
+  }
+}
 async function intakeOp(a) {
   switch (a.op) {
     case 'review': return intake.review(a);
@@ -679,6 +696,7 @@ async function invoke(_e, ch, arg) {
     case 'gameFonts': return (await character.fonts().catch(() => null)) || {};
     case 'shareCard': return shareCard(arg || {});
     case 'clanLink': return clanLinkOp(arg || {});
+    case 'mcp': return isFriend() ? { ok: false, msg: 'Claude access is part of the owner edition.' } : mcpOp(arg || {}); // 0.23.0
     case 'intake': return isFriend() ? { ok: false, msg: 'Intake is part of the owner edition.' } : intakeOp(arg || {}); // 0.22.0
     case 'detectType': return detectType(String(arg?.rsn || ''));
     case 'welcome': {
@@ -988,6 +1006,7 @@ else {
         serverdoc.start((s) => toPanel('serverdoc', s));
         hub.start((h) => toPanel('hub', h));
         intake.start(sendIntake, () => (latest.wom?.members || []).map(m => m.name)); // 0.22.0
+        mcp.start({ latest: () => latest, draft: clanDraft }, (v) => toPanel('mcp', v)); // 0.23.0 Claude
         startPhone();
         startHome();
       }
@@ -1013,5 +1032,5 @@ else {
     } catch (e) { logErr('startup', e); }
   }).catch((e) => logErr('whenReady', e));
   app.on('window-all-closed', (e) => e.preventDefault());
-  app.on('before-quit', () => { phone.stop().catch(() => {}); store.flush(); });
+  app.on('before-quit', () => { phone.stop().catch(() => {}); try { mcp.stop(); } catch {} store.flush(); });
 }

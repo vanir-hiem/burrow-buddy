@@ -5,9 +5,17 @@ cheers you on (with a lot of ironman advice), and keeps an eye on The Burrow: Je
 (It used to be called Bidoof Buddy. Your settings and keys carry over.)
 
 ## Install it
-Run **Burrow-Buddy-Setup-0.22.0.exe** (no admin needed). It replaces Bidoof Buddy if you have it, adds a desktop and Start menu shortcut and keeps your settings and keys.
+Run **Burrow-Buddy-Setup-0.23.0.exe** (no admin needed). It replaces Bidoof Buddy if you have it, adds a desktop and Start menu shortcut and keeps your settings and keys.
 First run asks if you run the server or are a clanmate. Clanmates get the lite edition (clan events, ironman timers, pep talks, and a single "is The Burrow up?" light).
 Uninstall from Windows Settings → Apps. start.bat still works too.
+
+## New in 0.23.0: ask Claude about your clan
+
+- **Claude card in Settings › Connections.** One button adds Burrow Buddy to Claude Desktop, and a copy button gives the Claude Code command. Then you can ask Claude things like "who got purples this week?" or "how close am I to max?".
+- **You choose what Claude can read.** There are three switches: Clan (roster, Intake drop records, the review queue, events), Your account (levels, collection log, timers) and The Burrow (server health, requests). It never shares keys, webhooks, Hub or home devices, IP addresses or phone pairing.
+- **Two changes Claude can make, off until you turn them on.** Claude can sort an Intake record, but only after you press Allow in a bubble. It can also write a clan post draft into Clan › Events, which never posts until you press Post.
+- **Recent questions** shows the last 20 things Claude asked and what it got back.
+- It runs on this PC only: nothing opens to the internet. Owner edition only.
 
 ## New in 0.22.0: clan drops log themselves
 
