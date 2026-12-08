@@ -76,6 +76,7 @@ const spaces = require('./core/spaces');
 const clanlink = require('./core/clanlink');
 const intake = require('./core/intake');
 const mcp = require('./core/mcp');
+const adoption = require('./core/adoption'); // 0.24.0
 const home = require('./home'); // 0.19.0 Hub mode (smart home screen); src/watchers/hub.js is the Notion clan hub
 const REST_KEYS = Object.keys(character.REST); // 0.15.0: plus the Resting plugin's poses
 const isFriend = () => config.get().mode === 'friend';
@@ -637,6 +638,18 @@ function clanDraft(d) {
   toPanel('clanDraft', { ...d, at: Date.now() });
   notify.say('info', 'Claude wrote a clan post draft', 'It is in Clan > Events. Nothing was posted. Read it over and press Post if it is right.', { category: 'clan', actions: [{ label: 'Open it', id: 'open-panel:clan' }] });
 }
+// 0.24.0 Recap > Adoption: the minutes each task saves, Copy summary and Export CSV (no clanmate names in either).
+function adoptionOp(a) {
+  switch (a.op) {
+    case 'minutes': { const v = adoption.setMinutes(String(a.key || ''), a.min); toPanel('adoption', v); return v; }
+    case 'copy': { const t = adoption.summary(); clipboard.writeText(t); return { ok: true, text: t, msg: 'Copied. No clanmate names in it.' }; }
+    case 'csv': {
+      try { const f = path.join(app.getPath('downloads'), `burrow-adoption-${new Date().toLocaleDateString('en-CA')}.csv`); fs.writeFileSync(f, adoption.csv()); shell.showItemInFolder(f); return { ok: true, msg: `Saved ${path.basename(f)} to Downloads.` }; }
+      catch (e) { require('./core/errlog').record('adoption csv', e); return { ok: false, msg: `Couldn't save it: ${e.message}` }; }
+    }
+    default: return adoption.view();
+  }
+}
 function mcpOp(a) {
   switch (a.op) {
     case 'set': return mcp.set(a);
@@ -696,6 +709,7 @@ async function invoke(_e, ch, arg) {
     case 'gameFonts': return (await character.fonts().catch(() => null)) || {};
     case 'shareCard': return shareCard(arg || {});
     case 'clanLink': return clanLinkOp(arg || {});
+    case 'adoption': return isFriend() ? { ok: false, owner: false } : adoptionOp(arg || {});
     case 'mcp': return isFriend() ? { ok: false, msg: 'Claude access is part of the owner edition.' } : mcpOp(arg || {}); // 0.23.0
     case 'intake': return isFriend() ? { ok: false, msg: 'Intake is part of the owner edition.' } : intakeOp(arg || {}); // 0.22.0
     case 'detectType': return detectType(String(arg?.rsn || ''));
@@ -1007,6 +1021,7 @@ else {
         hub.start((h) => toPanel('hub', h));
         intake.start(sendIntake, () => (latest.wom?.members || []).map(m => m.name)); // 0.22.0
         mcp.start({ latest: () => latest, draft: clanDraft }, (v) => toPanel('mcp', v)); // 0.23.0 Claude
+        adoption.start((v) => toPanel('adoption', v)); // 0.24.0 adoption numbers
         startPhone();
         startHome();
       }

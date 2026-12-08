@@ -5,9 +5,17 @@ cheers you on (with a lot of ironman advice), and keeps an eye on The Burrow: Je
 (It used to be called Bidoof Buddy. Your settings and keys carry over.)
 
 ## Install it
-Run **Burrow-Buddy-Setup-0.23.0.exe** (no admin needed). It replaces Bidoof Buddy if you have it, adds a desktop and Start menu shortcut and keeps your settings and keys.
+Run **Burrow-Buddy-Setup-0.24.0.exe** (no admin needed). It replaces Bidoof Buddy if you have it, adds a desktop and Start menu shortcut and keeps your settings and keys.
 First run asks if you run the server or are a clanmate. Clanmates get the lite edition (clan events, ironman timers, pep talks, and a single "is The Burrow up?" light).
 Uninstall from Windows Settings → Apps. start.bat still works too.
+
+## New in 0.24.0: adoption numbers
+
+- **Adoption card at the top of Recap.** It shows active clanmates this week (out of everyone linked), weekly use as average days active out of 7, time saved, and tasks the app did for you, plus 8-week charts of active clanmates and hours saved.
+- **Time saved per task.** The app counts each task as it happens: drop records saved or checked in Intake, questions Claude answered, clan posts sent, Discord posts kept up to date, requests approved, stuck downloads cleared and server problems caught. You set how many minutes each one saves, and every week is recounted.
+- **Clanmates using the app.** A clanmate counts as active on a day their app checks in through the clan link. Their app now also sends its version, so you can see who is on an old one. Only you see the names.
+- **Copy summary and Export CSV** for sharing. Neither has clanmate names in it. The weekly recap includes the same numbers.
+- 12 weeks are kept on this PC. Owner edition only.
 
 ## New in 0.23.0: ask Claude about your clan
 

@@ -73,7 +73,7 @@ function problem(key, title, message, actions = []) {
     ntfy(`Burrow: ${title}`, `${message}\n(down for ${config.get().ntfy?.afterMinutes ?? 3}+ minutes)`, { tags: 'rotating_light', priority: 4 });
   }, (config.get().ntfy?.afterMinutes ?? 3) * 60e3));
   pushFeed({ level: 'warn', title, message, category: 'health' });
-  store.log('problem', { key, title, message });
+  store.log('problem', { key, title, message }); try { require('./adoption').count('problem', 1, key); } catch {}
   const c = config.get();
   if (quietNow() && !c.quietHours.allowOutages) return;
   buddySend('mood', { mood: 'hurt', message: `${title}: ${message}`, actions });

@@ -116,7 +116,7 @@ function answer(id, yes) { const f = pending.get(id); if (f) f.done(!!yes); retu
 function logCall(name, args, result, err) {
   const sum = err ? `error: ${String(err.message || err).slice(0, 80)}` : Array.isArray(result) ? `${result.length} item${result.length === 1 ? '' : 's'}` : result?.msg ? String(result.msg).slice(0, 80) : 'answered';
   const arg = Object.entries(args || {}).filter(([k]) => k !== 'fields' && k !== 'text').map(([k, v]) => `${k} = ${JSON.stringify(v)}`).join(', ').slice(0, 120);
-  const l = store.get('mcp.log', []); l.unshift({ t: Date.now(), name, arg, sum }); store.set('mcp.log', l.slice(0, 20)); store.log('mcp.call', { name });
+  const l = store.get('mcp.log', []); l.unshift({ t: Date.now(), name, arg, sum }); store.set('mcp.log', l.slice(0, 20)); store.log('mcp.call', { name }); if (!err) require('./adoption').count('claude');
   onView(view());
 }
 function handle(req, res) {

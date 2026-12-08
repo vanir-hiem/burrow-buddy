@@ -37,7 +37,7 @@ async function post(a) {
     if (!r.ok) return { ok: false, msg: `Discord said ${r.status}` };
     const log = store.get('clan.posted', []);
     log.unshift({ at: Date.now(), kind: a.kind, title: clean(a.title || a.text, 80), channel: CHANNELS[a.hook] });
-    store.set('clan.posted', log.slice(0, 30));
+    store.set('clan.posted', log.slice(0, 30)); require('./adoption').count('clan_post');
     return { ok: true, msg: `Posted in ${CHANNELS[a.hook]}.`, posted: log.slice(0, 8) };
   } catch (e) { return { ok: false, msg: `Couldn't post: ${e.message}` }; }
 }

@@ -187,7 +187,7 @@ function plainOf(r) {
 }
 
 function dayStats() { const d = store.get('intake.days', {}); const k = new Date().toISOString().slice(0, 10); return [d, d[k] || (d[k] = { read: 0, auto: 0, reviewed: 0, fixed: 0, skipped: 0, ms: 0 }), k]; }
-function bump(field, n = 1) { const [d, x] = dayStats(); x[field] += n; for (const k of Object.keys(d)) if (Date.parse(k) < Date.now() - 35 * DAY) delete d[k]; store.set('intake.days', d); }
+function bump(field, n = 1) { if (field === 'auto' || field === 'reviewed') require('./adoption').count(field === 'auto' ? 'intake_auto' : 'intake_check', n); const [d, x] = dayStats(); x[field] += n; for (const k of Object.keys(d)) if (Date.parse(k) < Date.now() - 35 * DAY) delete d[k]; store.set('intake.days', d); }
 
 function take(recs) {
   if (!recs.length) return { saved: 0, queued: 0 };
