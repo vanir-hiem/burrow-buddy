@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Burrow Buddy</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://cdn.discordapp.com https://image.tmdb.org https://oldschool.runescape.wiki; media-src 'self' data:; style-src 'self' 'unsafe-inline'">
-<link rel="stylesheet" href="panel.css"><link rel="stylesheet" href="v17.css"><link rel="stylesheet" href="spaces.css"><link rel="stylesheet" href="spacecard.css"><link rel="stylesheet" href="spacepair.css"><link rel="stylesheet" href="bandcard.css"><link rel="stylesheet" href="intake.css"></head>
+<link rel="stylesheet" href="panel.css"><link rel="stylesheet" href="v17.css"><link rel="stylesheet" href="spaces.css"><link rel="stylesheet" href="spacecard.css"><link rel="stylesheet" href="spacepair.css"><link rel="stylesheet" href="bandcard.css"><link rel="stylesheet" href="intake.css"><link rel="stylesheet" href="claude.css"></head>
 <body>
 <aside>
   <button class="brand" id="brand" type="button" title="Today"><img src="../assets/tray/tray32.png" alt=""><div><b>Burrow Buddy</b><small id="brand-sub">Life is good here.</small></div></button>
@@ -564,6 +564,7 @@
           <div class="row" style="margin-top:0;align-items:center"><span class="muted" id="conn-sum" style="flex:1"></span><button class="small ghost" data-diag>Copy diagnostics</button><button class="small ghost" id="conn-all">Test everything</button></div>
           <section class="card setupcard hidden" id="setup-card"></section>
           <section class="card phonecard" id="phone-card" data-owner></section>
+          <section class="card mcpcard" id="mcp-card" data-owner><h3>Claude <small>ask Claude about your clan, account and servers</small></h3><p class="muted">Loading…</p></section>
           <section class="card" id="clanlink-card"><h3>Clan link <small id="cl-sub"></small></h3><div id="cl-body"><p class="muted">Loading…</p></div></section>
           <div id="conns"></div>
           <div class="card" data-owner><h3>Your addresses</h3><p class="muted">Where each app lives. Burrow Buddy checks these.</p><div class="form" id="addrs"></div></div>
@@ -639,6 +640,7 @@
 <script src="burrow.js"></script>
 <script src="clan.js"></script>
 <script src="intake.js"></script>
+<script src="claude.js"></script>
 <script src="fe.js"></script>
 <script src="character.js"></script>
 <script src="settings.js"></script>

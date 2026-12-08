@@ -94,7 +94,16 @@
     kind = map[k] || 'announce'; types(); form();
     setTimeout(() => (kind === 'comp' ? $('#wk-card') : $('#cmp-card'))?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
   };
+  // 0.23.0 a draft Claude wrote (draft_clan_post) lands here, once. It is never posted from here without X pressing Post.
+  const applyDraft = (d) => {
+    if (!d?.id) return; let seen = ''; try { seen = localStorage.getItem('clan.claudeDraft') || ''; } catch {}
+    if (seen === d.id || Date.now() - (d.at || 0) > 24 * 3600e3) return; try { localStorage.setItem('clan.claudeDraft', d.id); } catch {}
+    kind = ['announce', 'event', 'shout', 'give'].includes(d.kind) ? d.kind : 'announce'; draft = { ...(d.draft || {}) }; types(); form();
+    window.showClanSub?.('events'); toast('Claude wrote a draft. Read it over; nothing posts until you press Post.');
+  };
+  { const old = R.clanDraft; R.clanDraft = (d) => { old?.(d); applyDraft(d); }; }
   types(); load();
+  if (data.clanDraft) setTimeout(() => applyDraft(data.clanDraft), 300);
   api.onData((topic) => { if (topic === 'wom') needs(window.__lastNeeds); });
   const on = window.onNeeds; window.onNeeds = (l) => { window.__lastNeeds = l; on(l); };
   if (typeof renderNeeds === 'function') renderNeeds();
