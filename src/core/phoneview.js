@@ -124,8 +124,13 @@ function hub(v) {
     list: (v.list || []).slice(0, 30).map(x => ({ id: s(x.id, 20), text: s(x.text, 80), done: !!x.done, who: s(x.who, 20) })),
     chores: (v.chores || []).map(c => ({ id: s(c.id, 20), text: s(c.text, 60), done: !!c.done, who: s(c.who, 20) })),
     timers: (v.timers || []).filter(t => !t.game).map(t => ({ id: s(t.id, 20), name: s(t.name, 40), endAt: n(t.endAt) })),
-    weather: v.weather?.now ? { temp: n(v.weather.now.temp), text: s(v.weather.now.text, 60) } : null
+    weather: v.weather?.now ? { temp: n(v.weather.now.temp), text: s(v.weather.now.text, 60) } : null,
+    can: Object.fromEntries(Object.entries(v.can || {}).filter(([, x]) => ['yes', 'pin', 'no'].includes(x)).map(([k, x]) => [s(k, 20), x])) // 0.25.0 who can do what, for this phone
   };
+}
+// 0.25.0: a phone whose person doesn't get server details sees only the Hub tab
+function hubOnly(v) {
+  return { at: v.at, version: v.version, owner: false, hubOnly: true, font: v.font, skin: v.skin, health: { known: 0, up: 0, total: 0, down: [] }, needs: { items: [] }, clan: { weekSet: true }, activity: [], hub: v.hub };
 }
 
 function build(latest, { config, notify, clanpost, version, skin, home }) {
@@ -144,4 +149,4 @@ function build(latest, { config, notify, clanpost, version, skin, home }) {
     hub: home ? hub(home()) : null
   };
 }
-module.exports = { build, needsView, _parts: { hub, buddy, fe, iron, discord, jellyfin, burrow, clan, activity } };
+module.exports = { build, needsView, hubOnly, _parts: { hub, buddy, fe, iron, discord, jellyfin, burrow, clan, activity } };

@@ -205,7 +205,8 @@ ipcMain.handle('hub:typing', (_e, on) => {
 ipcMain.handle('hub:brand', () => { try { const f = path.join(app.getPath('userData'), 'brand.png'); return fs.existsSync(f) ? `data:image/png;base64,${fs.readFileSync(f).toString('base64')}` : null; } catch { return null; } });
 ipcMain.handle('hub:invoke', async (_e, a) => {
   try { if (a?.op === 'hide') { store.set('hub.hidden', true); syncHub(); return { ok: true }; } if (a?.op === 'panel') { openPanel('settings'); return { ok: true }; }
-    if (a?.op === 'scene' && home.SCENES[a.id]?.pin && !a.confirmed) return { ok: false, confirm: true };
+    // 0.25.0: ask "Leaving?" only when the Hub screen is allowed to run it at all (home.op logs the blocked try)
+    if (a?.op === 'scene' && home.SCENES[a.id]?.pin && !a.confirmed && home.perms.cell(config.get().home, 'hub', 'leaving') === 'yes') return { ok: false, confirm: true };
     return await home.op(a, 'Hub'); }
   catch (err) { logErr('Hub', err); return { ok: false, msg: err.message }; }
 });
@@ -214,7 +215,8 @@ function startHome() {
     toHub: (t, v) => toHub(t, v),
     say: (msg, actions) => { toHub('say', { msg, actions: actions || [], at: Date.now() }); notify.say('info', 'Hub', msg, { category: 'home', actions }); },
     motion: (m) => notify.say('event', `${m.camera}: motion`, 'Tap the camera on the Hub for a fresh look.', { category: 'home' }),
-    onEnabled: () => syncHub() });
+    onEnabled: () => syncHub(),
+    hubState: () => { const d = hubDisplay(); return { shown: !!hubWin && !hubWin.isDestroyed(), display: `${d.size.width}×${d.size.height}` }; } });
   syncHub();
   screen.on('display-added', placeHub); screen.on('display-removed', placeHub); screen.on('display-metrics-changed', placeHub);
 }
@@ -885,6 +887,18 @@ async function invoke(_e, ch, arg) {
     }
     case 'wardrobe': return wardrobe();
     case 'home': return home.op(arg || {}, 'Panel');
+    // 0.25.0 Settings › Hub: Proof, Who can do what, Activity. Copy summary has numbers only; CSVs go to Downloads.
+    case 'hubGov': {
+      if (isFriend()) return { ok: false };
+      const a = arg || {};
+      if (a.op === 'copy') { const t = home.govView().proof.summary; clipboard.writeText(t); return { ok: true, msg: 'Copied. Numbers only, no names or addresses.' }; }
+      if (a.op === 'proofCsv' || a.op === 'activityCsv') {
+        try { const f = path.join(app.getPath('downloads'), `burrow-hub-${a.op === 'proofCsv' ? 'proof' : 'activity'}-${new Date().toLocaleDateString('en-CA')}.csv`);
+          fs.writeFileSync(f, a.op === 'proofCsv' ? home.proof.csv(config.get().home.proofMinutes) : home.audit.csv()); shell.showItemInFolder(f); return { ok: true, msg: `Saved ${path.basename(f)} to Downloads.` }; }
+        catch (e) { require('./core/errlog').record('hub csv', e); return { ok: false, msg: `Couldn't save it: ${e.message}` }; }
+      }
+      return home.setup({ ...a, op: ['perm', 'proofMinutes', 'proofReset', 'proofCheck'].includes(a.op) ? a.op : 'gov' });
+    }
     case 'homeSetup': { if (arg?.op === 'displays') return { ok: true, list: screen.getAllDisplays().map((d, i) => ({ id: String(d.id), name: `Screen ${i + 1}${d.id === screen.getPrimaryDisplay().id ? ' (main)' : ''}`, size: `${d.size.width} × ${d.size.height}` })), current: String(hubDisplay().id), shown: !!hubWin };
       if (arg?.op === 'show') { store.set('hub.hidden', !arg.on); syncHub(); return { ok: true, shown: !!hubWin }; }
       const r = await home.setup(arg || {}); if (arg?.op === 'save') placeHub(); return r; }
@@ -951,7 +965,12 @@ function startPhone() {
     openClue: async () => { const r = character.openClue(); if (r.ok) { toPanel('char', character.view()); if (r.wearable) charChanged(); toBuddy('clue', { held: character.view().clues.held }); r.names = (r.rares || []).map(id => clog.name(id)).filter(Boolean); } return r; },
     onNeeds: () => toPanel('needs', Date.now()),
     home: config.get().home ? home : null,
-    view: () => phoneview.build(latest, { config, notify, clanpost, version: app.getVersion(), skin: effectiveSkin(), home: () => (config.get().home?.enabled ? home.view() : null) }),
+    // 0.25.0: each phone sees the Hub as its person (who can do what); a phone without "Server details" gets the Hub tab only
+    view: (col, hubOnly) => {
+      const h = config.get().home, who = col || h?.people?.[0]?.id;
+      const v = phoneview.build(latest, { config, notify, clanpost, version: app.getVersion(), skin: effectiveSkin(), home: () => (h?.enabled ? { ...home.view(who), can: Object.fromEntries(home.perms.ACTIONS.map(x => [x.id, home.perms.cell(h, who, x.id)])) } : null) });
+      return hubOnly ? phoneview.hubOnly(v) : v;
+    },
     phoneDir: path.join(__dirname, 'phone'), assetsDir: path.join(__dirname, 'assets')
   }).then((s) => { if (s?.error) notify.say('warn', 'Phone app didn\'t start', s.error, { category: 'phone' }); }).catch((e) => logErr('phone', e));
 }

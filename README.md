@@ -5,9 +5,17 @@ cheers you on (with a lot of ironman advice), and keeps an eye on The Burrow: Je
 (It used to be called Bidoof Buddy. Your settings and keys carry over.)
 
 ## Install it
-Run **Burrow-Buddy-Setup-0.24.0.exe** (no admin needed). It replaces Bidoof Buddy if you have it, adds a desktop and Start menu shortcut and keeps your settings and keys.
+Run **Burrow-Buddy-Setup-0.25.0.exe** (no admin needed). It replaces Bidoof Buddy if you have it, adds a desktop and Start menu shortcut and keeps your settings and keys.
 First run asks if you run the server or are a clanmate. Clanmates get the lite edition (clan events, ironman timers, pep talks, and a single "is The Burrow up?" light).
 Uninstall from Windows Settings → Apps. start.bat still works too.
+
+## New in 0.25.0: Hub proof and who can do what
+
+- **Proof card in Settings › Hub.** While the Hub is on, Burrow Buddy notes once a minute that it is running and whether each set-up device answered a read-only check. It shows uptime per day and per device, every automation and scene run, and minutes saved a day from your own minutes per item. **Check every device** tests everything once and stamps the date; **Start a new run** starts counting again.
+- **Copy summary and Export CSV.** The summary is numbers only (days, uptime, runs a day, minutes saved), with no names, rooms, devices or addresses.
+- **Who can do what.** A grid of Hub actions by person, plus the Hub screen itself. Each cell is allowed, needs the PIN, or not allowed. Each paired phone belongs to a person (Settings › Connections › Phone). A phone without "Server details" sees only the Hub tab. Your PC can always do everything.
+- **Activity.** Every Hub action from the Hub screen, phones, the panel, your buddy and the automations, blocked ones too, with who, where from and the result. Kept 90 days on this PC, with Export CSV. No camera pictures, PINs or addresses.
+- Wrong PINs on Hub actions now count toward the phone lock (5 tries, 15 minutes). Owner edition only.
 
 ## New in 0.24.0: adoption numbers
 
