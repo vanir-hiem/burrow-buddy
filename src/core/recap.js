@@ -30,10 +30,16 @@ function weekly() {
     discord: { joins, messages: msgs },
     stream: { count: streams.length, mins: streams.reduce((a, s) => a + (s.mins || 0), 0), peak: Math.max(0, ...streams.map(s => s.peak || 0)) },
     bidoof: { care },
-    fe: feWeek(since, by('slayer').length)
+    fe: feWeek(since, by('slayer').length),
+    adoption: adoptionWeek()
   };
   store.set('recap.last', r);
   return r;
+}
+// 0.24.0 the same adoption numbers as the Recap card (owner only; empty when nothing was counted)
+function adoptionWeek() {
+  if (config.get().mode === 'friend') return null;
+  try { const v = require('./adoption').view(); return (v.active || v.done) ? { active: v.active, linked: v.linked, avgDays: v.avgDays, savedMin: v.savedMin, done: v.done } : null; } catch { return null; }
 }
 // Adventurer's week: levels, new clog slots and pets from Moments, play time from RuneLite sessions,
 // and the best moment (pet, then a 99, then a clog slot, then anything marked big).
@@ -57,6 +63,7 @@ function recapLine(r) {
   if (r.discord.joins) bits.push(`${r.discord.joins} new Discord members`);
   if (r.stream.count) bits.push(`${r.stream.count} streams`);
   const f = r.fe; if (f && (f.levels.length || f.clogs.length || f.pets.length)) bits.push(`${f.rsn || 'Adventurer'}: ${[f.levels.length && `${f.levels.length} level${f.levels.length > 1 ? 's' : ''}`, f.clogs.length && `${f.clogs.length} clog slot${f.clogs.length > 1 ? 's' : ''}`, f.pets.length && 'a PET'].filter(Boolean).join(', ')}`);
+  const a = r.adoption; if (a) bits.push(`${a.active} clanmate${a.active === 1 ? '' : 's'} active, ${require('./adoption').hm(a.savedMin)} saved`);
   return bits.length ? bits.join(' · ') : 'A quiet week. Cozy.';
 }
 const MONTHLY = [

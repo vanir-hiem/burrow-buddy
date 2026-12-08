@@ -38,17 +38,22 @@ function answer(req, url, presenceOf) {
   if (!linkCfg().serve || !code()) return [404, { ok: false }];
   if (!eq(req.headers['x-clan-code'], code())) return [403, { ok: false, msg: 'That clan code doesn\'t match. Ask your clan leader for the new one.' }];
   const u = String(url.searchParams.get('u') || '').trim().slice(0, 40);
+  // 0.24.0 adoption numbers: count this clanmate as active today (name, or a short install id if they gave none, plus app version)
+  try { require('./adoption').checkin(u, url.searchParams.get('i'), url.searchParams.get('v')); } catch {}
   const p = u ? presenceOf(u) : null;
   return [200, { ok: true, found: !!p?.member, activity: p?.activity || null, board: board(), at: Date.now() }];
 }
 
 // ---------- clanmate side ----------
+// 0.24.0: the check-in also says which app version this is, and a random install id (so a clanmate without a Discord name still counts once).
+const VERSION = (() => { try { return require('../../package.json').version; } catch { return ''; } })();
+function installId() { let i = store.get('clan.installId'); if (!i) { i = crypto.randomBytes(6).toString('hex'); store.set('clan.installId', i); } return i; }
 let timer = null, last = { ok: null, msg: '', at: 0, found: null, board: [] };
 async function poll(onActivity, onBoard) {
   const c = linkCfg(), addr = String(c.url || '').replace(/\/+$/, ''), who = String(c.discord || '').trim(), key = config.secret('clanLinkCode');
   if (!addr || !key) { last = { ok: null, msg: 'Not linked.', at: Date.now(), found: null, board: [] }; return last; }
   try {
-    const r = await fetch(`${addr}/api/clan/buddy?u=${encodeURIComponent(who)}`, { headers: { 'x-clan-code': key }, signal: AbortSignal.timeout(12000) });
+    const r = await fetch(`${addr}/api/clan/buddy?u=${encodeURIComponent(who)}&i=${installId()}&v=${VERSION}`, { headers: { 'x-clan-code': key }, signal: AbortSignal.timeout(12000) });
     const d = await r.json().catch(() => null);
     if (!r.ok || !d?.ok) { last = { ok: false, msg: d?.msg || (r.status === 404 ? 'Your clan leader has the clan link turned off.' : `The clan PC said ${r.status}.`), at: Date.now(), found: null, board: last.board }; return last; }
     last = { ok: true, msg: '', at: Date.now(), found: d.found, board: Array.isArray(d.board) ? d.board.slice(0, 15) : [] };

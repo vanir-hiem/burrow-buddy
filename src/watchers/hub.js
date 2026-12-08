@@ -225,7 +225,7 @@ async function apply() {
   const cur = await current(); if (cur.source !== 'discord') throw new Error('Add the burrow butler webhook URL in Settings first.');
   const desc = patchLines(cur.embeds[0].description || '', pending);
   await dfetch(`${hook()}/messages/${POSTS().ranking}`, { method: 'PATCH', body: JSON.stringify({ embeds: cur.embeds.map((e, i) => ({ ...cleanEmbed(e), ...(i === 0 ? { description: desc } : {}) })) }) });
-  store.set('hub.discordPending', {}); store.log('clan.discord', { post: 'ranking', roles: Object.values(pending).map(p => p.name) });
+  store.set('hub.discordPending', {}); store.log('clan.discord', { post: 'ranking', roles: Object.values(pending).map(p => p.name) }); require('../core/adoption').count('discord_edit');
   // Keep the Discohook library in Notion exact.
   let note = '';
   const code = refs().code.ranking;
@@ -361,7 +361,7 @@ async function rulesApply() {
   const url = rulesHook(), msg = await dfetch(`${url}/messages/${p.main}`), out = patchRules(msg.content, pending);
   if (out.content.length > 2000) return { ok: false, msg: 'The rules would be over Discord\'s 2,000 character limit. Shorten one and try again.' };
   await dfetch(`${url}/messages/${p.main}`, { method: 'PATCH', body: JSON.stringify({ content: out.content, allowed_mentions: { parse: [] } }) });
-  store.set('hub.rulesPending', []); store.log('clan.discord', { post: 'rules', changes: pending.length }); push({});
+  store.set('hub.rulesPending', []); store.log('clan.discord', { post: 'rules', changes: pending.length }); require('../core/adoption').count('discord_edit'); push({});
   return { ok: true, msg: `Rules updated in #rules-and-access.${out.missing.length ? ` Couldn't find ${out.missing.length} old rule(s) in the post, so those weren't changed.` : ''}` };
 }
 function rulesFinished() { const p = rulesPosts(); if (p) config.save({ clan: { posts: { rules: { ...p, finished: true } } } }); push({}); return { ok: true }; }
