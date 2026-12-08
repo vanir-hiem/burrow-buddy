@@ -80,6 +80,12 @@ async function start(cb) {
       if (/automod|deleted|banned|kicked|muted|timed out|warn/i.test(text)) notify.say('info', 'Moderation log', text.replace(/\s+/g, ' ').slice(0, 160), { category: 'discord', key: 'modlog', cooldownMin: 2 });
     }
     if (ch === c().streamAlertsChannelName && /pingcord/i.test(msg.author.username)) store.set('dc.lastPingcord', Date.now());
+    // 0.22.0 Intake: drop and achievement posts in the channels ticked in Clan > Intake become clan records
+    if (!msg.author.bot || msg.embeds.length || msg.webhookId) {
+      const pics = [...msg.attachments.values()].filter(x => /^image\//.test(x.contentType || '') || /\.(png|jpe?g)$/i.test(x.name || '')).map(x => ({ name: x.name, url: x.url, size: x.size }));
+      const text = [msg.content, ...msg.embeds.map(e => [e.title, e.description, ...(e.fields || []).map(f => `${f.name} ${f.value}`)].filter(Boolean).join(' '))].filter(Boolean).join(' ');
+      require('../core/intake').fromDiscord({ msgId: msg.id, at: msg.createdTimestamp, url: msg.url, channel: ch, author: msg.member?.displayName || msg.author.globalName || msg.author.username, authorUser: msg.author.username, authorExact: !!msg.member?.nickname, text, pictures: pics }).catch(() => {});
+    }
   });
   client.on(Events.PresenceUpdate, (_old, p) => {
     // 0.12.0: your own status (RuneLite's Discord plugin) drives your character's time, levels and animations
@@ -163,4 +169,6 @@ async function readChannel(channelId, limit = 30) {
     content: m.content, embeds: m.embeds.map(e => e.toJSON()), attachments: [...m.attachments.values()].map(a => ({ url: a.url, name: a.name, type: a.contentType, size: a.size })),
     reactions: [...m.reactions.cache.values()].map(r => ({ emoji: r.emoji.id ? `<:${r.emoji.name}:${r.emoji.id}>` : r.emoji.name, count: r.count })) }));
 }
-module.exports = { presenceOf, start, readChannel, view: view_, inviteUrl: (appId) => `https://discord.com/oauth2/authorize?client_id=${appId}&scope=bot&permissions=66560` };
+// 0.22.0 the server's text channels, for Clan > Intake's channel list
+function textChannels() { try { return guild ? [...guild.channels.cache.values()].filter(x => x.type === 0).sort((a, b) => a.rawPosition - b.rawPosition).map(x => x.name) : []; } catch { return []; } }
+module.exports = { presenceOf, start, readChannel, textChannels, view: view_, inviteUrl: (appId) => `https://discord.com/oauth2/authorize?client_id=${appId}&scope=bot&permissions=66560` };

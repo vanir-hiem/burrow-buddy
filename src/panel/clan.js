@@ -3,7 +3,7 @@
 (() => {
   const I = '../assets/today/';
   // ---------- Needs you (clan items from the shared list, plus next week's competitions) ----------
-  const CLAN_KEYS = /^(rank|rules|promo):/;
+  const CLAN_KEYS = /^(rank|rules|promo|intake):/;
   function needs(list) {
     const box = $('#c-needs'); if (!box) return;
     const items = (list || []).filter(i => CLAN_KEYS.test(i.key));

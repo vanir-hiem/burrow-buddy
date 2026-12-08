@@ -5,9 +5,18 @@ cheers you on (with a lot of ironman advice), and keeps an eye on The Burrow: Je
 (It used to be called Bidoof Buddy. Your settings and keys carry over.)
 
 ## Install it
-Run **Burrow-Buddy-Setup-0.21.3.exe** (no admin needed). It replaces Bidoof Buddy if you have it, adds a desktop and Start menu shortcut and keeps your settings and keys.
+Run **Burrow-Buddy-Setup-0.22.0.exe** (no admin needed). It replaces Bidoof Buddy if you have it, adds a desktop and Start menu shortcut and keeps your settings and keys.
 First run asks if you run the server or are a clanmate. Clanmates get the lite edition (clan events, ironman timers, pep talks, and a single "is The Burrow up?" light).
 Uninstall from Windows Settings → Apps. start.bat still works too.
+
+## New in 0.22.0: clan drops log themselves
+
+- **Clan → Intake.** Burrow Buddy reads the Discord channels you tick (it starts with #drops and #achievements), pictures posted there, and drop logs you paste, and turns them into clan drop records: who, item, boss, kill count and value.
+- **It only asks when it isn't sure.** Every part of a record gets its own confidence score, and the record is as sure as its shakiest part. At 85% or more it saves itself (with an Undo). Anything lower waits in Intake for Looks right, Fix or Not a record, and Today's "Needs you" shows the count.
+- **It learns from your fixes.** Tell it once that a Discord name is someone's RSN, or that "vorki" means the pet, and it remembers. Rules lists what it learned, and you can forget any of it.
+- **Pictures are read on your PC.** Screenshots with a RuneLite file name are read from the name. Others are read with OCR built into the app, so clanmates' pictures never leave your computer.
+- **Records go to Notion, never to Discord.** One click makes a Drops table in the clan hub, and saved records fill it in. Nothing is posted to Discord.
+- Owner edition only.
 
 ## New in 0.21.3: Burrow Buddy all the way down
 

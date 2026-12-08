@@ -37,7 +37,7 @@ todayHeader(); setInterval(todayHeader, 60000);
 
 // tabs
 // Old tab names still work (tray menu, --tab, links): Stream lives under The Burrow now.
-const TAB_ALIAS = { update: ['settings'], modlog: ['clan', 'mod', 'modlog'], stream: ['burrow', 'golive'], ironman: ['iron'], today: ['home'], activity: ['recap'] };
+const TAB_ALIAS = { update: ['settings'], modlog: ['clan', 'mod', 'modlog'], stream: ['burrow', 'golive'], ironman: ['iron'], today: ['home'], activity: ['recap'], intake: ['clan', 'intake'] };
 function showTab(t) {
   const asked = t;
   const al = TAB_ALIAS[t]; if (al) { t = al[0]; if (al[1]) setTimeout(() => (al[0] === 'clan' ? window.showClanSub : window.showSub)?.(al[1])); if (al[2] === 'modlog') setTimeout(() => window.openModLog?.(), 50); }
@@ -1039,7 +1039,7 @@ async function renderNeeds() {
   const n = show.length, cnt = $('#nav-count'); cnt.textContent = n; cnt.classList.toggle('hidden', !n);
   if (known || !owner) $('#today-line').textContent = n ? `${n} thing${n > 1 ? 's' : ''} need${n > 1 ? '' : 's'} you. Everything else is fine.` : 'Nothing needs you. Rare. Enjoy it.';
 }
-api.onData((topic) => { if (['services', 'problems', 'media', 'iron', 'wom', 'hub', 'needs'].includes(topic)) renderNeeds(); });
+api.onData((topic) => { if (['services', 'problems', 'media', 'iron', 'wom', 'hub', 'needs', 'intake'].includes(topic)) renderNeeds(); });
 const _mode = R.mode; R.mode = (m) => { _mode(m); renderNeeds(); };
 setInterval(renderNeeds, 60e3); renderNeeds();
 document.addEventListener('click', async (e) => {

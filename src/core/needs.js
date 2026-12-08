@@ -26,6 +26,9 @@ function build(latest) {
   const rankN = Object.keys(hub.pending || {}).length;
   if (owner && rankN) items.push({ key: `rank:${rankN}`, sev: 2, kind: 'rank', title: `Ranking System has ${rankN} change${rankN > 1 ? 's' : ''} waiting`, sub: 'Nothing goes to Discord until you confirm', actions: [btn('Review & post', { kind: 'go', tab: 'clan', sub: 'ranks', pc: true })] });
   if (owner && hub.rulesPending?.length) items.push({ key: `rules:${hub.rulesPending.length}`, sev: 2, kind: 'rules', title: `Rules have ${hub.rulesPending.length} change${hub.rulesPending.length > 1 ? 's' : ''} waiting`, sub: '#rules-and-access · nothing posts until you confirm', actions: [btn('Review & post', { kind: 'go', tab: 'clan', sub: 'mod', pc: true })] });
+  // 0.22.0 Clan > Intake: records it wasn't sure about
+  const iq = owner ? (latest.intake?.queue || []).length : 0;
+  if (iq) items.push({ key: `intake:${iq}`, sev: 2, kind: 'intake', title: `${iq} clan record${iq > 1 ? 's need' : ' needs'} a look`, sub: "Burrow Buddy wasn't sure about these", actions: [btn('Review', { kind: 'go', tab: 'clan', sub: 'intake', pc: true })], snooze: 12 * 60 });
   const pend = owner ? (latest.media?.pending || []) : [];
   for (const r of pend.slice(0, 3)) items.push({ key: `req:${r.id}`, sev: 3, kind: 'request', title: `${r.title}${r.seasons?.length ? ` (S${r.seasons.join(', S')})` : ''}`, sub: `Requested by ${r.who || 'someone'} in Jellyseerr`,
     actions: [btn('Approve', { kind: 'approve', id: r.id, name: r.title }), btn('Decline', { kind: 'decline', id: r.id, name: r.title }, true)], snooze: 24 * 60 });

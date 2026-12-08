@@ -1,0 +1,45 @@
+/* 0.22.0 Clan > Intake (approved mock-up v1) */
+#csub-intake .gf{font-family:"RuneScape UF","Segoe UI",sans-serif;font-weight:400;letter-spacing:0}
+#csub-intake .sp{flex:1}
+#tab-clan .subnav .ncount{margin-left:6px;vertical-align:1px}
+.ktiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.ktiles .tile b{font-family:"RuneScape UF","Segoe UI",sans-serif;font-weight:400;font-size:26px;color:#ff981f;text-shadow:1px 1px 0 #000;line-height:1.1}
+.ktiles .tile.hot{border-color:#6a5a2a;background:#33291a}
+.ci-grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;align-items:start}
+@media (max-width:980px){.ci-grid{grid-template-columns:minmax(0,1fr)}.ktiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ci-head{padding:0!important;margin-bottom:10px}
+.rv{padding:0!important;overflow:hidden;border-left:4px solid var(--line)}
+.rv.lo{border-left-color:var(--bad)}.rv.mid{border-left-color:var(--warn)}.rv.hi{border-left-color:var(--ok)}
+.rvh{display:flex;gap:12px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+.rvh>div>b{display:block;font-size:13px}.rvh small{color:var(--muted);font-size:12px}
+.rv .conf{font-size:22px;min-width:52px;text-align:center;text-shadow:1px 1px 0 #000}
+.rv.lo .conf{color:#ff6b6b}.rv.mid .conf{color:#ffd34d}.rv.hi .conf{color:#0dc10d}
+.rvb{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:14px;padding:12px 14px}
+@media (max-width:760px){.rvb{grid-template-columns:minmax(0,1fr)}}
+.rv .raw .q{background:#1e1714;border:1px solid var(--line);border-left:3px solid #5865f2;border-radius:8px;padding:8px 10px;font-size:13.5px;overflow-wrap:anywhere}
+.rv .why2{color:var(--muted);font-size:12.5px;margin:8px 0 0}
+.rv .shot{margin-top:8px;background:#000;border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:6px;border:1px solid #3d3029}
+.rv .shot .cv{font-family:"RuneScape UF",sans-serif;color:#ef1020;font-size:16px;text-shadow:1px 1px 0 #000}.rv .shot small{color:#8a7d70}
+.flds{display:flex;flex-direction:column;gap:7px}
+.fld{display:grid;grid-template-columns:84px minmax(0,1fr) 70px 38px;gap:2px 10px;align-items:center}
+.fld .fl{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.fld .fv{display:flex;gap:6px;align-items:center;min-width:0}.fld .fv img{width:22px;height:22px;object-fit:contain}.fld .fv b{font-size:13.5px;font-weight:600}
+.fld .fx{display:none;flex:1;padding:4px 7px}
+.rv.fixing .fld .fx{display:block}.rv.fixing .fld .fv b{display:none}
+.fld .fp{height:6px;background:#1e1714;border-radius:3px;overflow:hidden}.fld .fp i{display:block;height:100%;border-radius:3px}
+.fld.hi .fp i{background:var(--ok)}.fld.mid .fp i{background:var(--warn)}.fld.lo .fp i{background:var(--bad)}
+.fld .fn{font-size:15px;text-align:right}.fld.hi .fn{color:#0dc10d}.fld.mid .fn{color:#ffd34d}.fld.lo .fn{color:#ff6b6b}
+.fld .fw{grid-column:2/5;font-size:12px;color:var(--muted);margin-top:-2px}
+.rva{padding:9px 14px;border-top:1px solid var(--line);background:rgba(0,0,0,.12)}
+.rv.gone{display:none}
+.ci-empty{text-align:center;padding:24px;color:var(--muted)}.ci-empty img{width:48px;display:block;margin:0 auto 8px}
+.cpill{display:inline-block;border-radius:999px;padding:1px 8px;font-size:14px;background:#20331f;color:#0dc10d}
+.cpill.mid{background:#33291a;color:#ffd34d}.cpill.lo{background:#3b2020;color:#ff6b6b}
+table.ci-at{width:100%;border-collapse:collapse;font-size:13px}table.ci-at td{padding:6px;vertical-align:middle}table.ci-at img{width:24px;height:24px;object-fit:contain}
+.ci-rules .rl{display:block;color:var(--muted);font-size:12px;margin:12px 0 4px}
+.ci-rules input[type=range]{width:100%;accent-color:var(--accent);padding:0;border:0;background:none}
+.ci-rules .thr{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:8px}.ci-rules .thr .muted{font-size:12px}
+.ci-rules .thr b{font-size:24px;color:#ff981f;text-shadow:1px 1px 0 #000}
+.ci-rules .check{margin-top:6px;font-size:13px}
+.ci-rules .alias{font-size:12.5px;display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--line)}
+.ci-ta{width:100%;box-sizing:border-box;background:#1e1714;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;font:12.5px Consolas,monospace;min-height:84px;resize:vertical}
