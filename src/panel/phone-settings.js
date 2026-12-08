@@ -22,11 +22,12 @@
         <div class="pkv"><span>PIN</span><b>${v.pinSet ? 'Set · asked once a day on each phone' : 'Not set yet. Pick one before pairing.'}</b><button class="small ${v.pinSet ? 'ghost' : ''}" data-ph="pinopen">${v.pinSet ? 'Change' : 'Set PIN'}</button></div>
         ${pinOpen ? `<div class="pkv"><span></span><b class="row" style="margin:0"><input id="ph-pin" type="password" inputmode="numeric" maxlength="8" placeholder="4 to 8 numbers" style="max-width:160px"><input id="ph-pin2" type="password" inputmode="numeric" maxlength="8" placeholder="Again" style="max-width:120px"><button class="small" data-ph="pinsave">Save PIN</button></b></div>` : ''}
         <div class="label">Paired phones</div>
-        ${v.devices.length ? v.devices.map(d => `<div class="pdev">${PHONE}<div><b>${esc(d.name)}</b><small>paired ${esc(when(d.created))} · last seen ${esc(when(d.lastSeen))}${d.locked ? ' · locked after wrong PINs' : ''}</small></div><button class="small ghost" data-ph="remove" data-id="${esc(d.id)}">Remove</button></div>`).join('') : '<p class="muted small" style="margin:4px 0">No phones yet.</p>'}
+        ${v.devices.length ? v.devices.map(d => `<div class="pdev">${PHONE}<div><b>${esc(d.name)}</b><small>paired ${esc(when(d.created))} · last seen ${esc(when(d.lastSeen))}${d.locked ? ' · locked after wrong PINs' : ''}</small></div>${(v.people || []).length ? `<label class="small muted" style="display:flex;gap:6px;align-items:center;margin-left:auto">Belongs to<select data-phperson="${esc(d.id)}" style="flex:none;width:auto">${v.people.map(p => `<option value="${esc(p.id)}" ${p.id === d.person ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>` : ''}<button class="small ghost" data-ph="remove" data-id="${esc(d.id)}">Remove</button></div>`).join('') : '<p class="muted small" style="margin:4px 0">No phones yet.</p>'}
         <div class="label">What a phone can do</div>
         <div class="pperm"><span class="sdot ok"></span>See every page: Today, your account, Buddy, Clan, The Burrow and Activity</div>
         <div class="pperm"><span class="sdot ok"></span>Restart and fix apps, approve or deny requests, post to the clan, Update WOM (each with a confirm sheet), snooze, tick chores, start timers</div>
         <div class="pperm"><span class="sdot bad"></span>Change Settings or keys, edit Notion, rules or ranks, promote, run BOTW/SOTW (PC only)</div>
+        <div class="pperm"><span class="sdot idle"></span>Hub: each phone does what its person may, from Settings › Hub › Who can do what. Without "Server details" a phone sees only the Hub tab.</div>
       </div>
       <div class="qrbox">${p.active ? `<div class="qr">${p.qr}</div><b>Scan with the iPhone camera</b><small>Or type <b class="code">${esc(p.typed)}</b> in the app. Works once, runs out in <span id="ph-left">${left(p.exp)}</span>.</small><button class="small ghost" data-ph="cancel">Cancel</button>`
         : `<div class="qr empty">${PHONE}</div><b>Pair a phone</b><small>${!v.enabled ? 'Turn the phone app on first.' : !v.pinSet ? 'Set a PIN first.' : !c.added ? 'Set up Caddy first so the phone can reach Burrow Buddy.' : 'Shows a one-time code to scan.'}</small><button class="small" data-ph="pair" ${v.enabled && v.running && v.pinSet ? '' : 'disabled'}>Pair a phone</button>`}</div></div>`;
@@ -45,6 +46,8 @@
     try { await load(op === 'toggle' ? { op: 'enable', on: !v.enabled } : op === 'remove' ? { op: 'remove', id: t.dataset.id } : { op }); }
     finally { t.disabled = false; t.textContent = old; }
   });
+  // 0.25.0: which of the Hub's people a phone belongs to (Who can do what, and the Activity log)
+  box.addEventListener('change', (e) => { const t = e.target.closest('[data-phperson]'); if (t) load({ op: 'person', id: t.dataset.phperson, person: t.value }); });
   // other pages and the phone itself change the device list (pairing, last seen)
   setInterval(() => { if ($('#tab-settings')?.classList.contains('on') && !pinOpen && !v?.pairing?.active) load(); }, 20e3);
   api.onData((topic) => { if (topic === 'phone') load(); });

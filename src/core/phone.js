@@ -117,6 +117,16 @@ function whoIs(req) {
   const h = sha(t), d = devices().find(x => (x.hashes || []).some(y => eq(y, h)));
   return d || null;
 }
+// 0.25.0: each phone belongs to one of the Hub's people (Settings › Phone); unset = the owner, as before
+function personOf(d) { const people = ctx.config.get().home?.people || []; return people.some(p => p.id === d?.person) ? d.person : people[0]?.id || null; }
+// does this phone only get the Hub tab? (its person has "Server details" off in Who can do what)
+function hubOnly(d) { if (!ctx.home?.perms || !d) return false; const h = ctx.config.get().home || {}; return ctx.home.perms.cell(h, personOf(d), 'server') !== 'yes'; }
+function pinCount(d, good) {
+  if (good) { touch(d.id, { fails: 0, lockUntil: 0 }); return; }
+  const cur = devices().find(x => x.id === d.id) || d, fails = (cur.fails || 0) + 1, lock = fails >= 5;
+  touch(d.id, { fails: lock ? 0 : fails, lockUntil: lock ? Date.now() + LOCK_MS : 0 });
+  if (lock) { log(`${d.name} locked for 15 minutes`, '5 wrong PINs in a row.', 'warn'); ctx.notify.ntfy('Burrow Buddy: phone locked', `${d.name}: 5 wrong PINs. Locked for 15 minutes.`, { tags: 'lock', priority: 4 }); }
+}
 function touch(id, patch) { saveDevices(devices().map(d => (d.id === id ? { ...d, ...patch } : d))); }
 
 // ---------- static files ----------
@@ -174,17 +184,20 @@ const ACTIONS = {
   },
   // 0.16.0 Buddy tab: open a clue scroll your buddy is holding
   async openClue() { if (!ctx.openClue) return { ok: false, msg: 'Not available.' }; const r = await ctx.openClue(); return r.ok ? { ok: true, msg: r.rare ? `${r.tier[0].toUpperCase() + r.tier.slice(1)} casket: ${(r.names || []).join(', ') || 'a rare find'}!` : `${r.tier[0].toUpperCase() + r.tier.slice(1)} casket: ${r.worth.toLocaleString()} coins.` } : { ok: false, msg: r.msg }; },
-  // 0.19.0 Hub tab. Disarming the cameras and Leaving ask for the PIN again, every time.
-  async home(a) {
+  // 0.19.0 Hub tab. 0.25.0: what this phone may do comes from Settings › Hub › Who can do what, by the person the
+  // phone belongs to; cells set to "needs the PIN" ask for it every time, and wrong PINs count toward the lock.
+  async home(a, d) {
     if (!ctx.home || !ctx.config.get().home?.enabled) return { ok: false, msg: 'The Hub is off.' };
     const OK = ['scene', 'light', 'room', 'allOff', 'tv', 'tvMedia', 'snap', 'arm', 'list', 'chore', 'timer'];
     const x = a.a && typeof a.a === 'object' ? a.a : {}; if (!OK.includes(x.op)) return { ok: false, msg: 'That can\'t be done from a phone.' };
     const pick = (o, keys) => Object.fromEntries(keys.filter(k => o[k] !== undefined).map(k => [k, typeof o[k] === 'string' ? o[k].slice(0, 120) : o[k]]));
     const args = { op: x.op, ...pick(x, ['id', 'room', 'on', 'bri', 'color', 'power', 'input', 'volume', 'cmd', 'add', 'who', 'toggle', 'remove', 'clearDone', 'repeat', 'mins', 'stop']) };
-    const risky = (x.op === 'arm' && x.on === false) || (x.op === 'scene' && x.id === 'leaving');
-    if (risky && !pinOk(a.pin)) return { ok: false, needPin: true, msg: a.pin ? 'Wrong PIN.' : 'Type your PIN.' };
-    const r = await ctx.home.op(args, 'Phone');
-    if (x.op === 'scene' || x.op === 'arm') log(x.op === 'arm' ? `Cameras ${x.on ? 'armed' : 'disarmed'} from your phone` : `${r.msg || x.id} (from your phone)`, 'Hub', r.ok ? 'info' : 'warn');
+    if (d && d.lockUntil > Date.now()) return { ok: false, msg: 'Locked for a few minutes after 5 wrong PINs.' };
+    let good = false;
+    if (a.pin) { good = pinOk(a.pin); if (d) pinCount(d, good); }
+    const r = await ctx.home.op(args, 'Phone', { col: personOf(d), device: d?.name || 'Phone', pinOk: good, pinTried: !!a.pin && !good });
+    if (r.needPin) return { ok: false, needPin: true, msg: r.msg };
+    if (r.ok !== false && (x.op === 'scene' || x.op === 'arm')) log(x.op === 'arm' ? `Cameras ${x.on ? 'armed' : 'disarmed'} from ${d?.name || 'a phone'}` : `${r.msg || x.id} (from ${d?.name || 'a phone'})`, 'Hub', 'info');
     return { ok: r.ok !== false, msg: scrub(r.msg || '') || undefined };
   },
   async updateWom() { const r = await ctx.account.updateWom(); return { ok: r.ok, msg: r.ok ? 'Wise Old Man updated.' : scrub(r.msg) }; },
@@ -227,7 +240,7 @@ async function handle(req, res) {
       const d = whoIs(req); if (!d) return send(res, 401, { ok: false, paired: false });
       if (Date.now() - (d.pinAt || 0) > PIN_DAY) return send(res, 401, { ok: false, needPin: true });
       if (Date.now() - (d.lastSeen || 0) > 60e3) touch(d.id, { lastSeen: Date.now() });
-      return send(res, 200, ctx.view());
+      return send(res, 200, ctx.view(personOf(d), hubOnly(d)));
     }
     return send(res, 404, { ok: false });
   }
@@ -279,8 +292,8 @@ async function handle(req, res) {
   if (p === '/api/do') {
     if (limited(ip, 'do', 40)) return send(res, 429, { ok: false, msg: 'Slow down a little.' });
     const fn = Object.prototype.hasOwnProperty.call(ACTIONS, a.op) ? ACTIONS[a.op] : null;
-    if (!fn) return send(res, 400, { ok: false, msg: 'That can\'t be done from a phone.' });
-    try { const r = await fn(a); return send(res, 200, { ...r, state: ctx.view() }); }
+    if (!fn || (a.op !== 'home' && hubOnly(d))) return send(res, 400, { ok: false, msg: 'That can\'t be done from this phone.' });
+    try { const r = await fn(a, d); return send(res, 200, { ...r, state: ctx.view(personOf(d), hubOnly(d)) }); }
     catch (e) { return send(res, 200, { ok: false, msg: scrub(e.message) }); }
   }
   return send(res, 404, { ok: false });
@@ -333,7 +346,8 @@ function view() {
   if (!ctx) return { ok: false, msg: 'The phone app is only in the owner edition.', enabled: false, devices: [], pairing: {}, caddy: {} };
   const c = cfg();
   return { enabled: !!c.enabled, address: c.address, port: c.port, running: status.running, error: status.error, pinSet: pinSet(),
-    devices: devices().map(d => ({ id: d.id, name: d.name, created: d.created, lastSeen: d.lastSeen, locked: d.lockUntil > Date.now() })),
+    devices: devices().map(d => ({ id: d.id, name: d.name, created: d.created, lastSeen: d.lastSeen, locked: d.lockUntil > Date.now(), person: personOf(d) })),
+    people: (ctx.config.get().home?.people || []).map(p => ({ id: p.id, name: p.name })),
     pairing: pairView(), caddy: { ...caddyState(), block: caddyBlock() } };
 }
 async function op(a = {}) {
@@ -350,6 +364,8 @@ async function op(a = {}) {
   if (a.op === 'cancel') cancelPairing();
   if (a.op === 'remove') { const d = devices().find(x => x.id === a.id); saveDevices(devices().filter(x => x.id !== a.id)); for (const [k, h] of handoffs) if (h.device === a.id) handoffs.delete(k); if (d) log(`${d.name} was removed`, 'It has to be paired again to see Bidoof.'); }
   if (a.op === 'caddy') return { ...view(), ...(await caddySetup()) };
+  if (a.op === 'person') { const people = ctx.config.get().home?.people || [], d = devices().find(x => x.id === a.id); if (!d || !people.some(p => p.id === a.person)) return { ...view(), ok: false, msg: 'Pick a person.' };
+    touch(d.id, { person: a.person }); ctx.home?.audit?.record({ who: people[0].id, whoName: people[0].name, from: 'Panel', action: 'Phone belongs to', on: `${d.name} → ${people.find(p => p.id === a.person).name}`, result: 'done' }); }
   return { ok: true, ...view() };
 }
 module.exports = { init, start, stop, op, view, _test: { handle, ACTIONS, postArgs, setPin, pinOk, startPairing, sameSite } };

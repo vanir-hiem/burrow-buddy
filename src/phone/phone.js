@@ -371,7 +371,7 @@
     const c = h.cameras, cams = c.signedIn ? `<section class="card"><div class="ch"><h3>Cameras</h3><small>${c.armed ? 'armed' : 'disarmed'}</small><div class="r"><button class="sm ${c.armed ? 'g' : ''}" data-hub='${esc(JSON.stringify({ op: 'arm', on: !c.armed }))}'>${c.armed ? 'Disarm' : 'Arm'}</button></div></div>
       ${c.list[0]?.img ? `<img class="hubshot" src="${esc(c.list[0].img)}" alt="">` : ''}
       ${c.list.map(x => `<div class="row"><div class="tx"><b>${esc(x.name)}</b><small>${x.lastMotion ? `motion ${tm(x.lastMotion)}` : 'quiet'} · ${x.armed ? 'armed' : 'off'}</small></div><button class="sm g" data-hub='${esc(JSON.stringify({ op: 'snap', id: x.id }))}'>Snapshot</button></div>`).join('')}
-      <p class="foot2">Disarm asks for your PIN.</p></section>` : '';
+      <p class="foot2">${h.can?.arm === 'no' ? 'Arming and disarming are off for this phone.' : h.can?.arm === 'pin' ? 'Arm and disarm ask for your PIN.' : ''}</p></section>` : '';
     const list = `<section class="card"><div class="ch"><h3>Shared list</h3><div class="r"><button class="sm" data-hubadd="list">Add</button></div></div>${h.list.map(x => `<div class="row" data-hub='${esc(JSON.stringify({ op: 'list', toggle: x.id }))}'><div class="tx"><b style="${x.done ? 'text-decoration:line-through;opacity:.5' : ''}">${esc(x.text)}</b>${x.who ? `<small>${esc(who(x.who))}</small>` : ''}</div><span class="w">${x.done ? '✓' : ''}</span></div>`).join('') || '<div class="empty">Nothing on the list.</div>'}</section>`;
     const chores = `<section class="card"><div class="ch"><h3>Chores &amp; timers</h3><div class="r"><button class="sm" data-hubadd="chore">Add</button></div></div>
       ${h.timers.map(t => `<div class="row"><div class="tx"><b>${esc(t.name)}</b><small>${t.endAt <= Date.now() ? 'done' : `done at ${tm(t.endAt)}`}</small></div><button class="sm g" data-hub='${esc(JSON.stringify({ op: 'timer', stop: t.id }))}'>Stop</button></div>`).join('')}
@@ -379,14 +379,22 @@
     const home = h.people.map(p => `${esc(p.name)} ${p.home === true ? 'home' : p.home === false ? 'out' : ''}`).join(' · ');
     return header(`Hub${h.weather ? ` · ${h.weather.temp}° ${esc(h.weather.text.toLowerCase())}` : ''}`, 'Hub', home, { button: null }) + scenes + rooms + tvs + cams + list + chores;
   }
+  // 0.25.0: what this phone may do (Settings › Hub › Who can do what on the PC): 'yes', 'pin' or 'no'
+  const HUB_ACT = { light: 'lights', room: 'lights', allOff: 'lights', tv: 'media', tvMedia: 'media', ps4: 'media', snap: 'snap', arm: 'arm', list: 'lists', chore: 'lists', timer: 'lists' };
+  const hubCan = (a) => (S.hub?.can || {})[a.op === 'scene' ? (a.id === 'leaving' ? 'leaving' : 'scenes') : HUB_ACT[a.op]] || 'yes';
+  async function askPin(a) {
+    const what = a.op === 'arm' ? (a.on ? 'Arming the cameras' : 'Disarming the cameras') : a.op === 'scene' && a.id === 'leaving' ? 'Leaving' : 'This';
+    const r = await confirmSheet({ title: 'Type your PIN', text: `${what} needs your PIN.`, extra: '<input class="pin" type="password" inputmode="numeric" maxlength="8" data-val autocomplete="off">', button: 'OK' });
+    return r && r.value ? r.value : null;
+  }
   async function hubDo(a) {
-    const risky = (a.op === 'arm' && a.on === false) || (a.op === 'scene' && a.id === 'leaving');
+    const can = hubCan(a);
+    if (can === 'no') return toast('Not allowed from this phone. Ask the owner to change it in Settings › Hub.');
     if (a.op === 'scene' && a.id === 'leaving') { const ok = await confirmSheet({ title: 'Leaving?', text: 'Turns off every light, both TVs and the PS4, and arms the cameras.', button: 'Next' }); if (!ok) return; }
-    if (risky) {
-      const r = await confirmSheet({ title: 'Type your PIN', text: a.op === 'arm' ? 'Disarming the cameras needs your PIN.' : 'Leaving needs your PIN.', extra: '<input class="pin" type="password" inputmode="numeric" maxlength="8" data-val autocomplete="off">', button: 'OK' });
-      if (!r || !r.value) return; return act('home', { a, pin: r.value });
-    }
-    return act('home', { a }, a.op === 'list' || a.op === 'chore');
+    if (can === 'pin') { const pin = await askPin(a); if (!pin) return; return act('home', { a, pin }); }
+    const r = await act('home', { a }, a.op === 'list' || a.op === 'chore');
+    if (r && r.needPin) { const pin = await askPin(a); if (pin) return act('home', { a, pin }); }
+    return r;
   }
   async function hubAdd(kind) {
     const el = sheet(`<h3>${kind === 'list' ? 'Add to the list' : 'Add a chore or a timer'}</h3><input id="ha-t" maxlength="80" placeholder="${kind === 'list' ? 'Milk, batteries…' : 'Trash out, laundry…'}">
@@ -429,8 +437,9 @@
     const f = S.font || 'game';
     if (window.BBSkin && S.skin !== document.documentElement.dataset.skin) BBSkin.apply(document, S.skin || 'classic'); // 0.10.0: same skin as the PC
     document.body.classList.toggle('osrs', f !== 'off'); document.body.classList.toggle('osrs-fe', f === 'game'); document.body.classList.toggle('osrs-all', f === 'all');
-    const tabs = S.owner ? ['today', 'fe', 'buddy', 'clan', 'burrow', ...(S.hub ? ['hub'] : [])] : ['today', 'fe', 'buddy', 'clan'];
-    if (view.tab !== 'activity' && !tabs.includes(view.tab)) view.tab = 'today';
+    const tabs = S.hubOnly ? ['hub'] : S.owner ? ['today', 'fe', 'buddy', 'clan', 'burrow', ...(S.hub ? ['hub'] : [])] : ['today', 'fe', 'buddy', 'clan'];
+    if ((S.hubOnly || view.tab !== 'activity') && !tabs.includes(view.tab)) view.tab = tabs[0]; // 0.25.0: a Hub-only phone
+    $('#tabbar').style.display = S.hubOnly ? 'none' : '';
     const sc = $('#screen'), keep = window.scrollY;
     if (document.activeElement?.matches?.('#screen input, #screen textarea, #screen select')) return; // don't redraw while typing
     const html = { today, burrow, clan, fe, buddy, activity, hub: hubTab }[view.tab]();
