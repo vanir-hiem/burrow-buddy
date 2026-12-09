@@ -32,4 +32,7 @@ jobs:
             process.exit(bad)"
       - name: No personal details
         run: |
-          ! git grep -I -n -i -E 'duckdns\.org/|192\.168\.[0-9]+\.[0-9]+|@gmail\.com|discord\.gg/[A-Za-z0-9]{6,}' -- . ':!CHANGELOG.md' ':!README.md' ':!.github'
+          if git grep -I -n -i -E 'duckdns\.org/|@gmail\.com|discord\.gg/[A-Za-z0-9]{6,}' -- . ':!CHANGELOG.md' ':!README.md' ':!.github'; then exit 1; fi
+          # Any LAN address fails, except the example address the panel shows as a placeholder.
+          bad=$(git grep -I -h -o -E '192\.168\.[0-9]+\.[0-9]+' -- . ':!CHANGELOG.md' ':!README.md' ':!.github' | grep -vxE '192\.168\.1\.10' || true)
+          if [ -n "$bad" ]; then echo "::error::LAN address: $bad"; exit 1; fi
