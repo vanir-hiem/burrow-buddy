@@ -32,4 +32,4 @@ jobs:
             process.exit(bad)"
       - name: No personal details
         run: |
-          ! git grep -I -n -i -E 'duckdns\.org/|192\.168\.1\.(122|254)|@gmail\.com|discord\.gg/[A-Za-z0-9]{6,}' -- . ':!CHANGELOG.md' ':!README.md' ':!.github'
+          ! git grep -I -n -i -E 'duckdns\.org/|192\.168\.[0-9]+\.[0-9]+|@gmail\.com|discord\.gg/[A-Za-z0-9]{6,}' -- . ':!CHANGELOG.md' ':!README.md' ':!.github'
