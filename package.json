@@ -16,8 +16,8 @@
     "tesseract.js": "^7.0.0"
   },
   "build": {
-    "appId": "burrow.bidoof.buddy",
-    "productName": "Burrow Buddy",
+    "appId": "burrow.buddy.clan",
+    "productName": "Burrow Buddy Clan",
     "directories": {
       "output": "dist"
     },

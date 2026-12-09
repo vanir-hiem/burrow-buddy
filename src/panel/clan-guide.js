@@ -61,12 +61,11 @@ window.CLAN = {
     ['OSRS', 'Burrow vc, music vc (Lofi Boy), #achievements, #wom-config'],
     ['Events', '#skilling, #social, #pvm (one per event role)'],
     ['IRL stuff', '#pics-of-ur-pet, #music-dump, #yt-recs'],
-    ['Pokemon Bidoof', '#general, #updates, bidoof vc (Bidoof Fangame role + mods)'],
     ['Voice chats', 'throwbacks (RetroTV role + mods + Burrow_tv)'],
     ['Mod Chat', '12 staff channels incl. #mod-log, #log-channel, #tickets']
   ],
   greeting: 'hey {user}, welcome to Your Clan! We are happy to have you. Please add "Adventurer" in game to get access to the clan chat. Don\'t forget to set up Wise Old Man in #wom-config as well as linking your runelite screenshots in our #achievements channel. #get-roles for all your role needs.',
-  onboarding: 'Onboarding is on (since 28 Nov 2026). New people agree to the rules and 18+, pick what brought them (OSRS, Bidoof Fangame, RetroTV), choose stream pings, then pick their account type and event pings. Reacting under the rules in #rules-and-access gives the homies role.',
+  onboarding: 'Onboarding is on (since 28 Nov 2026). New people agree to the rules and 18+, pick what brought them (OSRS, RetroTV), choose stream pings, then pick their account type and event pings. Reacting under the rules in #rules-and-access gives the homies role.',
 
   // Weekly events
   eventSteps: [

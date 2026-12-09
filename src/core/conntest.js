@@ -51,7 +51,7 @@ const CHECKS = {
     return v.shotsDir && fs.existsSync(v.shotsDir) ? 'Timers and screenshots found' : 'Timers found, no screenshots folder yet';
   },
   async githubToken() {
-    const r = await get('https://api.github.com/repos/vanir-hiem/bidoof-buddy', { headers: { Authorization: `Bearer ${need('githubToken')}`, 'User-Agent': 'BurrowBuddy' } });
+    const r = await get('https://api.github.com/repos/vanir-hiem/burrow-buddy', { headers: { Authorization: `Bearer ${need('githubToken')}`, 'User-Agent': 'BurrowBuddy' } });
     if (r.status === 401) throw new Error('GitHub says the token is wrong or expired'); if (r.status === 404 || r.status === 403) throw new Error('The token can\'t see the app\'s repo. Give it Contents: read on that repo');
     if (!r.ok) throw new Error(`GitHub answered ${r.status}`); return 'Can read the app\'s repo';
   },
@@ -82,7 +82,7 @@ const CHECKS = {
     const r = http(await get(`https://api.wiseoldman.net/v2/players/${encodeURIComponent(rsn)}`), 'Wise Old Man'); return `Tracking ${r.json?.displayName || rsn}`;
   },
   async backups() { return folder(config.get().paths?.backups, 'Backups folder'); },
-  async fangame() { return folder(config.get().paths?.fangame, 'Fangame folder'); },
+  async project() { return folder(config.get().paths?.project, 'Project folder'); },
   async wishlist() { const f = config.get().paths?.wishlist; if (!f) throw Object.assign(new Error('Not set up yet'), { notSet: true }); if (!fs.existsSync(f)) throw new Error('Can\'t find that file'); return 'File found'; }
 };
 function folder(p, label) {

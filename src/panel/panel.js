@@ -122,8 +122,8 @@ const R = {
       : `<p class="muted">Offline. I check Twitch while OBS is open.</p>`;
   },
   wellness(w) {
-    $('#fangame-saves').textContent = w.savesToday ? `💾 ${w.savesToday} fangame save${w.savesToday > 1 ? 's' : ''} today` : 'No fangame saves yet today.';
-    $('#care').innerHTML = `<div class="stat"><b>${w.happiness}%</b><span>happiness</span></div><div class="stat"><b>${w.streak}</b><span>day fangame streak</span></div><div class="stat"><b>${w.fangameToday}</b><span>fangame minutes today</span></div><div class="stat"><b>${w.activeMins}</b><span>minutes active</span></div>`;
+    $('#project-saves').textContent = w.savesToday ? `💾 ${w.savesToday} project save${w.savesToday > 1 ? 's' : ''} today` : 'No project saves yet today.';
+    $('#care').innerHTML = `<div class="stat"><b>${w.happiness}%</b><span>happiness</span></div><div class="stat"><b>${w.streak}</b><span>day project streak</span></div><div class="stat"><b>${w.projectToday}</b><span>project minutes today</span></div><div class="stat"><b>${w.activeMins}</b><span>minutes active</span></div>`;
   },
   wear(w) { data.wear = w; renderWear(); },
   monthly(m) {
@@ -139,8 +139,7 @@ const R = {
       <div class="card"><h3>🩺 Health</h3><div class="stat"><b>${r.health.outages}</b><span>outages</span></div>${r.health.dFreeChangeGB != null ? `<div class="stat"><b>${r.health.dFreeChangeGB >= 0 ? '+' : ''}${Math.round(r.health.dFreeChangeGB)} GB</b><span>D: free space change</span></div>` : ''}
         ${r.health.worst.length ? `<p class="muted">Lowest uptime: ${r.health.worst.map(w => `${esc(w.id)} ${w.pct}%`).join(' · ')}</p>` : ''}</div>
       <div class="cards2"><div class="card"><h3>⚔️ Discord</h3><div class="stat"><b>${r.discord.joins}</b><span>new members</span></div><div class="stat"><b>${r.discord.messages}</b><span>messages</span></div></div>
-      <div class="card"><h3>🔴 Stream</h3><div class="stat"><b>${r.stream.count}</b><span>streams</span></div><div class="stat"><b>${Math.round(r.stream.mins / 6) / 10}</b><span>hours live</span></div><div class="stat"><b>${r.stream.peak}</b><span>peak viewers</span></div></div></div>
-      <p class="muted">He was petted ${r.bidoof.care} times. He says thanks.</p>`;
+      <div class="card"><h3>🔴 Stream</h3><div class="stat"><b>${r.stream.count}</b><span>streams</span></div><div class="stat"><b>${Math.round(r.stream.mins / 6) / 10}</b><span>hours live</span></div><div class="stat"><b>${r.stream.peak}</b><span>peak viewers</span></div></div></div>`;
   }
 };
 api.onData((topic, payload) => { data[topic] = payload; R[topic]?.(payload); });
@@ -923,7 +922,7 @@ setTimeout(() => window.TodayAvatar?.remount?.()); // 0.12.0: your character, or
     if (at) {
       const lan = (G.lanUrl.match(/http:\/\/[\d.]+/) || ['http://192.168.1.10'])[0];
       G.apps = at.rows.filter(r => r[0]).map(([app, port, job, notes]) => { const old = orig.apps.find(a => sim(a[0], app) >= 0.5); const p = String(port || '').match(/^\d{2,5}$/);
-        return [app, [job, notes].filter(Boolean).join(' · '), old?.[2] || (p ? `${lan}:${p[0]}/` : null)]; }).concat(orig.apps.filter(a => /burrow buddy|bidoof/i.test(a[0])));
+        return [app, [job, notes].filter(Boolean).join(' · '), old?.[2] || (p ? `${lan}:${p[0]}/` : null)]; }).concat(orig.apps.filter(a => /burrow buddy/i.test(a[0])));
     }
     const tt = table(sec(doc, /troubleshoot/i));
     if (tt) G.problems = tt.rows.filter(r => r[0]).map(([symptom, cause, fix]) => {
@@ -1299,12 +1298,12 @@ const CONN_GROUPS = [
     ['runelite', 'RuneLite folder', 'cfg:paths.runelite', 'Read only. Farm and birdhouse timers from Time Tracking, and new screenshots become Moments.'],
     ['womCode', 'WOM group verification code', 'secret', 'The code you got when the clan group was made on Wise Old Man. Lets Burrow Buddy create the weekly competitions. Only used when you press Run next week.']]],
   ['This PC', [
-    ['githubToken', 'Updates (GitHub token)', 'secret', 'github.com → Settings → Developer settings → Fine-grained tokens → Generate. Repository access: only vanir-hiem/bidoof-buddy. Permissions: Contents, Read-only. Burrow Buddy only reads releases with it.'],
+    ['githubToken', 'Updates (GitHub token)', 'secret', 'Optional: updates work without one. A token only raises GitHub\'s rate limit. github.com → Settings → Developer settings → Fine-grained tokens → Generate, Public repositories (read-only).'],
     ['ntfy', 'Phone alerts (ntfy)', 'secret', 'Install the free ntfy app, subscribe to a long random topic only you know, and paste the same name here. Test sends a real alert.'],
     ['twitchClientId', 'Twitch client ID', 'secret', 'dev.twitch.tv/console → Register Your Application → Client ID.'],
     ['twitchSecret', 'Twitch client secret', 'secret', 'Same app → New Secret.'],
     ['backups', 'Backups folder', 'cfg:paths.backups', 'Where your nightly settings backups land.'],
-    ['fangame', 'Fangame folder', 'cfg:paths.fangame', 'Saves here count toward your streak.'],
+    ['project', 'Project folder', 'cfg:paths.project', 'Saves here count toward your project streak.'],
     ['wishlist', 'Wishlist file', 'cfg:paths.wishlist', 'server stuff.txt, for the wishlist on The Burrow.']]]
 ];
 let connStat = {};

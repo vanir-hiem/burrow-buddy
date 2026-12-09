@@ -1,4 +1,4 @@
-// Settings live in %APPDATA%/burrow-buddy/settings.json (copied from %APPDATA%/bidoof-buddy on first start, see main.js). Secrets (API keys, tokens, passwords) are encrypted with
+// Settings live in %APPDATA%/burrow-buddy/settings.json . Secrets (API keys, tokens, passwords) are encrypted with
 // Windows DPAPI through Electron's safeStorage and stored separately in secrets.bin, never in plain text.
 const { app, safeStorage } = require('electron');
 const path = require('path');
@@ -37,9 +37,9 @@ const DEFAULTS = {
     wishlist: path.join(process.env.USERPROFILE || 'C:\\Users\\you', 'Desktop', 'The Burrow', 'server stuff.txt'),
     apps: 'D:\\Apps',
     runelite: path.join(process.env.USERPROFILE || 'C:\\Users\\you', '.runelite'),
-    fangame: path.join(process.env.USERPROFILE || 'C:\\Users\\you', 'Desktop', 'Pokemon Fangame'),
+    project: '',
     caddyfile: path.join(process.env.USERPROFILE || 'C:\\Users\\you', 'Desktop', 'The Burrow', 'services', 'Caddy', 'Caddyfile'),
-    serverDoc: path.join(process.env.USERPROFILE || 'C:\\Users\\you', 'Desktop', 'The Burrow', 'Bidoof Buddy', 'The Burrow Server Master Reference.docx')
+    serverDoc: path.join(process.env.USERPROFILE || 'C:\\Users\\you', 'Desktop', 'The Burrow', 'Burrow Buddy', 'The Burrow Server Master Reference.docx')
   },
   disk: { watch: ['C', 'D'], warnGB: 100 },
   // Each service: how to tell it's up, and what the one-click restart does.
@@ -79,7 +79,7 @@ const DEFAULTS = {
     watchBots: ['burrow bot', 'Pingcord', 'Wise Old Man', 'Burrow_tv', 'Lofi Boy'], quietDays: 4 },
   wom: { groupId: 0 },
   twitch: { login: '' },
-  wellness: { breakMinutes: 60, waterMinutes: 90, fangameApps: ['GameMaker.exe', 'Unity.exe'], bedtimeHour: 1 },
+  wellness: { breakMinutes: 60, waterMinutes: 90, projectApps: ['GameMaker.exe', 'Unity.exe'], bedtimeHour: 1 },
   clan: { birthdays: [], shoutoutHour: 10, overrides: {}, banners: {} }, // notion: { hubPage, todosDb } and posts: { ranking } can override the built-in IDs
   iron: { choresReminderHour: 19, clogGoals: [], goals: [] },
   // 0.19.0 Hub mode (Settings › Hub): the smart home screen on the TV above the desk. Secrets: hueKey, sonyPsk:<tv>,

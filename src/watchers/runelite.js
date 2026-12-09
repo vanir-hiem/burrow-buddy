@@ -151,8 +151,8 @@ function watchShots() {
 // ---------- Sessions ----------
 const session = { cur: store.get('rl.session', null) };
 async function checkSession() {
-  if (!isWin && !process.env.BIDOOF_FAKE_RL) return;
-  const running = process.env.BIDOOF_FAKE_RL ? process.env.BIDOOF_FAKE_RL === '1' : (await processes()).has('runelite.exe');
+  if (!isWin && !process.env.BURROW_FAKE_RL) return;
+  const running = process.env.BURROW_FAKE_RL ? process.env.BURROW_FAKE_RL === '1' : (await processes()).has('runelite.exe');
   const acct = () => { try { const v = require('./account').get(); return v?.ready ? v.skills.reduce((s, x) => s + (x.xp || 0), 0) : null; } catch { return null; } };
   if (running && !session.cur) { session.cur = { start: Date.now(), xp: acct(), moments: 0 }; store.set('rl.session', session.cur); }
   if (!running && session.cur) {

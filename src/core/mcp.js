@@ -162,14 +162,14 @@ function desktopFiles() {
   try { for (const d of fs.readdirSync(path.join(local, 'Packages'))) if (/^Claude_/i.test(d)) out.push(path.join(local, 'Packages', d, 'LocalCache', 'Roaming', 'Claude', 'claude_desktop_config.json')); } catch {}
   return out;
 }
-function inDesktop() { return desktopFiles().some(f => { try { return !!JSON.parse(fs.readFileSync(f, 'utf8'))?.mcpServers?.['burrow-buddy']; } catch { return false; } }); }
+function inDesktop() { return desktopFiles().some(f => { try { return !!JSON.parse(fs.readFileSync(f, 'utf8'))?.mcpServers?.['burrow-buddy-clan']; } catch { return false; } }); }
 function addToDesktop() {
   const files = desktopFiles(); let done = 0, lastErr = null;
   for (const f of files) {
     const exists = fs.existsSync(f); if (!exists && f !== files[0]) continue;
     try {
       let c = {}; if (exists) { const raw = fs.readFileSync(f, 'utf8'); c = raw.trim() ? JSON.parse(raw) : {}; fs.writeFileSync(`${f}.burrow-backup`, raw); }
-      c.mcpServers = { ...(c.mcpServers || {}), 'burrow-buddy': entry() };
+      c.mcpServers = { ...(c.mcpServers || {}), 'burrow-buddy-clan': entry() };
       fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, JSON.stringify(c, null, 2)); done++;
     } catch (e) { lastErr = e; }
   }

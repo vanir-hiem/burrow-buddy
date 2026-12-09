@@ -106,7 +106,7 @@ function body(req) {
 // POSTs must come from the phone app itself: a custom header (which other sites can't send without a
 // preflight we never answer) and, when the browser says, the same origin.
 function sameSite(req) {
-  if (req.headers['x-bidoof'] !== '1') return false;
+  if (req.headers['x-burrow'] !== '1') return false;
   const o = req.headers.origin, host = req.headers['x-forwarded-host'] || req.headers.host;
   if (o && host) { try { if (new URL(o).host !== host) return false; } catch { return false; } }
   const sf = req.headers['sec-fetch-site']; if (sf && sf !== 'same-origin' && sf !== 'none') return false;
@@ -362,7 +362,7 @@ async function op(a = {}) {
   if (a.op === 'pin') { const r = setPin(a.pin); if (!r.ok) return { ...view(), ...r }; return { ...view(), ...r }; }
   if (a.op === 'pair') { const r = startPairing(); if (!r.ok) return { ...view(), ...r }; }
   if (a.op === 'cancel') cancelPairing();
-  if (a.op === 'remove') { const d = devices().find(x => x.id === a.id); saveDevices(devices().filter(x => x.id !== a.id)); for (const [k, h] of handoffs) if (h.device === a.id) handoffs.delete(k); if (d) log(`${d.name} was removed`, 'It has to be paired again to see Bidoof.'); }
+  if (a.op === 'remove') { const d = devices().find(x => x.id === a.id); saveDevices(devices().filter(x => x.id !== a.id)); for (const [k, h] of handoffs) if (h.device === a.id) handoffs.delete(k); if (d) log(`${d.name} was removed`, 'It has to be paired again to see Burrow Buddy.'); }
   if (a.op === 'caddy') return { ...view(), ...(await caddySetup()) };
   if (a.op === 'person') { const people = ctx.config.get().home?.people || [], d = devices().find(x => x.id === a.id); if (!d || !people.some(p => p.id === a.person)) return { ...view(), ok: false, msg: 'Pick a person.' };
     touch(d.id, { person: a.person }); ctx.home?.audit?.record({ who: people[0].id, whoName: people[0].name, from: 'Panel', action: 'Phone belongs to', on: `${d.name} → ${people.find(p => p.id === a.person).name}`, result: 'done' }); }

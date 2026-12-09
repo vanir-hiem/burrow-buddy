@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the Windows installer for the version in package.json, on Linux (GitHub Actions or a cloud session).
-#   tools/release/build-installer.sh [out-dir]      -> <out-dir>/Burrow-Buddy-Setup-<version>.exe (default: dist/)
+#   tools/release/build-installer.sh [out-dir]      -> <out-dir>/Burrow-Buddy-Clan-Setup-<version>.exe (default: dist/)
 # Needs: node/npm, curl, unzip, makensis (apt-get install -y nsis). Uses the Electron version in package.json,
 # checked against Electron's SHASUMS256.txt. Dependencies come from package-lock.json (npm ci, Windows x64).
 set -euo pipefail
@@ -10,7 +10,7 @@ V=$(node -p "require('$ROOT/package.json').version")
 E=$(node -p "require('$ROOT/package.json').devDependencies.electron")
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
-echo "Burrow Buddy $V on Electron $E"
+echo "Burrow Buddy Clan $V on Electron $E"
 
 # 1. Electron for Windows x64 (cached between runs in ~/.cache/burrow-electron)
 CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/burrow-electron"; mkdir -p "$CACHE"
@@ -22,7 +22,7 @@ GOT=$(sha256sum "$CACHE/$ZIP" | cut -d' ' -f1)
 
 APP="$WORK/dist/win-unpacked"
 mkdir -p "$APP" && unzip -q "$CACHE/$ZIP" -d "$APP"
-mv "$APP/electron.exe" "$APP/Burrow Buddy.exe"
+mv "$APP/electron.exe" "$APP/Burrow Buddy Clan.exe"
 
 # 2. The app itself: src + package files, production dependencies for Windows
 mkdir -p "$APP/resources/app"
@@ -35,5 +35,5 @@ rm -f "$APP/resources/app/package-lock.json"
 cp "$ROOT/installer/installer.nsi" "$ROOT/installer/icon.ico" "$WORK/"
 sed -i "s/^!define VERSION \".*\"/!define VERSION \"$V\"/" "$WORK/installer.nsi"
 ( cd "$WORK" && makensis -V2 installer.nsi )
-cp "$WORK/dist/Burrow-Buddy-Setup-$V.exe" "$OUT/"
-sha256sum "$OUT/Burrow-Buddy-Setup-$V.exe"
+cp "$WORK/dist/Burrow-Buddy-Clan-Setup-$V.exe" "$OUT/"
+sha256sum "$OUT/Burrow-Buddy-Clan-Setup-$V.exe"

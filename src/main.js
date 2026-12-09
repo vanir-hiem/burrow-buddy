@@ -9,36 +9,9 @@ function logErr(label, err) {
 process.on('uncaughtException', (e) => logErr('uncaughtException', e));
 process.on('unhandledRejection', (e) => logErr('unhandledRejection', e));
 
-// Same settings folder whether started from start.bat or the installed app (%APPDATA%\burrow-buddy).
-// Older versions used %APPDATA%\bidoof-buddy. On the first start after the rename, copy that folder over (settings,
-// state, secrets.bin and Chromium's "Local State", which holds the DPAPI-wrapped key safeStorage needs). The old
-// folder is left untouched as a backup. The copy goes to a temp folder first and is renamed into place only when
-// complete, so a half-finished copy is retried next start instead of being mistaken for real settings.
-function migrateUserData() {
-  const appData = app.getPath('appData');
-  const NEW = path.join(appData, 'burrow-buddy'), OLD = path.join(appData, 'bidoof-buddy');
-  if (fs.existsSync(NEW) || !fs.existsSync(OLD)) return;
-  // Chromium caches and lock files: rebuilt on their own, and a lock file can't be copied while held.
-  const SKIP = new Set(['cache', 'code cache', 'gpucache', 'dawncache', 'dawnwebgpucache', 'dawngraphitecache', 'shadercache', 'grshadercache', 'crashpad', 'lockfile', 'singletonlock', 'singletonsocket', 'singletoncookie', 'updates']);
-  const TMP = NEW + '.migrating';
-  try {
-    fs.rmSync(TMP, { recursive: true, force: true });
-    fs.cpSync(OLD, TMP, { recursive: true, filter: (src) => src === OLD || !SKIP.has(path.relative(OLD, src).split(path.sep)[0].toLowerCase()) });
-    fs.renameSync(TMP, NEW);
-    const line = `[${new Date().toISOString()}] Moved settings from ${OLD} to ${NEW} (copied; the old folder is kept as a backup).\n`;
-    console.log(line.trim());
-    try { fs.appendFileSync(path.join(NEW, 'migration.log'), line); } catch {}
-  } catch (e) {
-    try { fs.rmSync(TMP, { recursive: true, force: true }); } catch {}
-    // Not logErr: that loads config/store, which must not start before userData is set below.
-    console.error('Settings folder migration failed:', e);
-    try { fs.appendFileSync(path.join(OLD, 'burrow-error.log'), `[${new Date().toISOString()}] settings folder migration: ${(e && e.stack) || e}\n`); } catch {}
-    // Fall back to the old folder this run so nothing looks lost; the copy is tried again next start.
-    return OLD;
-  }
-}
-// BURROW_USER_DATA points the app at another settings folder (tests, demos) and skips the migration.
-app.setPath('userData', process.env.BURROW_USER_DATA || migrateUserData() || path.join(app.getPath('appData'), 'burrow-buddy'));
+// Settings live in %APPDATA%\burrow-buddy-clan, apart from any other Burrow Buddy on the same PC.
+// BURROW_USER_DATA points the app at another settings folder (tests, demos).
+app.setPath('userData', process.env.BURROW_USER_DATA || path.join(app.getPath('appData'), 'burrow-buddy-clan'));
 
 // Media-server watching and the smart home Hub are separate products (burrow-server, burrow-hub). When their
 // modules aren't installed, each call answers "not part of this edition" instead of failing.
@@ -993,20 +966,6 @@ function askMode() {
   config.save(r === 1 ? { mode: 'friend', owner: { rsn: '', discordName: '' } } : { mode: 'owner' });
 }
 
-// 0.13.0 renamed the exe from "Bidoof Buddy.exe" to "Burrow Buddy.exe" and the installer removed the old one, so a
-// "Start with Windows" entry made before then points at a file that is gone. Point it at this exe instead
-// (same registry value name, so there is still exactly one entry).
-function fixLoginItem() {
-  if (process.platform !== 'win32' || !app.isPackaged) return;
-  try {
-    for (const it of app.getLoginItemSettings().launchItems || []) {
-      if (/\\Bidoof Buddy\.exe$/i.test(it.path || '') && it.path.toLowerCase() !== process.execPath.toLowerCase()) {
-        app.setLoginItemSettings({ openAtLogin: it.enabled !== false, name: it.name });
-      }
-    }
-  } catch (e) { logErr('login item', e); }
-}
-
 // ---------- start ----------
 const lock = app.requestSingleInstanceLock();
 if (!lock) app.quit();
@@ -1015,8 +974,7 @@ else {
   app.whenReady().then(() => {
     try {
       config.init(); store.init();
-      app.setAppUserModelId('burrow.bidoof.buddy'); // install identity: keep, see package.json build.appId
-      fixLoginItem();
+      app.setAppUserModelId('burrow.buddy.clan'); // install identity, as package.json build.appId
       createBuddy(); buildTray();
       notify.wire({ toBuddy, toPanel: (k, v) => { toPanel(k, v); if (k === 'problems') updateTrayTooltip(); }, openPanel: () => openPanel() });
       toPanel('feed', []); toPanel('problems', []);

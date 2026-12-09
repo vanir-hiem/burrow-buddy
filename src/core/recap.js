@@ -29,7 +29,6 @@ function weekly() {
     health: { worst: uptime.slice(0, 3), outages, dFreeChangeGB: dDelta },
     discord: { joins, messages: msgs },
     stream: { count: streams.length, mins: streams.reduce((a, s) => a + (s.mins || 0), 0), peak: Math.max(0, ...streams.map(s => s.peak || 0)) },
-    bidoof: { care },
     fe: feWeek(since, by('slayer').length),
     adoption: adoptionWeek()
   };

@@ -1,5 +1,5 @@
-// Self-update from the private GitHub repo's releases. Read only on GitHub: a fine-grained token with
-// Contents: read on this one repo (the encrypted 'githubToken' secret). Checks on start and every 6 hours.
+// Self-update from this public repo's GitHub releases. Read only. No token needed; a GitHub token (the encrypted
+// 'githubToken' secret) only raises GitHub's rate limit. Checks on start and every 6 hours.
 // Installing only happens when X presses Install: download, check the SHA-256, run the installer silently.
 // The installer closes the app, replaces the files and starts it again. Settings and keys live elsewhere and stay.
 const fs = require('fs');
@@ -10,7 +10,7 @@ const config = require('./config');
 const store = require('./store');
 const notify = require('./notify');
 
-const REPO = 'vanir-hiem/bidoof-buddy';
+const REPO = 'vanir-hiem/burrow-buddy';
 const API = `https://api.github.com/repos/${REPO}`;
 let onView = () => {};
 const view = { current: null, latest: null, state: 'idle', msg: '', progress: null, checkedAt: store.get('upd.checkedAt', null) };
@@ -21,15 +21,14 @@ function emit(patch) { Object.assign(view, patch); if (patch.state === 'error') 
 
 async function check({ quiet = false } = {}) {
   view.current = app.getVersion();
-  if (!config.secret('githubToken')) { emit({ state: 'nokey', msg: 'Add a GitHub token in Settings → Connections to get updates.' }); return view; }
   emit({ state: 'checking', msg: 'Checking GitHub…' });
   try {
     const r = await fetch(`${API}/releases/latest`, { headers: headers({ Accept: 'application/vnd.github+json' }), signal: AbortSignal.timeout(20000) });
     if (r.status === 401 || r.status === 403) throw new Error('GitHub says the token is wrong or can\'t read this repo.');
-    if (r.status === 404) throw new Error('No releases yet, or the token can\'t see the repo.');
+    if (r.status === 404) throw new Error('No releases yet.');
     if (!r.ok) throw new Error(`GitHub answered ${r.status}`);
     const rel = await r.json();
-    const exe = (rel.assets || []).find(a => /^(Burrow|Bidoof)-Buddy-Setup-.*\.exe$/i.test(a.name));
+    const exe = (rel.assets || []).find(a => /^Burrow-Buddy-Clan-Setup-.*\.exe$/i.test(a.name));
     const sumAsset = (rel.assets || []).find(a => /\.sha256$/i.test(a.name));
     const bodySum = (String(rel.body || '').match(/\b[a-f0-9]{64}\b/i) || [])[0];
     const latest = { version: String(rel.tag_name || '').replace(/^v/, ''), name: rel.name, notes: String(rel.body || '').slice(0, 3000), url: rel.html_url, at: rel.published_at, asset: exe ? { id: exe.id, name: exe.name, size: exe.size } : null, sumAssetId: sumAsset?.id || null, sha256: bodySum || null };
@@ -91,4 +90,4 @@ function start(cb) {
   timer = setInterval(() => check().catch(() => {}), 6 * 3600e3);
   return timer;
 }
-module.exports = { start, check, install, view: () => (!config.secret('githubToken') && view.state === 'idle' ? { ...view, current: app.getVersion(), state: 'nokey', msg: 'Add a GitHub token in Settings → Connections to get updates.' } : { ...view, current: app.getVersion() }), _cmp: cmp };
+module.exports = { start, check, install, view: () => ({ ...view, current: app.getVersion() }), _cmp: cmp };

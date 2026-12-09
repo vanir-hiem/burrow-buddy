@@ -8,11 +8,11 @@ const os = require('os');
 const path = require('path');
 const http = require('http');
 
-const NAME = 'burrow-buddy', VERSION = (() => { try { return require('../../package.json').version; } catch { return '0'; } })();
+const NAME = 'burrow-buddy-clan', VERSION = (() => { try { return require('../../package.json').version; } catch { return '0'; } })();
 const KNOWN = ['2024-11-05', '2025-03-26', '2025-06-18', '2025-11-25'];
 const conf = () => process.env.BURROW_MCP_FILE || (process.platform === 'win32'
-  ? path.join(process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming'), 'burrow-buddy', 'mcp.json')
-  : path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), 'burrow-buddy', 'mcp.json'));
+  ? path.join(process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming'), 'burrow-buddy-clan', 'mcp.json')
+  : path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), 'burrow-buddy-clan', 'mcp.json'));
 const log = (...a) => process.stderr.write(`[burrow-buddy mcp] ${a.join(' ')}\n`);
 const DOWN = 'Burrow Buddy is not running on this PC. Start it, then ask again.';
 const STATUS_TOOL = { name: 'burrow_buddy_status', description: 'Says whether Burrow Buddy is running. Its other tools appear once it is.', inputSchema: { type: 'object', properties: {}, additionalProperties: false } };

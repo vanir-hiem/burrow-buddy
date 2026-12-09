@@ -31,4 +31,5 @@ personal details (names, addresses, IDs, hostnames, clan or account names). IDs 
   - `src/renderer/mascot3d.js` ← `tools/mascot3d/mascot3d.src.js`
   - `src/renderer/space3d.js` ← `tools/space3d/space3d.src.js`
   - `src/core/osrs-bake.js` ← `tools/osrs/bake.src.mjs`
+- Install identity is "Burrow Buddy Clan" (appId and AppUserModelId `burrow.buddy.clan`, settings in %APPDATA%/burrow-buddy-clan, MCP name `burrow-buddy-clan`, installer `Burrow-Buddy-Clan-Setup-<v>.exe`), so it never replaces or reads another Burrow Buddy install. Keep them in step across package.json, src/main.js, installer/installer.nsi, tools/release and src/core/update.js.
 - A version bump changes `package.json`, `VERSION` in `installer/installer.nsi`, and adds a `## New in <x.y.z>: <title>` section to CHANGELOG.md.

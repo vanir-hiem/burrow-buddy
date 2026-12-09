@@ -401,8 +401,8 @@
   // which one stands on the desktop (the same setting as Settings › Appearance › Mascot)
   let desk = null;
   function paintDesk() { document.querySelectorAll('#dk-pick [data-mz-kind]').forEach(b => b.classList.toggle('on', b.dataset.mzKind === desk)); }
-  api.invoke('mascot').then(v => { desk = v?.mascot?.kind || 'bidoof'; paintDesk(); }).catch(() => {});
-  const oldMz = R.mascot; R.mascot = (v) => { oldMz?.(v); if (v?.mascot) { desk = v.mascot.kind || 'bidoof'; paintDesk(); } };
+  api.invoke('mascot').then(v => { desk = v?.mascot?.kind || 'char'; paintDesk(); }).catch(() => {});
+  const oldMz = R.mascot; R.mascot = (v) => { oldMz?.(v); if (v?.mascot) { desk = v.mascot.kind || 'char'; paintDesk(); } };
   document.addEventListener('click', async (e) => { const b = e.target.closest('#dk-pick [data-mz-kind]'); if (!b) return; e.stopPropagation(); desk = b.dataset.mzKind; paintDesk();
     const r = await api.invoke('setMascot', { kind: desk }); if (r?.view) R.mascot(r.view); if (r?.ok === false && r.msg) toast(r.msg); else toast(desk === 'osrs' ? 'Your real look is on the desktop.' : 'Your character is on the desktop.'); }, true);
   document.addEventListener('click', (e) => {

@@ -44,7 +44,7 @@
 
   // ---------- talking to Burrow Buddy ----------
   async function api(path, body) {
-    const opt = body === undefined ? { credentials: 'same-origin', cache: 'no-store' } : { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'Content-Type': 'application/json', 'X-Burrow Buddy': '1' }, body: JSON.stringify(body) };
+    const opt = body === undefined ? { credentials: 'same-origin', cache: 'no-store' } : { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'Content-Type': 'application/json', 'X-Burrow': '1' }, body: JSON.stringify(body) };
     const r = await fetch(path, opt);
     let j = null; try { j = await r.json(); } catch {}
     if (r.status === 401 && j?.needPin) { gate('pin'); throw new Error('pin'); }

@@ -4,6 +4,10 @@ Each release's notes. The release workflow publishes the section that matches th
 
 ## New in 0.27.0: Built on burrow-core
 
+- **Burrow Buddy Clan.** This edition installs as its own app (Burrow Buddy Clan, own folder, Start menu entry and uninstall entry) with its settings in `%APPDATA%\burrow-buddy-clan`, so it can sit beside another Burrow Buddy on the same PC without touching it. Its MCP server registers in Claude Desktop as burrow-buddy-clan.
+- **Updates without a token.** New versions come from this public repo's releases; a GitHub token is optional and only raises the rate limit.
+- **Phone actions work again.** The phone app sent a header name with a space in it, which browsers refuse, so every button press on the phone failed.
+- The fangame streak is now a general project streak (pick any folder), and the old mascot's leftovers are gone.
 - Settings, encrypted keys, saved state, Recent problems, web calls and alerts now run on [burrow-core](https://github.com/vanir-hiem/burrow-core) 1.1.0, the library Burrow Hub and Burrow Server share. Same files, same format: nothing to set up again, and going back to 0.26.0 still reads everything.
 - Phone alerts follow a change to the alert delay or ntfy server straight away, without a restart.
 
@@ -50,8 +54,8 @@ Each release's notes. The release workflow publishes the section that matches th
 
 ## New in 0.21.3: Burrow Buddy all the way down
 
-- **Its own settings folder.** Settings, state and your saved keys now live in `%APPDATA%\burrow-buddy`. The first start after updating copies them over from the old `bidoof-buddy` folder, so there's nothing to do. The old folder stays put as a backup.
-- **"Start with Windows" fixed for early installs.** If you ticked it before 0.13.0, it pointed at the old Bidoof Buddy program, which is gone. Burrow Buddy now points it at itself, so it starts with Windows again.
+- **Its own settings folder.** Settings, state and your saved keys now live in `%APPDATA%\burrow-buddy`. The first start after updating copies them over from the old folder, so there's nothing to do. The old folder stays put as a backup.
+- **"Start with Windows" fixed for early installs.** If you ticked it before 0.13.0, it pointed at the old program, which is gone. Burrow Buddy now points it at itself, so it starts with Windows again.
 - **New installer name.** Updates download as `Burrow-Buddy-Setup-<version>.exe`. Very old versions still find the update under the old name.
 - Also since 0.20.0 (those releases went out without notes): unlockable buddy gear (0.21.0), one card on Today for your account and your buddy (0.21.1), and settings and keys that survive a hard restart (0.21.2).
 
@@ -137,7 +141,7 @@ Each release's notes. The release workflow publishes the section that matches th
 
 ## New in 0.13.0: Burrow Buddy, with cape emotes, pets, light beams, random events and more than one account
 
-- **New name**: Bidoof Buddy is now **Burrow Buddy**. The app and tray picture is your character's head, drawn from the game files. The Bidoof sprite, his hats, glasses and berries are gone. Your settings folder stays where it was, so nothing is lost.
+- **New name**: The old app is now **Burrow Buddy**. The app and tray picture is your character's head, drawn from the game files. The old mascot sprite, his hats, glasses and berries are gone. Your settings folder stays where it was, so nothing is lost.
 - **Character fixes**: no more pink in some hairstyles (the game recolours that part from a second colour list; the app now uses a shade of the hair colour you picked). The beard list starts with **Clean shaven** instead of a None that left a hole under the chin. Fire and infernal capes show their real colours, the stray black or white triangle on some capes is gone, and capes no longer poke through the body.
 - **No more spinning**: the character stands still. Drag him left or right to turn him. Turn it back on under Settings › Appearance › Mascot › **Turn slowly**. The Change button on the Today character is gone (your own picture is still under Settings › Appearance › Your own pictures).
 - **Character moved to Settings › Appearance**, with three tabs: Make your character, Dress him (double-click a worn item to take it off) and Skilling outfits. Adventurer's Overview links there.
@@ -176,50 +180,50 @@ Each release's notes. The release workflow publishes the section that matches th
 
 ## New in 0.11.0: your OSRS character as the mascot
 
-- **Settings → Appearance → Mascot**: pick **Bidoof** (still the default) or **Your OSRS character**.
-- Your character is **built from the game files RuneLite already keeps on your PC**: your body shape from RuneLite's Fashionscape plugin and the gear from one of your **Inventory Setups** (pick it under Outfit). Nothing to export, and no game files ship with Bidoof. Building takes a couple of seconds and only reads RuneLite's files.
-- **Only official OSRS animations**: he stands with the normal idle, sits down to rest when Bidoof would nap, stands up to wake, waves when clicked, cheers and jumps for joy on good news, blocks then cries when something breaks, and eats when fed.
+- **Settings → Appearance → Mascot**: pick **the old mascot** (still the default) or **Your OSRS character**.
+- Your character is **built from the game files RuneLite already keeps on your PC**: your body shape from RuneLite's Fashionscape plugin and the gear from one of your **Inventory Setups** (pick it under Outfit). Nothing to export, and no game files ship with the buddy. Building takes a couple of seconds and only reads RuneLite's files.
+- **Only official OSRS animations**: he stands with the normal idle, sits down to rest when the buddy would nap, stands up to wake, waves when clicked, cheers and jumps for joy on good news, blocks then cries when something breaks, and eats when fed.
 - **Idle extras**: every few minutes he does a random emote you ticked (Dance, Jig, Yawn, Laugh, Flex, Shrug, Cheer by default; also Spin, Headbang, Clap, Think, Wave). Every 1–2, 3–8 or 10–20 minutes, or off. ▶ next to each one plays it now.
 - **Look** Pixel (chunky, like the OSRS icons; the default) or Smooth, **Size** S, M or L, and **Facing**.
-- Same as Bidoof: clicks only land on his drawn pixels, the bubble sits just above his head, and drag, double-click, right-click and the hover peek all work. Hats and glasses are for Bidoof only.
+- Same as the buddy: clicks only land on his drawn pixels, the bubble sits just above his head, and drag, double-click, right-click and the hover peek all work. Hats and glasses are for the buddy only.
 - Not yet: skin and hair colours (RuneLite doesn't save them, so he uses the default ones), a hair style picker, and weapon-specific standing poses.
 
 ## New in 0.10.0: skins
 
-- **Skins** in Settings → Appearance → Skin: **Bidoof Classic** (the look you know, still the default), **Dark** (neutral charcoal) and four gradients: **Sunrise** and **Lilac** (light), **Dusk** and **Midnight** (dark). Click one and every page changes straight away.
-- **Follow Windows light/dark**: pick one skin for Windows light mode and one for dark mode, and Bidoof switches when Windows does.
-- **Bidoof's bubble** matches the skin. Untick "Bidoof's bubble follows the skin" to keep the cream bubble.
+- **Skins** in Settings → Appearance → Skin: **Classic** (the look you know, still the default), **Dark** (neutral charcoal) and four gradients: **Sunrise** and **Lilac** (light), **Dusk** and **Midnight** (dark). Click one and every page changes straight away.
+- **Follow Windows light/dark**: pick one skin for Windows light mode and one for dark mode, and the buddy switches when Windows does.
+- **The buddy's bubble** matches the skin. Untick "the buddy's bubble follows the skin" to keep the cream bubble.
 - **Phone** view uses the same skin as the PC, and so does the tray's Needs you window.
 - "Make your own" skin is coming later.
 
-## New in 0.9.1: Bidoof's bubble stays out of your way
+## New in 0.9.1: The buddy's bubble stays out of your way
 
-- **Lower bubble**: Bidoof's speech bubble now sits just above his head (or his hat) instead of floating high above him. It stays put while he hops.
-- **Clicks go through**: the bubble's text, padding and the empty space around Bidoof no longer block your desktop. Only Bidoof himself, the bubble's buttons and its new close button catch clicks.
+- **Lower bubble**: The buddy's speech bubble now sits just above his head (or his hat) instead of floating high above him. It stays put while he hops.
+- **Clicks go through**: the bubble's text, padding and the empty space around the buddy no longer block your desktop. Only the buddy himself, the bubble's buttons and its new close button catch clicks.
 - **Close button**: hover a bubble to show a small ✕ in its corner.
-- **Never stuck**: if Windows misses the mouse leaving Bidoof, he hands clicks back to the desktop within a tenth of a second.
-- Bidoof's window is smaller (260 × 320 instead of 300 × 380). He stays where you put him.
+- **Never stuck**: if Windows misses the mouse leaving the buddy, he hands clicks back to the desktop within a tenth of a second.
+- The buddy's window is smaller (260 × 320 instead of 300 × 380). He stays where you put him.
 
 ## New in 0.9.0: setup, diagnostics, Slayer and stuck downloads
 
-- **Set up Bidoof** card at the top of Settings → Connections: one step at a time (RSN, RuneLite, updates, The Burrow apps, Discord bot, Notion, webhooks, phone alerts). Set up jumps to the right row, Skip and Hide are remembered, and at the end it lists what each connection turned on.
+- **Set up the buddy** card at the top of Settings → Connections: one step at a time (RSN, RuneLite, updates, The Burrow apps, Discord bot, Notion, webhooks, phone alerts). Set up jumps to the right row, Skip and Hide are remembered, and at the end it lists what each connection turned on.
 - **Copy diagnostics** (Connections and About): a plain-text report of versions, connection checks, watcher errors and recent problems, with every key, token and webhook link left out.
 - **Recent problems** on Settings → About: failed web calls, Notion errors, crashes and failed buttons, merged when they repeat. Clear empties it.
-- **Slayer task** on Today and the Adventurer overview, read from RuneLite's Slayer plugin (task, kills left, streak, points). Bidoof cheers when a task is finished.
+- **Slayer task** on Today and the Adventurer overview, read from RuneLite's Slayer plugin (task, kills left, streak, points). The buddy cheers when a task is finished.
 - **Your own rates** for goal ETAs: in edit mode, collection log goals take slots per hour, boss goals kills per hour, and custom goals hours. The total at the bottom adds them in.
 - **Weekly recap** now has a Adventurer card: play time, levels, new clog slots, pets, Slayer tasks and the moment of the week with its screenshot.
 - **Stuck downloads** on The Burrow → Health and in Needs you, with the reason. **Search again** (after a confirm) removes the stuck copy from qBittorrent, blocks that release and lets Sonarr or Radarr look for another.
 
-## New in 0.8.6: Bidoof on your phone
+## New in 0.8.6: The buddy on your phone
 
-Bidoof can show its pages on your iPhone as a Home Screen app: Today, The Burrow, Clan, Adventurer and Activity, in the same look as the PC.
+The buddy can show its pages on your iPhone as a Home Screen app: Today, The Burrow, Clan, Adventurer and Activity, in the same look as the PC.
 
 1. On the PC: **Settings → Connections → Phone**. Turn it on, set a PIN, then press **Set up Caddy** (adds `buddy.example.duckdns.org` to the Caddyfile with a backup and reloads Caddy; Jellyfin keeps running).
 2. Press **Pair a phone** and scan the code with the iPhone camera (or type the 8-letter code). Enter the PIN.
-3. In Safari press **Share → Add to Home Screen**, and open Bidoof from that icon from then on.
+3. In Safari press **Share → Add to Home Screen**, and open the buddy from that icon from then on.
 
 What a phone can do: restart and fix apps, approve or deny requests, post to the clan (each with a confirm sheet showing exactly what happens), Update WOM, snooze, tick chores and start farm timers. Settings, keys, Notion edits, rules, ranks, promotions and BOTW/SOTW stay on the PC.
-Safety: Bidoof only listens on this PC (Caddy brings it the HTTPS traffic), only paired phones get in, the PIN is asked once a day (5 wrong tries lock that phone for 15 minutes and ping ntfy), keys and passwords never leave the PC, and every phone action shows in Activity. Remove a phone in the same Settings card.
+Safety: The buddy only listens on this PC (Caddy brings it the HTTPS traffic), only paired phones get in, the PIN is asked once a day (5 wrong tries lock that phone for 15 minutes and ping ntfy), keys and passwords never leave the PC, and every phone action shows in Activity. Remove a phone in the same Settings card.
 
 ## New in 0.8.5: banners and posters
 
@@ -238,20 +242,20 @@ Safety: Bidoof only listens on this PC (Caddy brings it the HTTPS traffic), only
 
 ## New in 0.8.3: the update actually lands
 
-0.8.2 installed next to the old app, so Bidoof kept starting 0.8.1. This one removes the old copy first, so you get every redone page from 0.8.2.
+0.8.2 installed next to the old app, so the buddy kept starting 0.8.1. This one removes the old copy first, so you get every redone page from 0.8.2.
 
 ## New in 0.8.2: every page redone
 
-- **New look everywhere:** the same header on every page, a More section in the sidebar for Bidoof and Recap, and one OSRS font setting under Settings → Appearance.
+- **New look everywhere:** the same header on every page, a More section in the sidebar for the buddy and Recap, and one OSRS font setting under Settings → Appearance.
 - **Today:** the Adventurer strip with your 3D model (or your own picture, GIF or video), Discord and Jellyfin cards, and farm timers and chores you can edit.
 - **The Burrow:** your address up top, Jellyfin numbers and new arrivals, and Health in plain words with a count on the sidebar.
 - **Clan:** Needs you, and composers for announcements, events, shoutouts and giveaways with a Discord preview. Nothing posts until you confirm.
 - **Adventurer:** five tabs. Skills is the in-game grid, Bosses shows pet art, Clog has your pets and Hunting for.
 - **Settings:** five tabs, your own pictures, an update banner, and a daily backup of your settings (never your keys).
 
-## New in 0.8.1: Bidoof updates himself
+## New in 0.8.1: The buddy updates himself
 
-Paste a GitHub token in Settings → Connections (fine-grained, only the Burrow Buddy repo (`vanir-hiem/bidoof-buddy`, soon `burrow-buddy`; a token keeps working after the rename), Contents: Read-only). Bidoof checks the repo's releases on start and every 6 hours, says when a new version is ready, and Settings → About has the notes and an Install button. Install downloads the installer, checks its SHA-256 against the release, then closes and reopens Bidoof on the new version. Settings and keys stay. The tray menu has "Check for updates" too.
+Paste a GitHub token in Settings → Connections (fine-grained, only the Burrow Buddy repo (`burrow-buddy`), Contents: Read-only). The buddy checks the repo's releases on start and every 6 hours, says when a new version is ready, and Settings → About has the notes and an Install button. Install downloads the installer, checks its SHA-256 against the release, then closes and reopens the buddy on the new version. Settings and keys stay. The tray menu has "Check for updates" too.
 
 ## New in 0.8.0: Burrow, RuneLite, Temple and clan tools
 
@@ -263,22 +267,22 @@ Paste a GitHub token in Settings → Connections (fine-grained, only the Burrow 
 
 ## New in 0.7.0: the new look
 
-- **Four areas instead of eight tabs**: Today, The Burrow, Clan and Adventurer, plus Settings at the bottom. Click Bidoof's avatar for his wardrobe and care page. Stream moved to The Burrow → Going live.
+- **Four areas instead of eight tabs**: Today, The Burrow, Clan and Adventurer, plus Settings at the bottom. Click the buddy's avatar for his wardrobe and care page. Stream moved to The Burrow → Going live.
 - **Today opens with "Needs you"**: down apps (one item with Restart all), problems, Discord and rules changes waiting, Jellyseerr requests, ready farm runs and rank-ups. Each has its button plus Snooze. Farm runs and chores live on Today now.
-- **Activity**: the bell opens everything Bidoof noticed, grouped by day, with filters. The weekly recap is one click from there.
+- **Activity**: the bell opens everything the buddy noticed, grouped by day, with filters. The weekly recap is one click from there.
 - **Area pages**: one-line sub-tabs (extras fold into More), even tiles, banners as a thin strip. Burrow: How it works is inside Reference, and the service grid and System card moved here. Clan: Bingo is under Events, Bots and setup under Mod. Adventurer: Gains plus Quests and diaries became Progress.
 - **One confirm sheet** for anything posted to Discord: where it goes, the exact before and after, one button. Editing opens a side drawer.
 - **Settings → Connections**: every key, webhook and folder in one list with a status dot, when it last worked, where to find it, and a Test button. Tests only read; the ntfy test sends a real phone alert.
 - **Settings → Appearance**: banners on or off, reduce motion, text size, tray click behaviour. The panel opens at 1180 × 820 and remembers its size and spot.
-- **Faster**: Ctrl+K searches pages and actions (restart an app, copy the friend link, search the Master Reference), Ctrl+1 to 4 switch areas, Ctrl+, opens Settings. Left-clicking the tray icon shows a small Needs you window. When OBS opens, Bidoof offers the pre-flight check.
+- **Faster**: Ctrl+K searches pages and actions (restart an app, copy the friend link, search the Master Reference), Ctrl+1 to 4 switch areas, Ctrl+, opens Settings. Left-clicking the tray icon shows a small Needs you window. When OBS opens, the buddy offers the pre-flight check.
 
 ## New in 0.6.2
 
-- Rules repost: Bidoof now checks the webhook really posts in #rules-and-access before sending anything, and there's a **Start over** button (on the repost card, or under The rules) for a repost that went to the wrong place. Start over deletes nothing; remove the stray copies by hand.
+- Rules repost: The buddy now checks the webhook really posts in #rules-and-access before sending anything, and there's a **Start over** button (on the repost card, or under The rules) for a repost that went to the wrong place. Start over deletes nothing; remove the stray copies by hand.
 
 ## New in 0.6.1
 
-- **Rules are editable, in Notion and in Discord.** Your 7 rules messages were posted by you, and Discord only lets the sender edit, so Rules & mod has a one-time "Let Bidoof edit the rules post" card. Add a webhook for #rules-and-access in Settings, check the posts, press Repost: Bidoof copies them exactly (text, code blocks, pictures) through the webhook, with pings switched off. Then it lists what's left for you: move the Carl-bot homies reaction role to the new access message, react to it, and delete the old messages (Bidoof never deletes).
+- **Rules are editable, in Notion and in Discord.** Your 7 rules messages were posted by you, and Discord only lets the sender edit, so Rules & mod has a one-time "Let the buddy edit the rules post" card. Add a webhook for #rules-and-access in Settings, check the posts, press Repost: The buddy copies them exactly (text, code blocks, pictures) through the webhook, with pings switched off. Then it lists what's left for you: move the Carl-bot homies reaction role to the new access message, react to it, and delete the old messages (the buddy never deletes).
 - After that, the 📝 Edit button on The rules saves to your Notion hub and queues the change for Discord. Preview shows the exact lines, Update Discord edits the post in place.
 
 ## New in 0.6
@@ -286,11 +290,11 @@ Paste a GitHub token in Settings → Connections (fine-grained, only the Burrow 
 - **Icons**: Feather icons across the app, and your own Discord server emojis for everything RuneScape. Gem ranks, chain of command, specialty and self-roles load the exact emojis from Discord (with the local copy as a fallback).
 - **Adventurer in 3D** on the Home card, slowly spinning with an aura.
 - **Message Jellyfin screens** from "Watching right now" (type a note or pick a quick one, it pops up on their TV).
-- **The Burrow tab follows "The Burrow Server Master Reference.docx"**. Save the doc in Word and within a few seconds the tab updates (apps, fixes, upkeep, friend steps, automations). The new "Full reference" sub-tab shows the whole doc with search, and Bidoof tells you which sections changed. Pick a different file in Settings (paths.serverDoc).
+- **The Burrow tab follows "The Burrow Server Master Reference.docx"**. Save the doc in Word and within a few seconds the tab updates (apps, fixes, upkeep, friend steps, automations). The new "Full reference" sub-tab shows the whole doc with search, and the buddy tells you which sections changed. Pick a different file in Settings (paths.serverDoc).
 - **Clan tab is editable and synced with your Notion Discord Hub** (needs a Notion key in Settings):
-  - Edit The basics, What new people see, Gem ranks, How promotions work, Specialty ranks and Chain of command. Saves go to your Notion hub, and anything changed in Notion shows up in Bidoof within a minute.
+  - Edit The basics, What new people see, Gem ranks, How promotions work, Specialty ranks and Chain of command. Saves go to your Notion hub, and anything changed in Notion shows up in the buddy within a minute.
   - Changes that appear in the Ranking System post (#get-roles) wait in a "Discord needs updating" card. Preview shows the exact lines, and Update Discord edits the post in place through the burrow butler webhook (reactions stay). The Discohook JSON in Notion is updated to match.
-  - Carl-bot's welcome and Discord Onboarding can't be changed by a bot, so Bidoof gives you copy buttons and links.
+  - Carl-bot's welcome and Discord Onboarding can't be changed by a bot, so the buddy gives you copy buttons and links.
   - Server to-dos come live from the hub's Mod Log & To-dos database. Tick one and it's marked Done in Notion; click a done one to reopen it.
   - BOTW / SOTW banners: pick your own pictures, copy them for Discord, or go back to the originals.
 - The request-site address wraps inside its box.
@@ -303,7 +307,7 @@ Paste a GitHub token in Settings → Connections (fine-grained, only the Burrow 
 - **Jellyfin quick view**: who's watching (of 2 streams), requests waiting, live TV on or off air, and the newest additions.
 - **Ironman tab rebuilt** with sub-tabs: Overview, Goals, Skills, Bosses, Collection log, Quests and diaries, Gains, Farm and chores.
   - Data comes from the official ironman hiscores (ranks, boss KC, clues, clog slots), Wise Old Man (EHP, EHB, time to max, day/week/month gains) and WikiSync (quests, diaries, combat achievements). Refreshes every 20 minutes; "Update WOM" asks Wise Old Man to re-read your hiscores.
-  - **Editable goals**: skill levels, boss KC, clog slots, total level, quests, diary tiers or anything else. Change targets, reorder, remove. Bidoof celebrates when one completes. With no goals set, he suggests your closest 99.
+  - **Editable goals**: skill levels, boss KC, clog slots, total level, quests, diary tiers or anything else. Change targets, reorder, remove. The buddy celebrates when one completes. With no goals set, he suggests your closest 99.
   - Collection log hunting list now takes up to 12 items. RSN and account type (ironman, hardcore, ultimate) are editable on the Goals tab.
 
 ## New in 0.4.1
@@ -320,10 +324,10 @@ Paste a GitHub token in Settings → Connections (fine-grained, only the Burrow 
 - New fixes: friend link false alarms, slow home TVs, the 2-stream limit, apps dying after a remote session.
 
 ## New in 0.3
-- **Internet vs server:** Bidoof tells you when it's the ISP or router, not The Burrow, and logs every outage (Home → Internet, with "Copy log for your ISP").
+- **Internet vs server:** the buddy tells you when it's the ISP or router, not The Burrow, and logs every outage (Home → Internet, with "Copy log for your ISP").
 - **Outside check (optional):** a free UptimeRobot key shows what friends see from the internet.
 - **Auto-heal:** something down 5+ minutes gets one automatic restart (only while your internet is up). Settings → Auto-heal.
-- **Hover peek:** rest the mouse on Bidoof to see who's watching, problems, ready farm runs and BOTW leaders.
+- **Hover peek:** rest the mouse on the buddy to see who's watching, problems, ready farm runs and BOTW leaders.
 - **Ironman tab:** farm timers (also on the right-click menu), daily and weekly chores with an evening reminder, collection log goals with a purple loot dance.
 - **Clan:** next-week BOTW/SOTW suggestions, Sunday 8 PM wrap-up nudge, join anniversaries and birthdays with copy-ready shoutouts, and a bingo board generator (saves a picture to the Desktop and copies it for Discord).
-- **Bidoof:** sleepy late at night, bouncy on weekends, a 1 AM bedtime nudge, fangame save streak, and three milestone hats to unlock (Graceful hood, Slayer helm, Blue partyhat).
+- **The buddy:** sleepy late at night, bouncy on weekends, a 1 AM bedtime nudge, project save streak, and three milestone hats to unlock (Graceful hood, Slayer helm, Blue partyhat).

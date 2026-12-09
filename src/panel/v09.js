@@ -12,7 +12,6 @@
   const STEPS = [
     { id: 'rsn', name: 'Your RSN', rows: ['wom'], done: () => !!cfgVal('owner.rsn'), gives: 'Levels, gains, goal ETAs, collection log and clan ranks.' },
     { id: 'runelite', name: 'RuneLite', rows: ['runelite'], done: () => !!(data.runelite?.profile || cfgVal('paths.runelite')), gives: 'Farm and birdhouse timers, Slayer task, play sessions and screenshot Moments.' },
-    { id: 'github', name: 'Updates', rows: ['githubToken'], done: () => set('githubToken', 'secret'), gives: 'Burrow Buddy tells you when a new version is out and installs it when you press Install.' },
     { id: 'burrow', name: 'The Burrow apps', rows: ['jellyfin', 'jellyseerr', 'sonarr', 'radarr'], own: true, done: () => ['jellyfin', 'jellyseerr', 'sonarr', 'radarr'].every(i => set(i, 'secret')), gives: 'Who\'s watching, requests to approve, the download queue and stuck downloads.' },
     { id: 'discord', name: 'Discord bot', rows: ['discord'], own: true, done: () => set('discord', 'secret'), gives: 'Server health, new members and mod notes. Read only.' },
     { id: 'notion', name: 'Notion', rows: ['notion'], own: true, done: () => set('notion', 'secret'), gives: 'Keeps the Discord Hub page and its weekly line up to date.' },
@@ -140,7 +139,7 @@
     toast(r?.msg || (r?.ok ? 'Done.' : 'Couldn\'t do it.'));
     if (btn && !r?.ok) { btn.disabled = false; btn.textContent = 'Search again'; }
   }
-  window.bidoofResearch = research;
+  window.buddyResearch = research;
   document.addEventListener('click', (e) => { const t = e.target.closest('[data-research]'); if (t) research(t.dataset.research, t); });
   wrap('media', paintStuck); paintStuck();
 })();
