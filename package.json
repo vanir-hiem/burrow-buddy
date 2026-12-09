@@ -1,6 +1,6 @@
 {
   "name": "burrow-buddy",
-  "version": "0.26.0",
+  "version": "0.27.0",
   "description": "Burrow Buddy: your OSRS character on the desktop, watching The Burrow and cheering the ironman grind",
   "main": "src/main.js",
   "scripts": {
@@ -10,6 +10,7 @@
     "electron": "33.4.11"
   },
   "dependencies": {
+    "burrow-core": "github:vanir-hiem/burrow-core#v1.1.0",
     "discord.js": "^14.16.3",
     "playactor": "0.5.0",
     "tesseract.js": "^7.0.0"

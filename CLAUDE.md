@@ -12,7 +12,7 @@ personal details (names, addresses, IDs, hostnames, clan or account names). IDs 
 
 ## Where things go
 - `src/main.js`: windows, tray, IPC handlers and watcher start-up. Hub and media-server modules are loaded with `optional()`; they live in burrow-hub and burrow-server.
-- `src/core/`: shared modules (config and secrets, store, notify, errlog, intake, MCP, adoption, character, spaces, clan link, phone server).
+- `src/core/`: shared modules. config, store, errlog, notify and util are thin wrappers over [burrow-core](https://github.com/vanir-hiem/burrow-core) (change behaviour there, with a test, and bump the tag in package.json); the rest are Burrow Buddy's own: intake, MCP, adoption, character, spaces, clan link, phone server.
 - `src/watchers/`: one module per thing being watched, each exporting `start(cb)`; start it in `src/main.js` and send results with `toPanel('<topic>', s)`.
 - `src/panel/`: the control panel. Its preload exposes `window.api` (`invoke`, `onData`, `onTab`).
 - `src/renderer/`: the see-through desktop character window (`window.buddy`, `buddy:*` channels).

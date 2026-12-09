@@ -95,7 +95,7 @@ flowchart LR
 ```
 
 - `src/main.js`: windows, tray, IPC and watcher start-up.
-- `src/core/`: shared modules (config and secrets, store, notify, intake, MCP, adoption, character, spaces).
+- `src/core/`: config and secrets, store, notify and errlog (wrappers over burrow-core), plus Burrow Buddy's own modules (intake, MCP, adoption, character, spaces).
 - `src/watchers/`: one module per thing being watched, each exporting `start(cb)`.
 - `src/panel/`: the control panel. `src/renderer/`: the see-through desktop character. `src/phone/`: the phone web app.
 - `tools/`: sources for the bundled 3D files (esbuild) and the data builders.

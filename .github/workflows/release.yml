@@ -25,6 +25,18 @@ jobs:
         with: { lfs: false }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
+      # burrow-core comes from GitHub (package-lock pins the commit). While that repo is private, a read-only deploy
+      # key in the BURROW_CORE_DEPLOY_KEY secret fetches it; without the secret it is fetched over public HTTPS.
+      - name: Access to burrow-core
+        env:
+          KEY: ${{ secrets.BURROW_CORE_DEPLOY_KEY }}
+        run: |
+          if [ -n "$KEY" ]; then
+            mkdir -p ~/.ssh && printf '%s\n' "$KEY" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
+            ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts 2>/dev/null
+          else
+            git config --global url."https://github.com/".insteadOf "ssh://git@github.com/"
+          fi
       - name: Pick the version
         run: |
           V="${{ inputs.version }}"; V="${V#v}"

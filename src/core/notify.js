@@ -1,21 +1,20 @@
 // One place every watcher reports to. Handles mute, quiet hours, cooldowns, Windows toasts, the alert feed
 // and the desktop character's mood. Problems (outages) are tracked by key so he stays hurt until every one clears.
+// 0.27.0: mute, quiet hours, cooldowns, the feed and open problems are burrow-core's createNotifier. What Burrow
+// Buddy does with each message (the character's mood, a Windows toast, a phone push) is the transports below.
 const { Notification } = require('electron');
+const core = require('burrow-core');
 const config = require('./config');
 const store = require('./store');
 
 let buddySend = () => {}, panelSend = () => {}, onClickToast = () => {};
-const feed = [];            // newest first, for the panel
-const problems = new Map(); // key -> { title, message, actions, since }
-const lastSent = new Map(); // cooldown key -> time
-const phoneTimers = new Map(), phoned = new Set();
+const ntfyServer = () => (config.get().ntfy?.server || 'https://ntfy.sh').replace(/\/$/, '');
 
 // Phone alerts through ntfy (free app). Sent when a problem lasts longer than ntfy.afterMinutes, and again on recovery.
 async function ntfy(title, message, { tags = 'warning', priority = 4 } = {}) {
   const topic = config.secret('ntfy'); if (!topic) return { ok: false, msg: 'Add your ntfy topic in Settings first.' };
-  const server = (config.get().ntfy?.server || 'https://ntfy.sh').replace(/\/$/, '');
   try {
-    const res = await fetch(`${server}/${encodeURIComponent(topic)}`, { method: 'POST', body: message, signal: AbortSignal.timeout(10000),
+    const res = await fetch(`${ntfyServer()}/${encodeURIComponent(topic)}`, { method: 'POST', body: message, signal: AbortSignal.timeout(10000),
       headers: { Title: title.replace(/[^\x20-\x7E]/g, ''), Tags: tags, Priority: String(priority) } });
     return res.ok ? { ok: true, msg: 'Sent! Check your phone.' } : { ok: false, msg: `ntfy said HTTP ${res.status}` };
   } catch (e) { return { ok: false, msg: `Couldn't reach ntfy: ${e.message}` }; }
@@ -24,72 +23,45 @@ function ntfyTest() { return ntfy('Burrow Buddy test', 'If you can read this, ph
 
 function wire({ toBuddy, toPanel, openPanel }) { buddySend = toBuddy; panelSend = toPanel; onClickToast = openPanel; }
 
-function quietNow() {
-  const q = config.get().quietHours; if (!q.enabled) return false;
-  const h = new Date().getHours();
-  return q.start > q.end ? (h >= q.start || h < q.end) : (h >= q.start && h < q.end);
-}
 function toast(title, body) {
   if (!config.get().toasts || !Notification.isSupported()) return;
-  try { const n = new Notification({ title, body, silent: false }); n.on('click', () => onClickToast()); n.show(); } catch {}
+  try { const t = new Notification({ title, body, silent: false }); t.on('click', () => onClickToast()); t.show(); } catch {}
 }
-function pushFeed(item) {
-  feed.unshift({ ...item, t: Date.now() }); if (feed.length > 150) feed.pop();
-  panelSend('feed', feed.slice(0, 60));
+
+// The desktop: the character's mood and Windows toasts. e.quiet = quiet hours with outages held back.
+function desktop(e) {
+  if (e.kind === 'say') {
+    if (e.quiet && e.level === 'warn') return;
+    const mood = e.level === 'cheer' ? 'cheer' : e.level === 'nudge' ? 'nudge' : 'alert';
+    buddySend('mood', { mood: n.getProblems().length ? (e.level === 'warn' ? 'hurt' : mood) : mood, message: `${e.title}: ${e.message}`, actions: e.actions || [], anim: e.anim });
+    if (e.level === 'event' || e.level === 'warn' || e.toast) toast(e.title, e.message);
+  } else if (e.kind === 'problem') {
+    if (e.quiet) return;
+    buddySend('mood', { mood: 'hurt', message: `${e.title}: ${e.message}`, actions: e.actions || [] });
+    toast(`Burrow Buddy: ${e.title}`, e.message);
+  } else if (e.kind === 'resolved') {
+    const left = n.getProblems();
+    if (!left.length) buddySend('mood', { mood: 'ok', message: happy ? `${e.title}: ${happy}` : 'Everything is green again. Back to napping.' });
+    else buddySend('mood', { mood: 'hurt', message: `${left[0].title}: ${left[0].message}`, actions: left[0].actions });
+  }
 }
+
+const n = core.createNotifier({
+  settings: () => config.get(),
+  store,
+  escalateAfterMin: () => config.get().ntfy?.afterMinutes ?? 3,
+  transports: [desktop, core.ntfyTransport({ topic: () => config.secret('ntfy'), server: ntfyServer, prefix: 'Burrow: ' })],
+});
+n.onChange(({ feed, problems }) => { panelSend('feed', feed); panelSend('problems', problems); });
 
 /**
- * level: 'info' (friendly, no toast) | 'event' (friendly, toast) | 'warn' (needs attention) | 'cheer'
- * opts: { key, cooldownMin, actions, anim, category }
+ * level: 'info' (friendly, no toast) | 'event' (friendly, toast) | 'warn' (needs attention) | 'cheer' | 'nudge'
+ * opts: { key, cooldownMin, actions, anim, category, toast, force }
  */
-function say(level, title, message, opts = {}) {
-  const c = config.get();
-  const key = opts.key || `${title}|${message}`;
-  const cd = (opts.cooldownMin ?? 0) * 60000;
-  if (cd && Date.now() - (lastSent.get(key) || 0) < cd) return false;
-  lastSent.set(key, Date.now());
-  pushFeed({ level, title, message, category: opts.category || 'general' });
-  store.log('alert', { level, title, message, category: opts.category });
-  const quiet = quietNow();
-  if (c.muted && level !== 'warn') return true;
-  if (quiet && level !== 'warn' && !opts.force) return true;
-  const mood = level === 'warn' ? 'alert' : level === 'cheer' ? 'cheer' : level === 'nudge' ? 'nudge' : 'alert';
-  if (!(quiet && level === 'warn' && !c.quietHours.allowOutages)) {
-    buddySend('mood', { mood: problems.size ? (level === 'warn' ? 'hurt' : mood) : mood, message: `${title}: ${message}`, actions: opts.actions || [], anim: opts.anim });
-    if (level === 'event' || level === 'warn' || opts.toast) toast(title, message);
-  }
-  return true;
-}
-
+const say = (level, title, message, opts) => n.say(level, title, message, opts);
 function problem(key, title, message, actions = []) {
-  const isNew = !problems.has(key);
-  problems.set(key, { key, title, message, actions, since: problems.get(key)?.since || Date.now() });
-  panelSend('problems', [...problems.values()]);
-  if (!isNew) return;
-  clearTimeout(phoneTimers.get(key));
-  phoneTimers.set(key, setTimeout(() => {
-    if (!problems.has(key)) return;
-    phoned.add(key);
-    ntfy(`Burrow: ${title}`, `${message}\n(down for ${config.get().ntfy?.afterMinutes ?? 3}+ minutes)`, { tags: 'rotating_light', priority: 4 });
-  }, (config.get().ntfy?.afterMinutes ?? 3) * 60e3));
-  pushFeed({ level: 'warn', title, message, category: 'health' });
-  store.log('problem', { key, title, message }); try { require('./adoption').count('problem', 1, key); } catch {}
-  const c = config.get();
-  if (quietNow() && !c.quietHours.allowOutages) return;
-  buddySend('mood', { mood: 'hurt', message: `${title}: ${message}`, actions });
-  toast(`Burrow Buddy: ${title}`, message);
+  if (n.problem(key, title, message, actions)) { try { require('./adoption').count('problem', 1, key); } catch {} }
 }
-function resolve(key, happyMsg) {
-  if (!problems.has(key)) return;
-  const p = problems.get(key); problems.delete(key);
-  clearTimeout(phoneTimers.get(key)); phoneTimers.delete(key);
-  if (phoned.delete(key)) { const m = Math.round((Date.now() - p.since) / 60e3); ntfy(`Burrow: fixed`, `${p.title}: ${happyMsg || 'back to normal'} (was down about ${m} min)`, { tags: 'white_check_mark', priority: 3 }); }
-  panelSend('problems', [...problems.values()]);
-  store.log('resolved', { key, title: p.title, downMs: Date.now() - p.since });
-  pushFeed({ level: 'ok', title: p.title, message: happyMsg || 'back to normal', category: 'health' });
-  if (problems.size === 0) buddySend('mood', { mood: 'ok', message: happyMsg ? `${p.title}: ${happyMsg}` : 'Everything is green again. Back to napping.' });
-  else { const next = [...problems.values()][0]; buddySend('mood', { mood: 'hurt', message: `${next.title}: ${next.message}`, actions: next.actions }); }
-}
-function getProblems() { return [...problems.values()]; }
-function getFeed() { return feed.slice(0, 60); }
-module.exports = { ntfy, ntfyTest, wire, say, problem, resolve, getProblems, getFeed, quietNow };
+let happy = null; // the caller's own "fixed" words, for the character's message
+function resolve(key, happyMsg) { happy = happyMsg || null; try { n.resolve(key, happyMsg); } finally { happy = null; } }
+module.exports = { ntfy, ntfyTest, wire, say, problem, resolve, getProblems: n.getProblems, getFeed: () => n.getFeed(60), quietNow: n.quietNow };

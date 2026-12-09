@@ -2,6 +2,11 @@
 
 Each release's notes. The release workflow publishes the section that matches the version.
 
+## New in 0.27.0: Built on burrow-core
+
+- Settings, encrypted keys, saved state, Recent problems, web calls and alerts now run on [burrow-core](https://github.com/vanir-hiem/burrow-core) 1.1.0, the library Burrow Hub and Burrow Server share. Same files, same format: nothing to set up again, and going back to 0.26.0 still reads everything.
+- Phone alerts follow a change to the alert delay or ntfy server straight away, without a restart.
+
 ## New in 0.26.0: Burrow Buddy on its own
 
 - Burrow Buddy is now its own product. The smart home Hub moved to burrow-hub and media-server watching to burrow-server; their menu items stay hidden here.

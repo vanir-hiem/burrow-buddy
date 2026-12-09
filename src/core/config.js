@@ -1,7 +1,6 @@
 // Settings live in %APPDATA%/burrow-buddy/settings.json (copied from %APPDATA%/bidoof-buddy on first start, see main.js). Secrets (API keys, tokens, passwords) are encrypted with
 // Windows DPAPI through Electron's safeStorage and stored separately in secrets.bin, never in plain text.
 const { app, safeStorage } = require('electron');
-const fs = require('fs');
 const path = require('path');
 
 const LAN = 'http://127.0.0.1';
@@ -94,123 +93,32 @@ const DEFAULTS = {
     scenes: { movieRoom: 'Living room' } }
 };
 
-let file, secretFile, cfg, secrets = {}, secretsBroken = false, plainOnDisk = false;
-const recovered = { settings: false, secrets: false };
-function merge(base, over) {
-  if (over === null) return null; // 0.13.0: null clears a saved list or group (Back to the defaults)
-  if (Array.isArray(base)) return Array.isArray(over) ? over : base;
-  if (base && typeof base === 'object') {
-    const out = { ...base };
-    for (const k of Object.keys(over || {})) out[k] = merge(base[k], over[k]);
-    return out;
-  }
-  return over === undefined ? base : over;
-}
+// 0.27.0: reading, writing, encrypting and recovering settings.json and secrets.bin is burrow-core's createConfig
+// (same files, same format). This module keeps Burrow Buddy's defaults and the services merge.
+const core = require('burrow-core');
+let c = null;
+const beforeInit = core.merge(DEFAULTS, {});
+const need = () => { if (!c) throw new Error("Settings aren't loaded yet."); return c; };
 function init() {
-  const dir = app.getPath('userData');
-  file = path.join(dir, 'settings.json'); secretFile = path.join(dir, 'secrets.bin');
-  let saved = {};
-  // 0.21.2: a hard restart can leave settings.json empty or half-written. Keep the broken copy and fall back to the
-  // last good copy (settings.json.bak, then the newest nightly backup) instead of silently starting from defaults.
-  saved = readJson(file);
-  if (saved === undefined) {
-    keepBroken(file);
-    saved = readJson(file + '.bak');
-    if (saved === undefined) { const b = newestBackup(); saved = b ? readJson(b) : undefined; }
-    if (saved !== undefined) { recovered.settings = true; try { atomicWrite(file, JSON.stringify(saved, null, 2)); } catch {} }
-    else saved = {};
-  }
-  cfg = merge(DEFAULTS, saved);
-  // Services merge by id, so new health checks reach people who already saved their settings.
-  if (Array.isArray(saved.services)) {
-    const byId = Object.fromEntries(saved.services.map(x => [x.id, x]));
+  c = core.createConfig({ dir: app.getPath('userData'), defaults: DEFAULTS, cipher: core.electronCipher(safeStorage) });
+  const cfg = c.init();
+  // Services merge by id, so new health checks reach people who already saved their settings. (A saved list
+  // replaces the default array in the merge, so a different array here means the person saved their own.)
+  if (Array.isArray(cfg.services) && cfg.services !== DEFAULTS.services) {
+    const saved = cfg.services, byId = Object.fromEntries(saved.map(x => [x.id, x]));
     cfg.services = [...DEFAULTS.services.map(d => byId[d.id] ? { ...d, ...byId[d.id], cmdMatch: d.cmdMatch, logFresh: d.logFresh, restart: (!byId[d.id].restart || byId[d.id].restart.kind === 'none') ? d.restart : { ...d.restart, ...byId[d.id].restart } } : d),
-      ...saved.services.filter(x => !DEFAULTS.services.some(d => d.id === x.id))];
-  }
-  // 0.21.2: if secrets.bin exists but can't be opened (Windows lost the key in "Local State", or the file was cut short),
-  // never overwrite it: keep it aside, try the last good copy, and tell the person which keys need entering again.
-  secrets = {}; secretsBroken = false;
-  if (fs.existsSync(secretFile)) {
-    let got = readSecrets(secretFile);
-    if (got === undefined) {
-      keepBroken(secretFile);
-      got = readSecrets(secretFile + '.bak');
-      if (got !== undefined) { recovered.secrets = true; try { fs.copyFileSync(secretFile + '.bak', secretFile); } catch {} }
-      else secretsBroken = true;
-    }
-    secrets = got || {};
-    if (plainOnDisk && got && safeStorage.isEncryptionAvailable()) { try { setSecrets({}); plainOnDisk = false; } catch {} }
+      ...saved.filter(x => !DEFAULTS.services.some(d => d.id === x.id))];
   }
   return cfg;
 }
-function readJson(f) {
-  try { const t = fs.readFileSync(f, 'utf8'); if (!t.trim() || /^\0+$/.test(t)) return undefined; return JSON.parse(t); } catch { return undefined; }
-}
-function readSecrets(f) {
-  try {
-    const raw = fs.readFileSync(f); if (!raw.length) return undefined;
-    // 0.21.2: a save made while Windows encryption wasn't ready leaves plain JSON. Read either form, so keys
-    // written that way aren't treated as lost; the next save encrypts them again.
-    let o;
-    try { o = JSON.parse(raw.toString('utf8')); if (o && typeof o === 'object') { plainOnDisk = true; return o; } } catch {}
-    if (!safeStorage.isEncryptionAvailable()) return undefined;
-    o = JSON.parse(safeStorage.decryptString(raw));
-    return o && typeof o === 'object' ? o : undefined;
-  } catch { return undefined; }
-}
-// Write to a temp file, keep the previous good file as .bak, then swap, so a power cut never leaves a half file.
-function atomicWrite(f, data) {
-  fs.mkdirSync(path.dirname(f), { recursive: true });
-  const tmp = f + '.tmp';
-  const fd = fs.openSync(tmp, 'w'); try { fs.writeSync(fd, data); fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
-  try { if (fs.existsSync(f) && fs.statSync(f).size > 0) fs.copyFileSync(f, f + '.bak'); } catch {}
-  fs.renameSync(tmp, f);
-}
-function keepBroken(f) {
-  try { if (fs.existsSync(f)) fs.copyFileSync(f, `${f}.unreadable-${Date.now()}`); } catch {}
-}
-function newestBackup() {
-  try {
-    const dir = path.join(path.dirname(file), 'backups');
-    const list = fs.readdirSync(dir).filter(f => /^settings-\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort().reverse();
-    for (const f of list) if (readJson(path.join(dir, f)) !== undefined) return path.join(dir, f);
-  } catch {}
-  return null;
-}
-function health() { return { recovered: { ...recovered }, secretsBroken }; }
-function get() { return cfg; }
-function save(patch) {
-  cfg = merge(cfg, patch);
-  atomicWrite(file, JSON.stringify(cfg, null, 2));
-  return cfg;
-}
-function secret(name) { return secrets[name] || ''; }
-function setSecrets(patch) {
-  for (const [k, v] of Object.entries(patch)) { if (v === null || v === '') delete secrets[k]; else secrets[k] = String(v); }
-  const json = JSON.stringify(secrets);
-  // The unreadable secrets.bin was copied aside in init(), so saving new keys now is safe.
-  atomicWrite(secretFile, safeStorage.isEncryptionAvailable() ? safeStorage.encryptString(json) : Buffer.from(json));
-  secretsBroken = false;
-}
-function secretNames() { return Object.keys(secrets); }
+const get = () => (c ? c.get() : beforeInit);
+const save = (patch) => need().save(patch);
+const secret = (name) => (c ? c.secret(name) : '');
+const setSecrets = (patch) => need().setSecrets(patch);
+const secretNames = () => (c ? c.secretNames() : []);
 // Nightly copy of settings.json (never secrets.bin) into userData/backups, keeping the last 14.
 // Restoring is manual: copy a file back over settings.json while Burrow Buddy is closed.
-const KEEP = 14;
-function backupDir() { return path.join(path.dirname(file), 'backups'); }
-function backups() {
-  const dir = backupDir(); let list = [];
-  try { list = fs.readdirSync(dir).filter(f => /^settings-\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort().reverse(); } catch {}
-  const last = list[0] ? fs.statSync(path.join(dir, list[0])).mtimeMs : null;
-  return { folder: dir, count: list.length, keep: KEEP, last };
-}
-function backup(force) {
-  if (!file || !fs.existsSync(file)) return backups();
-  const dir = backupDir(); fs.mkdirSync(dir, { recursive: true });
-  const d = new Date(), day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  const out = path.join(dir, `settings-${day}.json`);
-  if (force || !fs.existsSync(out)) fs.copyFileSync(file, out);
-  const old = fs.readdirSync(dir).filter(f => /^settings-\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort().reverse().slice(KEEP);
-  for (const f of old) { try { fs.unlinkSync(path.join(dir, f)); } catch {} }
-  return backups();
-}
+const backup = (force) => need().backup(force);
+const backups = () => need().backups();
+const health = () => (c ? c.health() : { recovered: { settings: false, secrets: false }, secretsBroken: false });
 module.exports = { init, get, save, secret, setSecrets, secretNames, backup, backups, health, DEFAULTS };
