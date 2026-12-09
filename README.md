@@ -100,6 +100,8 @@ flowchart LR
 - `src/panel/`: the control panel. `src/renderer/`: the see-through desktop character. `src/phone/`: the phone web app.
 - `tools/`: sources for the bundled 3D files (esbuild) and the data builders.
 
+The app's data is drawn as a relational model in [docs/data-model.md](docs/data-model.md): 36 tables with their keys, junction tables, cardinality, and a data dictionary.
+
 ## Family of apps
 Burrow Buddy started as one app and is now split so each part can stand on its own:
 
