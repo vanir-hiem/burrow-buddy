@@ -48,7 +48,7 @@ jobs:
       - name: Publish
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          NOTES=$(awk -v v="$V" '$0 ~ "^## New in "v":" {f=1; next} /^## New in / {f=0} f' README.md)
-          [ -n "$NOTES" ] || echo "::warning::README.md has no '## New in $V:' section, so the release notes are empty."
+          NOTES=$(awk -v v="$V" '$0 ~ "^## New in "v":" {f=1; next} /^## New in / {f=0} f' CHANGELOG.md)
+          [ -n "$NOTES" ] || echo "::warning::CHANGELOG.md has no '## New in $V:' section, so the release notes are empty."
           printf '%s\n\nSHA-256: %s\n' "$NOTES" "$SUM" > notes.md
           gh release create "v$V" --target "$GITHUB_SHA" "Burrow-Buddy-Setup-$V.exe" "Burrow-Buddy-Setup-$V.exe.sha256" "Bidoof-Buddy-Setup-$V.exe" --title "$V" --notes-file notes.md

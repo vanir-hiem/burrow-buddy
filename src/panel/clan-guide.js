@@ -46,11 +46,11 @@ window.CLAN = {
     { icon: 'icons/thieving-cape.png', name: 'SOTW Champion', how: 'Won Skill of the Week. Lasts 7 days.' }
   ],
   // Real Discord emoji IDs (from the Notion hub's role/emoji table), shown straight from Discord.
-  emoji: { opal: '000000000000000027', jade: '000000000000000029', 'red-topaz': '000000000000000026', sapphire: '000000000000000024', emerald: '000000000000000030', ruby: '000000000000000025', diamond: '000000000000000032', dragonstone: '000000000000000031', onyx: '000000000000000028', zenyte: '000000000000000003',
-    'Burrow Master': '000000000000000038', Moderator: '000000000000000036', 'Community Mod': '000000000000000003', 'Burrow Bots': '000000000000000033',
-    'Dragon Rank Clogger': '000000000000000012', Zukker: '000000000000000013', 'BOTW Champion': '000000000000000005', 'SOTW Champion': '000000000000000004',
-    'Live Notification': '000000000000000034', Youtube: '000000000000000035', Ironman: '000000000000000047', 'Hardcore Ironman': '000000000000000046', 'Group Ironman': '000000000000000044', 'Ultimate Ironman': '000000000000000045', Main: '000000000000000043',
-    'Skilling (SOTW)': '000000000000000004', 'Social (bankstanding, clan photos, minigames)': '000000000000000039', 'PVM (BOTW, bingo)': '000000000000000040', homies: '000000000000000042', divider: '000000000000000037' },
+  emoji: { opal: '', jade: '', 'red-topaz': '', sapphire: '', emerald: '', ruby: '', diamond: '', dragonstone: '', onyx: '', zenyte: '',
+    'Burrow Master': '', Moderator: '', 'Community Mod': '', 'Burrow Bots': '',
+    'Dragon Rank Clogger': '', Zukker: '', 'BOTW Champion': '', 'SOTW Champion': '',
+    'Live Notification': '', Youtube: '', Ironman: '', 'Hardcore Ironman': '', 'Group Ironman': '', 'Ultimate Ironman': '', Main: '',
+    'Skilling (SOTW)': '', 'Social (bankstanding, clan photos, minigames)': '', 'PVM (BOTW, bingo)': '', homies: '', divider: '' },
   selfRoles: [
     ['Notifications', [['Live Notification', 'icons/event.png'], ['Youtube', 'icons/hiscores.png']]],
     ['Playstyle', [['Ironman', 'skills/defence.png'], ['Hardcore Ironman', 'skills/hitpoints.png'], ['Group Ironman', 'skills/construction.png'], ['Ultimate Ironman', 'skills/thieving.png'], ['Main', 'skills/attack.png']]],

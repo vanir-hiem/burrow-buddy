@@ -284,7 +284,7 @@ async function undo(id) {
 function forget(kind, key) { const al = aliases(); if (al[kind]) delete al[kind][key]; store.set('intake.aliases', al); onView(view()); return { ok: true }; }
 
 // ---------- Notion: a Drops table under the clan hub page ----------
-const hubPage = () => config.get().clan?.notion?.hubPage || '00000000000000000000000000000001';
+const hubPage = () => config.get().clan?.notion?.hubPage || '';
 async function makeTable() {
   const notion = require('./notion');
   const db = await notion.call('/databases', { method: 'POST', body: {

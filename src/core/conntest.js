@@ -4,7 +4,7 @@ const fs = require('fs');
 const config = require('./config');
 const store = require('./store');
 
-const RULES_CHANNEL = '000000000000000002';
+const RULES_CHANNEL = '';
 const svcBase = (id) => { const s = (config.get().services || []).find(x => x.id === id); return s ? (s.web || s.url || '').replace(/\/(ping|api\/v1\/status|System\/Info\/Public)?$/, '').replace(/\/$/, '') : ''; };
 const base = (id) => (config.get()[id]?.base || svcBase(id) || '').replace(/\/$/, '');
 
@@ -62,7 +62,7 @@ const CHECKS = {
   },
   async notion() {
     const r = http(await get('https://api.notion.com/v1/users/me', { headers: { Authorization: `Bearer ${need('notion')}`, 'Notion-Version': '2022-06-28' } }), 'Notion');
-    const hubId = config.get().notion?.hubPage || '00000000000000000000000000000001';
+    const hubId = config.get().notion?.hubPage || '';
     const p = await get(`https://api.notion.com/v1/pages/${hubId}`, { headers: { Authorization: `Bearer ${need('notion')}`, 'Notion-Version': '2022-06-28' } });
     if (p.status === 404) throw new Error('Key works, but the hub page isn\'t shared with it (••• → Connections)');
     return `Signed in as ${r.json?.name || 'the integration'}, hub page shared`;

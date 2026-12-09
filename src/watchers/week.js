@@ -12,7 +12,7 @@ const store = require('../core/store');
 const wom = require('./wom');
 
 const WOM = 'https://api.wiseoldman.net/v2';
-const GUILD = '000000000000000001';
+const GUILD = '';
 const ASSETS = path.join(__dirname, '..', 'assets', 'clan', 'banners');
 const BUILT_IN = { botw: path.join(ASSETS, 'heading-1.png'), sotw: path.join(ASSETS, 'heading-4.png') };
 

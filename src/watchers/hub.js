@@ -11,14 +11,14 @@ const pause = (ms) => new Promise(r => setTimeout(r, ms));
 let view = store.get('hub.cache', null) || { ok: false, clan: null, todos: [], error: null };
 let nodes = [], edited = null, lastFull = 0, onView = () => {}, timer = null, n = 0, busy = false;
 const cfg = () => config.get().clan || {};
-const ids = () => ({ hubPage: '00000000000000000000000000000001', todosDb: '00000000000000000000000000000002', ...(cfg().notion || {}) });
-const POSTS = () => ({ ranking: '000000000000000008', getRoles: '000000000000000009', ...(cfg().posts || {}) });
+const ids = () => ({ hubPage: '', todosDb: '', ...(cfg().notion || {}) });
+const POSTS = () => ({ ranking: '', getRoles: '', ...(cfg().posts || {}) });
 
 // Built-in copy of the hub's role ID table, used until Notion has been read.
-const ROLE_IDS = { 'burrow master': '000000000000000049', moderator: '000000000000000050', 'community mod': '000000000000000051', 'burrow bots': '000000000000000041',
-  opal: '000000000000000023', jade: '000000000000000022', 'red topaz': '000000000000000021', sapphire: '000000000000000020', emerald: '000000000000000019',
-  ruby: '000000000000000018', diamond: '000000000000000017', dragonstone: '000000000000000016', onyx: '000000000000000015', zenyte: '000000000000000014',
-  'dragon rank clogger': '000000000000000010', zukker: '000000000000000011', 'botw champion': '000000000000000007', 'sotw champion': '000000000000000006' };
+const ROLE_IDS = { 'burrow master': '', moderator: '', 'community mod': '', 'burrow bots': '',
+  opal: '', jade: '', 'red topaz': '', sapphire: '', emerald: '',
+  ruby: '', diamond: '', dragonstone: '', onyx: '', zenyte: '',
+  'dragon rank clogger': '', zukker: '', 'botw champion': '', 'sotw champion': '' };
 
 // ---------- reading ----------
 const at = (h2, h3) => (x) => (!h2 || h2.test(x.path[0])) && (!h3 || h3.test(x.path[1]));
@@ -244,8 +244,8 @@ function discardPending() { store.set('hub.discordPending', {}); push({}); retur
 // message. So once, on X's button press, the app reposts them exactly (text, code blocks, images) through a
 // webhook for #rules-and-access. From then on rule edits update that post in place. It never deletes:
 // X removes the old messages and moves the Carl-bot homies reaction role to the new access message.
-const RULES_CH = () => cfg().rulesChannel || '000000000000000002';
-const GUILD = () => config.get().discord?.guildId || '000000000000000001';
+const RULES_CH = () => cfg().rulesChannel || '';
+const GUILD = () => config.get().discord?.guildId || '';
 const rulesHook = () => hookOf('rulesWebhook', '#rules-and-access');
 const rulesPosts = () => cfg().posts?.rules || null;
 const dc = () => require('./discord');

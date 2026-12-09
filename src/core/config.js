@@ -75,7 +75,7 @@ const DEFAULTS = {
   sonarr: { base: `${LAN}:8989` },
   radarr: { base: `${LAN}:7878` },
   qbittorrent: { base: '', user: 'admin' }, // optional: Web UI address, e.g. http://127.0.0.1:8080
-  discord: { guildId: '000000000000000001', generalChannel: '000000000000000048', ticketsChannelName: 'tickets',
+  discord: { guildId: '', generalChannel: '', ticketsChannelName: 'tickets',
     logChannelName: 'log-channel', streamAlertsChannelName: 'stream-alerts', homiesRoleName: 'homies',
     watchBots: ['burrow bot', 'Pingcord', 'Wise Old Man', 'Burrow_tv', 'Lofi Boy'], quietDays: 4 },
   wom: { groupId: 0 },

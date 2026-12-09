@@ -130,6 +130,8 @@ table.am{width:100%;font-size:13px}table.am td{padding:6px 4px;border-bottom:1px
 
 /* ---------- new: friend mode, internet, ironman, bingo ---------- */
 body.friend [data-owner]{display:none!important}
+/* Media-server and Hub pages belong to burrow-server and burrow-hub */
+[data-server]{display:none!important}
 .timers{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:8px}
 .timer{display:flex;gap:10px;align-items:center;background:#1e1714;border:1px solid var(--line);border-radius:10px;padding:10px}
 .timer .grow{flex:1;min-width:0}.timer .bar{margin-top:6px}.timer select{width:auto;padding:4px}

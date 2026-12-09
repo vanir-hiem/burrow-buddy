@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Burrow Buddy</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://cdn.discordapp.com https://image.tmdb.org https://oldschool.runescape.wiki; media-src 'self' data:; style-src 'self' 'unsafe-inline'">
-<link rel="stylesheet" href="panel.css"><link rel="stylesheet" href="v17.css"><link rel="stylesheet" href="spaces.css"><link rel="stylesheet" href="spacecard.css"><link rel="stylesheet" href="spacepair.css"><link rel="stylesheet" href="bandcard.css"><link rel="stylesheet" href="intake.css"><link rel="stylesheet" href="claude.css"><link rel="stylesheet" href="adoption.css"><link rel="stylesheet" href="hubgov.css"></head>
+<link rel="stylesheet" href="panel.css"><link rel="stylesheet" href="v17.css"><link rel="stylesheet" href="spaces.css"><link rel="stylesheet" href="spacecard.css"><link rel="stylesheet" href="spacepair.css"><link rel="stylesheet" href="bandcard.css"><link rel="stylesheet" href="intake.css"><link rel="stylesheet" href="claude.css"><link rel="stylesheet" href="adoption.css"></head>
 <body>
 <aside>
   <button class="brand" id="brand" type="button" title="Today"><img src="../assets/tray/tray32.png" alt=""><div><b>Burrow Buddy</b><small id="brand-sub">Life is good here.</small></div></button>
@@ -11,7 +11,7 @@
     <button data-tab="iron"><span class="nico"><img class="px" id="nav-iron-ico" src="../assets/clan/icons/ironman-helm.png" alt=""></span><span class="nlabel" id="nav-iron">Your account</span></button>
     <button data-tab="buddy"><span class="nico"><img class="px" src="../assets/fe/beaver.png" alt=""></span><span class="nlabel">Buddy</span><span class="ncount hidden" id="nav-buddy-count" title="Clue scrolls to open"></span></button>
     <button data-tab="clan"><span class="nico">⚔️</span><span class="nlabel">Clan</span><span class="ncount hidden" id="nav-ccount"></span></button>
-    <button data-tab="burrow" data-owner><span class="nico">🎬</span><span class="nlabel">The Burrow</span><span class="sdot hidden" id="nav-bdot"></span><span class="ncount hidden" id="nav-bcount"></span></button>
+    <button data-tab="burrow" data-owner data-server><span class="nico">🎬</span><span class="nlabel">The Burrow</span><span class="sdot hidden" id="nav-bdot"></span><span class="ncount hidden" id="nav-bcount"></span></button>
   </nav>
   <nav class="morenav" aria-label="More"><div class="morelabel">More</div>
     <button data-tab="recap"><span class="nico">📈</span><span class="nlabel">Recap</span></button>
@@ -557,7 +557,7 @@
         <button data-set="alerts">Alerts</button>
         <button data-set="appearance">Appearance</button>
         <button data-set="links">Links</button>
-        <button data-set="hub" data-owner>Hub</button>
+        <button data-set="hub" data-owner data-server>Hub</button>
         <button data-set="about">About</button>
       </div>
       <div class="setbody"><div class="setres hidden" id="set-res"></div>
@@ -616,7 +616,7 @@
           <div class="lopt ln-dep"><div><b>Stay signed in</b><small>Keep wiki and site logins and cookies between restarts. Applies to tabs you open next.</small></div><label class="sw"><input type="checkbox" id="ln-persist"><i></i></label></div>
           <div class="muted" id="ln-note" style="font-size:12px;margin-top:8px">Changes save straight away.</div>
         </div></div>
-        <div class="setsec" id="set-hub" data-owner><div id="hub-gov"></div><div id="hub-set"><p class="muted">Loading…</p></div></div>
+        <div class="setsec" id="set-hub" data-owner data-server><div id="hub-gov"></div><div id="hub-set"><p class="muted">Loading…</p></div></div>
         <div class="setsec" id="set-about"><div class="card" id="upd"></div>
           <div class="card" id="errs-card"><div class="setup-h"><h3>Recent problems <small id="errs-n"></small></h3><div class="row" style="margin:0"><button class="small ghost" data-diag>Copy diagnostics</button><button class="small ghost hidden" id="errs-clear">Clear</button></div></div>
             <p class="muted small">Things that went wrong behind the scenes. Keys, tokens and webhook links are never kept here. Copy diagnostics puts a full report on your clipboard to paste wherever you need help.</p><ul class="errs" id="errs"></ul>
@@ -629,7 +629,6 @@
   </section>
 </main>
 <script src="skins.js"></script>
-<script src="burrow-guide.js"></script>
 <script src="clan-guide.js"></script>
 <script src="vendor/char3d.js"></script>
 <script src="../renderer/mascot3d.js"></script>
@@ -638,7 +637,6 @@
 <script src="icons.js"></script>
 <script src="panel.js"></script>
 <script src="today.js"></script>
-<script src="burrow.js"></script>
 <script src="clan.js"></script>
 <script src="intake.js"></script>
 <script src="claude.js"></script>
@@ -648,8 +646,6 @@
 <script src="settings.js"></script>
 <script src="accounts.js"></script>
 <script src="phone-settings.js"></script>
-<script src="hub-settings.js"></script>
-<script src="hub-gov.js"></script>
 <script src="v09.js"></script>
 <script src="browser.js"></script>
 <script src="buddy.js"></script>

@@ -37,21 +37,31 @@ function migrateUserData() {
     return OLD;
   }
 }
-app.setPath('userData', migrateUserData() || path.join(app.getPath('appData'), 'burrow-buddy'));
+// BURROW_USER_DATA points the app at another settings folder (tests, demos) and skips the migration.
+app.setPath('userData', process.env.BURROW_USER_DATA || migrateUserData() || path.join(app.getPath('appData'), 'burrow-buddy'));
+
+// Media-server watching and the smart home Hub are separate products (burrow-server, burrow-hub). When their
+// modules aren't installed, each call answers "not part of this edition" instead of failing.
+function optional(modPath, what) {
+  try { return require(modPath); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND' || !String(e.message).includes(modPath.slice(2))) throw e; }
+  const off = { ok: false, off: true, msg: `${what} isn't part of this edition.` };
+  const stub = new Proxy(function () {}, { get: (_, k) => (k === 'then' || typeof k === 'symbol' ? undefined : stub), apply: () => ({ ...off }) });
+  return stub;
+}
 
 const config = require('./core/config');
 const store = require('./core/store');
 const browser = require('./core/browser');
 const notify = require('./core/notify');
 const recap = require('./core/recap');
-const services = require('./watchers/services');
-const system = require('./watchers/system');
-const media = require('./watchers/media');
+const services = optional('./watchers/services', 'Server health');
+const system = optional('./watchers/system', 'PC health');
+const media = optional('./watchers/media', 'Media server');
 const discord = require('./watchers/discord');
 const wom = require('./watchers/wom');
-const stream = require('./watchers/stream');
+const stream = optional('./watchers/stream', 'Stream checks');
 const wellness = require('./watchers/wellness');
-const network = require('./watchers/network');
+const network = optional('./watchers/network', 'Network watching');
 const iron = require('./watchers/iron');
 const runelite = require('./watchers/runelite');
 const temple = require('./watchers/temple');
@@ -59,9 +69,9 @@ const moments = require('./core/moments');
 const week = require('./watchers/week');
 const updater = require('./core/update');
 const clan = require('./watchers/clan');
-const friend = require('./watchers/friend');
+const friend = optional('./watchers/friend', 'Server status');
 const account = require('./watchers/account');
-const serverdoc = require('./watchers/serverdoc');
+const serverdoc = optional('./watchers/serverdoc', 'The server guide');
 const hub = require('./watchers/hub');
 const needs = require('./core/needs');
 const phone = require('./core/phone');
@@ -77,7 +87,7 @@ const clanlink = require('./core/clanlink');
 const intake = require('./core/intake');
 const mcp = require('./core/mcp');
 const adoption = require('./core/adoption'); // 0.24.0
-const home = require('./home'); // 0.19.0 Hub mode (smart home screen); src/watchers/hub.js is the Notion clan hub
+const home = optional('./home', 'The Hub'); // 0.19.0 Hub mode (smart home screen); src/watchers/hub.js is the Notion clan hub
 const REST_KEYS = Object.keys(character.REST); // 0.15.0: plus the Resting plugin's poses
 const isFriend = () => config.get().mode === 'friend';
 

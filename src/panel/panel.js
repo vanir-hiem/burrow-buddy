@@ -560,7 +560,7 @@ const CLAN_ICON = (name) => {
   // ---------- BOTW / SOTW banners ----------
   // One picture slot above the Clan tabs. Each tab shows its own picture(s); every one can be swapped and reset.
   const B = '../assets/clan/banners/';
-  const ORIG = { welcome: B + 'welcome-2.png', ranks: B + 'welcome-4.png', botw: B + 'heading-1.png', sotw: B + 'heading-4.png', members: B + 'welcome-5.png' };
+  const ORIG = { welcome: B + 'welcome.svg', ranks: B + 'welcome.svg', botw: B + 'heading-1.png', sotw: B + 'heading-4.png', members: B + 'welcome.svg' };
   const NAME = { welcome: 'Welcome to Your Clan', ranks: 'Ranks, roles and what they mean', botw: 'Boss of the Week', sotw: 'Skill of the Week', members: 'Wise Old Man' };
   const HERO = { overview: ['welcome'], ranks: ['ranks'], events: ['botw', 'sotw'], members: ['members'], server: ['welcome'] };
   let custom = {}, heroTab = 'overview';
