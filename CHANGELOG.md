@@ -2,6 +2,14 @@
 
 Each release's notes. The release workflow publishes the section that matches the version.
 
+## New in 0.26.0: Burrow Buddy on its own
+
+- Burrow Buddy is now its own product. The smart home Hub moved to burrow-hub and media-server watching to burrow-server; their menu items stay hidden here.
+- Discord and Notion IDs come from Settings instead of being built in, so any clan can use it.
+- A plain "Welcome to the clan" banner replaces the clan-specific ones.
+- BURROW_USER_DATA runs the app against a separate settings folder for testing and demos.
+- Release notes now live in CHANGELOG.md, and every push is checked by CI.
+
 ## New in 0.25.0: Hub proof and who can do what
 
 - **Proof card in Settings › Hub.** While the Hub is on, Burrow Buddy notes once a minute that it is running and whether each set-up device answered a read-only check. It shows uptime per day and per device, every automation and scene run, and minutes saved a day from your own minutes per item. **Check every device** tests everything once and stamps the date; **Start a new run** starts counting again.

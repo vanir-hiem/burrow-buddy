@@ -1,0 +1,32 @@
+name: CI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install (locked versions, no install scripts)
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Every JavaScript file parses
+        run: |
+          fail=0
+          for f in $(git ls-files 'src/*.js' 'src/**/*.js' 'tools/*.js' 'tools/**/*.js' 'tools/**/*.mjs'); do
+            node --check "$f" || { echo "::error file=$f::does not parse"; fail=1; }
+          done
+          exit $fail
+      - name: Every module the app requires exists
+        run: |
+          node -e "
+            const fs=require('fs'),path=require('path');let bad=0;
+            const files=require('child_process').execSync('git ls-files src').toString().split('\n').filter(f=>f.endsWith('.js')&&!/vendor|mascot3d|space3d|osrs-bake/.test(f));
+            for(const f of files){const t=fs.readFileSync(f,'utf8');for(const m of t.matchAll(/require\('(\.[^']+)'\)/g)){
+              const p=path.resolve(path.dirname(f),m[1]);if(!['','.js','.json','/index.js'].some(e=>fs.existsSync(p+e))){console.log('::error file='+f+'::missing '+m[1]);bad=1;}}}
+            process.exit(bad)"
+      - name: No personal details
+        run: |
+          ! git grep -I -n -i -E 'duckdns\.org/|192\.168\.1\.(122|254)|@gmail\.com|discord\.gg/[A-Za-z0-9]{6,}' -- . ':!CHANGELOG.md' ':!README.md' ':!.github'
