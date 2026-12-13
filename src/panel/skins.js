@@ -14,6 +14,8 @@
     midnight: { name: 'Midnight', mode: 'dark',  H: 222, S: .32, grad: 'linear-gradient(160deg,#1c2a4a 0%,#151d2e 50%,#121418 100%)', side: 'rgba(8,12,22,.45)', accent: '#6fa8ff', sw: ['#1c2a4a', '#121418', '#6fa8ff'] },
     // 0.16.0: the game's own look. Stone and brown come from the colours here; the panel tiles and borders are the
     // interface sprites read from the player's own game cache (buddy.js adds them), so nothing from the game ships.
+    // 0.28.0: Liquid Glass. Classic's colours under frosted glass, with your Space behind it (panel only: glass.css + glass.js).
+    glass:    { name: 'Glass', mode: 'dark', glass: true, note: 'See-through, over your Space', sw: ['#5f7f9a', '#3a2a22', '#e0a35a'] },
     osrs:     { name: 'Old School', mode: 'dark', H: 36, S: .2, accent: '#ff981f', osrs: true, note: 'Panels from your game cache', sw: ['#3e3529', '#5a4c39', '#ff981f'] }
     // Light (solid) is on hold at X's request, 2026-12-02. Its entry was:
     // light: { name: 'Light', mode: 'light', H: 32, S: .30, sw: ['#f4efe8', '#ffffff', '#b36d1c'] }
@@ -80,14 +82,14 @@
     for (const n of nodes) {
       if (!ORIG.has(n)) { if (!n.sheet) continue; const t = sheetText(n.sheet); if (t == null) continue; ORIG.set(n, t); }
       let copy = n.nextElementSibling && n.nextElementSibling.getAttribute('data-skin') === 'copy' ? n.nextElementSibling : null;
-      if (id === 'classic') { if (copy) copy.remove(); n.sheet && (n.sheet.disabled = false); continue; }
+      if (id === 'classic' || sk.glass) { if (copy) copy.remove(); n.sheet && (n.sheet.disabled = false); continue; }
       if (!copy) { copy = doc.createElement('style'); copy.setAttribute('data-skin', 'copy'); n.after(copy); }
       copy.textContent = remap(ORIG.get(n), sk);
       if (n.sheet) n.sheet.disabled = true;
     }
     let x = doc.getElementById('skin-extra');
     if (!x) { x = doc.createElement('style'); x.id = 'skin-extra'; x.setAttribute('data-skin', 'extra'); doc.head.appendChild(x); }
-    x.textContent = id === 'classic' ? '' : extraCSS(sk);
+    x.textContent = id === 'classic' || sk.glass ? '' : extraCSS(sk);
     doc.documentElement.dataset.skin = id;
     return id;
   }
@@ -96,7 +98,7 @@
   const CREAM = ['#fff7e6', '#4a3320', '#4a3320', '#4a3320', '#fff7e6'];
   function bubble(id, follows = true) {
     const sk = SKINS[id];
-    if (!follows || !sk || id === 'classic') return CREAM;
+    if (!follows || !sk || id === 'classic' || sk.glass) return CREAM; // 0.28.0: Glass keeps the cream bubble for now
     if (sk.mode === 'light') return [sk.sw[0], '#2e2433', '#2e2433', sk.sw[2], '#ffffff'];
     if (sk.osrs) return ['#3e3529', '#ffff00', '#000000', '#5a4c39', '#ff981f'];
     return [id === 'dark' ? '#232425' : sk.sw[1], '#f2f2f2', id === 'dark' ? '#5a5c60' : sk.sw[2], sk.accent || '#e0a35a', '#1a1a1a'];

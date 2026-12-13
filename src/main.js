@@ -214,23 +214,32 @@ function currentWear() {
   return w;
 }
 // 0.10.0 skins: the panel, popover, bubble and phone all get the same state and work out the skin from it.
-const SKIN_IDS = ['classic', 'osrs', 'dark', 'sunrise', 'lilac', 'dusk', 'midnight']; // 0.16.0 osrs = Old School
+const SKIN_IDS = ['classic', 'osrs', 'dark', 'sunrise', 'lilac', 'dusk', 'midnight', 'glass']; // 0.16.0 osrs = Old School, 0.28.0 glass
 function skinState() {
   const ui = config.get().ui || {}, ok = id => SKIN_IDS.includes(id);
   return { skin: ok(ui.skin) ? ui.skin : 'classic', follow: !!ui.skinFollow, lt: ok(ui.skinLight) ? ui.skinLight : 'sunrise', dk: ok(ui.skinDark) ? ui.skinDark : 'dark',
     bubble: true, // 0.17.0: his bubble always follows the skin (the switch is gone)
+    glassClear: !!ui.glassClear, solid: transparencyOff, // 0.28.0 Glass skin: Clear option; solid when Windows transparency effects are off
     dark: nativeTheme.shouldUseDarkColors };
 }
 function effectiveSkin(st = skinState()) { return st.follow ? (st.dark ? st.dk : st.lt) : st.skin; }
-const SKIN_BG = { classic: '#1c1512', osrs: '#3e3529', dark: '#151617', sunrise: '#fff7ec', lilac: '#fcfaff', dusk: '#3a1d3c', midnight: '#1c2a4a' }; // window colour before the page paints
+const SKIN_BG = { classic: '#1c1512', osrs: '#3e3529', dark: '#151617', sunrise: '#fff7ec', lilac: '#fcfaff', dusk: '#3a1d3c', midnight: '#1c2a4a', glass: '#1c1512' }; // window colour before the page paints
 function sendSkin() { const st = skinState(); toBuddy('skin', st); toPanel('skin', st); try { browser.applyScheme(); } catch {} }
 // 0.15.0: the built-in browser's page colours. Match my skin: dark skins give dark pages, Classic follows Windows.
-const DARK_SKINS = new Set(['dark', 'dusk', 'midnight', 'osrs']);
+const DARK_SKINS = new Set(['dark', 'dusk', 'midnight', 'osrs', 'glass']);
 function browserScheme() {
   const c = config.get().links?.colors; if (c === 'light' || c === 'dark') return c;
   const sk = effectiveSkin(); return sk === 'classic' ? (nativeTheme.shouldUseDarkColors ? 'dark' : 'light') : DARK_SKINS.has(sk) ? 'dark' : 'light';
 }
-nativeTheme.on('updated', () => { if (skinState().follow) sendSkin(); else try { browser.applyScheme(); } catch {} });
+// 0.28.0: Windows Settings > Personalization > Colors > Transparency effects. Off means the Glass skin draws solid.
+let transparencyOff = false;
+function readTransparency() {
+  if (process.platform !== 'win32') return;
+  require('./core/util').run('reg', ['query', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize', '/v', 'EnableTransparency'], 5000).then(r => {
+    const off = r.ok && /EnableTransparency\s+REG_DWORD\s+0x0\b/i.test(r.out); if (off !== transparencyOff) { transparencyOff = off; sendSkin(); }
+  }).catch(() => {});
+}
+nativeTheme.on('updated', () => { readTransparency(); if (skinState().follow) sendSkin(); else try { browser.applyScheme(); } catch {} });
 // 0.11.0 mascot: the desktop window gets the settings plus a version (the build time), so it reloads after a rebuild
 function mascotState() {
   const m = config.get().mascot || {}, built = mascot.view().built;
@@ -734,7 +743,7 @@ async function invoke(_e, ch, arg) {
     case 'mascotPlay': if (arg === 'cape' || Object.prototype.hasOwnProperty.call(mascot.ANIMS, arg)) toBuddy('mascot-play', arg); return { ok: true };
     case 'setSkin': { const p = arg || {}, ui = {};
       for (const k of ['skin', 'skinLight', 'skinDark']) if (SKIN_IDS.includes(p[k])) ui[k] = p[k];
-      for (const k of ['skinFollow', 'bubbleSkin']) if (typeof p[k] === 'boolean') ui[k] = p[k];
+      for (const k of ['skinFollow', 'bubbleSkin', 'glassClear']) if (typeof p[k] === 'boolean') ui[k] = p[k];
       config.save({ ui }); sendSkin(); return skinState(); }
     case 'saveSecrets': config.setSecrets(arg); return { ok: true, secretsSet: config.secretNames(), note: 'Saved. Restart Burrow Buddy (tray → Quit, then start it again) so the Discord bot picks up a new token.' };
     case 'action': return doAction(arg);
@@ -973,7 +982,7 @@ else {
   app.on('second-instance', () => { win?.show(); openPanel(); });
   app.whenReady().then(() => {
     try {
-      config.init(); store.init();
+      config.init(); store.init(); readTransparency(); // 0.28.0 Glass skin
       app.setAppUserModelId('burrow.buddy.clan'); // install identity, as package.json build.appId
       createBuddy(); buildTray();
       notify.wire({ toBuddy, toPanel: (k, v) => { toPanel(k, v); if (k === 'problems') updateTrayTooltip(); }, openPanel: () => openPanel() });

@@ -1,8 +1,10 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Burrow Buddy</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://cdn.discordapp.com https://image.tmdb.org https://oldschool.runescape.wiki; media-src 'self' data:; style-src 'self' 'unsafe-inline'">
-<link rel="stylesheet" href="panel.css"><link rel="stylesheet" href="v17.css"><link rel="stylesheet" href="spaces.css"><link rel="stylesheet" href="spacecard.css"><link rel="stylesheet" href="spacepair.css"><link rel="stylesheet" href="bandcard.css"><link rel="stylesheet" href="intake.css"><link rel="stylesheet" href="claude.css"><link rel="stylesheet" href="adoption.css"></head>
+<link rel="stylesheet" href="panel.css"><link rel="stylesheet" href="v17.css"><link rel="stylesheet" href="spaces.css"><link rel="stylesheet" href="spacecard.css"><link rel="stylesheet" href="spacepair.css"><link rel="stylesheet" href="bandcard.css"><link rel="stylesheet" href="intake.css"><link rel="stylesheet" href="claude.css"><link rel="stylesheet" href="adoption.css"><link rel="stylesheet" href="glass.css"></head>
 <body>
+<!-- 0.28.0 Glass skin: the slight lens bend at the sidebar and the chosen tab -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="lg-lens" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.006 0.009" numOctaves="2" seed="4" result="n"/><feGaussianBlur in="n" stdDeviation="3" result="nb"/><feDisplacementMap in="SourceGraphic" in2="nb" scale="28" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
 <aside>
   <button class="brand" id="brand" type="button" title="Today"><img src="../assets/tray/tray32.png" alt=""><div><b>Burrow Buddy</b><small id="brand-sub">Life is good here.</small></div></button>
   <button class="searchbtn" id="nav-search" type="button" aria-label="Search or run a command">🔍<span>Search or run…</span><kbd>Ctrl K</kbd></button>
@@ -587,6 +589,7 @@
           <!-- 0.17.0: one dropdown that still shows each skin's colours; his bubble always follows the skin -->
           <div class="skrow"><div class="skdd" id="skg"></div><label class="check" style="margin:0"><input type="checkbox" id="sk-follow"> Follow Windows light/dark</label></div>
           <div class="skpair hidden" id="sk-pair"><span>When Windows is light, use <select id="sk-lt"></select></span><span>When Windows is dark, use <select id="sk-dk"></select></span></div>
+          <div class="skpair hidden" id="sk-glass"><label class="check" style="margin:0"><input type="checkbox" id="sk-clear"> Clear glass (more see-through, a little harder to read)</label><span class="muted small" id="sk-glass-note"></span></div>
           <p class="muted small" style="margin:8px 0 0">Every page, his speech bubble and the phone follow the skin.</p></div>
         <div class="card movedcard"><h3>Your buddy moved</h3><p class="muted" style="margin:0">Making and dressing your character, skilling outfits and everything he does on the desktop live on their own page now.</p><div class="row"><button class="small" data-tab-go="buddy">Open Buddy</button><button class="small ghost" data-bgo="desktop">Desktop settings</button></div></div>
         <div class="card"><h3>Appearance</h3><div class="form">
@@ -652,4 +655,5 @@
 <script src="v17.js"></script>
 <script src="spaces.js"></script>
 <script src="spacepair.js"></script>
+<script src="glass.js"></script>
 </body></html>
