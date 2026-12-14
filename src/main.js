@@ -219,7 +219,7 @@ function skinState() {
   const ui = config.get().ui || {}, ok = id => SKIN_IDS.includes(id);
   return { skin: ok(ui.skin) ? ui.skin : 'classic', follow: !!ui.skinFollow, lt: ok(ui.skinLight) ? ui.skinLight : 'sunrise', dk: ok(ui.skinDark) ? ui.skinDark : 'dark',
     bubble: true, // 0.17.0: his bubble always follows the skin (the switch is gone)
-    glassClear: !!ui.glassClear, solid: transparencyOff, // 0.28.0 Glass skin: Clear option; solid when Windows transparency effects are off
+    glassClear: !!ui.glassClear, glassFx: ui.glassFx !== false, glassWall: ui.glassWall === 'desktop' ? 'desktop' : 'space', solid: transparencyOff, // 0.28.0 Glass skin: Clear option; solid when Windows transparency effects are off
     dark: nativeTheme.shouldUseDarkColors };
 }
 function effectiveSkin(st = skinState()) { return st.follow ? (st.dark ? st.dk : st.lt) : st.skin; }
@@ -238,6 +238,21 @@ function readTransparency() {
   require('./core/util').run('reg', ['query', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize', '/v', 'EnableTransparency'], 5000).then(r => {
     const off = r.ok && /EnableTransparency\s+REG_DWORD\s+0x0\b/i.test(r.out); if (off !== transparencyOff) { transparencyOff = off; sendSkin(); }
   }).catch(() => {});
+}
+// Glass skin "Desktop" reflection: the Windows wallpaper, shrunk to a small blurred-looking still. Never leaves the PC.
+async function readWallpaper() {
+  if (process.platform !== 'win32') return { ok: false, why: 'Desktop reflection works on Windows only.' };
+  try {
+    let file = null;
+    const r = await require('./core/util').run('reg', ['query', 'HKCU\\Control Panel\\Desktop', '/v', 'WallPaper'], 5000);
+    const m = r.ok && /WallPaper\s+REG_SZ\s+(.+)/i.exec(r.out); if (m && fs.existsSync(m[1].trim())) file = m[1].trim();
+    const cached = path.join(process.env.APPDATA || '', 'Microsoft', 'Windows', 'Themes', 'TranscodedWallpaper');
+    if (!file && fs.existsSync(cached)) file = cached; // slideshows and some themes only keep this copy
+    if (!file) return { ok: false, why: 'No wallpaper picture found (a plain colour?).' };
+    const img = nativeImage.createFromBuffer(fs.readFileSync(file)); if (img.isEmpty()) return { ok: false, why: 'Could not read the wallpaper.' };
+    const sz = img.getSize(), small = img.resize({ width: 480, height: Math.max(1, Math.round(480 * sz.height / sz.width)), quality: 'good' });
+    return { ok: true, url: 'data:image/jpeg;base64,' + small.toJPEG(70).toString('base64') };
+  } catch (e) { return { ok: false, why: String(e.message || e) }; }
 }
 nativeTheme.on('updated', () => { readTransparency(); if (skinState().follow) sendSkin(); else try { browser.applyScheme(); } catch {} });
 // 0.11.0 mascot: the desktop window gets the settings plus a version (the build time), so it reloads after a rebuild
@@ -743,8 +758,10 @@ async function invoke(_e, ch, arg) {
     case 'mascotPlay': if (arg === 'cape' || Object.prototype.hasOwnProperty.call(mascot.ANIMS, arg)) toBuddy('mascot-play', arg); return { ok: true };
     case 'setSkin': { const p = arg || {}, ui = {};
       for (const k of ['skin', 'skinLight', 'skinDark']) if (SKIN_IDS.includes(p[k])) ui[k] = p[k];
-      for (const k of ['skinFollow', 'bubbleSkin', 'glassClear']) if (typeof p[k] === 'boolean') ui[k] = p[k];
+      for (const k of ['skinFollow', 'bubbleSkin', 'glassClear', 'glassFx']) if (typeof p[k] === 'boolean') ui[k] = p[k];
+      if (p.glassWall === 'space' || p.glassWall === 'desktop') ui.glassWall = p.glassWall;
       config.save({ ui }); sendSkin(); return skinState(); }
+    case 'wallpaper': return readWallpaper(); // Glass skin: what the glass reflects when set to Desktop
     case 'saveSecrets': config.setSecrets(arg); return { ok: true, secretsSet: config.secretNames(), note: 'Saved. Restart Burrow Buddy (tray → Quit, then start it again) so the Discord bot picks up a new token.' };
     case 'action': return doAction(arg);
     case 'restart': return services.restart(arg);

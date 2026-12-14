@@ -7,6 +7,7 @@ Each release's notes. The release workflow publishes the section that matches th
 - **A new skin, Glass**, in Settings › Appearance › Skin: a Liquid Glass look. Cards, the sidebar, menus and toasts are frosted glass with a lit rim, the sidebar floats off the window edge, buttons are pills and sub-tabs are one glass switch.
 - **Your Space shows through it.** Burrow Buddy takes a still of your account's Space every few minutes and puts it behind the glass. The tray popover uses the last still.
 - **Clear glass** is a tick box under the skin for a more see-through look. Tinted is the default because it reads better over bright Spaces.
+- **Switches for the glass.** Under the skin: **Glass effect** on/off (off = flat, like Classic) and **Glass reflects** Your Space or My desktop background (your Windows wallpaper, shrunk and kept on the PC).
 - **Turns solid by itself** when Windows "Transparency effects" is off (Settings › Personalization › Colors).
 - Layout, wording and every feature stay the same; game fonts and colours are untouched. The speech bubble and the phone keep their current look for now.
 
