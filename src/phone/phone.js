@@ -436,6 +436,7 @@
     if (!S) return;
     const f = S.font || 'game';
     if (window.BBSkin && S.skin !== document.documentElement.dataset.skin) BBSkin.apply(document, S.skin || 'classic'); // 0.10.0: same skin as the PC
+    document.body.classList.toggle('glass', S.skin === 'glass'); // 0.27.0 Glass look, when the PC uses it
     document.body.classList.toggle('osrs', f !== 'off'); document.body.classList.toggle('osrs-fe', f === 'game'); document.body.classList.toggle('osrs-all', f === 'all');
     const tabs = S.hubOnly ? ['hub'] : S.owner ? ['today', 'fe', 'buddy', 'clan', 'burrow', ...(S.hub ? ['hub'] : [])] : ['today', 'fe', 'buddy', 'clan'];
     if ((S.hubOnly || view.tab !== 'activity') && !tabs.includes(view.tab)) view.tab = tabs[0]; // 0.25.0: a Hub-only phone

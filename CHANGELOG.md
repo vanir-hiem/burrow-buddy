@@ -2,6 +2,10 @@
 
 Each release's notes. The release workflow publishes the section that matches the version.
 
+## New in 0.29.0: Glass everywhere
+
+- **Glass reaches his speech bubble and your phone.** The bubble is a frosted pill with a lit rim, and the phone app gets frosted cards, a floating tab bar and pill buttons over a soft Burrow-colour backdrop, whenever the PC uses the Glass skin. Switch the **Glass effect** off and both go back to the cream / Classic look.
+
 ## New in 0.28.0: Glass skin
 
 - **A new skin, Glass**, in Settings › Appearance › Skin: a Liquid Glass look. Cards, the sidebar, menus and toasts are frosted glass with a lit rim, the sidebar floats off the window edge, buttons are pills and sub-tabs are one glass switch.
