@@ -222,6 +222,8 @@ function skinState() {
     glassClear: !!ui.glassClear, glassFx: ui.glassFx !== false, glassWall: ui.glassWall === 'desktop' ? 'desktop' : 'space', solid: transparencyOff, // 0.28.0 Glass skin: Clear option; solid when Windows transparency effects are off
     dark: nativeTheme.shouldUseDarkColors };
 }
+// 0.29.0: the phone and his bubble draw Glass only while its effect is on; off means the flat Classic look
+function lookSkin(st = skinState()) { const e = effectiveSkin(st); return e === 'glass' && st.glassFx === false ? 'classic' : e; }
 function effectiveSkin(st = skinState()) { return st.follow ? (st.dark ? st.dk : st.lt) : st.skin; }
 const SKIN_BG = { classic: '#1c1512', osrs: '#3e3529', dark: '#151617', sunrise: '#fff7ec', lilac: '#fcfaff', dusk: '#3a1d3c', midnight: '#1c2a4a', glass: '#1c1512' }; // window colour before the page paints
 function sendSkin() { const st = skinState(); toBuddy('skin', st); toPanel('skin', st); try { browser.applyScheme(); } catch {} }
@@ -977,7 +979,7 @@ function startPhone() {
     // 0.25.0: each phone sees the Hub as its person (who can do what); a phone without "Server details" gets the Hub tab only
     view: (col, hubOnly) => {
       const h = config.get().home, who = col || h?.people?.[0]?.id;
-      const v = phoneview.build(latest, { config, notify, clanpost, version: app.getVersion(), skin: effectiveSkin(), home: () => (h?.enabled ? { ...home.view(who), can: Object.fromEntries(home.perms.ACTIONS.map(x => [x.id, home.perms.cell(h, who, x.id)])) } : null) });
+      const v = phoneview.build(latest, { config, notify, clanpost, version: app.getVersion(), skin: lookSkin(), home: () => (h?.enabled ? { ...home.view(who), can: Object.fromEntries(home.perms.ACTIONS.map(x => [x.id, home.perms.cell(h, who, x.id)])) } : null) });
       return hubOnly ? phoneview.hubOnly(v) : v;
     },
     phoneDir: path.join(__dirname, 'phone'), assetsDir: path.join(__dirname, 'assets')

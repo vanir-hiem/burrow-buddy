@@ -33,6 +33,12 @@
   .heart{position:absolute;bottom:40%;color:#ff5c8a;font:700 18px sans-serif;opacity:0;animation:heart 2s ease-out forwards;text-shadow:1px 1px 0 #4a3320}
   @keyframes heart{0%{opacity:0;transform:translateY(0) scale(.6)}20%{opacity:1}100%{opacity:0;transform:translateY(-70px) scale(1.1)}}
   #bubble-text{white-space:pre-line}
+  /* 0.29.0 Glass skin: the bubble is a frosted pill with a lit rim. (The window is see-through, so there is no desktop blur: a tinted fill and the rim do the work.) */
+  body.glass #bubble{border:1px solid var(--bb-line);border-radius:18px;padding:10px 14px;-webkit-backdrop-filter:blur(14px) saturate(170%);backdrop-filter:blur(14px) saturate(170%);
+    background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(255,255,255,0) 45%),var(--bb-bg);box-shadow:inset 0 1px 0 rgba(255,240,220,.45),inset 0 -1px 0 rgba(255,255,255,.08),0 8px 22px rgba(0,0,0,.35)}
+  body.glass #bubble::after{bottom:-9px;margin-left:-7px;border-width:7px;border-top-color:var(--bb-bg)}
+  body.glass #bubble-x{border:1px solid var(--bb-line);background:var(--bb-bg);width:20px;height:20px;font-size:10px;line-height:18px}
+  body.glass #bubble-actions button{border-radius:999px;padding:4px 11px;box-shadow:inset 0 1px 0 rgba(255,255,255,.55)}
   .loot{position:absolute;left:50%;bottom:55%;width:72px;margin-left:-36px;animation:loot 4s ease-out forwards;image-rendering:pixelated}
   @keyframes loot{0%{opacity:0;transform:translateY(10px) scale(.6)}15%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0;transform:translateY(-30px)}}
   /* 0.12.0 clue scrolls: the scroll lies next to him; clicking opens a small OSRS-style casket window */

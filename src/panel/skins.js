@@ -98,7 +98,8 @@
   const CREAM = ['#fff7e6', '#4a3320', '#4a3320', '#4a3320', '#fff7e6'];
   function bubble(id, follows = true) {
     const sk = SKINS[id];
-    if (!follows || !sk || id === 'classic' || sk.glass) return CREAM; // 0.28.0: Glass keeps the cream bubble for now
+    if (!follows || !sk || id === 'classic') return CREAM;
+    if (sk.glass) return ['rgba(36,26,20,.62)', '#f6ead8', 'rgba(255,236,210,.30)', 'rgba(224,163,90,.95)', '#2a1a0e']; // 0.29.0: a frosted bubble (see #bubble in renderer/index.html, body.glass)
     if (sk.mode === 'light') return [sk.sw[0], '#2e2433', '#2e2433', sk.sw[2], '#ffffff'];
     if (sk.osrs) return ['#3e3529', '#ffff00', '#000000', '#5a4c39', '#ff981f'];
     return [id === 'dark' ? '#232425' : sk.sw[1], '#f2f2f2', id === 'dark' ? '#5a5c60' : sk.sw[2], sk.accent || '#e0a35a', '#1a1a1a'];
