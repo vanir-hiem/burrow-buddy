@@ -45,13 +45,13 @@
     const sk = Object.fromEntries(V.skills.map(s => [s.skill, s])), cur = sk[sel] || V.skills[0];
     const grid = ORDER.filter(k => sk[k]).map(k => { const s = sk[k]; return `<div class="skc2 ${k === sel ? 'on' : ''}" data-appsk="${k}"><img class="px" src="${SK(k)}" alt=""><span>${s.level}</span><small>${hm(s.mins)}</small></div>`; }).join('');
     const nx = cur.gear.find(g => !g.ok), rl = cur.real;
-    return `<section class="card"><div class="small muted" style="margin-bottom:8px">In app total level <b style="color:var(--ink)">${num(V.total)}</b> · the time under each level is what Discord saw</div>
+    return `<section class="card"><div class="small muted" style="margin-bottom:8px">In app total level <b style="color:var(--bu-ink)">${num(V.total)}</b> · the time under each level is what Discord saw</div>
       <div class="skwrap2"><div class="skg2">${grid}</div><div class="skd2"><h4><img class="px" src="${SK(cur.skill)}" alt="">${cap(cur.skill)} ${cur.level}</h4>
       <div class="kv"><span>Time on Discord</span><b>${hm(cur.mins)} of ${hm(cur.to99)} to 99</b><span>Real level</span><b>${rl ?? '?'}</b><span>Next level</span><b>${cur.level < 99 ? hm(cur.next) + ' more' : 'Maxed'}</b></div>
       ${pbar(cur.mins / cur.to99 * 100)}<div class="small muted">${Math.round(Math.min(100, cur.mins / cur.to99 * 100))}% of the time to 99</div>
       <div class="label" style="margin-top:10px">Gear from ${cap(cur.skill)}</div>
       <div class="strip">${cur.gear.length ? cur.gear.map(g => `<div class="it ${g.ok ? '' : 'lock'} ${nx && nx.id === g.id ? 'next' : ''}" title="${esc(iname(g.id))}: ${cap(cur.skill)} ${g.req} (in app ${cur.level}, in game ${rl ?? '?'})">${ic(g.id)}<span class="h">${g.req}</span></div>`).join('') : '<span class="small muted">No gear for this skill. Its time still counts toward your total.</span>'}</div>
-      ${nx ? `<div class="small muted" style="margin-top:6px">Next: <b style="color:var(--ink)">${esc(iname(nx.id))}</b> at ${cap(cur.skill)} ${nx.req}${rl != null && rl < nx.req ? ` (your real level is ${rl})` : ''}</div>` : ''}</div></div></section>`;
+      ${nx ? `<div class="small muted" style="margin-top:6px">Next: <b style="color:var(--bu-ink)">${esc(iname(nx.id))}</b> at ${cap(cur.skill)} ${nx.req}${rl != null && rl < nx.req ? ` (your real level is ${rl})` : ''}</div>` : ''}</div></div></section>`;
   }
   function appBosses() {
     return `<section class="card"><div class="ch"><h3>Time at bosses</h3><small>Discord only says where you are, so this is time and clues, not kills</small></div>

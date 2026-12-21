@@ -47,7 +47,7 @@
   const redo = () => { document.querySelectorAll('[data-gf]').forEach(e => delete e.dataset.gf); requestAnimationFrame(() => snap(document.body)); };
   const sig = () => ['osrs', 'osrs-fe', 'osrs-all'].map(c => +document.body.classList.contains(c)).join('');
   let last = sig(); new MutationObserver(() => { const s = sig(); if (s !== last) { last = s; redo(); } }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
-  new MutationObserver(redo).observe(document.documentElement, { attributes: true, attributeFilter: ['data-skin'] });
+  new MutationObserver(redo).observe(document.documentElement, { attributes: true, attributeFilter: ['data-bu-skin'] });
   document.fonts.ready.then(() => snap(document.body));
   setTimeout(() => snap(document.body), 300);
   window.BBReadable = { snap, redo };

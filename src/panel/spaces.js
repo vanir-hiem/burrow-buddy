@@ -51,7 +51,6 @@
   ];
   const CARDS = new Map();
   // 0.28.0: a still of the first Space on the page, for the Glass skin's backdrop (glass.js)
-  window.BBSpaceSnap = (w, h) => { for (const c of CARDS.values()) { try { if (c.host?.isConnected) return c.sp.snap(w, h); } catch {} } return null; };
   const picks = w => { const p = V?.picks?.[w] || {}; const prev = PREV[w]; if (!prev) return p;
     return prev.kind === 'decor' ? { ...p, decor: [prev.id, ...(p.decor || []).filter(d => d !== prev.id)].slice(0, V.max.decor) } : { ...p, [prev.kind]: prev.id }; };
   const isOn = w => V && V.picks?.[w]?.on !== false;

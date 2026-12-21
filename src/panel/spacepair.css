@@ -8,14 +8,14 @@
 #sp-pair>#nowcard{display:flex!important;flex-direction:column}
 #sp-pair>#nowcard>.sc-body{flex:1}
 .sp-pair>.card{margin-bottom:0}
-.sp-pair .sp-switch{position:absolute!important;left:10px!important;top:10px!important;z-index:7!important;margin:0!important;width:auto!important;display:flex;align-items:center;gap:2px;padding:2px;border-radius:999px;background:rgba(18,13,10,.78);border:1px solid rgba(255,255,255,.16);box-shadow:0 2px 8px rgba(0,0,0,.45);backdrop-filter:blur(2px)}
-.sp-switch button{display:flex;align-items:center;gap:6px;background:transparent;border:0;color:#d8c8b4;font:600 12px "Segoe UI",sans-serif;padding:4px 11px 4px 8px;border-radius:999px;cursor:pointer;line-height:16px}
+.sp-pair .sp-switch{position:absolute!important;left:10px!important;top:10px!important;z-index:7!important;margin:0!important;width:auto!important;display:flex;align-items:center;gap:2px;padding:2px;border-radius:999px;background:color-mix(in srgb,var(--bu-well) 78%,transparent);border:1px solid rgba(255,255,255,.16);box-shadow:0 2px 8px light-dark(rgba(0,0,0,0.158),rgba(0,0,0,.45));backdrop-filter:blur(2px)}
+.sp-switch button{display:flex;align-items:center;gap:6px;background:transparent;border:0;color:var(--bu-muted);font:600 12px "Segoe UI",sans-serif;padding:4px 11px 4px 8px;border-radius:999px;cursor:pointer;line-height:16px}
 .sp-switch button img{width:14px;height:14px;object-fit:contain;image-rendering:pixelated}
-.sp-switch button:hover{color:#fff;background:rgba(255,255,255,.07)}
-.sp-switch button.on{background:#3a2c24;color:#fff;box-shadow:inset 0 0 0 1px var(--accent,#e0a24c)}
-.sp-switch .spf{font-style:normal;color:#ffcf4a;font-size:11px;margin-left:1px}
-.sp-switch .sp-mkfirst{color:#bfae98;font-weight:500;padding:4px 10px;margin-left:2px;border-left:1px solid rgba(255,255,255,.12);border-radius:0 999px 999px 0}
-.sp-switch .sp-mkfirst:hover{color:#ffcf4a}
+.sp-switch button:hover{color:var(--bu-ink);background:var(--bu-sel)}
+.sp-switch button.on{background:var(--bu-sel);color:var(--bu-ink);box-shadow:inset 0 0 0 1px var(--bu-accent)}
+.sp-switch .spf{font-style:normal;color:light-dark(#9c7200,#ffcf4a);font-size:11px;margin-left:1px}
+.sp-switch .sp-mkfirst{color:var(--bu-muted);font-weight:500;padding:4px 10px;margin-left:2px;border-left:1px solid rgba(255,255,255,.12);border-radius:0 999px 999px 0}
+.sp-switch .sp-mkfirst:hover{color:light-dark(#9c7200,#ffcf4a)}
 /* Edit Space sits at the far top right of the Space (left of the account picker when you have more than one account) */
 #sp-pair .has-space>.sp-edit{left:auto!important;right:10px!important;top:10px!important}
 #sp-pair #q-iron:has(>.acctsw)>.sp-edit{right:170px!important}

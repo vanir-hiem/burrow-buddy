@@ -15,6 +15,8 @@ jobs:
         run: git config --global url."https://github.com/".insteadOf "ssh://git@github.com/"
       - name: Install (locked versions, no install scripts)
         run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Tests
+        run: npm test
       - name: Every JavaScript file parses
         run: |
           fail=0

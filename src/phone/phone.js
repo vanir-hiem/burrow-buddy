@@ -199,7 +199,7 @@
       <span class="acts"><button class="sm" data-req="approve|${esc(r.id)}">Approve</button><button class="sm g" data-req="decline|${esc(r.id)}">Deny</button></span></div>`).join('');
   }
   function watchRows(list) {
-    return list.map(p => `<div class="row">${ic('tv', 'li')}<div class="tx"><b>${esc(p.user)}</b><small>${esc(p.title)}${p.client ? ` · ${esc(p.client)}` : ''}${p.paused ? ' · paused' : ''}${p.transcoding ? ' · transcoding' : ''}</small>${p.pct != null ? `<div class="evbar"><i style="width:${p.pct}%;background:var(--accent)"></i></div>` : ''}</div></div>`).join('') || '<div class="empty">Nobody is watching right now.</div>';
+    return list.map(p => `<div class="row">${ic('tv', 'li')}<div class="tx"><b>${esc(p.user)}</b><small>${esc(p.title)}${p.client ? ` · ${esc(p.client)}` : ''}${p.paused ? ' · paused' : ''}${p.transcoding ? ' · transcoding' : ''}</small>${p.pct != null ? `<div class="evbar"><i style="width:${p.pct}%;background:var(--bu-accent)"></i></div>` : ''}</div></div>`).join('') || '<div class="empty">Nobody is watching right now.</div>';
   }
   function liveLine(j) {
     const l = j.live; if (!l) return '';
@@ -435,7 +435,7 @@
   function render() {
     if (!S) return;
     const f = S.font || 'game';
-    if (window.BBSkin && S.skin !== document.documentElement.dataset.skin) BBSkin.apply(document, S.skin || 'classic'); // 0.10.0: same skin as the PC
+    document.documentElement.dataset.buSkin = S.skin || 'classic'; // 0.10.0: same skin as the PC
     document.body.classList.toggle('glass', S.skin === 'glass'); // 0.27.0 Glass look, when the PC uses it
     document.body.classList.toggle('osrs', f !== 'off'); document.body.classList.toggle('osrs-fe', f === 'game'); document.body.classList.toggle('osrs-all', f === 'all');
     const tabs = S.hubOnly ? ['hub'] : S.owner ? ['today', 'fe', 'buddy', 'clan', 'burrow', ...(S.hub ? ['hub'] : [])] : ['today', 'fe', 'buddy', 'clan'];
@@ -544,7 +544,7 @@
   }
   function preview(b) {
     if (!b) return '';
-    const e = b.embeds?.[0] || {}, col = e.color != null ? `#${e.color.toString(16).padStart(6, '0')}` : 'var(--accent)';
+    const e = b.embeds?.[0] || {}, col = e.color != null ? `#${e.color.toString(16).padStart(6, '0')}` : 'var(--bu-accent)';
     const md = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
     return `<div class="dpv"><div class="who">${esc(b.username || 'Burrow Buddy')}<small>APP</small></div>${b.content ? `<div>${md(b.content)}</div>` : ''}
       <div class="emb" style="border-color:${col}">${e.title ? `<b>${esc(e.title)}</b>` : ''}${e.description ? `<div>${md(e.description)}</div>` : ''}${e.fields?.length ? `<div class="flds">${e.fields.map(f => `<div><span>${esc(f.name)}</span>${esc(f.value)}</div>`).join('')}</div>` : ''}</div></div>`;

@@ -2,6 +2,12 @@
 
 Each release's notes. The release workflow publishes the section that matches the version.
 
+## New in 0.30.0: One look for everything
+
+- **The shared Burrow look.** The control panel, the tray popover and the phone app now draw their colours, skins and movement from [burrow-ui](https://github.com/vanir-hiem/burrow-ui), the same as the other Burrow apps. All eight skins are still here.
+- **Glass shows your real desktop.** On Windows 11 the window is frosted glass with your desktop behind it. On Windows 10, or with "Transparency effects" off, Glass has its own soft backdrop. This replaces the picture of your Space or wallpaper, so the "Glass reflects" choice is gone. Main buttons are clear with an amber tint.
+- **A wave outline and a magnetic feel.** A living outline follows whatever you point at, cards and buttons lean toward the pointer a little, and pages rise in when you switch. Turn them off or pick the wave's colour in Settings → Appearance → Look. With reduced motion on, everything stays still.
+
 ## New in 0.29.0: Glass everywhere
 
 - **Glass reaches his speech bubble and your phone.** The bubble is a frosted pill with a lit rim, and the phone app gets frosted cards, a floating tab bar and pill buttons over a soft Burrow-colour backdrop, whenever the PC uses the Glass skin. Switch the **Glass effect** off and both go back to the cream / Classic look.

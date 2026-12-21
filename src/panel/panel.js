@@ -6,7 +6,7 @@ const when = (t) => new Date(t).toLocaleString([], { weekday: 'short', month: 's
 const data = {};
 function liveTvLine() {
   const e = (data.services || []).find(s => /ersatz/i.test(s.id));
-  return e ? `<div class="qline" id="q-livetv">📺 Live TV (24/7 Throwbacks): ${e.state === 'up' ? '<b>on air</b>' : e.state === 'down' ? '<b style="color:var(--bad)">off air</b> <button class="small" data-restart="' + e.id + '">Restart</button>' : 'checking…'}</div>` : '';
+  return e ? `<div class="qline" id="q-livetv">📺 Live TV (24/7 Throwbacks): ${e.state === 'up' ? '<b>on air</b>' : e.state === 'down' ? '<b style="color:var(--bu-bad)">off air</b> <button class="small" data-restart="' + e.id + '">Restart</button>' : 'checking…'}</div>` : '';
 }
 function healthbar() {
   if (data.media && $('#q-livetv')) $('#q-livetv').outerHTML = liveTvLine();
@@ -1031,7 +1031,7 @@ async function renderNeeds() {
   const show = r.items.map(i => ({ ...i, sub: `${i.sub}${i.since ? ` · since ${ago(i.since)}` : ''}`, actions: (i.actions || []).map(needBtn).join('') }));
   const known = r.known, owner = r.owner, hiddenN = r.snoozed;
   window.onNeeds?.(show);
-  const color = (sev) => sev === 0 ? 'var(--bad)' : sev === 1 ? 'var(--warn)' : sev <= 3 ? 'var(--accent)' : 'var(--ok)';
+  const color = (sev) => sev === 0 ? 'var(--bu-bad)' : sev === 1 ? 'var(--bu-warn)' : sev <= 3 ? 'var(--bu-accent)' : 'var(--bu-ok)';
   $('#needs').innerHTML = show.length ? show.map(i => `<div class="need"><span class="need-bar" style="background:${color(i.sev)}"></span><div class="need-text"><b>${esc(i.title)}</b><span class="muted">${esc(i.sub)}</span></div><div class="need-act">${i.snooze ? `<button class="small ghost" data-snooze="${esc(i.key)}|${i.snooze}" title="Hide this for a while">${i.snooze >= 1440 ? 'Tomorrow' : i.snooze >= 60 ? 'Snooze 1 h' : 'Snooze 30 min'}</button>` : ''}${i.actions}</div></div>`).join('')
     : `<div class="need-empty">${known || !owner ? 'All clear. Burrow Buddy is going back to napping.' : 'Checking everything…'}</div>`;
   $('#needs-sub').textContent = hiddenN ? `${hiddenN} snoozed · ` + 'most urgent first' : 'Most urgent first';
@@ -1438,7 +1438,7 @@ function paintSkin() {
   $('#sk-lt').value = skinSt.lt; $('#sk-dk').value = skinSt.dk; $('#sk-follow').checked = skinSt.follow;
   $('#sk-pair').classList.toggle('hidden', !skinSt.follow);
 }
-R.skin = (st) => { skinSt = st; if (window.BBSkin) BBSkin.apply(document, BBSkin.effective(st)); paintSkin(); };
+R.skin = (st) => { skinSt = st; document.documentElement.dataset.buSkin = BBSkin.drawn(st); paintSkin(); };
 const setSkin = (p) => api.invoke('setSkin', p).then(R.skin);
 $('#skg').addEventListener('click', e => { if (e.target.closest('.skcur')) { $('#skg').classList.toggle('open'); paintSkin(); return; }
   const b = e.target.closest('[data-skin-pick]'); if (b) { $('#skg').classList.remove('open'); setSkin({ skin: b.dataset.skinPick, skinFollow: false }); } });

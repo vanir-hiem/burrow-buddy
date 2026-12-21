@@ -385,7 +385,7 @@ Promise.resolve().then(async () => {
   window.buddy?.onClue?.(onClue);
   window.buddy?.onMascotPlay?.(n => { if (!idleExtra(n) && M3 && M3.has(n)) { state = 'awake'; play(n, { repeat: false, done: () => { play('idle'); scheduleSleep(7000); } }); } });
   window.buddy?.onSkin?.(st => { // 0.10.0: bubble colours follow the skin (unless turned off)
-    if (!window.BBSkin) return; let eff = BBSkin.effective(st); if (eff === 'glass' && st.glassFx === false) eff = 'classic'; // 0.27.0: Glass effect off = the cream Classic bubble
+    if (!window.BBSkin) return; const eff = BBSkin.drawn(st); // 0.27.0: Glass effect off = the cream Classic bubble
     document.body.classList.toggle('glass', eff === 'glass' && st.bubble !== false); const c = BBSkin.bubble(eff, st.bubble !== false);
     ['bg', 'ink', 'line', 'btn', 'btxt'].forEach((k, i) => document.documentElement.style.setProperty('--bb-' + k, c[i]));
   });
