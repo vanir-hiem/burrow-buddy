@@ -9,7 +9,7 @@
     const items = (list || []).filter(i => CLAN_KEYS.test(i.key));
     const comps = data.wom?.competitions || [];
     if (data.wom && !comps.some(c => !c.ended && !c.ongoing)) items.push({ key: 'week', sev: 2, title: "Next week's BOTW and SOTW aren't set", sub: 'Weeks start Sunday 8 PM Central. Burrow Buddy has picks ready.', actions: '<button class="small" data-csubgo="events" data-scrollto="wk-card">Set them up</button>' });
-    const color = (sev) => sev <= 1 ? 'var(--warn)' : sev <= 3 ? 'var(--accent)' : 'var(--ok)';
+    const color = (sev) => sev <= 1 ? 'var(--bu-warn)' : sev <= 3 ? 'var(--bu-accent)' : 'var(--bu-ok)';
     box.innerHTML = items.length ? items.map(i => `<div class="need"><span class="need-bar" style="background:${color(i.sev)}"></span><div class="need-text"><b>${esc(i.title)}</b><span class="muted">${esc(i.sub || '')}</span></div><div class="need-act">${i.actions || ''}</div></div>`).join('')
       : '<div class="need-empty">Nothing in the clan needs you. Go get some kills.</div>';
     $('#c-needs-sub').textContent = items.length ? `${items.length} thing${items.length > 1 ? 's' : ''}` : '';

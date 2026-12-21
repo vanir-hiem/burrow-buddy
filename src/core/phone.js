@@ -230,6 +230,8 @@ async function handle(req, res) {
     if (p === '/manifest.webmanifest') return manifest(req, res);
     if (/^\/(phone\.css|glass\.css|phone\.js|sw\.js|icon-180\.png|icon-512\.png|head\.png)$/.test(p)) return serveFile(res, p.slice(1), ctx.phoneDir);
     if (p === '/skins.js') return serveFile(res, 'skins.js', path.join(ctx.phoneDir, '..', 'panel')); // 0.10.0 skins, shared with the panel
+    if (p === '/skin-osrs.css') return serveFile(res, 'skin-osrs.css', path.join(ctx.phoneDir, '..'));
+    if (p === '/burrow-ui.css') return serveFile(res, 'burrow-ui.css', path.dirname(require.resolve('burrow-ui/burrow-ui.css')));
     const m = p.match(/^\/assets\/([a-z]+)\/(.+)$/);
     if (m && ASSET_DIRS.includes(m[1]) && !m[2].includes('..')) return serveFile(res, decodeURIComponent(m[2]), path.join(ctx.assetsDir, m[1]));
     if (p === '/api/me') {

@@ -107,10 +107,11 @@ function openPanel(tab) {
   const saved = store.get('panelBounds', null);
   const fits = saved && screen.getAllDisplays().some(d => { const a = d.workArea; return saved.x >= a.x - 40 && saved.y >= a.y - 40 && saved.x + 200 <= a.x + a.width && saved.y + 100 <= a.y + a.height; });
   panel = new BrowserWindow({
-    ...(fits ? saved : { width: 1180, height: 820 }), minWidth: 860, minHeight: 560, title: 'Burrow Buddy', backgroundColor: SKIN_BG[effectiveSkin()] || '#1c1512', autoHideMenuBar: true,
+    ...(fits ? saved : { width: 1180, height: 820 }), minWidth: 860, minHeight: 560, title: 'Burrow Buddy', backgroundColor: SKIN_BG[effectiveSkin()] || '#1c1512', autoHideMenuBar: true, ...acrylic,
     icon: path.join(__dirname, 'assets', 'tray', 'tray32.png'),
     webPreferences: { preload: path.join(__dirname, 'panel', 'preload.js'), contextIsolation: true, nodeIntegration: false }
   });
+  glassWindow(panel);
   browser.attach(panel, (topic, v) => { if (panel && !panel.isDestroyed()) panel.webContents.send('panel:data', topic, v); },
     () => (config.get().links?.persist ? 'persist:burrow-browser' : 'burrow-browser'),
     { scheme: browserScheme, session: { get: () => store.get('browser.session', null), set: (v) => store.set('browser.session', v) } });
@@ -131,8 +132,9 @@ function toPanel(topic, payload) {
 let popover = null;
 function togglePopover() {
   if (popover && !popover.isDestroyed()) { if (popover.isVisible()) { popover.hide(); return; } placePopover(); popover.show(); popover.focus(); return; }
-  popover = new BrowserWindow({ width: 420, height: 560, show: false, frame: false, resizable: false, skipTaskbar: true, alwaysOnTop: true, backgroundColor: SKIN_BG[effectiveSkin()] || '#1c1512', title: 'Burrow Buddy popover',
+  popover = new BrowserWindow({ width: 420, height: 560, show: false, frame: false, resizable: false, skipTaskbar: true, alwaysOnTop: true, backgroundColor: SKIN_BG[effectiveSkin()] || '#1c1512', ...acrylic, title: 'Burrow Buddy popover',
     webPreferences: { preload: path.join(__dirname, 'panel', 'preload.js'), contextIsolation: true, nodeIntegration: false } });
+  glassWindow(popover);
   popover.loadFile(path.join(__dirname, 'panel', 'panel.html'), { query: { popover: '1' } });
   setBrand(savedBrand());
   popover.webContents.once('did-finish-load', () => { for (const [k, v] of Object.entries(latest)) popover.webContents.send('panel:data', k, v); placePopover(); popover.show(); popover.focus(); });
@@ -215,18 +217,30 @@ function currentWear() {
 }
 // 0.10.0 skins: the panel, popover, bubble and phone all get the same state and work out the skin from it.
 const SKIN_IDS = ['classic', 'osrs', 'dark', 'sunrise', 'lilac', 'dusk', 'midnight', 'glass']; // 0.16.0 osrs = Old School, 0.28.0 glass
+const WAVE_COLORS = ['#3ef0ff', '#ff4fd8', '#ffb347', '#7dff6a', '#000000']; // cyan, pink, amber, lime, black (names in panel/look.js)
 function skinState() {
   const ui = config.get().ui || {}, ok = id => SKIN_IDS.includes(id);
   return { skin: ok(ui.skin) ? ui.skin : 'classic', follow: !!ui.skinFollow, lt: ok(ui.skinLight) ? ui.skinLight : 'sunrise', dk: ok(ui.skinDark) ? ui.skinDark : 'dark',
     bubble: true, // 0.17.0: his bubble always follows the skin (the switch is gone)
-    glassClear: !!ui.glassClear, glassFx: ui.glassFx !== false, glassWall: ui.glassWall === 'desktop' ? 'desktop' : 'space', solid: transparencyOff, // 0.28.0 Glass skin: Clear option; solid when Windows transparency effects are off
+    glassClear: !!ui.glassClear, glassFx: ui.glassFx !== false, solid: transparencyOff || !acrylicOk, // Glass: Clear option; solid = the desktop can't show through
+    wave: ui.wave !== false, magnetic: ui.magnetic !== false, waveColor: WAVE_COLORS.includes(ui.waveColor) ? ui.waveColor : WAVE_COLORS[0], // Settings → Look
     dark: nativeTheme.shouldUseDarkColors };
 }
 // 0.29.0: the phone and his bubble draw Glass only while its effect is on; off means the flat Classic look
 function lookSkin(st = skinState()) { const e = effectiveSkin(st); return e === 'glass' && st.glassFx === false ? 'classic' : e; }
 function effectiveSkin(st = skinState()) { return st.follow ? (st.dark ? st.dk : st.lt) : st.skin; }
 const SKIN_BG = { classic: '#1c1512', osrs: '#3e3529', dark: '#151617', sunrise: '#fff7ec', lilac: '#fcfaff', dusk: '#3a1d3c', midnight: '#1c2a4a', glass: '#1c1512' }; // window colour before the page paints
-function sendSkin() { const st = skinState(); toBuddy('skin', st); toPanel('skin', st); try { browser.applyScheme(); } catch {} }
+function sendSkin() { const st = skinState(); toBuddy('skin', st); toPanel('skin', st); try { browser.applyScheme(); } catch {} glassWindow(panel); glassWindow(popover); }
+// Glass on Windows 11 22H2 or later: Windows draws frosted acrylic behind the page. It only works if the window has it from
+// the start, so every window is made with it (acrylic) and glassWindow turns it off for the solid skins.
+const acrylicOk = process.platform === 'win32' && Number(require('os').release().split('.')[2]) >= 22621;
+const acrylic = acrylicOk ? { backgroundMaterial: 'acrylic' } : {};
+function glassWindow(w) {
+  if (!acrylicOk || !w || w.isDestroyed()) return;
+  const on = lookSkin() === 'glass' && !transparencyOff;
+  w.setBackgroundMaterial(on ? 'acrylic' : 'none'); w.setBackgroundColor(on ? '#00000000' : SKIN_BG[effectiveSkin()]);
+  if (w.isResizable()) w.setMaximizable(true); // acrylic from the start turns maximize off
+}
 // 0.15.0: the built-in browser's page colours. Match my skin: dark skins give dark pages, Classic follows Windows.
 const DARK_SKINS = new Set(['dark', 'dusk', 'midnight', 'osrs', 'glass']);
 function browserScheme() {
@@ -240,21 +254,6 @@ function readTransparency() {
   require('./core/util').run('reg', ['query', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize', '/v', 'EnableTransparency'], 5000).then(r => {
     const off = r.ok && /EnableTransparency\s+REG_DWORD\s+0x0\b/i.test(r.out); if (off !== transparencyOff) { transparencyOff = off; sendSkin(); }
   }).catch(() => {});
-}
-// Glass skin "Desktop" reflection: the Windows wallpaper, shrunk to a small blurred-looking still. Never leaves the PC.
-async function readWallpaper() {
-  if (process.platform !== 'win32') return { ok: false, why: 'Desktop reflection works on Windows only.' };
-  try {
-    let file = null;
-    const r = await require('./core/util').run('reg', ['query', 'HKCU\\Control Panel\\Desktop', '/v', 'WallPaper'], 5000);
-    const m = r.ok && /WallPaper\s+REG_SZ\s+(.+)/i.exec(r.out); if (m && fs.existsSync(m[1].trim())) file = m[1].trim();
-    const cached = path.join(process.env.APPDATA || '', 'Microsoft', 'Windows', 'Themes', 'TranscodedWallpaper');
-    if (!file && fs.existsSync(cached)) file = cached; // slideshows and some themes only keep this copy
-    if (!file) return { ok: false, why: 'No wallpaper picture found (a plain colour?).' };
-    const img = nativeImage.createFromBuffer(fs.readFileSync(file)); if (img.isEmpty()) return { ok: false, why: 'Could not read the wallpaper.' };
-    const sz = img.getSize(), small = img.resize({ width: 480, height: Math.max(1, Math.round(480 * sz.height / sz.width)), quality: 'good' });
-    return { ok: true, url: 'data:image/jpeg;base64,' + small.toJPEG(70).toString('base64') };
-  } catch (e) { return { ok: false, why: String(e.message || e) }; }
 }
 nativeTheme.on('updated', () => { readTransparency(); if (skinState().follow) sendSkin(); else try { browser.applyScheme(); } catch {} });
 // 0.11.0 mascot: the desktop window gets the settings plus a version (the build time), so it reloads after a rebuild
@@ -760,10 +759,9 @@ async function invoke(_e, ch, arg) {
     case 'mascotPlay': if (arg === 'cape' || Object.prototype.hasOwnProperty.call(mascot.ANIMS, arg)) toBuddy('mascot-play', arg); return { ok: true };
     case 'setSkin': { const p = arg || {}, ui = {};
       for (const k of ['skin', 'skinLight', 'skinDark']) if (SKIN_IDS.includes(p[k])) ui[k] = p[k];
-      for (const k of ['skinFollow', 'bubbleSkin', 'glassClear', 'glassFx']) if (typeof p[k] === 'boolean') ui[k] = p[k];
-      if (p.glassWall === 'space' || p.glassWall === 'desktop') ui.glassWall = p.glassWall;
+      for (const k of ['skinFollow', 'bubbleSkin', 'glassClear', 'glassFx', 'wave', 'magnetic']) if (typeof p[k] === 'boolean') ui[k] = p[k];
+      if (WAVE_COLORS.includes(p.waveColor)) ui.waveColor = p.waveColor;
       config.save({ ui }); sendSkin(); return skinState(); }
-    case 'wallpaper': return readWallpaper(); // Glass skin: what the glass reflects when set to Desktop
     case 'saveSecrets': config.setSecrets(arg); return { ok: true, secretsSet: config.secretNames(), note: 'Saved. Restart Burrow Buddy (tray → Quit, then start it again) so the Discord bot picks up a new token.' };
     case 'action': return doAction(arg);
     case 'restart': return services.restart(arg);

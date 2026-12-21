@@ -34,9 +34,9 @@
   let BORDER = null;
   async function applyOsrs() {
     let st = document.getElementById('osrs-sprites');
-    const on = document.documentElement.dataset.skin === 'osrs' && SPR['297:0'];
+    const on = document.documentElement.dataset.buSkin === 'osrs' && SPR['297:0'];
     if (!on) { if (st) st.textContent = ''; document.body.classList.remove('osrs-spr'); return; }
-    if (!st) { st = document.createElement('style'); st.id = 'osrs-sprites'; st.setAttribute('data-skin', 'sprites'); document.head.appendChild(st); }
+    if (!st) { st = document.createElement('style'); st.id = 'osrs-sprites'; document.head.appendChild(st); }
     BORDER = BORDER || await borderUrl();
     st.textContent = `body.osrs-spr main{background:url(${SPR['297:0']}) repeat}
       body.osrs-spr aside{background:url(${SPR['897:0']}) repeat}
