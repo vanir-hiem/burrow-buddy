@@ -53,19 +53,8 @@
   window.BBReadable = { snap, redo };
 })();
 
-// ---------- sidebar: collapse to icons (remembered on this PC), and his head drawn at startup ----------
-(() => {
-  const KEY = 'bb.navmini', btn = document.getElementById('nav-min');
-  const set = (on) => { document.body.classList.toggle('navmini', on); try { localStorage.setItem(KEY, on ? '1' : ''); } catch {}
-    btn.title = on ? 'Show the menu labels (Ctrl+B)' : 'Hide the menu labels (Ctrl+B)'; btn.setAttribute('aria-label', on ? 'Expand the menu' : 'Collapse the menu');
-    document.querySelectorAll('aside nav button').forEach(b => { const l = b.querySelector('.nlabel'); if (on && l) b.title = l.textContent; else if (!on && b.title === l?.textContent) b.removeAttribute('title'); }); };
-  let start = false; try { start = localStorage.getItem(KEY) === '1'; } catch {}
-  set(start);
-  btn.addEventListener('click', () => set(!document.body.classList.contains('navmini')));
-  document.addEventListener('keydown', (e) => { if (e.ctrlKey && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'b') { e.preventDefault(); btn.click(); } });
-  // the head used to be drawn only after opening the Buddy page
-  setTimeout(async () => { try { const buf = (await api.invoke('charModelData')) || (await api.invoke('realModelData')); if (buf) window.brandHead?.(buf, buf.byteLength); } catch {} }, 1500);
-})();
+// ---------- his head is drawn at startup (it used to wait for the Buddy page) ----------
+setTimeout(async () => { try { const buf = (await api.invoke('charModelData')) || (await api.invoke('realModelData')); if (buf) window.brandHead?.(buf, buf.byteLength); } catch {} }, 1500);
 
 // ---------- Needs you folds to one line when nothing needs you ----------
 (() => {

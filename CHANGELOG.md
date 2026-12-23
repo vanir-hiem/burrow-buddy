@@ -2,6 +2,17 @@
 
 Each release's notes. The release workflow publishes the section that matches the version.
 
+## New in 0.33.0: A sidebar you arrange
+
+- **Drag anything.** Pick up a tab or folder and the others make room. Drop a tab on a folder to file it, or hold it there and the folder opens. Esc puts it back.
+- **Folders glide open and shut,** one at a time.
+- **Edit** (under the list) shows the handles, hides tabs you don't use, renames folders and adds new ones. Search still finds a hidden tab. Right-click does the same.
+- **Undo** for a few seconds after Reset or removing a folder.
+- **Point at the hidden sidebar** and it slides out. Over the Browser, the page moves over instead.
+- **Ctrl+1 to 9 follow your order,** top to bottom. Hold Ctrl to see the numbers.
+- **Words only.** The pictures and the More heading are gone, and Settings is the gear at the bottom.
+- **Numbers only for what waits on you.** A quiet dot is just good to know.
+
 ## New in 0.32.0: Tidier Settings
 
 - **One line per panel.** Every Settings panel folds down to its name and how it's doing. Open the ones you need; they stay open next time.

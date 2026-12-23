@@ -1410,6 +1410,7 @@ function paletteCommands(q) {
   document.querySelectorAll('.setmenu button').forEach(b => { if (owner || b.dataset.owner == null) go(b.textContent, 'Settings', () => { showTab('settings'); showSet(b.dataset.set); }, [...document.querySelectorAll(`#set-${b.dataset.set} [data-fold]`)].map(p => `${p.dataset.name} ${p.dataset.about}`).join(' ')); });
   go('Show activity', 'Activity', () => openDrawer(), 'feed bell notifications');
   go('Weekly recap', 'Activity', () => showTab('recap'));
+  window.BBSidebar.hidden().forEach(([id, label]) => go(label, 'Hidden from the sidebar', () => showTab(id)));
   go('Check everything now', 'Action', () => $('#refresh').click(), 'refresh');
   if (owner) {
     go('Copy the friend watch link', 'Action', () => $('#b-copy-url').click(), 'invite');
@@ -1449,7 +1450,7 @@ document.addEventListener('keydown', (e) => {
   if (POPOVER) return;
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('.pal-wrap') ? closePalette() : openPalette(); return; }
   if (e.key === 'Escape' && $('.pal-wrap')) { closePalette(); return; }
-  if ((e.ctrlKey || e.metaKey) && /^[1-5]$/.test(e.key)) { e.preventDefault(); const t = ['home', 'iron', 'buddy', 'clan', 'burrow'][+e.key - 1]; if (document.querySelector(`nav [data-tab="${t}"]`)?.offsetParent) showTab(t); }
+  if ((e.ctrlKey || e.metaKey) && /^[1-9]$/.test(e.key)) { e.preventDefault(); const t = window.BBSidebar.order()[e.key - 1]; if (t) showTab(t); }
   if ((e.ctrlKey || e.metaKey) && e.key === ',') { e.preventDefault(); showTab('settings'); }
 });
 
