@@ -5,19 +5,21 @@
   const COLOURS = { '#3ef0ff': 'Cyan', '#ff4fd8': 'Pink', '#ffb347': 'Amber', '#7dff6a': 'Lime', '#000000': 'Black' };
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const calm = () => reduce.matches || body.classList.contains('calm');
-  let L = { wave: true, magnetic: true, waveColor: '#3ef0ff' }, wasCalm;
-  const move = () => BurrowUI.set({ wave: L.wave, magnetic: L.magnetic, colour: L.waveColor, calm: body.classList.contains('calm') });
+  let L = { wave: true, ripple: true, magnetic: true, waveColor: '#3ef0ff' }, wasCalm;
+  const move = () => BurrowUI.set({ wave: L.wave, ripple: L.ripple, magnetic: L.magnetic, colour: L.waveColor, calm: body.classList.contains('calm') });
 
   const old = R.skin;
   R.skin = (st) => {
     old(st); L = st;
     html.classList.toggle('ink', st.waveColor === '#000000');
-    $('#lk-wave').checked = st.wave; $('#lk-mag').checked = st.magnetic;
+    $('#lk-wave').checked = st.wave; $('#lk-ripple').checked = st.ripple; $('#lk-ripple').disabled = !st.wave; $('#lk-mag').checked = st.magnetic;
     $('#lk-colors').innerHTML = Object.entries(COLOURS).map(([c, n]) => `<button type="button" role="radio" data-c="${c}" aria-checked="${c === st.waveColor}" aria-label="${n}" title="${n}" style="background:${c}"></button>`).join('');
     move();
   };
+  api.invoke('skin').then(R.skin); // glass.js asked before this wrapper existed
   const set = (o) => api.invoke('setSkin', o).then(R.skin);
   $('#lk-wave').addEventListener('change', e => set({ wave: e.target.checked }));
+  $('#lk-ripple').addEventListener('change', e => set({ ripple: e.target.checked }));
   $('#lk-mag').addEventListener('change', e => set({ magnetic: e.target.checked }));
   $('#lk-colors').addEventListener('click', e => { const c = e.target.dataset.c; if (c) set({ waveColor: c }).then(() => $(`#lk-colors [data-c="${c}"]`).focus()); });
 

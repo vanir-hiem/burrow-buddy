@@ -1,6 +1,7 @@
 // Settings live in %APPDATA%/burrow-buddy/settings.json . Secrets (API keys, tokens, passwords) are encrypted with
 // Windows DPAPI through Electron's safeStorage and stored separately in secrets.bin, never in plain text.
 const { app, safeStorage } = require('electron');
+const fs = require('fs');
 const path = require('path');
 
 const LAN = 'http://127.0.0.1';
@@ -100,8 +101,10 @@ let c = null;
 const beforeInit = core.merge(DEFAULTS, {});
 const need = () => { if (!c) throw new Error("Settings aren't loaded yet."); return c; };
 function init() {
+  const fresh = !fs.existsSync(path.join(app.getPath('userData'), 'settings.json'));
   c = core.createConfig({ dir: app.getPath('userData'), defaults: DEFAULTS, cipher: core.electronCipher(safeStorage) });
-  const cfg = c.init();
+  let cfg = c.init();
+  if (fresh) cfg = c.save({ ui: { skin: 'glass' } }); // anyone who already has settings keeps their look
   // Services merge by id, so new health checks reach people who already saved their settings. (A saved list
   // replaces the default array in the merge, so a different array here means the person saved their own.)
   if (Array.isArray(cfg.services) && cfg.services !== DEFAULTS.services) {
