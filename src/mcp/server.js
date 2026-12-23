@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // 0.23.0 Burrow Buddy's MCP server for Claude Desktop and Claude Code (stdio). Claude starts it with the app's own exe in Node mode
-// (ELECTRON_RUN_AS_NODE=1, set up from Settings > Connections > Claude). It holds no data and no keys: it passes each request to
+// (ELECTRON_RUN_AS_NODE=1, set up from Settings > Claude). It holds no data and no keys: it passes each request to
 // the running app over 127.0.0.1, using the port and token the app writes to mcp.json in its settings folder. Plain Node, no
 // dependencies. Newline-delimited JSON-RPC 2.0 on stdin/stdout; logs go to stderr only.
 const fs = require('fs');

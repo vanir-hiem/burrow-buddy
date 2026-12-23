@@ -1,5 +1,5 @@
 // Recent problems: a short, scrubbed list of things that went wrong behind the scenes (a failed web call, a
-// Notion error, a crash). Shown under Settings → About and copied by "Copy diagnostics". Keys never end up here.
+// Notion error, a crash). Shown under Settings › General › Problems and help and copied by "Copy diagnostics". Keys never end up here.
 // 0.27.0: the list and the scrubbing (every saved secret, webhooks, token shapes, key= values) are burrow-core's.
 const core = require('burrow-core');
 const store = require('./store');

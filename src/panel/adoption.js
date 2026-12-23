@@ -27,7 +27,7 @@
     if (!v || v.ok === false) { box.innerHTML = ''; return; }
     $('#ad-copy')?.classList.remove('hidden'); $('#ad-csv')?.classList.remove('hidden');
     const w8 = v.weeks.slice(-8), mates = all ? v.mates : v.mates.slice(0, 8);
-    const none = !v.linked ? `<p class="adempty">${v.serving ? 'No clanmate has checked in yet. They show up here once their app is linked (Settings › Connections › Clan link, Copy invite).' : 'Turn on the clan link (Settings › Connections › Clan link) to count clanmates using the app.'}</p>` : '';
+    const none = !v.linked ? `<p class="adempty">${v.serving ? 'No clanmate has checked in yet. They show up here once their app is linked (Settings › OSRS › Clan link, Copy invite).' : 'Turn on the clan link (Settings › OSRS › Clan link) to count clanmates using the app.'}</p>` : '';
     box.innerHTML = `<div class="kpis">
       <div class="kpi hot adk"><span>Active clanmates</span><b>${v.active}</b><small>of ${v.linked} linked · ${delta(v.active, v.activePrev)}</small></div>
       <div class="kpi adk"><span>Weekly use</span><b>${v.avgDays} days</b><small>average days active out of 7</small></div>

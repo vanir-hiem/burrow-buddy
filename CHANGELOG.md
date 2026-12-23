@@ -2,6 +2,15 @@
 
 Each release's notes. The release workflow publishes the section that matches the version.
 
+## New in 0.32.0: Tidier Settings
+
+- **One line per panel.** Every Settings panel folds down to its name and how it's doing. Open the ones you need; they stay open next time.
+- **New tabs.** General, Appearance, OSRS and Alerts. Your accounts, where your stats come from, the clan link and the Today and Clan pages are together under OSRS.
+- **Find a setting.** The box beside the tabs searches every tab at once.
+- **No more Save button.** Changes save as you make them. Keys still have their own Save.
+- **Check for updates** sits beside the Settings heading, and turns into Install when there's a new version.
+- **Fixed:** a message about the phone app no longer pops up for clanmates in Settings.
+
 ## New in 0.31.0: Make it yours
 
 - **The outline and its wave are separate now.** In Settings → Appearance → Look, turn off Wave animation to keep a still outline.

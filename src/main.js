@@ -91,7 +91,7 @@ function createBuddy() {
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
   win.on('closed', () => { win = null; });
 }
-// 0.14.0 Settings › Links: which links open in More › Browser and which in the normal browser.
+// 0.14.0 Settings › General › Where links open: which links open in More › Browser and which in the normal browser.
 const OSRS_SITES = /(^|\.)(wiseoldman\.net|templeosrs\.com|runelite\.net|runescape\.com|jagex\.com|ge-tracker\.com|osrs\.guide|collectionlog\.net|tools\.runescape\.wiki)$/i;
 function linkGroup(u) { let h = ''; try { h = new URL(u).hostname; } catch {} return /(^|\.)runescape\.wiki$/i.test(h) && !/^tools\./i.test(h) ? 'wiki' : OSRS_SITES.test(h) ? 'osrs' : 'other'; }
 function openLink(url, shift) {
@@ -621,11 +621,11 @@ async function detectType(rsn) {
   }
   return { ok: false, msg: 'That name isn\'t on the hiscores yet (new accounts show up once a skill is high enough). Pick your account type below.' };
 }
-// 0.16.0 Clan link (Settings › Connections › Clan link, or the welcome steps)
+// 0.16.0 Clan link (Settings › OSRS › Clan link, or the welcome steps)
 async function clanLinkOp(a) {
   if (a.op === 'serve') { config.save({ clanLink: { serve: !!a.on } }); if (a.on && !clanlink.code()) clanlink.newCode(); if (!isFriend()) await startPhone(); }
   if (a.op === 'newCode') clanlink.newCode();
-  if (a.op === 'copyInvite') { const c = config.get(); clipboard.writeText(`Burrow Buddy clan link\nAddress: ${c.phone?.address || ''}\nClan code: ${clanlink.code()}\nIn Burrow Buddy: Settings › Connections › Clan link. Type these and your Discord name.`); return { ok: true, msg: 'Copied. Send it to clanmates in a DM.' }; }
+  if (a.op === 'copyInvite') { const c = config.get(); clipboard.writeText(`Burrow Buddy clan link\nAddress: ${c.phone?.address || ''}\nClan code: ${clanlink.code()}\nIn Burrow Buddy: Settings › OSRS › Clan link. Type these and your Discord name.`); return { ok: true, msg: 'Copied. Send it to clanmates in a DM.' }; }
   if (a.op === 'link') {
     const url = String(a.url || '').trim().replace(/\/+$/, ''); if (!/^https:\/\/[\w.-]+(:\d+)?$/i.test(url)) return { ok: false, msg: 'The address should start with https:// (your clan leader has it).' };
     config.save({ clanLink: { url, discord: String(a.discord || '').trim().replace(/^@/, '').slice(0, 40) } }); if (a.code) config.setSecrets({ clanLinkCode: String(a.code).trim().slice(0, 40) });

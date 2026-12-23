@@ -1,6 +1,6 @@
 // 0.14.0 built-in browser (More › Browser). Each tab is a sandboxed WebContentsView drawn over the
 // #br-view box in the panel window. Pages get no preload, no Node and no access to settings or keys.
-// Pop-ups and downloads go to the normal browser. Settings › Links decides which links come here.
+// Pop-ups and downloads go to the normal browser. Settings › General › Where links open decides which links come here.
 const { WebContentsView, session, shell } = require('electron');
 
 const MAX_TABS = 8;
@@ -122,7 +122,7 @@ function handle(arg = {}) {
     default: go(arg.op, arg.url); return state();
   }
 }
-// the tabs from last time (Settings › Links › Reopen my last tabs), opened before the first page this run; else the wiki
+// the tabs from last time (Settings › General › Where links open › Reopen my last tabs), opened before the first page this run; else the wiki
 function reopen(first) {
   const last = arg0.reopen() ? session0.get() : null; restored = true;
   const urls = (last?.tabs || []).filter(isWeb).slice(0, MAX_TABS - (first ? 1 : 0));

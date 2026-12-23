@@ -12,7 +12,7 @@
   R.skin = (st) => {
     old(st); L = st;
     html.classList.toggle('ink', st.waveColor === '#000000');
-    $('#lk-wave').checked = st.wave; $('#lk-ripple').checked = st.ripple; $('#lk-ripple').disabled = !st.wave; $('#lk-mag').checked = st.magnetic;
+    $('#lk-wave').checked = st.wave; $('#lk-ripple').checked = st.ripple; $('#lk-ripple').disabled = !st.wave; $('#lk-mag').checked = st.magnetic; foldStat('look', st.wave ? 'Outline on' : 'Outline off');
     $('#lk-colors').innerHTML = Object.entries(COLOURS).map(([c, n]) => `<button type="button" role="radio" data-c="${c}" aria-checked="${c === st.waveColor}" aria-label="${n}" title="${n}" style="background:${c}"></button>`).join('');
     move();
   };

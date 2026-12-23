@@ -128,7 +128,7 @@ function handle(req, res) {
   req.on('end', async () => {
     let m; try { m = JSON.parse(body); } catch { return send(400, { error: 'bad json' }); }
     const c = cfg();
-    if (!c.enabled) return send(200, { error: "Claude access is turned off in Burrow Buddy (Settings > Connections > Claude)." });
+    if (!c.enabled) return send(200, { error: "Claude access is turned off in Burrow Buddy (Settings > Claude)." });
     if (m.op === 'list') return send(200, { tools: TOOLS.filter(t => allowed(t, c)).map(({ name, description, inputSchema }) => ({ name, description, inputSchema })) });
     if (m.op === 'call') {
       const t = TOOLS.find(x => x.name === m.name);

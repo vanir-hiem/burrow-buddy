@@ -1,4 +1,4 @@
-// 0.14.0 More › Browser (approved mock-up v1) and Settings › Links.
+// 0.14.0 More › Browser (approved mock-up v1) and Settings › General › Where links open.
 // The page itself is a native view that main.js lays over #br-view, so this file keeps that box's
 // position in sync and hides the view while a menu, sheet or search box is open on top of it.
 (() => {
@@ -100,7 +100,7 @@
     inp.addEventListener('blur', () => fin(true));
   });
 
-  // ---- Settings › Links ----
+  // ---- Settings › General › Where links open ----
   function applyLinks() {
     const on = links.browser !== false;
     $('#nav-browser').classList.toggle('hidden', !on);
@@ -110,8 +110,9 @@
     $('#ln-browser').checked = links.browser !== false; $('#ln-shift').checked = links.shift !== false; $('#ln-persist').checked = !!links.persist; $('#ln-reopen').checked = links.reopen !== false;
     document.querySelectorAll('.lseg').forEach(g => { const v = links[g.dataset.ln] || (g.dataset.ln === 'wiki' ? 'app' : g.dataset.ln === 'colors' ? 'skin' : 'browser'); g.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); });
     document.querySelectorAll('.ln-dep').forEach(r => r.classList.toggle('off', links.browser === false));
+    foldStat('links', links.browser === false || ['wiki', 'osrs', 'other'].every(k => (links[k] || (k === 'wiki' ? 'app' : 'browser')) === 'browser') ? 'My browser' : 'In the app');
   };
-  const saved = () => { $('#ln-note').textContent = 'Saved ✓'; setTimeout(() => { $('#ln-note').textContent = 'Changes save straight away.'; }, 2500); };
+  const saved = () => foldSaved($('#ln-browser'));
   $('#ln-browser').addEventListener('change', async (e) => { await saveLinks({ browser: e.target.checked }); applyLinks(); window.onLinksSettings(); saved(); });
   $('#ln-shift').addEventListener('change', async (e) => { await saveLinks({ shift: e.target.checked }); saved(); });
   $('#ln-persist').addEventListener('change', async (e) => { await saveLinks({ persist: e.target.checked }); saved(); });

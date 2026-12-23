@@ -45,7 +45,7 @@ function showTab(t) {
   document.querySelectorAll('.tab').forEach(s => s.classList.toggle('on', s.id === `tab-${t}`));
   if (t === 'settings') loadSettings();
   if (t === 'buddy') { let k = 'overview'; try { k = localStorage.getItem('bb.bsub') || k; } catch {} setTimeout(() => window.showBuddySub?.(k)); }
-  if (asked === 'update') setTimeout(() => window.showSet?.('about'));
+  if (asked === 'update') setTimeout(() => window.openFold?.('updates'));
 }
 document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
 api.onTab(showTab);
@@ -212,43 +212,56 @@ async function loadSettings() {
   const r = await api.invoke('config'); cfg = r.config; data.cfgSecrets = r.secretsSet;
   paintConns();
   $('#ui-banners').checked = cfg.ui?.banners !== false; $('#ui-calm').checked = !!cfg.ui?.calm; $('#ui-text').value = cfg.ui?.textSize || 'normal'; $('#ui-font').value = cfg.ui?.font || 'game'; $('#ui-popover').checked = cfg.ui?.trayPopover !== false;
-  const cfgRow = ([k, l]) => `<label>${l}</label><input data-cfg="${k}" value="${esc(k.split('.').reduce((o, p) => o?.[p], cfg) ?? '')}">`;
-  $('#addrs').innerHTML = [
-    ['publicUrl', 'Friend URL'], ['duckdnsHost', 'DuckDNS host'], ['jellyfin.base', 'Jellyfin address'], ['jellyseerr.base', 'Jellyseerr address'],
-    ['sonarr.base', 'Sonarr address'], ['radarr.base', 'Radarr address'], ['qbittorrent.base', 'qBittorrent Web UI (optional)'], ['qbittorrent.user', 'qBittorrent user'], ['twitch.login', 'Twitch channel']
-  ].map(cfgRow).join('');
-  $('#general').innerHTML = [
-    ['disk.warnGB', 'Warn when free GB under'], ['wellness.bedtimeHour', 'Bedtime nudge after (hour, 0-4)'], ['iron.choresReminderHour', 'Daily chores reminder (hour, 0-23)'],
-    ['wellness.breakMinutes', 'Break reminder (minutes)'], ['wellness.waterMinutes', 'Water reminder (minutes)'], ['discord.quietDays', 'Quiet server nudge after (days)']
-  ].map(cfgRow).join('');
-  const ah = cfg.autoHeal;
-  $('#autoheal').innerHTML = `<label>Restart things that stay down</label><input type="checkbox" id="ah-on" ${ah.enabled ? 'checked' : ''} style="flex:none;width:auto">
-    <label>After (minutes down)</label><input id="ah-after" value="${ah.afterMinutes}"><label>Then wait before trying again (minutes)</label><input id="ah-cool" value="${ah.cooldownMinutes}">
-    <div class="muted" style="grid-column:1/-1;font-size:12px">Burrow Buddy only auto-restarts when your internet is up, and never touches ${esc(ah.skip.join(', '))}.</div>`;
-  const q = cfg.quietHours;
-  $('#quiet').innerHTML = `<label>Enabled</label><input type="checkbox" data-q="enabled" ${q.enabled ? 'checked' : ''} style="flex:none;width:auto">
-    <label>From (hour, 0-23)</label><input data-q="start" value="${q.start}"><label>Until</label><input data-q="end" value="${q.end}">
-    <label>Still alert on outages</label><input type="checkbox" data-q="allowOutages" ${q.allowOutages ? 'checked' : ''} style="flex:none;width:auto">`;
+  // [setting, label, least, most]: numbers have a range, the rest is text or a tick
+  const cfgRow = ([k, l, min, max]) => { const v = cfgVal(k), num = min != null; return `<label>${l}</label>${typeof v === 'boolean'
+    ? `<input type="checkbox" data-cfg="${k}" aria-label="${l}" ${v ? 'checked' : ''} style="flex:none;width:auto">`
+    : `<input data-cfg="${k}" aria-label="${l}" value="${esc(v ?? '')}" ${num ? `type="number" required min="${min}" ${max != null ? `max="${max}"` : ''}` : ''}>`}`; };
+  const form = (id, rows) => { $(id).innerHTML = rows.map(cfgRow).join(''); };
+  form('#addrs', [['publicUrl', 'Friend URL'], ['duckdnsHost', 'DuckDNS host']]);
+  form('#twitchcfg', [['twitch.login', 'Twitch channel']]);
+  form('#general', [
+    ['disk.warnGB', 'Warn when free GB under', 0], ['wellness.bedtimeHour', 'Bedtime nudge after (hour, 0-4)', 0, 4], ['iron.choresReminderHour', 'Daily chores reminder (hour, 0-23)', 0, 23],
+    ['wellness.breakMinutes', 'Break reminder (minutes)', 0], ['wellness.waterMinutes', 'Water reminder (minutes)', 0], ['discord.quietDays', 'Quiet server nudge after (days)', 0]
+  ]);
+  form('#autoheal', [['autoHeal.enabled', 'Restart things that stay down'], ['autoHeal.afterMinutes', 'After (minutes down)', 1], ['autoHeal.cooldownMinutes', 'Then wait before trying again (minutes)', 1]]);
+  $('#autoheal').insertAdjacentHTML('beforeend', `<div class="muted" style="grid-column:1/-1;font-size:12px">Burrow Buddy only auto-restarts when your internet is up, and never touches ${esc(cfg.autoHeal.skip.join(', '))}.</div>`);
+  form('#quiet', [['quietHours.enabled', 'Enabled'], ['quietHours.start', 'From (hour, 0-23)', 0, 23], ['quietHours.end', 'Until', 0, 23], ['quietHours.allowOutages', 'Still alert on outages']]);
   $('#restarts').innerHTML = cfg.services.map((s, i) => {
     const r = s.restart || {};
-    const val = r.kind === 'cmd' || r.kind === 'exe' ? r.file : r.kind === 'api' ? (r.fallbackExe || '') : '';
     const hint = r.kind === 'api' ? 'Restarts through its API (needs its key). Launch file if it is fully stopped:' : r.kind === 'none' ? 'No restart yet. Add a .cmd/.exe to enable:' : 'Runs:';
-    return `<label>${esc(s.name)}</label><div><div class="muted" style="font-size:12px">${hint}</div><input data-restartcfg="${i}" value="${esc(val)}" placeholder="C:\\path\\to\\launch.cmd"></div>`;
+    return `<label>${esc(s.name)}</label><div><div class="muted" style="font-size:12px">${hint}</div><input data-restartcfg="${i}" value="${esc(restartFile(r))}" aria-label="${esc(s.name)} restart file" placeholder="C:\\path\\to\\launch.cmd"></div>`;
   }).join('');
+  settingStats();
 }
-$('#save-config').addEventListener('click', async () => {
-  const patch = {};
-  const setp = (path, v) => { const ks = path.split('.'); let o = patch; ks.slice(0, -1).forEach(k => o = o[k] = o[k] || {}); o[ks[ks.length - 1]] = v; };
-  document.querySelectorAll('[data-cfg]').forEach(i => { const cur = i.dataset.cfg.split('.').reduce((o, p) => o?.[p], cfg); setp(i.dataset.cfg, typeof cur === 'number' ? Number(i.value) : i.value.trim()); });
-  patch.autoHeal = { enabled: $('#ah-on').checked, afterMinutes: +$('#ah-after').value || 5, cooldownMinutes: +$('#ah-cool').value || 30 };
-  patch.quietHours = { enabled: $('[data-q=enabled]').checked, start: +$('[data-q=start]').value, end: +$('[data-q=end]').value, allowOutages: $('[data-q=allowOutages]').checked };
-  patch.services = cfg.services.map((s, i) => {
-    const v = $(`[data-restartcfg="${i}"]`).value.trim(); const r = { ...(s.restart || {}) };
-    if (r.kind === 'api') r.fallbackExe = v; else if (r.kind === 'cmd' || r.kind === 'exe') r.file = v; else if (v) { r.kind = /\.exe$/i.test(v) ? 'exe' : 'cmd'; r.file = v; r.image = /\.exe$/i.test(v) ? v.split('\\').pop() : undefined; }
-    return { ...s, restart: r };
-  });
-  patch.ui = { banners: $('#ui-banners').checked, calm: $('#ui-calm').checked, textSize: $('#ui-text').value, font: $('#ui-font').value, trayPopover: $('#ui-popover').checked };
-  await api.invoke('saveConfig', patch); applyUi(patch.ui); cfg = { ...cfg, ui: patch.ui }; $('#config-note').textContent = 'Saved ✓'; setTimeout(() => $('#config-note').textContent = '', 3000);
+const restartFile = (r) => (r.kind === 'cmd' || r.kind === 'exe' ? r.file : r.kind === 'api' ? r.fallbackExe : '') || '';
+// The states on the folded panels that come straight from the settings; the other panels set their own where they paint.
+function settingStats() {
+  if (!cfg) return;
+  const hour = (h) => `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}`, q = cfg.quietHours, br = cfg.wellness?.breakMinutes;
+  foldStat('tray', cfg.ui?.trayPopover !== false ? 'Small window' : 'Full panel');
+  foldStat('text', $('#ui-text').selectedOptions[0]?.text);
+  foldStat('pages', ['#sp-on-ig', '#sp-on-bd', '#ui-banners'].every(x => $(x).checked) ? 'All shown' : 'Some hidden');
+  foldStat('quiet', q.enabled ? `${hour(q.start)} to ${hour(q.end)}` : 'Off');
+  foldStat('reminders', br ? `Break every ${br} minutes` : '');
+  foldStat('restarts', cfg.autoHeal.enabled ? 'Auto-heal on' : 'Auto-heal off', cfg.autoHeal.enabled ? 'ok' : '');
+}
+// Everything but keys saves as you change it. A number that makes no sense goes back to what it was.
+$('#tab-settings').addEventListener('change', async (e) => {
+  const i = e.target, path = i.dataset.cfg; let patch;
+  if (path) {
+    if (!i.validity.valid) { i.value = cfgVal(path) ?? ''; toast(`That needs to be a number${i.max ? ` from ${i.min} to ${i.max}` : ` of ${i.min} or more`}.`); return; }
+    patch = cfgPatch(path, i.type === 'checkbox' ? i.checked : i.type === 'number' ? +i.value : i.value.trim());
+  } else if (i.dataset.restartcfg) {
+    const v = i.value.trim(), n = +i.dataset.restartcfg;
+    patch = { services: cfg.services.map((s, k) => {
+      if (k !== n) return s; const r = { ...(s.restart || {}) };
+      if (r.kind === 'api') r.fallbackExe = v; else if (r.kind === 'cmd' || r.kind === 'exe') r.file = v; else if (v) { r.kind = /\.exe$/i.test(v) ? 'exe' : 'cmd'; r.file = v; r.image = /\.exe$/i.test(v) ? v.split('\\').pop() : undefined; }
+      return { ...s, restart: r };
+    }) };
+  } else { settingStats(); return; } // Spaces save themselves (spaces.js)
+  try { await api.invoke('saveConfig', patch); cfg = (await api.invoke('config')).config; } catch { toast('That didn\'t save. Try again.'); return; }
+  if (path?.startsWith('ui.')) applyUi(cfg.ui);
+  settingStats(); foldSaved(i);
 });
 
 api.invoke('config').then(r => { applyUi(r.config.ui); HATS = r.hats; GLASSES = r.glasses; data.cfgSecrets = r.secretsSet; renderLocked(r.locked); setMode(r.mode); renderWear(); });
@@ -1233,83 +1246,86 @@ R.update = (u) => {
   box.classList.toggle('upd-ready', !!avail);
   box.innerHTML = `<div class="upd-head"><div><b>${u.state === 'available' ? `Version ${esc(L.version)} is ready` : u.state === 'uptodate' ? 'Up to date' : u.state === 'downloading' ? 'Downloading…' : u.state === 'installing' ? 'Installing…' : 'Updates'}</b>
       <div class="muted small">${avail ? `Found on GitHub${u.checkedAt ? ` ${ago(u.checkedAt)}` : ''}. Burrow Buddy restarts once to install it. You have ${esc(u.current || '?')}.` : `You have ${esc(u.current || '?')}${u.checkedAt ? ` · checked ${ago(u.checkedAt)}` : ''}`}</div></div>
-      <div class="row" style="margin:0">${avail ? `<button class="small" id="upd-install">Install and restart</button>` : ''}<button class="small ghost" id="upd-check" ${u.state === 'checking' || u.state === 'downloading' ? 'disabled' : ''}>Check now</button></div></div>
-    ${u.msg ? `<div class="${u.state === 'error' ? 'warnline' : 'muted'}">${esc(u.msg)}${u.state === 'nokey' ? ' <a class="lnk" data-setgo="conn">Open Connections</a>' : ''}</div>` : ''}
+      <div class="row" style="margin:0">${avail ? `<button class="small" id="upd-install">Install and restart</button>` : ''}</div></div>
+    ${u.msg ? `<div class="${u.state === 'error' ? 'warnline' : 'muted'}">${esc(u.msg)}</div>` : ''}
     ${u.progress != null && u.state === 'downloading' ? bar(u.progress) : ''}
     ${L && (u.state === 'available' || u.state === 'downloading') && L.notes ? `<details open><summary>What's new in ${esc(L.version)}</summary><div class="upd-notes">${esc(L.notes.replace(/\bSHA-?256:?\s*[a-f0-9]{64}/ig, '').trim()).replace(/\n/g, '<br>')}</div></details>` : ''}`;
+  const go = $('#upd-go'), busy = ['checking', 'downloading', 'installing'].includes(u.state);
+  go.disabled = busy; go.classList.toggle('ghost', !avail || busy);
+  go.textContent = u.state === 'checking' ? 'Checking…' : u.state === 'downloading' ? `Downloading ${u.progress ?? 0}%` : u.state === 'installing' ? 'Installing…' : avail ? `Install ${L.version}` : 'Check for updates';
+  foldStat('updates', avail ? `${L.version} is ready` : { uptodate: 'Up to date', error: 'Couldn\'t check', nokey: 'Needs a token', downloading: 'Downloading…', installing: 'Installing…' }[u.state] || (u.state === 'checking' ? 'Checking…' : u.current), u.state === 'uptodate' ? 'ok' : u.state === 'error' && !avail ? 'bad' : '');
   const n = $('#nav-set-dot'); if (n) n.classList.toggle('hidden', u.state !== 'available');
 };
 document.addEventListener('click', async (e) => {
-  if (e.target.closest('#upd-check')) { R.update({ ...(data.update || {}), state: 'checking', msg: 'Checking GitHub…' }); R.update(await api.invoke('update', { op: 'check' })); }
-  if (e.target.closest('#upd-install')) {
+  const go = e.target.closest('#upd-go');
+  if (go?.classList.contains('ghost')) {
+    R.update({ ...(data.update || {}), state: 'checking', msg: 'Checking GitHub…' });
+    const u = await api.invoke('update', { op: 'check' }); R.update(u); toast(u.state === 'available' ? `Version ${u.latest.version} is ready.` : u.state === 'uptodate' ? 'You have the newest version.' : u.msg || 'Couldn\'t check.');
+  } else if (go || e.target.closest('#upd-install')) {
     const L = data.update?.latest; const ok = await confirmSheet({ where: 'GitHub · app releases', title: `Install ${L.version}?`, body: `<p>Burrow Buddy downloads the installer (${Math.round((L.asset?.size || 0) / 1e6)} MB), checks its SHA-256, then closes and reopens on the new version. Settings and keys stay.</p>`, button: 'Install' });
     if (ok) { const r = await api.invoke('update', { op: 'install' }); if (!r.ok) toast(r.msg); }
   }
-  const s = e.target.closest('[data-setgo]'); if (s) { showTab('settings'); showSet(s.dataset.setgo); }
 });
 api.invoke('update').then(R.update);
 
-// ---------- U4: Settings side menu, Connections, Appearance ----------
+// ---------- U4: Settings tabs, Connections, Appearance (panels fold: settings-fold.js) ----------
 function applyUi(ui = {}) {
   document.body.classList.toggle('nobanners', ui.banners === false);
   document.body.classList.toggle('calm', !!ui.calm);
   const f = ui.font || 'game'; document.body.classList.toggle('osrs', f !== 'off'); document.body.classList.toggle('osrs-fe', f === 'game'); document.body.classList.toggle('osrs-all', f === 'all');
   document.body.classList.remove('text-small', 'text-large'); if (ui.textSize && ui.textSize !== 'normal') document.body.classList.add(`text-${ui.textSize}`);
 }
+const SET_ALIAS = { account: 'osrs', links: 'general', about: 'general' }; // the names tabs had before the clean-up
 function showSet(k) {
-  document.querySelectorAll('.setmenu button').forEach(b => b.classList.toggle('on', b.dataset.set === k));
+  k = SET_ALIAS[k] || k; let btn = document.querySelector(`.setmenu [data-set="${k}"]`);
+  if (!btn || (btn.dataset.owner != null && document.body.classList.contains('friend'))) { k = 'general'; btn = document.querySelector('.setmenu [data-set="general"]'); }
+  clearSetFind();
+  document.querySelectorAll('.setmenu button').forEach(b => b.classList.toggle('on', b === btn));
   document.querySelectorAll('.setsec').forEach(x => x.classList.toggle('on', x.id === `set-${k}`));
-  $('#savebar').classList.toggle('hidden', k === 'conn' || k === 'about' || k === 'account' || k === 'links' || k === 'hub');
-  if (k === 'hub') setTimeout(() => window.onHubSettings?.());
-  if (k === 'links') setTimeout(() => window.onLinksSettings?.());
   if (k === 'appearance') setTimeout(() => window.onCharSettings?.());
-  if (k === 'about') api.invoke('update').then(R.update);
-  if (k === 'about') api.invoke('appInfo').then(a => window.onAbout?.(a));
+  if (k === 'general') { setTimeout(() => window.onLinksSettings?.()); api.invoke('update').then(R.update); api.invoke('appInfo').then(a => window.onAbout?.(a)); }
+  settingStats();
 }
 document.querySelectorAll('.setmenu button').forEach(b => b.addEventListener('click', () => showSet(b.dataset.set)));
-$('#conn-all-top').addEventListener('click', async (e) => { const t = e.currentTarget; showSet('conn'); t.disabled = true; t.textContent = 'Testing…'; try { connStat = { ...connStat, ...await api.invoke('connTestAll') }; paintConns(); } finally { t.disabled = false; t.textContent = 'Test everything'; } });
-showSet('conn');
 
-// One row per integration. kind: secret (encrypted key), cfg (a plain setting), soon (not built yet).
-const CONN_GROUPS = [
-  ['The Burrow', [
-    ['jellyfin', 'Jellyfin', 'secret', 'Dashboard → API Keys → +.'],
-    ['jellyseerr', 'Jellyseerr', 'secret', 'Settings → General → API Key.'],
-    ['sonarr', 'Sonarr', 'secret', 'Settings → General → API Key.'],
-    ['radarr', 'Radarr', 'secret', 'Settings → General → API Key.'],
-    ['prowlarr', 'Prowlarr', 'secret', 'Settings → General → API Key.'],
-    ['bazarr', 'Bazarr', 'secret', 'Settings → General → API Key.'],
-    ['qbittorrent', 'qBittorrent', 'secret', 'Your Web UI password. The Web UI address goes under Your addresses below.'],
-    ['uptimerobot', 'UptimeRobot (optional)', 'secret', 'uptimerobot.com → add an HTTPS monitor for your friend URL → My Settings → API Settings → Read-only API key. Shows what friends see from outside.']]],
-  ['Discord', [
-    ['discord', 'Burrow Buddy bot', 'secret', 'discord.com/developers → New Application → Bot → Reset Token. Turn on all 3 Privileged Gateway Intents. Invite with permissions 66560 (view channels and read history only). Restart Burrow Buddy after changing it.'],
-    ['butlerWebhook', 'burrow butler webhook', 'secret', 'Server Settings → Integrations → Webhooks → burrow butler → Copy Webhook URL. Its channel must be #get-roles. Only used when you confirm a post.'],
-    ['rulesWebhook', '#rules-and-access webhook', 'secret', 'Server Settings → Integrations → Webhooks → New Webhook, channel #rules-and-access, Copy Webhook URL. Only used when you confirm a post.'],
-    ['achievementsWebhook', '#achievements webhook', 'secret', 'Same steps, channel #achievements. Only used when you press Share on a Moment.'],
-    ['announceWebhook', '#announcements webhook', 'secret', 'Same steps, channel #announcements. Used by the Announcement and Giveaway composers on Clan > Events, only when you press Post.'],
-    ['eventsWebhook', '#events webhook', 'secret', 'Same steps, channel #events. Used by the Event composer on Clan > Events, only when you press Post.'],
-    ['pvmWebhook', '#pvm webhook', 'secret', 'Same steps, channel #pvm. Used for the weekly BOTW announcement when you press Post.'],
-    ['skillingWebhook', '#skilling webhook', 'secret', 'Same steps, channel #skilling. Used for the weekly SOTW announcement when you press Post.']]],
-  ['Notion', [
-    ['notion', 'Discord Hub sync', 'secret', 'notion.so/profile/integrations → New integration (Internal) → copy the secret. Then on the Discord Hub page: ••• → Connections → add it.']]],
-  ['OSRS', [
-    ['wom', 'Wise Old Man', 'cfg:owner.rsn', 'Your RSN. Burrow Buddy reads your levels and gains from Wise Old Man.'],
-    ['temple', 'TempleOSRS', 'auto', 'Collection log by category, plus Temple\'s EHP and EHB. Uses your RSN. Sync it in game with the TempleOSRS plugin.'],
-    ['runelite', 'RuneLite folder', 'cfg:paths.runelite', 'Read only. Farm and birdhouse timers from Time Tracking, and new screenshots become Moments.'],
-    ['womCode', 'WOM group verification code', 'secret', 'The code you got when the clan group was made on Wise Old Man. Lets Burrow Buddy create the weekly competitions. Only used when you press Run next week.']]],
-  ['This PC', [
-    ['githubToken', 'Updates (GitHub token)', 'secret', 'Optional: updates work without one. A token only raises GitHub\'s rate limit. github.com → Settings → Developer settings → Fine-grained tokens → Generate, Public repositories (read-only).'],
-    ['ntfy', 'Phone alerts (ntfy)', 'secret', 'Install the free ntfy app, subscribe to a long random topic only you know, and paste the same name here. Test sends a real alert.'],
-    ['twitchClientId', 'Twitch client ID', 'secret', 'dev.twitch.tv/console → Register Your Application → Client ID.'],
-    ['twitchSecret', 'Twitch client secret', 'secret', 'Same app → New Secret.'],
-    ['backups', 'Backups folder', 'cfg:paths.backups', 'Where your nightly settings backups land.'],
-    ['project', 'Project folder', 'cfg:paths.project', 'Saves here count toward your project streak.'],
-    ['wishlist', 'Wishlist file', 'cfg:paths.wishlist', 'server stuff.txt, for the wishlist on The Burrow.']]]
+// One row per integration, painted into every [data-conns] list that names it. kind: secret (encrypted key), cfg (a plain setting), auto.
+const CONNS = [
+  ['jellyfin', 'Jellyfin', 'secret', 'Dashboard → API Keys → +.'],
+  ['jellyseerr', 'Jellyseerr', 'secret', 'Settings → General → API Key.'],
+  ['sonarr', 'Sonarr', 'secret', 'Settings → General → API Key.'],
+  ['radarr', 'Radarr', 'secret', 'Settings → General → API Key.'],
+  ['prowlarr', 'Prowlarr', 'secret', 'Settings → General → API Key.'],
+  ['bazarr', 'Bazarr', 'secret', 'Settings → General → API Key.'],
+  ['qbittorrent', 'qBittorrent', 'secret', 'Your Web UI address, user name and password.'],
+  ['uptimerobot', 'UptimeRobot (optional)', 'secret', 'uptimerobot.com → add an HTTPS monitor for your friend URL → My Settings → API Settings → Read-only API key. Shows what friends see from outside.'],
+  ['discord', 'Burrow Buddy bot', 'secret', 'discord.com/developers → New Application → Bot → Reset Token. Turn on all 3 Privileged Gateway Intents. Invite with permissions 66560 (view channels and read history only). Restart Burrow Buddy after changing it.'],
+  ['butlerWebhook', 'burrow butler webhook', 'secret', 'Server Settings → Integrations → Webhooks → burrow butler → Copy Webhook URL. Its channel must be #get-roles. Only used when you confirm a post.'],
+  ['rulesWebhook', '#rules-and-access webhook', 'secret', 'Server Settings → Integrations → Webhooks → New Webhook, channel #rules-and-access, Copy Webhook URL. Only used when you confirm a post.'],
+  ['achievementsWebhook', '#achievements webhook', 'secret', 'Same steps, channel #achievements. Only used when you press Share on a Moment.'],
+  ['announceWebhook', '#announcements webhook', 'secret', 'Same steps, channel #announcements. Used by the Announcement and Giveaway composers on Clan > Events, only when you press Post.'],
+  ['eventsWebhook', '#events webhook', 'secret', 'Same steps, channel #events. Used by the Event composer on Clan > Events, only when you press Post.'],
+  ['pvmWebhook', '#pvm webhook', 'secret', 'Same steps, channel #pvm. Used for the weekly BOTW announcement when you press Post.'],
+  ['skillingWebhook', '#skilling webhook', 'secret', 'Same steps, channel #skilling. Used for the weekly SOTW announcement when you press Post.'],
+  ['notion', 'Discord Hub sync', 'secret', 'notion.so/profile/integrations → New integration (Internal) → copy the secret. Then on the Discord Hub page: ••• → Connections → add it.'],
+  ['wom', 'Wise Old Man', 'cfg:owner.rsn', 'Your RSN. Burrow Buddy reads your levels and gains from Wise Old Man.'],
+  ['temple', 'TempleOSRS', 'auto', 'Collection log by category, plus Temple\'s EHP and EHB. Uses your RSN. Sync it in game with the TempleOSRS plugin.'],
+  ['runelite', 'RuneLite folder', 'cfg:paths.runelite', 'Read only. Farm and birdhouse timers from Time Tracking, and new screenshots become Moments.'],
+  ['womCode', 'WOM group verification code', 'secret', 'The code you got when the clan group was made on Wise Old Man. Lets Burrow Buddy create the weekly competitions. Only used when you press Run next week.'],
+  ['githubToken', 'Updates (GitHub token)', 'secret', 'Optional: updates work without one. A token only raises GitHub\'s rate limit. github.com → Settings → Developer settings → Fine-grained tokens → Generate, Public repositories (read-only).'],
+  ['ntfy', 'Phone alerts (ntfy)', 'secret', 'Install the free ntfy app, subscribe to a long random topic only you know, and paste the same name here. Test sends a real alert.'],
+  ['twitchClientId', 'Twitch client ID', 'secret', 'dev.twitch.tv/console → Register Your Application → Client ID.'],
+  ['twitchSecret', 'Twitch client secret', 'secret', 'Same app → New Secret.'],
+  ['backups', 'Backups folder', 'cfg:paths.backups', 'Where your nightly settings backups land.'],
+  ['project', 'Project folder', 'cfg:paths.project', 'Saves here count toward your project streak.'],
+  ['wishlist', 'Wishlist file', 'cfg:paths.wishlist', 'server stuff.txt, for the wishlist on The Burrow.']
 ];
+// the address that goes with a key, on the same row
+const CONN_ADDR = { jellyfin: [['jellyfin.base', 'Address']], jellyseerr: [['jellyseerr.base', 'Address']], sonarr: [['sonarr.base', 'Address']], radarr: [['radarr.base', 'Address']],
+  qbittorrent: [['qbittorrent.base', 'Address'], ['qbittorrent.user', 'User']] };
 let connStat = {};
 const cfgVal = (path) => path.split('.').reduce((o, p) => o?.[p], cfg);
+const cfgPatch = (path, v) => path.split('.').reduceRight((o, k) => ({ [k]: o }), v);
 function connState(id, kind) {
-  if (kind === 'soon') return { cls: 'idle', text: 'Not built yet' };
   const st = connStat[id], set = kind === 'auto' ? !!cfgVal('owner.rsn') : kind === 'secret' ? (data.cfgSecrets || []).includes(id) : !!cfgVal(kind.slice(4));
   if (!set) return { cls: 'idle', text: 'Not set up' };
   if (!st) return { cls: 'idle', text: 'Saved, not tested yet' };
@@ -1317,37 +1333,53 @@ function connState(id, kind) {
   if (st.notSet) return { cls: 'idle', text: st.msg };
   return { cls: 'bad', text: `${st.msg}${st.lastOk ? ` · last worked ${ago(st.lastOk)}` : ''}` };
 }
+function connRow(id) {
+  const [, name, kind, help] = CONNS.find(c => c[0] === id), addr = CONN_ADDR[id] || [];
+  const named = (t, input) => (addr.length ? `<label class="adr"><span>${t}</span>${input}</label>` : input);
+  const field = kind === 'auto' ? '' : kind === 'secret' ? `<input type="password" data-connsecret="${id}" autocomplete="off" aria-label="${esc(name)}">` : `<input data-conncfg="${kind.slice(4)}" aria-label="${esc(name)}" placeholder="${esc(name)}">`;
+  return `<div class="conn" data-conn="${id}"><span class="sdot"></span><div class="conn-name"><b>${esc(name)}</b><span class="conn-st"></span></div>
+    <div class="conn-field">${addr.map(([k, t]) => named(t, `<input data-cfg="${k}">`)).join('')}${field && named(addr.length > 1 ? 'Password' : 'Key', field)}<div class="conn-help">${esc(help)}</div></div>
+    <div class="conn-btns"><button class="small hidden" data-connsave="${id}">Save &amp; test</button><button class="small ghost" data-conntest="${id}">Test</button></div></div>`;
+}
+// Rows are made once and then only updated, so a repaint never empties a box you are typing in.
 function paintConns() {
-  if (!cfg || !$('#conns')) return;
-  const owner = !document.body.classList.contains('friend');
-  const groups = CONN_GROUPS.filter(([g]) => owner || g === 'OSRS' || g === 'This PC');
-  let ok = 0, bad = 0, idle = 0;
-  $('#conns').innerHTML = groups.map(([g, rows]) => `<section class="card conngroup"><div class="conngroup-h">${esc(g)}</div>${rows.filter(([id]) => owner || !['ntfy', 'twitchClientId', 'twitchSecret', 'backups'].includes(id)).map(([id, name, kind, help]) => {
-    const st = connState(id, kind); if (kind !== 'soon') { if (st.cls === 'ok') ok++; else if (st.cls === 'bad') bad++; else idle++; }
-    const field = kind === 'soon' || kind === 'auto' ? '' : kind === 'secret'
-      ? `<input type="password" data-connsecret="${id}" autocomplete="off" placeholder="${(data.cfgSecrets || []).includes(id) ? '•••••• saved. Type to replace, or CLEAR to remove' : 'Paste it here'}">`
-      : `<input data-conncfg="${kind.slice(4)}" value="${esc(cfgVal(kind.slice(4)) ?? '')}" placeholder="${esc(name)}">`;
-    return `<div class="conn" data-conn="${id}"><span class="sdot ${st.cls}"></span><div class="conn-name"><b>${esc(name)}</b><span class="conn-st ${st.cls}">${esc(st.text)}</span></div>
-      <div class="conn-field">${field}<div class="conn-help">${esc(help)}</div></div>
-      <div class="conn-btns">${kind === 'soon' ? '' : `<button class="small hidden" data-connsave="${id}">Save &amp; test</button><button class="small ghost" data-conntest="${id}">Test</button>`}</div></div>`;
-  }).join('')}</section>`).join('');
-  $('#conn-sum').textContent = `${ok} working · ${bad} with a problem · ${idle} not set up`;
+  if (!cfg) return;
+  let ok = 0, bad = 0;
+  document.querySelectorAll('[data-conns]').forEach(host => {
+    if (!host.firstElementChild) host.innerHTML = host.dataset.conns.split(' ').map(connRow).join('');
+    const n = { ok: 0, bad: 0, idle: 0, saved: 0 };
+    for (const row of host.children) {
+      const id = row.dataset.conn, kind = CONNS.find(c => c[0] === id)[2], st = connState(id, kind), typing = !row.querySelector('[data-connsave]').classList.contains('hidden');
+      n[st.text.startsWith('Saved') ? 'saved' : st.cls]++;
+      row.querySelector('.sdot').className = `sdot ${st.cls}`;
+      const t = row.querySelector('.conn-st'); t.className = `conn-st ${st.cls}`; t.textContent = st.text;
+      row.querySelectorAll('input').forEach(i => {
+        if (i.dataset.connsecret) i.placeholder = (data.cfgSecrets || []).includes(id) ? '•••••• saved. Type to replace, or CLEAR to remove' : 'Paste it here';
+        else if (i !== document.activeElement && !(i.dataset.conncfg && typing)) i.value = cfgVal(i.dataset.cfg || i.dataset.conncfg) ?? '';
+      });
+    }
+    ok += n.ok; bad += n.bad;
+    if (host.dataset.stat == null) return;
+    foldStat(host.closest('[data-fold]').dataset.fold, n.bad ? `${n.ok} of ${n.ok + n.bad} working` : n.saved ? 'Not tested yet' : n.ok ? (n.ok > 1 ? 'All working' : 'Working') : 'Not set up', n.bad ? 'bad' : n.ok && !n.saved ? 'ok' : '');
+  });
+  $('#conn-sum').textContent = `${bad ? `${bad} connection${bad > 1 ? 's have' : ' has'} a problem.` : ok ? 'Everything you tested works.' : 'Nothing tested yet.'} Keys are locked with Windows and never shown again.`;
 }
 async function testConn(id) {
-  const row = document.querySelector(`[data-conn="${id}"]`); row?.querySelector('.conn-st')?.replaceChildren(document.createTextNode('Testing…'));
+  const t = document.querySelector(`[data-conn="${id}"] .conn-st`); if (t) t.textContent = 'Testing…';
   connStat[id] = await api.invoke('connTest', id); paintConns();
 }
 document.addEventListener('input', (e) => { const i = e.target.closest('[data-connsecret],[data-conncfg]'); if (i) i.closest('.conn').querySelector('[data-connsave]')?.classList.remove('hidden'); });
 document.addEventListener('click', async (e) => {
   const t = e.target.closest('[data-conntest],[data-connsave],#conn-all'); if (!t) return;
-  if (t.id === 'conn-all') { t.disabled = true; t.textContent = 'Testing…'; connStat = { ...connStat, ...await api.invoke('connTestAll') }; t.disabled = false; t.textContent = 'Test everything'; paintConns(); return; }
+  if (t.id === 'conn-all') { t.disabled = true; t.textContent = 'Testing…'; try { connStat = { ...connStat, ...await api.invoke('connTestAll') }; } finally { t.disabled = false; t.textContent = 'Test everything'; paintConns(); } return; }
   if (t.dataset.conntest) return testConn(t.dataset.conntest);
   const id = t.dataset.connsave, row = t.closest('.conn'), sec = row.querySelector('[data-connsecret]'), c = row.querySelector('[data-conncfg]');
-  if (sec) { const v = sec.value.trim(); if (!v) return; const r = await api.invoke('saveSecrets', { [id]: v === 'CLEAR' ? null : v }); data.cfgSecrets = r.secretsSet; if (v === 'CLEAR') { delete connStat[id]; paintConns(); return; } }
-  if (c) { const patch = {}, ks = c.dataset.conncfg.split('.'); let o = patch; ks.slice(0, -1).forEach(k => o = o[k] = {}); o[ks[ks.length - 1]] = c.value.trim(); await api.invoke('saveConfig', patch); cfg = (await api.invoke('config')).config; }
+  if (sec) { const v = sec.value.trim(); if (!v) return; const r = await api.invoke('saveSecrets', { [id]: v === 'CLEAR' ? null : v }); data.cfgSecrets = r.secretsSet; sec.value = ''; t.classList.add('hidden'); if (v === 'CLEAR') { delete connStat[id]; paintConns(); return; } }
+  if (c) { await api.invoke('saveConfig', cfgPatch(c.dataset.conncfg, c.value.trim())); cfg = (await api.invoke('config')).config; t.classList.add('hidden'); }
   testConn(id);
 });
 api.invoke('connStatus').then(s => { connStat = s || {}; paintConns(); });
+showSet('general');
 let connAuto = false;
 document.querySelector('nav [data-tab="settings"]').addEventListener('click', () => {
   if (connAuto) return; connAuto = true;
@@ -1374,8 +1406,8 @@ function paletteCommands(q) {
   [['overview', 'Overview'], ['ranks', 'Ranks'], ['events', 'Events'], ['members', 'Members'], ...(owner ? [['server', 'Server']] : [])].forEach(([k, l]) => go(l, 'Clan', () => { showTab('clan'); showClanSub(k); }, k === 'events' ? 'botw sotw bingo' : k === 'server' ? 'rules bots carl mod automod channels' : k === 'ranks' ? 'promotion discord' : ''));
   [['overview', 'Overview'], ['goals', 'Goals'], ['skills', 'Skills'], ['bosses', 'Bosses'], ['clog', 'Collection log'], ['progress', 'Progress']].forEach(([k, l]) => go(l, $('#nav-iron').textContent, () => { showTab('iron'); showIronSub(k); }, k === 'progress' ? 'gains quests diaries' : k === 'goals' ? 'add a goal' : ''));
   [['overview', 'Overview'], ['skills', 'Skills'], ['gear', 'Equipment'], ['outfits', 'Outfits'], ['clog', 'Collection log'], ['pets', 'Pets'], ['loot', 'Loot'], ['make', 'Make your character'], ['desktop', 'Desktop']].forEach(([k, l]) => go(l, 'Buddy', () => { showTab('buddy'); window.showBuddySub?.(k); }, k === 'loot' ? 'clue casket open' : k === 'gear' ? 'dress wear' : k === 'desktop' ? 'mascot size look' : k === 'make' ? 'creator hair' : ''));
-  go('Setup again', 'Settings', () => { showTab('settings'); showSet('about'); setTimeout(() => $('#welcome-again')?.click(), 50); }, 'welcome first run');
-  [['conn', 'Connections'], ['account', 'Account'], ['alerts', 'Alerts'], ['appearance', 'Appearance'], ['about', 'About']].forEach(([k, l]) => go(l, 'Settings', () => { showTab('settings'); showSet(k); }, k === 'conn' ? 'keys tokens webhook notion test address' : k === 'account' ? 'rsn name ironman wise old man' : k === 'alerts' ? 'quiet hours restart auto-heal reminders' : k === 'appearance' ? 'motion banners text' : ''));
+  go('Setup again', 'Settings', () => { showTab('settings'); showSet('general'); setTimeout(() => $('#welcome-again')?.click(), 50); }, 'welcome first run');
+  document.querySelectorAll('.setmenu button').forEach(b => { if (owner || b.dataset.owner == null) go(b.textContent, 'Settings', () => { showTab('settings'); showSet(b.dataset.set); }, [...document.querySelectorAll(`#set-${b.dataset.set} [data-fold]`)].map(p => `${p.dataset.name} ${p.dataset.about}`).join(' ')); });
   go('Show activity', 'Activity', () => openDrawer(), 'feed bell notifications');
   go('Weekly recap', 'Activity', () => showTab('recap'));
   go('Check everything now', 'Action', () => $('#refresh').click(), 'refresh');
@@ -1436,7 +1468,7 @@ function paintSkin() {
   const opt = m => Object.entries(S).filter(([, v]) => v.mode === m).map(([k, v]) => `<option value="${k}">${esc(v.name)}</option>`).join('');
   if (!$('#sk-lt').options.length) { $('#sk-lt').innerHTML = opt('light'); $('#sk-dk').innerHTML = opt('dark'); }
   $('#sk-lt').value = skinSt.lt; $('#sk-dk').value = skinSt.dk; $('#sk-follow').checked = skinSt.follow;
-  $('#sk-pair').classList.toggle('hidden', !skinSt.follow);
+  $('#sk-pair').classList.toggle('hidden', !skinSt.follow); foldStat('skin', S[eff].name);
 }
 R.skin = (st) => { skinSt = st; document.documentElement.dataset.buSkin = BBSkin.drawn(st); paintSkin(); };
 const setSkin = (p) => api.invoke('setSkin', p).then(R.skin);

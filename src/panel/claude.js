@@ -1,4 +1,4 @@
-// 0.23.0 Settings > Connections > Claude (approved MCP mock-up v1, 2026-12-07, with both write tools): a master switch,
+// 0.23.0 Settings > Claude (approved MCP mock-up v1, 2026-12-07, with both write tools): a master switch,
 // setup for Claude Desktop and Claude Code, a switch per tool group, the two write tools (off until X turns them on),
 // what is never shared, and the last 20 questions Claude asked.
 (() => {
@@ -17,9 +17,10 @@
   function paint(v) {
     if (!v || v.ok === false) return;
     const last = v.log?.[0], writes = Object.values(v.write || {}).some(Boolean);
+    foldStat('claude', !v.enabled ? 'Off' : !v.running ? 'Not running' : v.inDesktop ? 'Connected' : 'Ready', !v.enabled ? '' : v.running ? 'ok' : 'bad');
     const st = !v.enabled ? "Off. Claude can't ask Burrow Buddy anything."
       : `<span class="mdot ${v.running ? '' : 'bad'}"></span><b class="${v.running ? 'ok' : 'bad'}">${v.running ? (v.inDesktop ? 'Ready in Claude Desktop' : 'Ready') : 'Not running'}</b>${last ? ` · last question ${esc(when(last.t))}` : ''} · ${writes ? 'can make changes you allow' : 'read-only'}`;
-    box.innerHTML = `<div class="mch"><div style="flex:1"><h3 style="margin:0">Claude <small>ask Claude about your clan, account and servers</small></h3><div class="mst">${st}</div></div>${sw(v.enabled, 'data-mcp="enabled"')}</div>
+    box.innerHTML = `<div class="mch"><div style="flex:1"><div class="mst">${st}</div></div>${sw(v.enabled, 'data-mcp="enabled"')}</div>
       ${(v.asks || []).map(q => `<div class="mask"><div><b>${esc(q.title)}</b><span>${esc(q.message)}</span></div><button class="small" data-mcpans="${esc(q.id)}|1">Allow</button><button class="small ghost" data-mcpans="${esc(q.id)}|0">No</button></div>`).join('')}
       <p class="why" style="margin:10px 0 0">Burrow Buddy answers questions from Claude on this PC only. Nothing opens to the internet, and Claude can only read what the switches below allow.</p>
       <div class="${v.enabled ? '' : 'mdim'}">
