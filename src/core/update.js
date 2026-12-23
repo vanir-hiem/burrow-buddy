@@ -83,11 +83,17 @@ function afterStart() {
   store.set('upd.justInstalled', null);
   if (cmp(app.getVersion(), j.to) >= 0) notify.say('cheer', `Updated to ${app.getVersion()}`, 'Fresh Burrow Buddy, same settings. See Settings → About for what changed.', { category: 'general' });
 }
+// Every installer this app downloaded stayed here. Once an update has run they are never needed again.
+function tidy(dir = path.join(app.getPath('userData'), 'updates')) {
+  if (['downloading', 'installing'].includes(view.state)) return;
+  let names = []; try { names = fs.readdirSync(dir); } catch { return; }
+  for (const f of names) if (/^(Burrow|Bidoof)-Buddy(-Clan)?-Setup-[\w.-]+\.exe(\.bad)?$/i.test(f)) try { fs.unlinkSync(path.join(dir, f)); } catch { /* still in use: next start */ }
+}
 let timer = null;
 function start(cb) {
   onView = cb; view.current = app.getVersion(); afterStart();
-  setTimeout(() => check().catch(() => {}), 30e3);
+  setTimeout(() => { tidy(); check().catch(() => {}); }, 30e3);
   timer = setInterval(() => check().catch(() => {}), 6 * 3600e3);
   return timer;
 }
-module.exports = { start, check, install, view: () => ({ ...view, current: app.getVersion() }), _cmp: cmp };
+module.exports = { start, check, install, view: () => ({ ...view, current: app.getVersion() }), _cmp: cmp, _tidy: tidy };

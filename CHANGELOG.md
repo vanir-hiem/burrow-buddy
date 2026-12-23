@@ -2,6 +2,10 @@
 
 Each release's notes. The release workflow publishes the section that matches the version.
 
+## New in 0.30.1: Old installers are deleted
+
+- **No more leftover installers.** Every update used to leave its installer behind in Burrow Buddy's own updates folder. They're now deleted half a minute after the app starts. Nothing else is touched.
+
 ## New in 0.30.0: One look for everything
 
 - **The shared Burrow look.** The control panel, the tray popover and the phone app now draw their colours, skins and movement from [burrow-ui](https://github.com/vanir-hiem/burrow-ui), the same as the other Burrow apps. All eight skins are still here.
