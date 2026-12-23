@@ -2,6 +2,10 @@
 
 Each release's notes. The release workflow publishes the section that matches the version.
 
+## New in 0.33.1: No more black box
+
+- **The loot beam is see-through.** When he celebrated a big moment, a black box covered his face. The purple beam now rises behind him instead.
+
 ## New in 0.33.0: A sidebar you arrange
 
 - **Drag anything.** Pick up a tab or folder and the others make room. Drop a tab on a folder to file it, or hold it there and the folder opens. Esc puts it back.
