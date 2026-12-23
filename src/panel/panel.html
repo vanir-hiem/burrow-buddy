@@ -1,30 +1,30 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Burrow Buddy</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://cdn.discordapp.com https://image.tmdb.org https://oldschool.runescape.wiki; media-src 'self' data:; style-src 'self' 'unsafe-inline'">
-<link rel="stylesheet" href="../../node_modules/burrow-ui/burrow-ui.css"><link rel="stylesheet" href="../skin-osrs.css"><link rel="stylesheet" href="panel.css"><link rel="stylesheet" href="v17.css"><link rel="stylesheet" href="spaces.css"><link rel="stylesheet" href="spacecard.css"><link rel="stylesheet" href="spacepair.css"><link rel="stylesheet" href="bandcard.css"><link rel="stylesheet" href="intake.css"><link rel="stylesheet" href="claude.css"><link rel="stylesheet" href="adoption.css"><link rel="stylesheet" href="glass.css"><link rel="stylesheet" href="look.css"></head>
+<link rel="stylesheet" href="../../node_modules/burrow-ui/burrow-ui.css"><link rel="stylesheet" href="../skin-osrs.css"><link rel="stylesheet" href="panel.css"><link rel="stylesheet" href="v17.css"><link rel="stylesheet" href="spaces.css"><link rel="stylesheet" href="spacecard.css"><link rel="stylesheet" href="spacepair.css"><link rel="stylesheet" href="bandcard.css"><link rel="stylesheet" href="intake.css"><link rel="stylesheet" href="claude.css"><link rel="stylesheet" href="adoption.css"><link rel="stylesheet" href="glass.css"><link rel="stylesheet" href="look.css"><link rel="stylesheet" href="sidebar.css"></head>
 <body>
 <aside>
-  <button class="brand" id="brand" type="button" title="Today"><img src="../assets/tray/tray32.png" alt=""><div><b>Burrow Buddy</b><small id="brand-sub">Life is good here.</small></div></button>
-  <button class="searchbtn" id="nav-search" type="button" aria-label="Search or run a command">🔍<span>Search or run…</span><kbd>Ctrl K</kbd></button>
+  <button class="brand" id="brand" type="button" title="Today"><img src="../assets/tray/tray32.png" alt=""><div><b>Burrow Buddy</b></div></button>
+  <button class="searchbtn" id="nav-search" type="button" aria-label="Search or run a command"><span>Search or run…</span><kbd>Ctrl K</kbd></button>
+  <!-- data-native: the app draws that page on top of this one -->
   <nav aria-label="Main">
-    <button data-tab="home" class="on"><span class="nico">🏠</span><span class="nlabel">Today</span><span class="ncount hidden" id="nav-count"></span></button>
-    <button data-tab="iron"><span class="nico"><img class="px" id="nav-iron-ico" src="../assets/clan/icons/ironman-helm.png" alt=""></span><span class="nlabel" id="nav-iron">Your account</span></button>
-    <button data-tab="buddy"><span class="nico"><img class="px" src="../assets/fe/beaver.png" alt=""></span><span class="nlabel">Buddy</span><span class="ncount hidden" id="nav-buddy-count" title="Clue scrolls to open"></span></button>
-    <button data-tab="clan"><span class="nico">⚔️</span><span class="nlabel">Clan</span><span class="ncount hidden" id="nav-ccount"></span></button>
-    <button data-tab="burrow" data-owner data-server><span class="nico">🎬</span><span class="nlabel">The Burrow</span><span class="sdot hidden" id="nav-bdot"></span><span class="ncount hidden" id="nav-bcount"></span></button>
-  </nav>
-  <nav class="morenav" aria-label="More"><div class="morelabel">More</div>
-    <button data-tab="recap"><span class="nico">📈</span><span class="nlabel">Recap</span></button>
-    <button data-tab="browser" id="nav-browser"><span class="nico"><img class="px" src="../assets/clan/icons/compass.png" alt=""></span><span class="nlabel">Browser</span></button>
+    <button data-tab="home" class="on"><span class="nlabel">Today</span><span class="ncount hidden" id="nav-count"></span></button>
+    <button data-tab="iron"><span class="nlabel" id="nav-iron">Your account</span></button>
+    <button data-tab="buddy"><span class="nlabel">Buddy</span><span class="ncount quiet hidden" id="nav-buddy-count" title="Clue scrolls to open"></span></button>
+    <button data-tab="clan"><span class="nlabel">Clan</span><span class="ncount sub hidden" id="nav-ccount" title="Clan things to look at"></span></button>
+    <button data-tab="burrow" data-owner data-server><span class="nlabel">The Burrow</span><span class="sdot hidden" id="nav-bdot"></span><span class="ncount hidden" id="nav-bcount"></span></button>
+    <button data-tab="recap"><span class="nlabel">Recap</span></button>
+    <button data-tab="browser" data-native id="nav-browser"><span class="nlabel">Browser</span></button>
   </nav>
   <button class="healthpill hidden" id="nav-health" type="button" data-owner><span class="sdot bad"></span><span id="nav-health-text"></span><small>Fix</small></button>
   <div class="sidefoot">
-    <nav class="navfoot" aria-label="Settings"><button data-tab="settings"><span class="nico">⚙️</span><span class="nlabel">Settings</span><span class="sdot bad hidden" id="nav-set-dot" title="Update ready"></span></button></nav>
-    <button class="bell" id="nav-bell" type="button" title="Activity" aria-label="Activity" data-owner>🔔<span class="ncount hidden" id="bell-count"></span></button>
+    <nav class="navfoot" aria-label="Settings"><button data-tab="settings" title="Settings" aria-label="Settings"><span class="nico"><svg class="fi-ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span><span class="nlabel">Settings</span><span class="sdot bad hidden" id="nav-set-dot" title="Update ready"></span></button></nav>
+    <button class="bell" id="nav-bell" type="button" title="Activity" aria-label="Activity" data-owner><svg class="fi-ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span class="ncount hidden" id="bell-count"></span></button>
+    <button class="navmin" id="nav-min" type="button" title="Hide the sidebar (Ctrl+B)" aria-label="Hide the sidebar"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/><line x1="20" y1="5" x2="20" y2="19"/></svg></button>
   </div>
   <div class="foot" id="foot"></div>
-  <button class="navmin" id="nav-min" type="button" title="Hide the menu labels (Ctrl+B)" aria-label="Collapse the menu"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/><line x1="20" y1="5" x2="20" y2="19"/></svg></button>
 </aside>
+<script src="sidebar.js"></script>
 <main>
   <section id="tab-home" class="tab on">
     <header class="pagehead"><div><span class="eyebrow" id="today-date"></span><h1 id="today-hello">Today</h1><span class="muted" id="today-line"></span></div><div class="row"><button class="small hidden" id="pop-open">Open full panel</button><span class="checked muted"></span><button class="ghost small" id="refresh">Check now</button></div></header>

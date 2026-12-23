@@ -18,6 +18,8 @@
   };
   api.invoke('skin').then(R.skin); // glass.js asked before this wrapper existed
   const set = (o) => api.invoke('setSkin', o).then(R.skin);
+  BBSidebar.onsave = (sidebar) => api.invoke('saveConfig', { ui: { sidebar } }); // localStorage alone can lose the last moves when Windows shuts down
+  api.invoke('config').then((r) => BBSidebar.load(r.config.ui?.sidebar));
   $('#lk-wave').addEventListener('change', e => set({ wave: e.target.checked }));
   $('#lk-ripple').addEventListener('change', e => set({ ripple: e.target.checked }));
   $('#lk-mag').addEventListener('change', e => set({ magnetic: e.target.checked }));
@@ -36,6 +38,6 @@
   const settle = () => { if (wasCalm === calm()) return; wasCalm = calm(); body.classList.toggle('bb-still', wasCalm); move(); };
   settle(); reduce.addEventListener('change', settle);
   new MutationObserver(settle).observe(body, { attributes: true, attributeFilter: ['class'] });
-  BurrowUI.start({ parts: '.card,.tile,.chip,button:not(#brand)', card: '.card,.tile', pull: ':is(aside,main>.tab.on) :is(.card,.tile,.chip,nav button,.sidefoot button,.pagehead button)' });
+  BurrowUI.start({ parts: '.card,.tile,.chip,button:not(#brand),.nfh', card: '.card,.tile', pull: ':is(aside,main>.tab.on) :is(.card,.tile,.chip,.nfh,nav button,.sidefoot button,.pagehead button)' });
   move();
 })();
