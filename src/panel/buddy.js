@@ -269,18 +269,18 @@
   const oldIron = R.iron; R.iron = (v) => { oldIron?.(v); nowCard(); };
   setInterval(nowCard, 60e3);
 
-  // ---------- Clan link (Settings › Connections) and the buddy board (Clan) ----------
+  // ---------- Clan link (Settings › OSRS) and the buddy board (Clan) ----------
   let CLV = null;
   async function clanLink(op) { CLV = await api.invoke('clanLink', op || {}); paintLink(); paintBoard(CLV.board); return CLV; }
   function paintLink() {
     const v = CLV, box = $('#cl-body'); if (!box || !v) return;
     if (v.owner) {
-      $('#cl-sub').textContent = v.serve ? 'on' : 'off';
+      foldStat('clanlink', v.serve ? 'On' : 'Off', v.serve ? 'ok' : '');
       box.innerHTML = `<p class="muted small" style="margin:0 0 8px">Clanmates' Burrow Buddy can level their buddy from your Discord bot, so they don't need a bot of their own. Their app asks this PC for their RuneLite status (and nothing else) with the clan code, through your phone address.</p>
-        <div class="lopt"><div><b>Answer clanmates' apps</b><small>${v.phoneOn ? '' : 'Uses the phone address. Set up Caddy in the Phone card above first. '}Address: ${esc(v.address)}</small></div><label class="sw"><input type="checkbox" id="cl-serve" ${v.serve ? 'checked' : ''}><i></i></label></div>
-        ${v.serve ? `<div class="row"><span class="muted small">Clan code:</span> <code>${esc(v.code || '')}</code><button class="small" id="cl-invite">Copy invite for clanmates</button><button class="small ghost" id="cl-new">New code</button></div><p class="muted small">A new code stops old ones working. Clanmates paste the address and code in their Settings › Connections › Clan link.</p>` : ''}`;
+        <div class="lopt"><div><b>Answer clanmates' apps</b><small>${v.phoneOn ? '' : 'Uses the phone address. Set up Caddy under Connections › Phone first. '}Address: ${esc(v.address)}</small></div><label class="sw"><input type="checkbox" id="cl-serve" ${v.serve ? 'checked' : ''}><i></i></label></div>
+        ${v.serve ? `<div class="row"><span class="muted small">Clan code:</span> <code>${esc(v.code || '')}</code><button class="small" id="cl-invite">Copy invite for clanmates</button><button class="small ghost" id="cl-new">New code</button></div><p class="muted small">A new code stops old ones working. Clanmates paste the address and code in their Settings › OSRS › Clan link.</p>` : ''}`;
     } else {
-      const c = v.client || {}; $('#cl-sub').textContent = c.linked ? (c.ok ? 'linked' : 'not reaching the clan PC') : 'not linked';
+      const c = v.client || {}; foldStat('clanlink', c.linked ? (c.ok ? 'Linked' : 'Not reaching the clan PC') : 'Not linked', c.linked ? (c.ok ? 'ok' : 'bad') : '');
       box.innerHTML = `<p class="muted small" style="margin:0 0 8px">Link to your clan's Burrow Buddy and the clan's bot watches your RuneLite status in Discord for you. Your clan leader has the address and code.</p>
         <div class="form"><label>Clan address</label><input id="cl-url" value="${esc(c.url || '')}" placeholder="https://…"><label>Clan code</label><input id="cl-code" placeholder="${c.linked ? 'saved (type to change)' : 'from your clan leader'}"><label>Your Discord name</label><input id="cl-dc" value="${esc(c.discord || '')}" placeholder="your Discord username"></div>
         <div class="row"><button class="small" id="cl-link">${c.linked ? 'Save and check' : 'Link'}</button>${c.linked ? '<button class="small ghost" id="cl-unlink">Unlink</button>' : ''}<span class="muted small">${c.linked ? (c.ok ? `Last answer ${ago(c.at)}${c.found === false ? ' · the clan bot can\'t find that Discord name' : ''}` : esc(c.msg || '')) : ''}</span></div>`;
@@ -296,7 +296,7 @@
   });
   function paintBoard(list) {
     const box = $('#c-board'); if (!box) return;
-    if (!list?.length) { box.innerHTML = `<p class="muted">${CLV?.owner === false && !CLV?.client?.linked ? 'Link to your clan in Settings › Connections › Clan link to see the board.' : 'Nobody seen playing yet. It counts members whose Discord status shows RuneLite.'}</p>`; return; }
+    if (!list?.length) { box.innerHTML = `<p class="muted">${CLV?.owner === false && !CLV?.client?.linked ? 'Link to your clan in Settings › OSRS › Clan link to see the board.' : 'Nobody seen playing yet. It counts members whose Discord status shows RuneLite.'}</p>`; return; }
     const top = list[0].mins || 1;
     box.innerHTML = `<div class="board">${list.map((m, i) => `<div class="br"><span class="n">${i + 1}</span><b>${esc(m.name)}</b>${m.top ? `<img class="px" src="${SK(m.top)}" alt="" title="Mostly ${cap(m.top)}">` : '<span></span>'}<div class="pb"><i style="width:${(m.mins / top * 100).toFixed(1)}%"></i></div><span class="muted">${hm(m.mins)}</span></div>`).join('')}</div>`;
   }
@@ -315,42 +315,6 @@
     if (cells.length < 24) return null;
     cells.splice(12, 0, ['free', 'icons/clan-hub.png', 'FREE: Life is good here']); return cells;
   };
-
-  // ---------- Settings search ----------
-  const findBox = $('#set-find');
-  function settingsIndex() {
-    const out = [];
-    document.querySelectorAll('#tab-settings .setsec').forEach(sec => {
-      const k = sec.id.replace('set-', ''), secName = document.querySelector(`.setmenu [data-set="${k}"]`)?.textContent.trim() || k;
-      sec.querySelectorAll('.card, details.card').forEach(card => {
-        if (card.closest('[data-owner]') && document.body.classList.contains('friend')) return;
-        const title = (card.querySelector('h3, summary b')?.textContent || '').trim(); if (!title) return;
-        const labels = [...card.querySelectorAll('label, b, .lopt b, small, .muted')].map(x => x.textContent.trim()).filter(x => x && x.length < 140);
-        out.push({ k, secName, title, card, text: `${title} ${labels.join(' ')}`.toLowerCase() });
-      });
-    });
-    // the conns list rows (each key) and the moved buddy settings
-    document.querySelectorAll('#conns .conn, #conns [data-conn]').forEach(r => out.push({ k: 'conn', secName: 'Connections', title: (r.querySelector('b')?.textContent || '').trim(), card: r, text: r.textContent.toLowerCase() }));
-    out.push({ k: 'buddy', secName: 'Buddy', title: 'Mascot, rest poses, pets, random events, light beam', card: null, text: 'mascot desktop rest sleep lounge pets hang out random events visitor light beam emotes cape size facing pixel smooth look', go: () => { showTab('buddy'); showBuddySub('desktop'); } });
-    out.push({ k: 'buddy', secName: 'Buddy', title: 'Make and dress your character', card: null, text: 'character make dress equipment outfit hair colour skin body', go: () => { showTab('buddy'); showBuddySub('make'); } });
-    return out;
-  }
-  findBox?.addEventListener('input', () => {
-    const q = findBox.value.trim().toLowerCase(), res = $('#set-res');
-    document.querySelectorAll('#tab-settings .card.hit').forEach(c => c.classList.remove('hit'));
-    if (q.length < 2) { res.classList.add('hidden'); return; }
-    const words = q.split(/\s+/), hits = settingsIndex().filter(x => words.every(w => x.text.includes(w) || x.secName.toLowerCase().includes(w))).slice(0, 12);
-    res.classList.remove('hidden');
-    res.innerHTML = hits.length ? hits.map((h, i) => `<button class="sres" data-sres="${i}"><b>${esc(h.title || h.secName)}</b><small>${esc(h.secName)}</small></button>`).join('') : '<div class="muted small">Nothing matches. Try a shorter word.</div>';
-    res._hits = hits;
-  });
-  document.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-sres]'); if (!b) return; const h = $('#set-res')._hits?.[+b.dataset.sres]; if (!h) return;
-    if (h.go) { h.go(); return; }
-    window.showSet?.(h.k); $('#set-res').classList.add('hidden'); findBox.value = '';
-    setTimeout(() => { h.card?.scrollIntoView({ behavior: 'smooth', block: 'start' }); h.card?.classList.add('hit'); setTimeout(() => h.card?.classList.remove('hit'), 2400); }, 60);
-  });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.activeElement === findBox) { findBox.value = ''; findBox.dispatchEvent(new Event('input')); } });
 
   // ---------- welcome steps (first run) ----------
   function wStep(n) { document.querySelectorAll('#w-steps [data-w]').forEach(x => x.classList.toggle('on', +x.dataset.w === n)); document.querySelectorAll('[data-wpane]').forEach(p => { p.hidden = +p.dataset.wpane !== n; }); if (n === 2) wCache(); }

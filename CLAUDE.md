@@ -7,7 +7,7 @@ personal details (names, addresses, IDs, hostnames, clan or account names). IDs 
 ## Run and check
 - Run from source: `npm install`, then `npm start`. `BURROW_USER_DATA=<folder>` runs it against a throwaway settings folder.
 - `npm test` checks that the skins and the panel's files fit together. Check anything else by running the app and watching the panel's console for errors.
-- Errors land in Settings → About → Recent problems (`src/core/errlog.js`); record them with `errlog.record(label, err)`.
+- Errors land in Settings → General → Problems and help (`src/core/errlog.js`); record them with `errlog.record(label, err)`.
 - Releases: `.github/workflows/release.yml` builds the installer and takes notes from the matching `## New in <x.y.z>:` section of CHANGELOG.md.
 
 ## Where things go

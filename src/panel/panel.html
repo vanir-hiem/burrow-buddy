@@ -547,71 +547,25 @@
     <div class="btabs" id="br-tabs"></div>
     <div class="brview" id="br-view"><div class="brmsg muted" id="br-msg">Loading…</div></div>
   </section>
-  <section id="tab-settings" class="tab">
-    <header class="pagehead"><div><span class="eyebrow">Burrow Buddy · connections, alerts and look</span><h1>Settings</h1><span class="muted">Keys are encrypted with Windows (DPAPI) and never shown again after saving</span></div><div class="row"><button class="ghost small" id="conn-all-top">Test everything</button></div></header>
+  <section id="tab-settings" class="tab"><!-- [data-fold] panels fold to one line: settings-fold.js -->
+    <header class="pagehead"><div class="sethead"><h1>Settings</h1><button class="small ghost" id="upd-go">Check for updates</button></div></header>
     <div class="settings">
-      <div class="setmenu" role="tablist" aria-label="Settings sections">
-        <input class="setfind" id="set-find" type="search" placeholder="Find a setting" aria-label="Find a setting" autocomplete="off">
-        <button data-set="conn" class="on">Connections</button>
-        <button data-set="account">Account</button>
-        <button data-set="alerts">Alerts</button>
+      <div class="settop"><div class="setmenu" role="tablist" aria-label="Settings sections">
+        <button data-set="general" class="on">General</button>
         <button data-set="appearance">Appearance</button>
-        <button data-set="links">Links</button>
-        <button data-set="hub" data-owner data-server>Hub</button>
-        <button data-set="about">About</button>
-      </div>
-      <div class="setbody"><div class="setres hidden" id="set-res"></div>
-        <div class="setsec on" id="set-conn">
-          <div class="row" style="margin-top:0;align-items:center"><span class="muted" id="conn-sum" style="flex:1"></span><button class="small ghost" data-diag>Copy diagnostics</button><button class="small ghost" id="conn-all">Test everything</button></div>
-          <section class="card setupcard hidden" id="setup-card"></section>
-          <section class="card phonecard" id="phone-card" data-owner></section>
-          <section class="card mcpcard" id="mcp-card" data-owner><h3>Claude <small>ask Claude about your clan, account and servers</small></h3><p class="muted">Loading…</p></section>
-          <section class="card" id="clanlink-card"><h3>Clan link <small id="cl-sub"></small></h3><div id="cl-body"><p class="muted">Loading…</p></div></section>
-          <div id="conns"></div>
-          <div class="card" data-owner><h3>Your addresses</h3><p class="muted">Where each app lives. Burrow Buddy checks these.</p><div class="form" id="addrs"></div></div>
-        </div>
-        <div class="setsec" id="set-account"><div class="card" id="acct-card"><h3>Your OSRS accounts <small>more than one is fine</small></h3>
-          <div id="acct-list"></div>
-          <div class="row acct-add"><span class="plus">+</span><input id="acct-rsn" placeholder="RSN" maxlength="12"><select id="acct-type"><option value="regular">Regular account</option><option value="ironman">Ironman</option><option value="hardcore">Hardcore ironman</option><option value="ultimate">Ultimate ironman</option><option value="group">Group ironman</option></select><button class="small" id="acct-add">Add account</button></div>
-          <p class="muted small" style="margin:4px 0 12px">Change the type if it's wrong. Each account has its own RSN and type, real look and Inventory Setups, in-app character, levels, unlocks and clue scrolls, farm timers, goals, Slayer task and Wise Old Man stats. Discord, Jellyfin, The Burrow, chores, the desktop window and Settings are shared.</p>
-          <div class="acct-now"><b>Playing now:</b> <select id="acct-now"></select> <label class="check" style="margin:0 0 0 10px"><input type="checkbox" id="acct-auto"> Pick it by itself from the RuneLite account you logged in last</label></div>
-          <p class="muted small">Discord's status doesn't say which account you're on, so play time goes to the one playing now.</p>
-          <div class="hidden"><input id="ir-rsn"><select id="ir-type"><option value="ironman">Ironman</option><option value="hardcore">Hardcore ironman</option><option value="ultimate">Ultimate ironman</option><option value="regular">Regular account</option></select><button id="ir-who"></button></div></div></div>
-        <div class="setsec" id="set-alerts">
-          <div class="card" data-owner><h3>Quiet hours</h3><div class="form" id="quiet"></div></div>
-          <div class="card" data-owner><h3>Auto-heal</h3><div class="form" id="autoheal"></div></div>
-          <div class="card"><h3>Reminders and limits</h3><div class="form" id="general"></div></div>
-          <details class="card" data-owner><summary><b>Restart buttons</b> <span class="muted">what each one-click restart runs</span></summary><p class="muted">Change a path if yours lives somewhere else.</p><div id="restarts" class="form"></div></details>
-        </div>
-        <div class="setsec" id="set-appearance"><div class="card" id="skincard"><h3>Skin</h3>
-          <!-- 0.17.0: one dropdown that still shows each skin's colours; his bubble always follows the skin -->
-          <div class="skrow"><div class="skdd" id="skg"></div><label class="check" style="margin:0"><input type="checkbox" id="sk-follow"> Follow Windows light/dark</label></div>
-          <div class="skpair hidden" id="sk-pair"><span>When Windows is light, use <select id="sk-lt"></select></span><span>When Windows is dark, use <select id="sk-dk"></select></span></div>
-          <div class="skpair hidden" id="sk-glass"><label class="check" style="margin:0"><input type="checkbox" id="sk-fx"> Glass effect (off = flat, like Classic)</label><span id="sk-glass-opts"><label class="check" style="margin:0"><input type="checkbox" id="sk-clear"> Clear glass (lighter tint, a little harder to read)</label></span><span class="muted small" id="sk-glass-note"></span></div>
-          <p class="muted small" style="margin:8px 0 0">Every page, his speech bubble and the phone follow the skin.</p></div>
-        <div class="card"><h3>Look</h3>
-          <div class="lopt"><div><b>Outline</b><small>Around whatever you point at or tab to.</small></div><label class="sw"><input type="checkbox" id="lk-wave" aria-label="Outline"><i></i></label></div>
-          <div class="lopt"><div><b>Wave animation</b><small>The outline ripples. Off, or with reduced motion, it stays still.</small></div><label class="sw"><input type="checkbox" id="lk-ripple" aria-label="Wave animation"><i></i></label></div>
-          <div class="lopt"><div><b>Outline colour</b></div><span id="lk-colors" role="radiogroup" aria-label="Outline colour"></span></div>
-          <div class="lopt"><div><b>Magnetic pull</b><small>Cards and buttons lean toward the pointer a little. Off with reduced motion.</small></div><label class="sw"><input type="checkbox" id="lk-mag" aria-label="Magnetic pull"><i></i></label></div></div>
-        <div class="card movedcard"><h3>Your buddy moved</h3><p class="muted" style="margin:0">Making and dressing your character, skilling outfits and everything he does on the desktop live on their own page now.</p><div class="row"><button class="small" data-tab-go="buddy">Open Buddy</button><button class="small ghost" data-bgo="desktop">Desktop settings</button></div></div>
-        <div class="card"><h3>Appearance</h3><div class="form">
-          <label>OSRS font</label><select id="ui-font"><option value="game">Numbers, and all of your account page</option><option value="num">Numbers only</option><option value="all">Everywhere</option><option value="off">Off</option></select>
-          <label>Clan banners</label><label class="check" style="margin:0"><input type="checkbox" id="ui-banners"> Show the picture strips on Clan pages</label>
-          <label>Reduce motion</label><label class="check" style="margin:0"><input type="checkbox" id="ui-calm"> Stop the 3D spin, aura and dances in the panel</label>
-          <label>Spaces</label><div><label class="check" style="margin:0"><input type="checkbox" id="sp-on-ig" checked> Your account's Space on Today</label><label class="check" style="margin:4px 0 0"><input type="checkbox" id="sp-on-bd" checked> Your buddy's Space (Today and Buddy)</label><label style="margin:6px 0 0;display:flex;gap:8px;align-items:center">Shows first on Today <select id="sp-first"><option value="ig">Your account</option><option value="bd">Your buddy</option></select></label></div>
-          <label>Text size</label><select id="ui-text"><option value="small">Smaller</option><option value="normal">Normal</option><option value="large">Larger</option></select>
-          <label>Tray icon</label><label class="check" style="margin:0"><input type="checkbox" id="ui-popover"> Left-click shows a small Needs you window (off opens the full panel)</label>
-          <label>Window</label><div class="muted">Burrow Buddy remembers where you put the panel and how big it was.</div>
-        </div></div>
-          <div class="card"><h3>Your own pictures</h3><p class="muted" style="margin:0 0 10px">Swap in a picture, GIF or short video of your own. Burrow Buddy keeps the original, so you can always switch back. You can also change them on the page itself: hover over the picture.</p>
-            <div class="pics">
-              <div class="pic"><div class="t"><b>Today avatar</b><small>on Today and your account page</small></div><div class="view" id="sp-av"></div><div class="which" id="sp-av-which"></div>
-                <div class="acts"><button class="small ghost" data-spic="av-pick">Change picture</button><button class="small ghost hidden" data-spic="av-reset" id="sp-av-reset">Use my character</button><small>PNG, JPG, GIF, MP4 or a .glb model</small></div></div>
-              <div class="pic"><div class="t"><b>Clan welcome graphic</b><small>top of the Clan page</small></div><div class="view bn" id="sp-bn"></div><div class="which" id="sp-bn-which"></div>
-                <div class="acts"><button class="small ghost" data-banner="pick|welcome">Change picture</button><button class="small ghost hidden" data-banner="reset|welcome" id="sp-bn-reset">Use the original</button><small>Wide pictures fit best</small></div></div>
-            </div></div></div>
-        <div class="setsec" id="set-links"><div class="card"><h3>Where links open</h3>
+        <button data-set="osrs">OSRS</button>
+        <button data-set="alerts">Alerts</button>
+        <button data-set="conn" data-owner>Connections</button>
+        <button data-set="claude" data-owner>Claude</button>
+      </div><input class="setfind" id="set-find" type="search" placeholder="Find a setting" aria-label="Find a setting" autocomplete="off"></div>
+      <div class="setbody"><div class="setres" id="set-res"></div>
+
+        <div class="setsec on" id="set-general" data-name="General">
+          <section class="hidden" data-fold="setup" data-name="Finish setting up" data-about="setup first run"><div id="setup-card"></div></section>
+          <section data-fold="tray" data-name="Tray and window" data-about="icon clock popover small window"><div class="form">
+            <label>Tray icon</label><label class="check" style="margin:0"><input type="checkbox" id="ui-popover" data-cfg="ui.trayPopover"> Left-click shows a small Needs you window (off opens the full panel)</label>
+            <label>Window</label><div class="muted">Burrow Buddy remembers where you put the panel and how big it was.</div></div></section>
+          <section data-fold="links" data-name="Where links open" data-about="browser wiki">
           <div class="lopt"><div><b>Built-in browser</b><small>Shows Browser under More. Off = hidden, and every link opens in your normal browser.</small></div><label class="sw"><input type="checkbox" id="ln-browser"><i></i></label></div>
           <div class="lopt ln-dep"><div><b>OSRS Wiki links</b><small>Item, boss, quest and skill links across the app</small></div><span class="lseg" data-ln="wiki"><button data-v="app">In Burrow Buddy</button><button data-v="browser">My browser</button></span></div>
           <div class="lopt ln-dep"><div><b>Other OSRS sites</b><small>Wise Old Man, TempleOSRS, RuneLite, runescape.com</small></div><span class="lseg" data-ln="osrs"><button data-v="app">In Burrow Buddy</button><button data-v="browser">My browser</button></span></div>
@@ -620,16 +574,81 @@
           <div class="lopt ln-dep"><div><b>Reopen my last tabs</b><small>Your tabs, on the page each was on, come back next time</small></div><label class="sw"><input type="checkbox" id="ln-reopen"><i></i></label></div>
           <div class="lopt ln-dep"><div><b>Shift+click opens in my browser</b><small>One-off override, whichever way the setting is</small></div><label class="sw"><input type="checkbox" id="ln-shift"><i></i></label></div>
           <div class="lopt ln-dep"><div><b>Stay signed in</b><small>Keep wiki and site logins and cookies between restarts. Applies to tabs you open next.</small></div><label class="sw"><input type="checkbox" id="ln-persist"><i></i></label></div>
-          <div class="muted" id="ln-note" style="font-size:12px;margin-top:8px">Changes save straight away.</div>
-        </div></div>
-        <div class="setsec" id="set-hub" data-owner data-server><div id="hub-gov"></div><div id="hub-set"><p class="muted">Loading…</p></div></div>
-        <div class="setsec" id="set-about"><div class="card" id="upd"></div>
-          <div class="card" id="errs-card"><div class="setup-h"><h3>Recent problems <small id="errs-n"></small></h3><div class="row" style="margin:0"><button class="small ghost" data-diag>Copy diagnostics</button><button class="small ghost hidden" id="errs-clear">Clear</button></div></div>
-            <p class="muted small">Things that went wrong behind the scenes. Keys, tokens and webhook links are never kept here. Copy diagnostics puts a full report on your clipboard to paste wherever you need help.</p><ul class="errs" id="errs"></ul>
-            <p class="small"><button class="linkish" id="setup-show">Show the setup card again</button> · <button class="linkish" id="welcome-again">Show the welcome steps again</button></p></div>
-          <div class="cards2" style="margin:0"><div class="card"><h3>About Burrow Buddy</h3><div class="kv" id="about"></div><div class="row" id="about-acts"></div></div>
-            <div class="card"><h3>Backups</h3><div class="kv" id="bk"></div><p class="muted small">Burrow Buddy copies your settings (never the keys) once a day. Restoring is by hand: close Burrow Buddy and copy a file back over settings.json.</p><div class="row"><button class="small ghost" id="bk-now">Back up now</button><button class="small ghost" id="bk-open">Open the folder</button></div></div></div></div>
-        <div class="savebar" id="savebar"><button id="save-config">Save settings</button> <span id="config-note" class="muted"></span></div>
+          </section>
+          <section data-fold="updates" data-name="Updates" data-about="new version install github token"><div id="upd"></div><div data-conns="githubToken"></div></section>
+          <section data-fold="project" data-name="Project folder" data-about="streak saves"><div data-conns="project" data-stat></div></section>
+          <section data-fold="backups" data-name="Backups" data-about="copy of your settings restore"><div class="kv" id="bk"></div><p class="muted small">Burrow Buddy copies your settings (never the keys) once a day. Restoring is by hand: close Burrow Buddy and copy a file back over settings.json.</p><div class="row"><button class="small ghost" id="bk-now">Back up now</button><button class="small ghost" id="bk-open">Open the folder</button></div>
+            <div data-conns="backups" data-owner></div></section>
+          <section data-fold="errs" data-name="Problems and help" data-about="recent problems errors copy diagnostics report" data-noindex><div class="row" style="margin-top:0"><button class="small ghost" data-diag>Copy diagnostics</button><button class="small ghost hidden" id="errs-clear">Clear</button></div>
+            <p class="muted small">Things that went wrong behind the scenes. Keys, tokens and webhook links are never kept here. Copy diagnostics puts a full report on your clipboard to paste wherever you need help.</p><ul class="errs" id="errs"></ul></section>
+          <section data-fold="about" data-name="About" data-about="version electron edition settings folder logs welcome setup again"><div class="kv" id="about"></div><div class="row" id="about-acts"></div>
+            <p class="small"><button class="linkish" id="setup-show">Show the setup list again</button> · <button class="linkish" id="welcome-again">Show the welcome steps again</button></p></section>
+        </div>
+
+        <div class="setsec" id="set-appearance" data-name="Appearance">
+          <section data-fold="skin" data-name="Skin" data-about="look theme colours glass dark light"><div id="skincard">
+          <!-- 0.17.0: one dropdown that still shows each skin's colours; his bubble always follows the skin -->
+          <div class="skrow"><div class="skdd" id="skg"></div><label class="check" style="margin:0"><input type="checkbox" id="sk-follow"> Follow Windows light/dark</label></div>
+          <div class="skpair hidden" id="sk-pair"><span>When Windows is light, use <select id="sk-lt"></select></span><span>When Windows is dark, use <select id="sk-dk"></select></span></div>
+          <div class="skpair hidden" id="sk-glass"><label class="check" style="margin:0"><input type="checkbox" id="sk-fx"> Glass effect (off = flat, like Classic)</label><span id="sk-glass-opts"><label class="check" style="margin:0"><input type="checkbox" id="sk-clear"> Clear glass (lighter tint, a little harder to read)</label></span><span class="muted small" id="sk-glass-note"></span></div>
+          <p class="muted small" style="margin:8px 0 0">Every page, his speech bubble and the phone follow the skin.</p></div></section>
+          <section data-fold="look" data-name="Outline and movement" data-about="look wave magnetic pull reduced motion">
+            <div id="lookcard">
+          <div class="lopt"><div><b>Outline</b><small>Around whatever you point at or tab to.</small></div><label class="sw"><input type="checkbox" id="lk-wave" aria-label="Outline"><i></i></label></div>
+          <div class="lopt"><div><b>Wave animation</b><small>The outline ripples. Off, or with reduced motion, it stays still.</small></div><label class="sw"><input type="checkbox" id="lk-ripple" aria-label="Wave animation"><i></i></label></div>
+          <div class="lopt"><div><b>Outline colour</b></div><span id="lk-colors" role="radiogroup" aria-label="Outline colour"></span></div>
+          <div class="lopt"><div><b>Magnetic pull</b><small>Cards and buttons lean toward the pointer a little. Off with reduced motion.</small></div><label class="sw"><input type="checkbox" id="lk-mag" aria-label="Magnetic pull"><i></i></label></div>
+</div>
+            <div class="lopt"><div><b>Reduce motion</b><small>Stops the 3D spin, aura and dances in the panel.</small></div><label class="sw"><input type="checkbox" id="ui-calm" data-cfg="ui.calm" aria-label="Reduce motion"><i></i></label></div></section>
+          <section data-fold="text" data-name="Text" data-about="size font bigger smaller"><div class="form">
+            <label for="ui-text">Text size</label><select id="ui-text" data-cfg="ui.textSize"><option value="small">Smaller</option><option value="normal">Normal</option><option value="large">Larger</option></select>
+            <label for="ui-font">OSRS font</label><select id="ui-font" data-cfg="ui.font"><option value="game">Numbers, and all of your account page</option><option value="num">Numbers only</option><option value="all">Everywhere</option><option value="off">Off</option></select></div></section>
+          <section data-fold="pics" data-name="Your own pictures" data-about="avatar welcome graphic gif video">
+<p class="muted" style="margin:0 0 10px">Swap in a picture, GIF or short video of your own. Burrow Buddy keeps the original, so you can always switch back. You can also change them on the page itself: hover over the picture.</p>
+            <div class="pics">
+              <div class="pic"><div class="t"><b>Today avatar</b><small>on Today and your account page</small></div><div class="view" id="sp-av"></div><div class="which" id="sp-av-which"></div>
+                <div class="acts"><button class="small ghost" data-spic="av-pick">Change picture</button><button class="small ghost hidden" data-spic="av-reset" id="sp-av-reset">Use my character</button><small>PNG, JPG, GIF, MP4 or a .glb model</small></div></div>
+              <div class="pic"><div class="t"><b>Clan welcome graphic</b><small>top of the Clan page</small></div><div class="view bn" id="sp-bn"></div><div class="which" id="sp-bn-which"></div>
+                <div class="acts"><button class="small ghost" data-banner="pick|welcome">Change picture</button><button class="small ghost hidden" data-banner="reset|welcome" id="sp-bn-reset">Use the original</button><small>Wide pictures fit best</small></div></div>
+            </div>
+          </section>
+        </div>
+
+        <div class="setsec" id="set-osrs" data-name="OSRS">
+          <section data-fold="accounts" data-name="Your accounts" data-about="rsn ironman type switch"><div id="acct-card">
+          <div id="acct-list"></div>
+          <div class="row acct-add"><span class="plus">+</span><input id="acct-rsn" placeholder="RSN" maxlength="12"><select id="acct-type"><option value="regular">Regular account</option><option value="ironman">Ironman</option><option value="hardcore">Hardcore ironman</option><option value="ultimate">Ultimate ironman</option><option value="group">Group ironman</option></select><button class="small" id="acct-add">Add account</button></div>
+          <p class="muted small" style="margin:4px 0 12px">Change the type if it's wrong. Each account has its own RSN and type, real look and Inventory Setups, in-app character, levels, unlocks and clue scrolls, farm timers, goals, Slayer task and Wise Old Man stats. Discord, Jellyfin, The Burrow, chores, the desktop window and Settings are shared.</p>
+          <div class="acct-now"><b>Playing now:</b> <select id="acct-now"></select> <label class="check" style="margin:0 0 0 10px"><input type="checkbox" id="acct-auto"> Pick it by itself from the RuneLite account you logged in last</label></div>
+          <p class="muted small">Discord's status doesn't say which account you're on, so play time goes to the one playing now.</p>
+          <div class="hidden"><input id="ir-rsn"><select id="ir-type"><option value="ironman">Ironman</option><option value="hardcore">Hardcore ironman</option><option value="ultimate">Ultimate ironman</option><option value="regular">Regular account</option></select><button id="ir-who"></button></div></div></section>
+          <section data-fold="stats" data-name="Where your stats come from" data-about="wise old man temple runelite"><div data-conns="wom temple runelite womCode" data-stat></div></section>
+          <section data-fold="clanlink" data-name="Clan link" data-about="clan code discord bot invite"><div id="cl-body"><p class="muted">Loading…</p></div></section>
+          <section data-fold="pages" data-name="Today and Clan pages" data-about="spaces banners picture strips"><div class="form">
+            <label>Spaces</label><div><label class="check" style="margin:0"><input type="checkbox" id="sp-on-ig" checked> Your account's Space on Today</label><label class="check" style="margin:4px 0 0"><input type="checkbox" id="sp-on-bd" checked> Your buddy's Space (Today and Buddy)</label><label style="margin:6px 0 0;display:flex;gap:8px;align-items:center">Shows first on Today <select id="sp-first"><option value="ig">Your account</option><option value="bd">Your buddy</option></select></label></div>
+            <label>Clan banners</label><label class="check" style="margin:0"><input type="checkbox" id="ui-banners" data-cfg="ui.banners"> Show the picture strips on Clan pages</label></div></section>
+        </div>
+
+        <div class="setsec" id="set-alerts" data-name="Alerts">
+          <section data-fold="quiet" data-name="Quiet hours" data-about="sound night do not disturb" data-owner><div class="form" id="quiet"></div></section>
+          <section data-fold="reminders" data-name="Reminders and limits" data-about="bedtime breaks water chores disk space"><div class="form" id="general"></div></section>
+          <section data-fold="ntfy" data-name="Phone alerts" data-about="ntfy push" data-owner><div data-conns="ntfy" data-stat></div></section>
+        </div>
+
+        <div class="setsec" id="set-conn" data-name="Connections" data-owner>
+          <div class="setlead"><span id="conn-sum"></span><button class="small ghost" id="conn-all">Test everything</button></div>
+          <section data-fold="apps" data-name="Burrow apps" data-about="address key"><div data-conns="jellyfin jellyseerr sonarr radarr prowlarr bazarr qbittorrent wishlist" data-stat></div></section>
+          <section data-fold="friends" data-name="Friends’ link" data-about="public address outside url"><div class="form" id="addrs"></div><div data-conns="uptimerobot" data-stat></div></section>
+          <section data-fold="restarts" data-name="Restarts" data-about="auto-heal restart buttons launch file"><h4>Auto-heal</h4><div class="form" id="autoheal"></div>
+            <h4>Restart buttons</h4><p class="muted">What each one-click restart runs. Change a path if yours lives somewhere else.</p><div id="restarts" class="form"></div></section>
+          <section data-fold="discord" data-name="Discord and Notion" data-about="bot webhook token"><div data-conns="discord butlerWebhook rulesWebhook achievementsWebhook announceWebhook eventsWebhook pvmWebhook skillingWebhook notion" data-stat></div></section>
+          <section data-fold="twitch" data-name="Twitch" data-about="stream channel"><div class="form" id="twitchcfg"></div><div data-conns="twitchClientId twitchSecret" data-stat></div></section>
+          <section data-fold="phone" data-name="Phone" data-about="iphone pair pin qr"><div class="phonecard" id="phone-card"></div></section>
+        </div>
+
+        <div class="setsec" id="set-claude" data-name="Claude" data-owner>
+          <section data-fold="claude" data-name="Claude" data-about="mcp desktop code tools ask" data-solo><div class="mcpcard" id="mcp-card"><p class="muted">Loading…</p></div></section>
+        </div>
       </div>
     </div>
   </section>
@@ -642,6 +661,7 @@
 <script src="../renderer/space3d.js"></script>
 <script src="../renderer/itemicon.js"></script>
 <script src="icons.js"></script>
+<script src="settings-fold.js"></script>
 <script src="panel.js"></script>
 <script src="today.js"></script>
 <script src="clan.js"></script>

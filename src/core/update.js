@@ -37,7 +37,7 @@ async function check({ quiet = false } = {}) {
     emit({ latest, checkedAt: Date.now(), state: newer ? (latest.asset ? 'available' : 'noasset') : 'uptodate', msg: newer ? (latest.asset ? `${latest.version} is ready.` : `${latest.version} is out but has no installer attached.`) : `You're on the newest version (${view.current}).` });
     if (newer && latest.asset && !quiet && store.get('upd.told') !== latest.version) {
       store.set('upd.told', latest.version);
-      notify.say('info', `Burrow Buddy ${latest.version} is ready`, 'Open Settings → About to see what\'s new and install it. Takes about a minute.', { category: 'general', actions: [{ label: 'See update', id: 'open-panel:update' }] });
+      notify.say('info', `Burrow Buddy ${latest.version} is ready`, 'Open Settings › General › Updates to see what\'s new and install it. Takes about a minute.', { category: 'general', actions: [{ label: 'See update', id: 'open-panel:update' }] });
     }
   } catch (e) { emit({ state: 'error', msg: /fetch failed/i.test(e.message) ? 'Couldn\'t reach GitHub.' : e.message }); }
   return view;
@@ -81,7 +81,7 @@ async function install() {
 function afterStart() {
   const j = store.get('upd.justInstalled', null); if (!j) return;
   store.set('upd.justInstalled', null);
-  if (cmp(app.getVersion(), j.to) >= 0) notify.say('cheer', `Updated to ${app.getVersion()}`, 'Fresh Burrow Buddy, same settings. See Settings → About for what changed.', { category: 'general' });
+  if (cmp(app.getVersion(), j.to) >= 0) notify.say('cheer', `Updated to ${app.getVersion()}`, 'Fresh Burrow Buddy, same settings. See Settings › General › Updates for what changed.', { category: 'general' });
 }
 // Every installer this app downloaded stayed here. Once an update has run they are never needed again.
 function tidy(dir = path.join(app.getPath('userData'), 'updates')) {

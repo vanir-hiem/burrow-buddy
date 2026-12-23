@@ -1,4 +1,4 @@
-// 0.13.0: more than one OSRS account. Settings › Account lists them; a switch sits on the account page, the Today card and the tray.
+// 0.13.0: more than one OSRS account. Settings › OSRS lists them; a switch sits on the account page, the Today card and the tray.
 (() => {
   const TN = { regular: 'Main', ironman: 'Ironman', hardcore: 'Hardcore ironman', ultimate: 'Ultimate ironman', group: 'Group ironman' };
   let A = null;
@@ -7,6 +7,7 @@
     $('#acct-list').innerHTML = v.list.map(a => `<div class="acct ${a.id === v.active ? 'on' : ''}" data-acct="${a.id}"><input data-af="rsn" value="${esc(a.rsn)}" maxlength="12" aria-label="RSN">
       <select data-af="type">${v.types.map(t => `<option value="${t}" ${t === a.type ? 'selected' : ''}>${TN[t] || t}</option>`).join('')}</select>
       ${a.id === v.active ? '<span class="pill">Playing now</span>' : `<button class="small ghost" data-aswitch="${a.id}">Switch to</button><button class="small ghost" data-aremove="${a.id}">Remove</button>`}</div>`).join('');
+    foldStat('accounts', `${v.list.length} account${v.list.length === 1 ? '' : 's'}`, v.list.some(a => a.rsn) ? 'ok' : '');
     $('#acct-now').innerHTML = v.list.map(a => `<option value="${a.id}" ${a.id === v.active ? 'selected' : ''}>${esc(a.rsn || 'No RSN yet')}</option>`).join('');
     $('#acct-auto').checked = v.auto;
     // the switch on the account page and the Today card (only when there's more than one)

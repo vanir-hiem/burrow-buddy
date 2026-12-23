@@ -12,8 +12,8 @@
   function paint() {
     if (!v) return;
     const p = v.pairing || {}, c = v.caddy || {};
-    const state = v.enabled ? (v.running ? '<span class="pill on">on</span>' : '<span class="pill bad">not running</span>') : '<span class="pill">off</span>';
-    box.innerHTML = `<div class="ch">${PHONE}<h3>Phone</h3>${state}<small>Burrow Buddy on your iPhone, from anywhere</small><div class="r"><button class="small${v.enabled ? ' ghost' : ''}" data-ph="toggle">${v.enabled ? 'Turn off' : 'Turn on'}</button></div></div>
+    foldStat('phone', !v.enabled ? 'Off' : !v.running ? 'Not running' : `On · ${v.devices.length} phone${v.devices.length === 1 ? '' : 's'}`, !v.enabled ? '' : v.running ? 'ok' : 'bad');
+    box.innerHTML = `<div class="ch"><div class="r"><button class="small${v.enabled ? ' ghost' : ''}" data-ph="toggle">${v.enabled ? 'Turn off' : 'Turn on'}</button></div></div>
       ${v.error ? `<p class="warnline">${esc(v.error)}</p>` : ''}
       <div class="pcgrid"><div>
         <div class="pkv"><span>Address</span><b>${esc(v.address)}</b><button class="small ghost" data-copy="${esc(v.address)}">Copy</button></div>
@@ -34,7 +34,7 @@
     clearInterval(tick);
     if (p.active) tick = setInterval(() => { const el = $('#ph-left'); if (!el || p.exp < Date.now()) { clearInterval(tick); load(); return; } el.textContent = left(p.exp); }, 1000);
   }
-  async function load(arg) { v = await api.invoke('phone', arg); if (v?.msg) toast(v.msg); paint(); return v; }
+  async function load(arg) { v = await api.invoke('phone', arg); if (arg && v?.msg) toast(v.msg); paint(); return v; }
   box.addEventListener('click', async (e) => {
     const t = e.target.closest('[data-ph]'); if (!t) return;
     const op = t.dataset.ph;

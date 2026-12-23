@@ -1,4 +1,4 @@
-/* 0.23.0 Settings > Connections > Claude (approved MCP mock-up v1) */
+/* 0.23.0 Settings > Claude (approved MCP mock-up v1) */
 .mcpcard{border-color:light-dark(#dbcda4,#6a5a2a)}
 .mcpcard .mch{display:flex;gap:12px;align-items:flex-start}
 .mcpcard .mst{font-size:12.5px;color:var(--bu-muted);margin-top:3px}.mcpcard .mst b.ok{color:light-dark(#098809,#0dc10d);font-weight:600}.mcpcard .mst b.bad{color:var(--bu-bad);font-weight:600}

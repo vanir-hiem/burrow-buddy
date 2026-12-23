@@ -18,7 +18,7 @@ function build({ version, electron, secretFields = [], views = {} } = {}) {
   const conn = store.get('connStatus', {});
   L.push('', '== Last connection checks ==');
   const ids = Object.keys(conn);
-  if (!ids.length) L.push('None run yet (Settings → Connections → Test all).');
+  if (!ids.length) L.push('None run yet (Settings › Connections › Test everything).');
   for (const id of ids.sort()) { const r = conn[id]; L.push(`${id}: ${r.ok ? 'OK' : r.notSet ? 'not set up' : 'FAILED'} (${r.msg || ''}) at ${when(r.at)}${!r.ok && r.lastOk ? `, last worked ${when(r.lastOk)}` : ''}`); }
   L.push('', '== Watchers ==');
   for (const [k, v] of Object.entries(views)) {

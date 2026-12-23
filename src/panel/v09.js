@@ -19,22 +19,23 @@
     { id: 'ntfy', name: 'Phone alerts', rows: ['ntfy'], own: true, done: () => set('ntfy', 'secret'), gives: 'A ping on your phone when something stays down for a few minutes.' }
   ];
   const steps = () => STEPS.filter(s => owner() || !s.own);
+  let again = false; // "Show the setup list again" brings it back even when everything is done
   function paintSetup() {
-    const el = $('#setup-card'); if (!el || !cfg) return;
+    const el = $('#setup-card'); if (!el || !cfg) return; const fold = el.closest('.sfold');
     const skip = LS.get('setup.skip', []), list = steps();
     const st = list.map(s => ({ ...s, ok: s.done(), skipped: skip.includes(s.id) }));
     const left = st.filter(s => !s.ok && !s.skipped);
-    if (LS.get('setup.hidden', false)) { el.classList.add('hidden'); return; }
-    el.classList.remove('hidden');
-    const n = st.filter(s => s.ok).length;
+    const n = st.filter(s => s.ok).length, off = LS.get('setup.hidden', false) || (!left.length && !again); // done: it leaves the page by itself
+    fold.classList.toggle('hidden', off); if (off) return;
+    foldStat('setup', `${n} of ${list.length} done`);
     if (!left.length) {
-      el.innerHTML = `<div class="setup-h"><h3>You're set up 🐾</h3><button class="small ghost" data-setup-hide>Hide this</button></div>
+      el.innerHTML = `<div class="setup-h"><b>You're set up 🐾</b><button class="small ghost" data-setup-hide>Hide this</button></div>
         <p class="muted">Here's what each connection turned on.</p>
         <ul class="setup-sum">${st.map(s => `<li><span class="sdot ${s.ok ? 'ok' : 'idle'}"></span><b>${esc(s.name)}</b>${s.ok ? esc(s.gives) : `<span class="muted">Skipped, so this stays off: ${esc(s.gives)}</span> <button class="linkish" data-setup-go="${s.id}">Set it up</button>`}</li>`).join('')}</ul>`;
       return;
     }
     const next = left[0];
-    el.innerHTML = `<div class="setup-h"><h3>Set up Burrow Buddy <small>${n} of ${list.length} done</small></h3><button class="small ghost" data-setup-hide>Hide this</button></div>
+    el.innerHTML = `<div class="setup-h"><b>Next: ${esc(next.name)}</b><button class="small ghost" data-setup-hide>Hide this</button></div>
       <div class="setup-bar"><i style="width:${Math.round(100 * n / list.length)}%"></i></div>
       <ol class="setup-steps">${st.map(s => `<li class="${s.ok ? 'done' : s.skipped ? 'skipped' : s === next ? 'next' : ''}"><span class="sdot ${s.ok ? 'ok' : 'idle'}"></span>
         <div><b>${esc(s.name)}</b><span class="muted">${esc(s.gives)}</span></div>
@@ -44,14 +45,14 @@
     const s = STEPS.find(x => x.id === id); if (!s) return;
     const rowId = s.rows.find(r => !set(r, r === 'wom' ? 'cfg:owner.rsn' : r === 'runelite' ? 'cfg:paths.runelite' : 'secret')) || s.rows[0];
     const row = document.querySelector(`[data-conn="${rowId}"]`); if (!row) return;
-    row.scrollIntoView({ behavior: 'smooth', block: 'center' }); row.classList.add('flash'); setTimeout(() => row.classList.remove('flash'), 2200);
+    goSetting(row); row.classList.add('flash'); setTimeout(() => row.classList.remove('flash'), 2200);
     row.querySelector('input')?.focus({ preventScroll: true });
   }
   document.addEventListener('click', (e) => {
     const t = e.target.closest('[data-setup-go],[data-setup-skip],[data-setup-hide]'); if (!t) return;
     if (t.dataset.setupGo) return goStep(t.dataset.setupGo);
     if (t.dataset.setupSkip) { LS.set('setup.skip', [...new Set([...LS.get('setup.skip', []), t.dataset.setupSkip])]); return paintSetup(); }
-    LS.set('setup.hidden', true); paintSetup(); toast('Hidden. Settings → About → Show the setup card brings it back.');
+    again = false; LS.set('setup.hidden', true); paintSetup(); toast('Hidden. Settings › General › About › Show the setup list again brings it back.');
   });
   const oldPaint = window.paintConns;
   window.paintConns = function () { oldPaint(); paintSetup(); };
@@ -62,7 +63,7 @@
   const when = (t) => new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   function paintErrs(list = data.errs || []) {
     const el = $('#errs'); if (!el) return;
-    $('#errs-n').textContent = list.length ? `${list.length}` : '';
+    foldStat('errs', list.length ? `${list.length} problem${list.length === 1 ? '' : 's'}` : 'All good', list.length ? 'bad' : 'ok');
     el.innerHTML = list.length ? list.slice(0, 30).map(e => `<li><div><b>${esc(e.where)}</b><span class="muted small">${esc(when(e.last))}${e.count > 1 ? ` · ${e.count} times` : ''}</span></div><div class="errmsg">${esc(e.msg)}</div></li>`).join('')
       : '<li class="muted">Nothing has gone wrong lately. Burrow Buddy is suspicious but pleased.</li>';
     $('#errs-clear').classList.toggle('hidden', !list.length);
@@ -78,7 +79,7 @@
     const t = e.target.closest('[data-diag],#errs-clear,#setup-show'); if (!t) return;
     if (t.dataset.diag != null) return copyDiag(t);
     if (t.id === 'errs-clear') return api.invoke('errs', { op: 'clear' }).then(() => R.errs([]));
-    LS.set('setup.hidden', false); LS.set('setup.skip', []); showSet('conn'); paintSetup(); $('#setup-card')?.scrollIntoView({ block: 'start' });
+    LS.set('setup.hidden', false); LS.set('setup.skip', []); again = true; paintSetup(); openFold('setup');
   });
 
   // ---------- G4. Slayer task ----------
