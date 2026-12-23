@@ -106,10 +106,12 @@ function pet() {
 }
 // Special moves used by milestone alerts.
 function celebrate() {
-  const g = document.createElement('img'); g.src = '../assets/clan/fun/loot-purple.gif'; g.className = 'loot';
-  fx.appendChild(g); setTimeout(() => g.remove(), 4200);
   play('cheer', { repeat: false, done: () => play('dance', { repeat: false, done: () => play('idle') }) });
-  bigBeam(EX.beam?.purple ? 'purple' : 'white');
+  bigBeam(EX.beam?.purple ? 'purple' : 'white').then(L => {
+    if (L || layers.beam) return; // the picture stands in until the 3D beam is unlocked
+    const g = document.createElement('img'); g.src = '../assets/clan/fun/loot-purple.webp'; g.className = 'loot';
+    stage.insertBefore(g, wrap); setTimeout(() => g.remove(), 4200);
+  });
   hearts(5, '★');
 }
 function tapFoot(n = 3) { play('nod', { repeat: false, done: () => (n > 1 ? tapFoot(n - 1) : play(state === 'hurt' ? 'hurt' : 'idle')) }); }
@@ -330,10 +332,11 @@ async function addLayer(k, what, { dx = 0, face = 0, behind = false, anim = 'idl
 const halfW = () => (window.innerWidth / 2);
 // the light beam: behind him, always (white or purple, once unlocked) or for about 20 seconds when something big happens
 async function showBeam(color) { const L = await addLayer('beam', { beam: color }, { behind: true }); if (L) L.color = color; return L; }
-function bigBeam(color) {
+async function bigBeam(color) {
   const b = EX.beam || {}; if (b.mode !== 'big' || !b[color] && !(color === 'purple' && b.white)) return;
   const c = b[color] ? color : 'white';
-  showBeam(c).then(L => { if (L) L.t = setTimeout(() => { if (layers.beam === L) dropLayer('beam'); }, 20000); });
+  const L = await showBeam(c); if (L) L.t = setTimeout(() => { if (layers.beam === L) dropLayer('beam'); }, 20000);
+  return L;
 }
 function paintBeam() { const b = EX.beam || {}; if ((b.mode === 'white' || b.mode === 'purple') && b[b.mode]) { if (layers.beam?.color !== b.mode) showBeam(b.mode); } else if (layers.beam && !layers.beam.t) dropLayer('beam'); }
 // pets: every 10 to 20 minutes one of yours walks in from the side, says hello, and walks back out. Click it to see who it is.
