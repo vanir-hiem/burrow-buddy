@@ -2,6 +2,12 @@
 
 Each release's notes. The release workflow publishes the section that matches the version.
 
+## New in 0.31.0: Make it yours
+
+- **The outline and its wave are separate now.** In Settings → Appearance → Look, turn off Wave animation to keep a still outline.
+- **A new install opens in Glass.** Already have it? Your look stays as it is.
+- **Fixed: your Look switches are remembered.** They showed as off each time the panel opened, and turning the outline or the magnetic pull off didn't last.
+
 ## New in 0.30.1: Old installers are deleted
 
 - **No more leftover installers.** Every update used to leave its installer behind in Burrow Buddy's own updates folder. They're now deleted half a minute after the app starts. Nothing else is touched.

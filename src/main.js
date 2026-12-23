@@ -223,7 +223,7 @@ function skinState() {
   return { skin: ok(ui.skin) ? ui.skin : 'classic', follow: !!ui.skinFollow, lt: ok(ui.skinLight) ? ui.skinLight : 'sunrise', dk: ok(ui.skinDark) ? ui.skinDark : 'dark',
     bubble: true, // 0.17.0: his bubble always follows the skin (the switch is gone)
     glassClear: !!ui.glassClear, glassFx: ui.glassFx !== false, solid: transparencyOff || !acrylicOk, // Glass: Clear option; solid = the desktop can't show through
-    wave: ui.wave !== false, magnetic: ui.magnetic !== false, waveColor: WAVE_COLORS.includes(ui.waveColor) ? ui.waveColor : WAVE_COLORS[0], // Settings → Look
+    wave: ui.wave !== false, ripple: ui.ripple !== false, magnetic: ui.magnetic !== false, waveColor: WAVE_COLORS.includes(ui.waveColor) ? ui.waveColor : WAVE_COLORS[0], // Settings → Look
     dark: nativeTheme.shouldUseDarkColors };
 }
 // 0.29.0: the phone and his bubble draw Glass only while its effect is on; off means the flat Classic look
@@ -759,7 +759,7 @@ async function invoke(_e, ch, arg) {
     case 'mascotPlay': if (arg === 'cape' || Object.prototype.hasOwnProperty.call(mascot.ANIMS, arg)) toBuddy('mascot-play', arg); return { ok: true };
     case 'setSkin': { const p = arg || {}, ui = {};
       for (const k of ['skin', 'skinLight', 'skinDark']) if (SKIN_IDS.includes(p[k])) ui[k] = p[k];
-      for (const k of ['skinFollow', 'bubbleSkin', 'glassClear', 'glassFx', 'wave', 'magnetic']) if (typeof p[k] === 'boolean') ui[k] = p[k];
+      for (const k of ['skinFollow', 'bubbleSkin', 'glassClear', 'glassFx', 'wave', 'ripple', 'magnetic']) if (typeof p[k] === 'boolean') ui[k] = p[k];
       if (WAVE_COLORS.includes(p.waveColor)) ui.waveColor = p.waveColor;
       config.save({ ui }); sendSkin(); return skinState(); }
     case 'saveSecrets': config.setSecrets(arg); return { ok: true, secretsSet: config.secretNames(), note: 'Saved. Restart Burrow Buddy (tray → Quit, then start it again) so the Discord bot picks up a new token.' };
