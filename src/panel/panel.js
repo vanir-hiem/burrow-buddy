@@ -287,6 +287,8 @@ api.invoke('config').then(r => { applyUi(r.config.ui); HATS = r.hats; GLASSES = 
   function paint() {
     $('#b-url').innerHTML = esc(G.friendUrl).replace(/\./g, '.<wbr>').replace('//', '//<wbr>');
     $('#b-req').innerHTML = esc(G.requestsUrl).replace(/\./g, '.<wbr>').replace('//', '//<wbr>');
+    // The home address comes from the owner's own data, never from this public file.
+    const lan = $('#b-lan'); lan.classList.toggle('hidden', !G.lanUrl); lan.querySelector('code').textContent = (G.lanUrl || '').replace(/^https?:\/\//, ''); lan.querySelector('button').dataset.copy = G.lanUrl || '';
     $('#remote-warn').textContent = '⚠️ ' + G.remoteWarning;
     $('#b-todo').innerHTML = G.todo.map(t => `<div class="listrow" style="align-items:flex-start"><div><b>${esc(t.title)}</b><ol class="steps">${t.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>${t.url ? `<button class="small ghost" data-url="${esc(t.url)}">Open</button>` : ''}</div>`).join('');
     // fix a problem
@@ -933,7 +935,7 @@ setTimeout(() => window.TodayAvatar?.remount?.()); // 0.12.0: your character, or
     if (facts.length) G.facts = facts;
     const at = table(sec(doc, /apps and ports/i));
     if (at) {
-      const lan = (G.lanUrl.match(/http:\/\/[\d.]+/) || ['http://192.168.1.10'])[0];
+      const lan = ((G.lanUrl || '').match(/http:\/\/[\d.]+/) || ['http://127.0.0.1'])[0];
       G.apps = at.rows.filter(r => r[0]).map(([app, port, job, notes]) => { const old = orig.apps.find(a => sim(a[0], app) >= 0.5); const p = String(port || '').match(/^\d{2,5}$/);
         return [app, [job, notes].filter(Boolean).join(' · '), old?.[2] || (p ? `${lan}:${p[0]}/` : null)]; }).concat(orig.apps.filter(a => /burrow buddy/i.test(a[0])));
     }
