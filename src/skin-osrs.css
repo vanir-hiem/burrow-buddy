@@ -6,4 +6,4 @@
   --bu-line:#5a4c39;--bu-edge:#93805f;--bu-ink:#f2ead9;--bu-muted:#d0c2a8;--bu-faint:#c9bba1;--bu-hover:rgba(242,234,217,.05);--bu-breath:.88;
   --bu-accent:#ff981f;--bu-main:#ff981f;--bu-main-line:#ff981f;--bu-on:#1a1208;--bu-here-own:#ffff00;--bu-here:var(--bu-here-fit,var(--bu-here-set,var(--bu-here-own)));
 }
-:root[data-bu-skin=osrs] :is(.bu-title,h1,h2,h3,.ttl){font-family:"RuneScape UF",var(--bu-font);font-weight:400;color:#ff981f;text-shadow:1px 1px 0 #000}
+:root[data-bu-skin=osrs] :is(.bu-title,h1,h2,h3){font-family:"RuneScape UF",var(--bu-font);font-weight:400;color:#ff981f;text-shadow:1px 1px 0 #000}

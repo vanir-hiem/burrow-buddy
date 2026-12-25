@@ -25,7 +25,7 @@
       <h4>Paired phones</h4>
       ${v.devices.length ? `<div class="bu-rows">${v.devices.map(d => `<div class="bu-row"><span class="bu-state" data-s="${d.locked ? 'bad' : 'ok'}"></span><div><b>${esc(d.name)}</b><small>Paired ${esc(when(d.created))}, last seen ${esc(when(d.lastSeen))}${d.locked ? ', locked after wrong PINs' : ''}</small></div><div class="bu-acts">${(v.people || []).length ? setUI.list(`data-phperson="${esc(d.id)}" aria-label="Whose phone"`, v.people.map(x => [x.id, x.name]), d.person) : ''}<button type="button" class="bu-btn3" data-ph="remove" data-id="${esc(d.id)}">Remove</button></div></div>`).join('')}</div>` : '<p class="bu-quiet">No phones yet.</p>'}
       <h4>What a phone can do</h4>
-      <div class="bu-rows">${can('ok', 'See every page: Today, your account, Buddy, Clan, The Burrow and Activity')}${can('ok', 'Restart and fix apps, approve or deny requests, post to the clan, Update WOM, snooze, tick chores and start timers. Each asks you to confirm.')}
+      <div class="bu-rows">${can('ok', 'See every page: Today, your account, Buddy, Clan, The Burrow and Activity')}${can('ok', 'Post to the clan, Update WOM, snooze, tick chores and start timers. Each asks you to confirm.')}
       ${can('bad', 'Change Settings or keys, edit Notion, rules or ranks, promote, run BOTW or SOTW: only on this PC')}</div>`);
     clearInterval(tick);
     if (p.active) tick = setInterval(() => { const el = $('#ph-left'); if (!el || p.exp < Date.now()) { clearInterval(tick); load(); return; } el.textContent = left(p.exp); }, 1000);

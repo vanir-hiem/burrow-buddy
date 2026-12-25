@@ -128,7 +128,6 @@ header.sethead{display:flex;justify-content:flex-start;align-items:center;gap:16
 .pairing{display:flex;flex-wrap:wrap;align-items:center;gap:20px}.pairing .qr{width:180px;height:180px;background:#fff}.pairing .qr svg{width:100%;height:100%}.pairing .bu-btn3{margin-top:10px}
 .settings.finding .setsec{display:block}.finding .setsec::before{content:attr(data-name);display:block;margin:22px 0 4px;color:var(--bu-faint);font-size:13px}
 .finding :is(.setlead,.miss){display:none!important}
-#tab-settings .perms :is(th,td):not(:first-child){padding-left:0}#tab-settings .perms button{color:var(--bu-ink)}#tab-settings .perms :is(th:not(:first-child),span[data-lock]){padding-left:13px}
 body.text-large :is(button,input,select):where(:not([class^="bu-"],[class*=" bu-"],.bu-menu *,.bu-swatches *,.bu-check *)){font-size:14px}
 /* ---------- U5: search, palette, popover ---------- */
 kbd{font:12px var(--bu-font);color:var(--bu-faint)}

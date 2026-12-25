@@ -908,24 +908,7 @@ async function invoke(_e, ch, arg) {
       if (arg.birthdays) return clan.setBirthdays(arg.birthdays);
       return clan.view();
     }
-    case 'wardrobe': return wardrobe();
     case 'home': return home.op(arg || {}, 'Panel');
-    // 0.25.0 Settings › Hub: Proof, Who can do what, Activity. Copy summary has numbers only; CSVs go to Downloads.
-    case 'hubGov': {
-      if (isFriend()) return { ok: false };
-      const a = arg || {};
-      if (a.op === 'copy') { const t = home.govView().proof.summary; clipboard.writeText(t); return { ok: true, msg: 'Copied. Numbers only, no names or addresses.' }; }
-      if (a.op === 'proofCsv' || a.op === 'activityCsv') {
-        try { const f = path.join(app.getPath('downloads'), `burrow-hub-${a.op === 'proofCsv' ? 'proof' : 'activity'}-${new Date().toLocaleDateString('en-CA')}.csv`);
-          fs.writeFileSync(f, a.op === 'proofCsv' ? home.proof.csv(config.get().home.proofMinutes) : home.audit.csv()); shell.showItemInFolder(f); return { ok: true, msg: `Saved ${path.basename(f)} to Downloads.` }; }
-        catch (e) { require('./core/errlog').record('hub csv', e); return { ok: false, msg: `Couldn't save it: ${e.message}` }; }
-      }
-      return home.setup({ ...a, op: ['perm', 'proofMinutes', 'proofReset', 'proofCheck'].includes(a.op) ? a.op : 'gov' });
-    }
-    case 'homeSetup': { if (arg?.op === 'displays') return { ok: true, list: screen.getAllDisplays().map((d, i) => ({ id: String(d.id), name: `Screen ${i + 1}${d.id === screen.getPrimaryDisplay().id ? ' (main)' : ''}`, size: `${d.size.width} × ${d.size.height}` })), current: String(hubDisplay().id), shown: !!hubWin };
-      if (arg?.op === 'show') { store.set('hub.hidden', !arg.on); syncHub(); return { ok: true, shown: !!hubWin }; }
-      const r = await home.setup(arg || {}); if (arg?.op === 'save') placeHub(); return r; }
-    case 'ntfyTest': return notify.ntfyTest();
     case 'popover': if (arg === 'open-panel') { popover?.hide(); openPanel(); } else if (arg?.startsWith?.('tab:')) { popover?.hide(); openPanel(arg.slice(4)); } else popover?.hide(); return { ok: true };
     case 'connTest': return require('./core/conntest').test(arg);
     case 'connTestAll': return require('./core/conntest').testAll(arg);
@@ -950,7 +933,6 @@ async function invoke(_e, ch, arg) {
     }
     case 'draft': return wom.draft(arg);
     case 'addFriend': return recap.addFriend(arg);
-    case 'monthly': return arg ? recap.tickMonthly(arg.i, arg.done) : recap.monthly();
     case 'recap': { const r = recap.weekly(); toPanel('recap', r); return { ...r, line: recap.recapLine(r) }; }
     case 'refresh': refreshAll(); return { ok: true };
     case 'copy': clipboard.writeText(String(arg)); return { ok: true };
@@ -1033,16 +1015,7 @@ else {
         system.start((s) => toPanel('system', s));
         media.start((s) => toPanel('media', s));
         discord.start((s) => toPanel('discord', s));
-        let obsWas = null;
-        stream.start((s) => {
-          toPanel('stream', s);
-          const obs = !!(s.preflight || []).find(x => x.id === 'obs')?.ok;
-          if (obsWas === false && obs) {
-            if (panel && !panel.isDestroyed() && panel.isVisible()) openPanel('stream');
-            else notify.say('info', 'OBS is open', 'Going live? Your pre-flight check is ready.', { category: 'stream', actions: [{ label: 'Pre-flight', id: 'open-panel:stream' }] });
-          }
-          obsWas = obs;
-        });
+        stream.start((s) => toPanel('stream', s));
         recap.schedule();
         serverdoc.start((s) => toPanel('serverdoc', s));
         hub.start((h) => toPanel('hub', h));
@@ -1068,7 +1041,6 @@ else {
       startCharacter(); refreshSpaces();
       clan.start((s) => toPanel('clan', s));
       if (process.argv.includes('--panel')) openPanel(process.argv.includes('--tab') ? process.argv[process.argv.indexOf('--tab') + 1] : undefined);
-      toPanel('monthly', recap.monthly());
       if (store.get('recap.last')) toPanel('recap', store.get('recap.last'));
       if (!store.get('welcomed')) { store.set('welcomed', true); setTimeout(() => notify.say('cheer', 'Hi, I\'m Burrow Buddy!', isFriend() ? 'Click me for pep talks, right-click me for emotes, pets and farm timers. Add your RSN in Settings so I can cheer your gains.' : 'Click me for pep talks, right-click me for emotes, pets and farm timers. Open the control panel to plug in your servers.', { actions: [{ label: 'Open panel', id: 'open-panel:settings' }] }), 4000); }
     } catch (e) { logErr('startup', e); }
