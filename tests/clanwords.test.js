@@ -38,6 +38,17 @@ test('the four facts never say online, connected or nothing on when nobody knows
   const gone = { ongoing: true, kind: 'BOTW', endsAt: new Date(Date.now() - 1000).toISOString() }; assert.equal(w({ competitions: [gone], errors: { competitions: 'x' } }).week, 'Not known', 'over since the last answer'); assert.equal(W.live({ ...gone, endsAt: Date.now() + 9e4 }), true);
   assert.equal(W.facts({ ...on, bots: { of: 0, seen: 0 } }).bots, 'None watched');
 });
+test('the bots in one figure, and what is still an event', () => {
+  const on = { connected: true, error: null, botsOffline: [], bots: { of: 3, seen: 3 } };
+  assert.deepEqual([W.bots(on), W.bots({ ...on, botsOffline: ['a', 'b'] }), W.bots({ ...on, botsOffline: ['a'] }), W.bots({ ...on, bots: { of: 3, seen: 1 } })], [['all', 'bots online', true], ['2', 'bots off', false], ['1', 'bot off', false], ['1 of 3', 'bots seen online', false]]);
+  for (const d of [null, { ...on, bots: null }, { ...on, connected: false }, { ...on, error: 'x' }]) assert.deepEqual(W.bots(d), ['?', 'bots online', false]);
+  const past = new Date(Date.now() - 1000).toISOString(); assert.deepEqual([{ ongoing: true, endsAt: past }, { ongoing: true }, { ongoing: false }, { ended: true }].map(W.coming), [false, true, true, false]);
+});
+test('without competitions it says whether there are none or nobody knows', () => {
+  assert.equal(W.noComps({ got: { competitions: 1 }, errors: {} }), '');
+  assert.match(W.noComps({ got: { competitions: 1 }, errors: { competitions: 'x' } }), /does not answer/, 'the last answer is too old to say none');
+  for (const w of [null, {}, { got: {}, errors: { group: 'x' } }]) assert.match(W.noComps(w), /not known yet/);
+});
 test('pictures by what it is, however it is spelled', () => {
   assert.equal(W.art("Kree'arra"), W.art('kreearra')); assert.equal(W.art('barrows_chests'), 'bosses/barrows-brothers.png'); assert.equal(W.art('Farming'), 'skills/farming.png');
   assert.equal(W.art('phantom'), '', 'nex is not in phantom'); assert.equal(W.art('annexed'), '');

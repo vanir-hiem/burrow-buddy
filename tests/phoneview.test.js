@@ -19,3 +19,7 @@ test('fine only when every service is up and friends can connect; otherwise the 
   assert.equal(burrow().fine, true); assert.equal(burrow({}, BAD).fine, false); assert.equal(burrow({}, AWAY).fine, false); assert.equal(burrow({}, AWAY).say, 'Checking every service.');
   const some = burrow({ services: FULL.services.map((s, i) => (i < 5 ? { ...s, state: 'unknown' } : s)) }); assert.equal(some.fine, false); assert.equal(some.say, '7 services are up and 5 are not known yet. Friends can connect.');
 });
+test('Discord: the same words as on the PC, and no competition that is over', () => {
+  const past = new Date(Date.now() - 1000).toISOString(), d = P.discord({ connected: true, error: 'not in the clan', botsOffline: [] }, { competitions: [{ kind: 'BOTW', title: 'Over', ongoing: true, ended: false, endsAt: past }, { kind: 'SOTW', title: 'Next', ongoing: false, ended: false }] });
+  assert.deepEqual([d.state, d.comps.map((c) => c.title), d.bots], ['Needs a look', ['Next'], ['?', 'bots online', false]]); assert.equal(P.discord(null, null).state, 'Not known yet'); assert.match(P.discord(null, null).noComps, /not known yet/); assert.equal(P.discord({ connected: true, botsOffline: ['a'], bots: { of: 2, seen: 1 } }, null).bots.join(' '), '1 bot off false');
+});

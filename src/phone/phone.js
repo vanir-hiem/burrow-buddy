@@ -184,12 +184,13 @@
     const comps = (d.comps || []).map(c => `<div class="row">${img(c.kind === 'SOTW' ? 'today/ev-sotw.png' : 'today/ev-botw.png', 'px ri')}<div class="tx"><b>${c.live ? '<span class="bu-state" data-s="run">LIVE</span> ' : ''}${esc(c.kind)}: ${esc(c.title)}</b>${c.leader ? `<small>${esc(c.leader.name)} leads, ${num(c.leader.gained)}</small>` : ''}${c.live && c.end > c.start ? `<div class="evbar"><i style="width:${pct(now - c.start, c.end - c.start).toFixed(0)}%"></i></div>` : ''}</div><span class="w">${c.live ? `ends ${until(c.end)}` : `starts ${until(c.start)}`}</span></div>`);
     const evs = (d.events || []).map(e => `<div class="row">${img('today/ev-bingo.png', 'px ri')}<div class="tx"><b>${e.live ? '<span class="bu-state" data-s="run">LIVE</span> ' : ''}${esc(e.name)}</b>${e.interested ? `<small>${e.interested} interested</small>` : ''}</div><span class="w">${e.live ? `ends ${until(e.end)}` : when(e.start)}</span></div>`);
     const all = [...comps, ...evs].slice(0, limit);
-    return all.join('') || '<div class="empty">No events scheduled. BOTW and SOTW next?</div>';
+    return all.join('') || `<div class="empty">${d.noComps || 'No events scheduled. BOTW and SOTW next?'}</div>`;
   }
+  const dcState = (d) => `<span class="bu-state" data-s="${d.state === 'Connected' ? 'ok' : d.connected ? 'warn' : 'off'}">${d.state}</span>`;
   function discordCard() {
     const d = S.discord;
-    if (!d.connected && d.note) return `<section class="card"><div class="ch">${img('today/dc-logo.png', 'hico px')}<h3>Discord</h3><span class="bu-state" data-s="off">offline</span></div><div class="empty">${esc(d.note)}</div></section>`;
-    return `<section class="card" data-go="clan"><div class="ch">${img('today/dc-logo.png', 'hico px')}<h3>Discord</h3><span class="bu-state" data-s="${d.connected ? 'ok' : 'off'}">${d.connected ? 'connected' : 'offline'}</span>${ic('chev', 'chev')}</div>
+    if (!d.connected && d.note) return `<section class="card"><div class="ch">${img('today/dc-logo.png', 'hico px')}<h3>Discord</h3>${dcState(d)}</div><div class="empty">${esc(d.note)}</div></section>`;
+    return `<section class="card" data-go="clan"><div class="ch">${img('today/dc-logo.png', 'hico px')}<h3>Discord</h3>${dcState(d)}${ic('chev', 'chev')}</div>
       <div class="stat3 rs"><div><b>${d.online ?? '?'}</b><span>online</span></div><div><b>${d.members ?? '?'}</b><span>members</span></div><div><b>+${d.joins}</b><span>this week</span></div></div>
       <div class="label">Events</div>${eventsRows(d, 3)}
       ${d.achievements.length ? `<div class="label">Latest from the clan</div>${d.achievements.slice(0, 2).map(a => `<div class="row">${img('today/lt-1.png', 'px ri')}<div class="tx"><b>${esc(a.who)} ${esc(a.name)}</b></div><span class="w">${agoS(a.at)}</span></div>`).join('')}` : ''}</section>`;
@@ -245,12 +246,13 @@
   function burrow() {
     const b = S.burrow, h = S.health, items = S.needs.items.filter(i => ['down', 'problem', 'request'].includes(i.kind));
     const n = items.length, friends = b.friends;
-    const sum = !n && !b.fine ? esc(b.say || 'Checking every service.') : `${n ? `<b>${n} thing${n > 1 ? 's' : ''} need${n > 1 ? '' : 's'} you.</b>` : '<b>Everything is fine.</b>'} ${friends == null ? 'Nobody knows yet whether friends can connect.' : friends ? 'Friends can connect.' : 'Friends may not be able to connect.'}`;
+    const none = !h.total, things = `<b>${n} thing${n > 1 ? 's' : ''} need${n > 1 ? '' : 's'} you.</b>`; // none: no service is watched here, so nothing is said about them
+    const sum = none ? (n ? things : '') : !n && !b.fine ? esc(b.say || 'Checking every service.') : `${n ? things : '<b>Everything is fine.</b>'} ${friends == null ? 'Nobody knows yet whether friends can connect.' : friends ? 'Friends can connect.' : 'Friends may not be able to connect.'}`;
     let body = '';
     const sub = subs.burrow;
     if (sub === 'health') {
       const svc = [...b.services].sort((x, y) => (x.state === 'down' ? 0 : x.state === 'unknown' ? 1 : 2) - (y.state === 'down' ? 0 : y.state === 'unknown' ? 1 : 2));
-      body = needsCard(items, n ? `${n} thing${n > 1 ? 's' : ''} need${n > 1 ? '' : 's'} you` : 'Needs you', h.total && h.known === h.total ? 'Nothing here needs you.' : 'Nothing found so far. Not every service is known yet.')
+      body = needsCard(items, n ? `${n} thing${n > 1 ? 's' : ''} need${n > 1 ? '' : 's'} you` : 'Needs you', none ? 'Nothing found so far.' : h.known === h.total ? 'Nothing here needs you.' : 'Nothing found so far. Not every service is known yet.')
         + `<section class="card"><div class="ch"><h3>Every service</h3><small>${h.known ? `${h.up} up` : 'not known yet'}${h.down.length ? ` · ${h.down.length} need a look` : ''}</small></div><div class="svgrid">${svc.map(s => `<div class="sv"><i class="dot ${s.state === 'up' ? 'up' : s.state === 'down' ? 'down' : ''}"></i><b>${esc(s.name.replace(/\s*\(.*\)$/, ''))}</b><small>${esc(s.detail || s.state)}</small>${s.state === 'down' && s.restartable ? `<button class="sm" data-restart="${esc(s.id)}">Restart</button>` : ''}</div>`).join('')}</div></section>`
         + `<section class="card"><div class="ch">${ic('globe', 'hico2')}<h3>Internet</h3><span class="bu-state" data-s="${b.net.state === 'online' ? 'ok' : ['router', 'isp'].includes(b.net.state) ? 'bad' : ''}">${b.net.state === 'online' ? 'up' : b.net.state === 'router' ? 'router down' : b.net.state === 'isp' ? 'ISP down' : 'checking'}</span></div>
           <div class="kv"><span>Friends watch</span><b>${esc((b.urls.friends || '').replace(/^https:\/\//, ''))}</b></div><div class="kv"><span>Requests</span><b>${esc((b.urls.requests || '').replace(/^https:\/\//, ''))}</b></div>
@@ -292,9 +294,9 @@
     let body = '';
     if (sub === 'overview') {
       body = needsCard(items, 'Needs you', 'Nothing in the clan needs you. Go get some kills.')
-        + `<section class="card"><div class="ch">${img('today/dc-logo.png', 'hico px')}<h3>Discord</h3><span class="bu-state" data-s="${d.connected ? 'ok' : 'off'}">${d.connected ? 'connected' : 'offline'}</span></div>
+        + `<section class="card"><div class="ch">${img('today/dc-logo.png', 'hico px')}<h3>Discord</h3>${dcState(d)}</div>
           <div class="stat3 rs"><div><b>${d.online ?? '?'}</b><span>online</span></div><div><b>${d.members ?? '?'}</b><span>members</span></div><div><b>+${d.joins}</b><span>this week</span></div></div>
-          <div class="label">At a glance</div><div class="stat3 rs"><div><b>${d.mod}</b><span>mod reports</span></div><div><b>${d.joins}</b><span>joined this week</span></div><div><b class="${d.botsOff.length ? '' : 'gn'}">${d.botsOff.length ? `${d.botsOff.length} off` : 'all'}</b><span>bots online</span></div></div></section>`
+          <div class="label">At a glance</div><div class="stat3 rs"><div><b>${d.mod}</b><span>mod reports</span></div><div><b>${d.joins}</b><span>joined this week</span></div><div><b class="${d.bots[2] ? 'gn' : ''}">${d.bots[0]}</b><span>${d.bots[1]}</span></div></div></section>`
         + `<section class="card"><div class="ch"><h3>Events</h3></div>${eventsRows(d, 6)}</section>`
         + (d.achievements.length ? `<section class="card"><div class="ch"><h3>Latest from the clan</h3></div>${d.achievements.map(a => `<div class="row">${img('today/lt-1.png', 'px ri')}<div class="tx"><b>${esc(a.who)} ${esc(a.name)}</b><small>#achievements</small></div><span class="w">${agoS(a.at)}</span></div>`).join('')}</section>` : '');
     } else if (sub === 'post') {

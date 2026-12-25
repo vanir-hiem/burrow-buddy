@@ -394,7 +394,7 @@ function peek() {
   const probs = notify.getProblems(); if (probs.length) lines.push(`⚠ ${probs.length} problem${probs.length > 1 ? 's' : ''}: ${probs[0].title}`);
   const ready = iron.view().timers.filter(t => t.endAt && t.endAt <= Date.now()); if (ready.length) lines.push(`🌱 Ready: ${ready.map(t => t.name).join(', ')}`);
   const nextGoal = account.get().goals?.next; if (nextGoal) lines.push(`⛏ ${nextGoal.text}`);
-  const live = (wom.view().competitions || []).filter(c => c.ongoing && c.top[0]); if (live.length) lines.push(...live.map(c => `🏆 ${c.kind}: ${c.top[0].name} leads`));
+  const live = (wom.view().competitions || []).filter(c => require('./core/clanwords').live(c) && c.top[0]); if (live.length) lines.push(...live.map(c => `🏆 ${c.kind}: ${c.top[0].name} leads`));
   if (!lines.length) lines.push('All quiet in The Burrow.');
   toBuddy('peek', lines.join('\n'));
 }

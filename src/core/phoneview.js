@@ -1,6 +1,6 @@
 // What the phone gets: an explicit, trimmed copy of what the panel shows. Only names, numbers and words go out.
 // No keys, tokens, webhook URLs, file paths, IP addresses or the ntfy topic are ever copied in here.
-const needs = require('./needs'), W = require('./burrowwords');
+const needs = require('./needs'), W = require('./burrowwords'), C = require('./clanwords');
 
 const s = (v, n = 200) => (v == null ? null : String(v).slice(0, n));
 const n = (v) => (typeof v === 'number' && isFinite(v) ? v : null);
@@ -46,11 +46,11 @@ function iron(v) {
 }
 function discord(d, w) {
   const now = Date.now();
-  const comps = (w?.competitions || []).filter(c => !c.ended).map(c => ({ kind: s(c.kind, 10), title: s(c.title, 80), live: !!c.ongoing, start: ts(c.startsAt), end: ts(c.endsAt), leader: c.top?.[0] ? { name: s(c.top[0].name, 30), gained: n(c.top[0].gained) } : null }));
+  const comps = (w?.competitions || []).filter(C.coming).map(c => ({ kind: s(c.kind, 10), title: s(c.title, 80), live: !!c.ongoing, start: ts(c.startsAt), end: ts(c.endsAt), leader: c.top?.[0] ? { name: s(c.top[0].name, 30), gained: n(c.top[0].gained) } : null }));
   const events = (d?.events || []).filter(e => (e.end || e.start) > now).slice(0, 5).map(e => ({ name: s(e.name, 80), start: n(e.start), end: n(e.end), live: e.start <= now, interested: n(e.interested) }));
   return {
-    connected: !!d?.connected, note: d?.connected ? null : s(d?.error, 160), online: n(d?.online), members: n(d?.memberCount), joins: (d?.joinsWeek || []).length,
-    mod: (d?.modQueue || []).length, botsOff: (d?.botsOffline || []).map(x => s(x, 30)), comps, events,
+    connected: !!d?.connected, state: C.facts(d).discord, bots: C.bots(d), note: d?.connected ? null : s(d?.error, 160), online: n(d?.online), members: n(d?.memberCount), joins: (d?.joinsWeek || []).length,
+    mod: (d?.modQueue || []).length, botsOff: (d?.botsOffline || []).map(x => s(x, 30)), comps, noComps: C.noComps(w), events,
     achievements: (w?.achievements || []).slice(0, 4).map(a => ({ who: s(a.who, 30), name: s(a.name, 80), at: ts(a.at) }))
   };
 }
