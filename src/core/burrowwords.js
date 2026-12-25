@@ -1,7 +1,6 @@
 // What Recap (panel) and the Burrow tab on the phone (phoneview.js) say, apart from the pages so it can be tested.
 ((root) => {
 const s = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-const list = (a) => a.length < 3 ? a.join(' and ') : `${a.slice(0, -1).join(', ')}, and ${a.at(-1)}`;
 
 // Can friends connect? true or false once it was looked at, null before that.
 function friends({ services = [], problems = [], cert, network }) {
@@ -30,14 +29,13 @@ const isKnown = (m, k) => !!m?.known?.[k] && !m.lastError?.[k];
 function time(min) { const h = Math.floor(min / 60), m = Math.round(min % 60); return [h && s(h, 'hour'), (m || !h) && s(m, 'minute')].filter(Boolean).join(' and '); }
 function recap(r, owner) {
   if (!r) return 'No recap has been built yet.';
-  if (!owner) return r.fe?.sessions ? `Last week you played ${time(r.fe.playMin)} in ${r.fe.sessions === 1 ? 'one session' : `${r.fe.sessions} sessions`}.` : 'No RuneLite sessions were counted last week.';
-  const j = r.jellyfin, saved = r.adoption?.savedMin || 0;
-  const bits = [j.hours && `${s(j.hours, 'hour')} watched`, j.movies && `${s(j.movies, 'movie')} added`, j.episodes && `${s(j.episodes, 'episode')} added`, saved && `about ${saved >= 60 ? s(Math.round(saved / 60), 'hour') : s(Math.round(saved), 'minute')} of chores done for you`].filter(Boolean);
-  return bits.length ? `Last week: ${list(bits)}.` : 'Last week was quiet: nothing watched and nothing added.';
+  const joins = (owner && r.discord?.joins) || 0;
+  return (r.fe?.sessions ? `Last week you played ${time(r.fe.playMin)} in ${r.fe.sessions === 1 ? 'one session' : `${r.fe.sessions} sessions`}.` : 'No RuneLite sessions were counted last week.')
+    + (joins ? ` ${joins === 1 ? 'One new member' : `${joins} new members`} joined.` : '');
 }
-function around({ discord: d, stream: t }) {
-  const no = (n, one) => (n ? s(n, one) : `no ${one}s`), x = `${no(d.joins, 'new member')}, ${no(d.messages, 'message')}${d.messages ? '' : ' counted'}, and ${no(t.count, 'stream')} this week`;
-  return `${x[0].toUpperCase()}${x.slice(1)}${t.count ? `: ${s(Math.round(t.mins / 6) / 10, 'hour')} live, ${s(t.peak, 'viewer')} at the peak` : ''}.`;
+function around({ discord: d }) {
+  const no = (n, one) => (n ? s(n, one) : `no ${one}s`), x = `${no(d.joins, 'new member')} and ${no(d.messages, 'message')}${d.messages ? '' : ' counted'} this week.`;
+  return x[0].toUpperCase() + x.slice(1);
 }
 
 const api = { friends, sentence, needs, fine, isKnown, time, recap, around };

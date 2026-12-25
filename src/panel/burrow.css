@@ -7,6 +7,7 @@
 .bw-cols>div{position:relative;min-width:0;padding-top:14px;border-top:1px solid var(--bu-line)}
 .bw-cols>div+div::before{content:"";position:absolute;top:0;bottom:0;left:-24px;width:1px;background:var(--bu-line)}
 body.friend .bw-cols>div::before{content:none}
+@container (min-width:681px){#recap .bw-cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .bw-cols section+section{margin-top:26px}
 .bw-cols :is(p,ol,ul,dl,h4,.bu-table,.bu-figs,.bu-acts,.bw-new){margin:8px 0 0}
 .bw-cols :is(p,li,dd){overflow-wrap:anywhere}

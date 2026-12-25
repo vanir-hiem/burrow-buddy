@@ -30,17 +30,18 @@ test('fine: only when every service is up and friends can connect', () => {
   const cert = { ok: true, status: 200 }; assert.equal(W.fine({ services: svc(3), cert }), true);
   for (const d of [{}, { services: [], cert }, { services: svc(3) }, { services: [...svc(1), ...svc(5, 'unknown')], cert }, { services: svc(3), cert: { ok: false } }, { services: svc(3), cert, problems: [{ title: 'Drive D is getting full' }] }, { services: svc(2, 'down'), cert }]) assert.equal(W.fine(d), false);
 });
-test('recap: the owner reads the server and the chores, a clanmate their own week', () => {
-  const r = { jellyfin: { hours: 2.2, episodes: 18, movies: 0 }, adoption: { savedMin: 421 }, fe: { playMin: 49, sessions: 1 } };
-  assert.equal(W.recap(r, true), 'Last week: 2.2 hours watched, 18 episodes added, and about 7 hours of chores done for you.');
+test('recap: everyone reads their own week, a leader the new members too; a media server is never spoken of, there is none here', () => {
+  const r = { jellyfin: { hours: 2.2, episodes: 18, movies: 0 }, adoption: { savedMin: 421 }, discord: { joins: 2 }, fe: { playMin: 49, sessions: 1 } };
+  assert.equal(W.recap(r, true), 'Last week you played 49 minutes in one session. 2 new members joined.');
   assert.equal(W.recap(r, false), 'Last week you played 49 minutes in one session.');
-  assert.equal(W.recap({ jellyfin: { hours: 1, episodes: 1, movies: 1 }, adoption: null, fe: null }, true), 'Last week: 1 hour watched, 1 movie added, and 1 episode added.');
-  assert.equal(W.recap({ jellyfin: { hours: 0, episodes: 0, movies: 0 }, adoption: null }, true), 'Last week was quiet: nothing watched and nothing added.');
+  assert.equal(W.recap({ ...r, adoption: null, discord: { joins: 1 } }, true), 'Last week you played 49 minutes in one session. One new member joined.');
+  assert.equal(W.recap({ ...r, adoption: null, discord: { joins: 0 } }, true), 'Last week you played 49 minutes in one session.');
+  assert.equal(W.recap({ fe: null, adoption: { savedMin: 20 } }, true), 'No RuneLite sessions were counted last week.');
   assert.equal(W.recap({ ...r, fe: { playMin: 0, sessions: 0 } }, false), 'No RuneLite sessions were counted last week.');
   assert.equal(W.recap({ ...r, fe: { playMin: 125, sessions: 3 } }, false), 'Last week you played 2 hours and 5 minutes in 3 sessions.');
   assert.equal(W.recap(null, true), 'No recap has been built yet.');
 });
-test('recap: what was not streamed or said is one sentence', () => {
-  assert.equal(W.around({ discord: { joins: 0, messages: 0 }, stream: { count: 0, mins: 0, peak: 0 } }), 'No new members, no messages counted, and no streams this week.');
-  assert.equal(W.around({ discord: { joins: 1, messages: 40 }, stream: { count: 2, mins: 90, peak: 7 } }), '1 new member, 40 messages, and 2 streams this week: 1.5 hours live, 7 viewers at the peak.');
+test('recap: Discord in one sentence, and no word of streams: nothing here counts them', () => {
+  assert.equal(W.around({ discord: { joins: 0, messages: 0 }, stream: { count: 0, mins: 0, peak: 0 } }), 'No new members and no messages counted this week.');
+  assert.equal(W.around({ discord: { joins: 1, messages: 40 }, stream: { count: 2, mins: 90, peak: 7 } }), '1 new member and 40 messages this week.');
 });

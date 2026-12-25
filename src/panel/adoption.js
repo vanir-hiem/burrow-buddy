@@ -8,18 +8,14 @@
   R.recap = (r) => {
     $('#rc-say').textContent = W.recap(r, owner()); if (!r) return;
     $('#rc-when').textContent = `${day(r.from)} to ${day(r.to)}.`;
-    const j = r.jellyfin, h = r.health, f = r.fe, gb = h.dFreeChangeGB == null ? null : Math.round(h.dFreeChangeGB);
-    const some = (l, none) => (l.length ? esc(l.slice(0, 6).join(', ')) + (l.length > 6 ? ` and ${l.length - 6} more` : '') : none), name = (id) => (data.services || []).find((s) => s.id === id)?.name || id;
+    const f = r.fe;
+    const some = (l, none) => (l.length ? esc(l.slice(0, 6).join(', ')) + (l.length > 6 ? ` and ${l.length - 6} more` : '') : none);
     const dl = (list) => `<dl class="bw-dl">${list.filter(Boolean).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
     $('#recap').innerHTML = `<div class="bw-cols">
-      <div data-owner><h3>The Burrow</h3><div class="bu-figs">${fig(`${j.hours} h`, 'watched')}${many(j.movies, 'movie', ' added')}${many(j.episodes, 'episode', ' added')}${many(j.requests, 'request')}</div>
-        ${j.topWatcher || j.topTitle ? `<p>${esc([j.topWatcher && `Top watcher: ${j.topWatcher.who}, ${j.topWatcher.hrs} h.`, j.topTitle && `Most watched: ${j.topTitle}.`].filter(Boolean).join(' '))}</p>` : ''}${j.newShows.length ? quiet(`New shows: ${j.newShows.join(', ')}.`) : ''}</div>
-      <div data-owner><section><h3>Health</h3><div class="bu-figs">${many(h.outages, 'outage')}${fig(gb == null ? 'not known' : `${Math.abs(gb)} GB`, gb == null ? 'free space change on D:' : `${gb < 0 ? 'less' : 'more'} free on D:`)}</div>
-        ${h.worst.length ? quiet(`Lowest uptime: ${h.worst.map((w) => `${name(w.id)} ${w.pct}%`).join(', ')}.`) : ''}</section>
-        <section><h3>Discord and stream</h3>${quiet(W.around(r))}</section></div>
       <div><h3>${esc(f?.rsn || 'Your account')}</h3>${f ? dl([['Played', f.sessions ? `${esc(W.time(f.playMin))} over ${f.sessions} session${f.sessions === 1 ? '' : 's'}` : 'No RuneLite sessions logged'], ['Levels', some(f.levels, 'None this week')], ['Collection log', some(f.clogs, 'No new slots')],
         f.pets.length && ['Pets', esc(f.pets.join(', '))], f.slayer && ['Slayer', `${f.slayer} task${f.slayer === 1 ? '' : 's'} finished`]]) : quiet('Not counted in this recap.')}
-        ${f?.best ? `<div class="bw-new"><span id="rc-shot"></span><div><small>Moment of the week</small><b>${esc(f.best.title)}</b></div></div>` : ''}</div></div>`;
+        ${f?.best ? `<div class="bw-new"><span id="rc-shot"></span><div><small>Moment of the week</small><b>${esc(f.best.title)}</b></div></div>` : ''}</div>
+      <div data-owner><h3>Discord</h3>${quiet(W.around(r))}</div></div>`;
     if (f?.best?.file) api.invoke('moments', { thumb: f.best.file }).then((u) => { if (u && $('#rc-shot')) $('#rc-shot').innerHTML = `<img src="${esc(u)}" alt="">`; }).catch(() => {});
   };
   $('#recap-now').addEventListener('click', (e) => working(e.currentTarget, () => api.invoke('recap').then(R.recap).catch(() => toast("Couldn't build the recap.")), 'Building…'));
