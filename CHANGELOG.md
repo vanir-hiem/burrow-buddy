@@ -2,6 +2,18 @@
 
 Each release's notes. The release workflow publishes the section that matches the version.
 
+## New in 0.34.0: A calmer Buddy
+
+- **The new look.** Lines instead of boxes and pills, one glowing thread that shows where you are, and new typefaces that read easier. You keep your look and settings. **Burrow** and **Daylight** are two new looks under Settings, and a new install opens in Burrow.
+- **Today is one grid.** Press Arrange to move, size or take off a panel, with the mouse or the arrow keys. "Add a panel" brings it back.
+- **Your account** is one page: Overview, Skills, Bosses, Clog and Progress. A skill or boss opens beside the list.
+- **Your buddy** has his skills, equipment, outfits, log, pets, loot and make-over in one row of tabs, with the game's own pictures.
+- **Clan** shows clanmates only what they can use. Leaders also get Intake and Server, and see what needs them at the top.
+- **Run next week can't double up any more.** Before, trying again after a failed run could make a second pair of competitions and ping everyone twice. Now it picks up what is left, asks before a second pair, and never sends a message again by itself when no answer came back. **Update when no run is half done.**
+- **What nobody checked says so,** instead of 0 or "online". A boss that is not on the hiscores says "not ranked".
+- **Your Space:** he is always the same size, and a place at night is dark at once.
+- **Gone:** the hidden media page and its tray item, the media parts of Recap, and the rank-up list for clanmates. None of them worked or belonged here.
+
 ## New in 0.33.1: No more black box
 
 - **The loot beam is see-through.** When he celebrated a big moment, a black box covered his face. The purple beam now rises behind him instead.
