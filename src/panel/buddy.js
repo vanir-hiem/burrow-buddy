@@ -318,6 +318,7 @@
   // ---------- Clan link (Settings › OSRS) and the buddy board (Clan) ----------
   let CLV = null;
   async function clanLink(op) { CLV = await api.invoke('clanLink', op || {}); paintLink(); paintBoard(CLV.board); return CLV; }
+  const tryLink = (op, bad) => clanLink(op).catch(() => { toast(bad); paintLink(); }); // drawn again from what is saved: a switch goes back
   function paintLink() {
     const v = CLV, box = $('#cl-body'); if (!box || !v) return;
     if (v.owner) {
@@ -332,13 +333,13 @@
         <div class="bu-acts"><button type="button" class="bu-btn2" id="cl-link">${c.linked ? 'Save and check' : 'Link'}</button>${c.linked ? '<button type="button" class="bu-btn3" id="cl-unlink">Unlink</button>' : ''}<span class="bu-quiet">${c.linked ? (c.ok ? `Last answer ${ago(c.at)}${c.found === false ? '. The clan bot can\'t find that Discord name' : ''}` : esc(c.msg || '')) : ''}</span></div>`);
     }
   }
-  document.addEventListener('change', (e) => { if (e.target.id === 'cl-serve') clanLink({ op: 'serve', on: e.target.checked }); });
+  document.addEventListener('change', (e) => { if (e.target.id === 'cl-serve') tryLink({ op: 'serve', on: e.target.checked }, "That didn't save. Try again."); });
   document.addEventListener('click', async (e) => {
     const t = e.target;
-    if (t.id === 'cl-invite') { const r = await api.invoke('clanLink', { op: 'copyInvite' }); toast(r.msg); }
-    if (t.id === 'cl-new' && await confirmSheet({ where: 'Clan link', title: 'Make a new clan code?', body: '<p>Clanmates using the old code stop levelling from your bot until they paste the new one.</p>', button: 'New code' })) clanLink({ op: 'newCode' });
+    if (t.id === 'cl-invite') { const r = await api.invoke('clanLink', { op: 'copyInvite' }).catch(() => null); toast(r?.msg || "Couldn't copy the invite. Try again."); }
+    if (t.id === 'cl-new' && await confirmSheet({ where: 'Clan link', title: 'Make a new clan code?', body: '<p>Clanmates using the old code stop levelling from your bot until they paste the new one.</p>', button: 'New code' })) tryLink({ op: 'newCode' }, "Couldn't make a new code. The old one still works.");
     if (t.id === 'cl-link') working(t, async () => { const r = await clanLink({ op: 'link', url: $('#cl-url').value, code: $('#cl-code').value, discord: $('#cl-dc').value }); if (r.client?.linked) document.querySelectorAll('#cl-body input').forEach((i) => { i.value = i.defaultValue; }); toast(r.msg || 'Saved.'); });
-    if (t.id === 'cl-unlink') clanLink({ op: 'unlink' });
+    if (t.id === 'cl-unlink') tryLink({ op: 'unlink' }, "Couldn't unlink. You are still linked.");
   });
   function paintBoard(list) {
     const box = $('#c-board'); if (!box) return;

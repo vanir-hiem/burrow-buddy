@@ -81,8 +81,8 @@ body:not(.osrs) :is(#skdet,#irl-page,#bd-skdet,#bdl-page) h2{font:600 28px/32px 
 .ir-boss:not(:hover,:focus-within) [data-pin]:not([aria-disabled=true]){opacity:0}
 #isub-bosses>p{margin:12px 6px 20px}#isub-bosses section{border-top:1px solid var(--bu-line);padding:10px 6px 0}#clues{padding-inline:0}
 
-/* the collection log, as the game lays it out */
-.ir-log{display:grid;grid-template-columns:minmax(150px,270px) minmax(0,1fr);height:400px;border:solid var(--bu-line);border-width:1px 0}.ir-log[hidden]{display:none}
+/* the collection log, as the game lays it out: thirteen whole rows of 30px */
+.ir-log{display:grid;grid-template-columns:minmax(150px,270px) minmax(0,1fr);height:390px;border:solid var(--bu-line);border-width:1px 0}.ir-log[hidden]{display:none}
 :is(#irl-list,#bdl-list){overflow-y:auto;border-right:1px solid var(--bu-line)}
 :is(#irl-list,#bdl-list)>button{display:block;box-sizing:border-box;width:100%;min-height:30px;padding:6px 10px;border:0;border-radius:0;background:none;text-align:left;cursor:pointer;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;outline-offset:-2px}
 :is(#irl-list,#bdl-list)>.y{color:var(--osrs-y)}:is(#irl-list,#bdl-list)>.r{color:var(--osrs-o)}

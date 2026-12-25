@@ -65,7 +65,7 @@ setTimeout(async () => { try { const buf = (await api.invoke('charModelData')) |
     ['chambersofxeric', 'Chambers of Xeric', F + 'olmlet.png'], ['chambersofxericchallengemode', 'Chambers of Xeric: CM', F + 'olmlet.png'],
     ['theatreofblood', 'Theatre of Blood', F + 'lilZik.png'], ['theatreofbloodhardmode', 'Theatre of Blood: HM', F + 'lilZik.png'],
     ['tombsofamascut', 'Tombs of Amascut', F + 'tumekensGuardian.png'], ['tombsofamascutexpertmode', 'Tombs of Amascut: Expert', F + 'tumekensGuardian.png']];
-  const { bossKey, findBoss } = window.AccountRows;
+  const { bossKey, findBoss, killsOf } = window.AccountRows;
   // an older version may have pinned a boss under another spelling: what is on Today, by whichever id
   const same = (id) => (id.startsWith('p:bo:') ? bossKey(id.slice(5)) : id), pinned = (id) => TodayGrid.has(id) || (id.startsWith('p:bo:') && [...mods.querySelectorAll('.pmod[data-id^="p:bo:"]')].some((m) => same(m.dataset.id) === same(id) && TodayGrid.has(m.dataset.id)));
   const ONE = { clues: ['Clue scrolls', F + 'clueScrollMaster.png'], clog: ['Collection log slots', C + 'icons/clog.png'], pets: ['Pets', F + 'beaver.png'], hunt: ['Hunting for', C + 'icons/clog.png'],
@@ -87,8 +87,8 @@ setTimeout(async () => { try { const buf = (await api.invoke('charModelData')) |
       return big(s.level, 'of 99') + bar(s.level >= 99 ? 100 : 100 * (s.xp - XT(s.level)) / Math.max(1, XT(s.level + 1) - XT(s.level)))
         + kv([['XP', num(s.xp)], s.level >= 99 ? ['To 200M', short(2e8 - s.xp)] : ['To next', short(s.toNext)], ['This week', g ? '+' + short(g.xp) : '-', !!g], ['Rank', s.rank ? num(s.rank) : '-']]); }
     if (kind === 'bo') { const b = findBoss(v.bosses, key), g = findBoss(wk?.bosses, key);
-      return big(b ? num(b.kills) : 0, 'kc') + kv([['Rank', b?.rank ? num(b.rank) : '-'], ['EHB', b?.ehb ? b.ehb.toFixed(1) : '-'], ['This week', g ? '+' + num(g.kills) : '-', !!g]]); }
-    if (kind === 'raids') return RAIDS.map(([k, n, ic]) => { const b = findBoss(v.bosses, k); return goal(pic(ic), n, b ? num(b.kills) : '0'); }).join('');
+      return (b ? big(killsOf(v.bosses, key), 'kc') : none(`${killsOf(v.bosses, key)}.`)) + kv([['Rank', b?.rank ? num(b.rank) : '-'], ['EHB', b?.ehb ? b.ehb.toFixed(1) : '-'], ['This week', g ? '+' + num(g.kills) : '-', !!g]]); }
+    if (kind === 'raids') return RAIDS.map(([k, n, ic]) => goal(pic(ic), n, killsOf(v.bosses, k))).join('');
     if (kind === 'clues') { const c = v.clues || [], all = c.find(x => x.name === 'all'); return big(all ? num(all.score) : '?', 'opened') + `<div class="td-wk">${c.filter(x => x.name !== 'all').map(x => fig(num(x.score), cap(x.name))).join('')}</div>`; }
     if (kind === 'clog') { const t = data.temple, got = v.clog?.count ?? t?.got, of = t?.of; return big(got != null ? num(got) : '?', of ? `of ${num(of)}` : 'slots') + (of ? bar(100 * got / of) : '') + (t?.tabs || []).map(x => goal('<i></i>', x.tab, `${x.got} of ${x.of}`, 100 * x.got / Math.max(1, x.of))).join(''); }
     if (kind === 'pets') { const p = data.temple?.pets; return p ? big(p.have.length, `of ${p.of}`) + none(esc(p.have.join(', '))) : none('Pets show up once TempleOSRS has your collection log.'); }

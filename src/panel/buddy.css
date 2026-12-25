@@ -32,7 +32,7 @@
 .bd-sl:hover{filter:brightness(1.15)}.bd-sl[aria-current=true]{box-shadow:inset 0 -3px var(--bu-here)}.bd-sl .ir-art{color:#ffff00}
 .bd-sl img{max-width:44px;max-height:44px}
 #eq-kinds{flex-wrap:wrap;margin:6px 0 10px}#eq-q{flex:0 1 220px;margin-left:auto}#eq-every[hidden]{display:none}#bsub-gear .ir-h>.bu-btn3{margin:0}
-#eq-list{align-content:start;grid-auto-rows:max-content;height:470px;overflow-y:auto;padding-right:8px;outline-offset:-2px}
+#eq-list{align-content:start;grid-auto-rows:minmax(50px,max-content);height:500px;overflow-y:auto;padding-right:8px;outline-offset:-2px}
 
 /* Outfits */
 .bd-out{align-content:start}.bd-out>:is(:first-child,.bd-when){grid-row:1/3}.bd-out>.bd-pics{grid-area:2/2}.bd-out>.bd-when{grid-column:3;color:var(--bu-muted);text-align:right;white-space:nowrap}.bd-out.done>.bd-when{color:var(--osrs-g)}

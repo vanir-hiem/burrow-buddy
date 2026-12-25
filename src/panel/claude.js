@@ -36,14 +36,14 @@
     if (t.dataset.mcp === 'enabled') a = { enabled: t.checked };
     else if (t.dataset.mcpg) a = { groups: { [t.dataset.mcpg]: t.checked } };
     else if (t.dataset.mcpw) a = { write: { [t.dataset.mcpw]: t.checked } };
-    if (a) api.invoke('mcp', { op: 'set', ...a }).then(paint);
+    if (a) api.invoke('mcp', { op: 'set', ...a }).then((r) => { if (!r || r.ok === false) throw new Error(); paint(r); }).catch(() => { t.checked = !t.checked; toast("That didn't save. Try again."); });
   });
   box.addEventListener('click', (e) => {
     const g = e.target.closest('[data-mcptog]'); if (g) { const p = document.getElementById(g.dataset.mcptog); if (p) g.setAttribute('aria-expanded', !(p.hidden = !p.hidden)); return; }
-    const an = e.target.closest('[data-mcpans]'); if (an) { const [id, y] = an.dataset.mcpans.split('|'); api.invoke('mcp', { op: 'answer', id, yes: y === '1' }); return; }
+    const an = e.target.closest('[data-mcpans]'); if (an) { const [id, y] = an.dataset.mcpans.split('|'); api.invoke('mcp', { op: 'answer', id, yes: y === '1' }).then((r) => { if (r?.ok === false) toast('That question is gone. Claude has stopped waiting.'); }, () => toast("Your answer didn't go through. Try again.")); return; }
     const b = e.target.closest('[data-mcpop]'); if (!b) return;
     working(b, async () => {
-      const op = b.dataset.mcpop, r = await api.invoke('mcp', { op });
+      const op = b.dataset.mcpop, r = await api.invoke('mcp', { op }).catch(() => null); if (!r) return toast('That did not work. Try again.');
       if (op === 'desktop') toast(r?.msg || 'Done.'); else if (op === 'copyCode') toast('Copied. Paste it into a terminal.'); else paint(r);
     });
   });

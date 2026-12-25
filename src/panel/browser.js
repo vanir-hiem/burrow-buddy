@@ -68,8 +68,8 @@
   $('#br-list').addEventListener('auxclick', (e) => { const t = e.target.closest('[data-btab]'); if (t && e.button === 1) go('close', { id: +t.dataset.btab }); });
   $('#br-new').addEventListener('click', () => go('open', { url: '' }));
   $('#br-shut').addEventListener('click', () => { if (st.active != null && curTab()) go('close', { id: st.active }); });
-  // links holds what is saved: a favourite that did not save is not shown, and whoever asked stops there
-  async function saveLinks(patch) { try { await api.invoke('saveConfig', { links: patch }); } catch (e) { toast("That didn't save. Try again."); throw e; } links = { ...links, ...patch }; }
+  // links holds what is saved: a favourite that did not save is not shown, a switch goes back, and whoever asked stops there
+  async function saveLinks(patch) { try { await api.invoke('saveConfig', { links: patch }); } catch (e) { toast("That didn't save. Try again."); window.onLinksSettings(); throw e; } links = { ...links, ...patch }; }
   const saveQuick = (quick) => saveLinks({ quick }).then(() => { paintQuick(); return true; }, () => false);
   $('#br-quick').addEventListener('click', (e) => {
     const q = links.quick || [], d = e.target.closest('[data-qdel]'), o = e.target.closest('[data-qopen]');
@@ -117,15 +117,12 @@
     document.querySelectorAll('.ln-dep').forEach(r => { r.inert = links.browser === false; });
     foldStat('links', links.browser === false || ['wiki', 'osrs', 'other'].every(k => (links[k] || (k === 'wiki' ? 'app' : 'browser')) === 'browser') ? 'My browser' : 'In the app');
   };
-  const saved = () => toast('Saved.');
-  $('#ln-browser').addEventListener('change', async (e) => { await saveLinks({ browser: e.target.checked }); applyLinks(); window.onLinksSettings(); saved(); });
-  $('#ln-shift').addEventListener('change', async (e) => { await saveLinks({ shift: e.target.checked }); saved(); });
-  $('#ln-persist').addEventListener('change', async (e) => { await saveLinks({ persist: e.target.checked }); saved(); });
-  $('#ln-reopen').addEventListener('change', async (e) => { await saveLinks({ reopen: e.target.checked }); saved(); });
-  document.querySelectorAll('[data-ln]').forEach(g => g.addEventListener('click', async (e) => {
-    const b = e.target.closest('button[data-v]'); if (!b) return;
-    await saveLinks({ [g.dataset.ln]: b.dataset.v }); window.onLinksSettings(); saved();
-  }));
+  const setLink = (patch) => saveLinks(patch).then(() => { applyLinks(); window.onLinksSettings(); toast('Saved.'); }, () => {});
+  $('#ln-browser').addEventListener('change', (e) => setLink({ browser: e.target.checked }));
+  $('#ln-shift').addEventListener('change', (e) => setLink({ shift: e.target.checked }));
+  $('#ln-persist').addEventListener('change', (e) => setLink({ persist: e.target.checked }));
+  $('#ln-reopen').addEventListener('change', (e) => setLink({ reopen: e.target.checked }));
+  document.querySelectorAll('[data-ln]').forEach(g => g.addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (b) setLink({ [g.dataset.ln]: b.dataset.v }); }));
 
   onTab = $('#tab-browser').classList.contains('on'); if (onTab) sync();
   api.invoke('config').then(r => { links = r.config.links || {}; applyLinks(); paintQuick(); window.onLinksSettings(); });

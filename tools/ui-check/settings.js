@@ -77,7 +77,20 @@ async function roundTrip(say = console.log) {
     for (const k of lost) { bad++; say(`FAIL  not the same after a restart: ${k} (${after[k]} became ${again[k]})`); }
     say(`${bad ? 'FAIL' : 'ok  '}  ${Object.keys(before).length - only.length - stuck.length} of ${Object.keys(before).length} settings changed, ${lost.length} different after a restart${only.length ? `; only one choice here: ${only.join(', ')}` : ''}`);
   } finally { b?.end(); await b?.gone; await a.clean(); }
-  return { bad: bad + await typing(say) };
+  return { bad: bad + await typing(say) + await refused(say) };
+}
+// a save that fails: the switch goes back to what is saved, and it is said
+async function refused(say) {
+  const a = await start({ real: REAL, settings: SAMPLE }), no = []; let n = 0;
+  try {
+    const p = await a.panel(); await p.js("showTab('settings')"); await p.until("document.querySelector('[data-mcp]')&&document.querySelector('#cl-serve')"); await wait(900); for (const ch of ['saveConfig', 'mcp', 'clanLink']) await a.answer(ch, null);
+    for (const [k, e] of [...['#ln-browser', '#ln-shift', '#ln-persist', '#ln-reopen', '#cl-serve', '[data-mcp=enabled]', '[data-mcpg=clan]', '[data-mcpw]'].map((s) => [s, `document.querySelector('${s}')`]), ['[data-ln=wiki]', "document.querySelector('[data-ln=wiki] [data-v=browser]')"]]) {
+      const at = () => p.js(`(e=>e.type==='checkbox'?e.checked:e.getAttribute('aria-current'))(${e})`), was = await at(); n++;
+      await p.js(`document.querySelectorAll('.bu-msg>span').forEach(t=>t.textContent='');${e}.click()`); await wait(250);
+      if (await at() !== was) no.push(`${k} did not go back`); if (!/save/.test(await p.js("[...document.querySelectorAll('.bu-msg>span')].map(t=>t.textContent).join()"))) no.push(`${k} did not say so`);
+    }
+  } finally { await a.clean(); }
+  say(no.length ? `FAIL  a save that fails: ${no.join('; ')}` : `ok    a save that fails: ${n} switches go back and say so`); return no.length;
 }
 module.exports = { roundTrip };
-if (require.main === module) roundTrip().then((r) => process.exit(r.bad ? 1 : 0));
+if (require.main === module) (process.argv[2] === 'refused' ? refused(console.log).then((bad) => ({ bad })) : roundTrip()).then((r) => process.exit(r.bad ? 1 : 0));

@@ -2,7 +2,7 @@
 // One row for every boss, and WikiSync read again: the account page's rules, then the real watcher on invented answers. Nothing leaves this PC.
 require('./no-electron');
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
-const { bossKey, findBoss, oneEach, mergeBosses, syncNews } = require('../src/core/account-rows');
+const { bossKey, findBoss, killsOf, oneEach, mergeBosses, syncNews } = require('../src/core/account-rows');
 
 const PAIRS = [["Calvar'ion", 'calvarion'], ["K'ril Tsutsaroth", 'kril_tsutsaroth'], ["Kree'arra", 'kreearra'], ["Vet'ion", 'vetion'], ["Phosani's Nightmare", 'phosanis_nightmare'], ['Tombs of Amascut: Expert Mode', 'tombs_of_amascut_expert'], ['TzKal-Zuk', 'tzkal_zuk']];
 
@@ -107,4 +107,10 @@ test('another account does not get this one\'s WikiSync, also when it is switche
 });
 test('no name set: nothing is asked', async () => {
   cfg = { ...cfg, owner: { rsn: '', accountType: 'ironman' } }; asked.length = 0; const r = await account.sync(); assert.equal(r.ok, false); assert.deepEqual(asked, []);
+});
+
+test('a boss that is not in the list is not ranked, and with no list nothing is known: never 0', () => {
+  const list = [{ boss: 'vorkath', name: 'Vorkath', kills: 1234 }, { boss: 'zulrah', name: 'Zulrah', kills: 0 }];
+  assert.deepEqual(['vorkath', 'zulrah', 'chambers_of_xeric'].map((k) => killsOf(list, k)), ['1,234', '0', 'Not ranked']);
+  assert.deepEqual([killsOf([], 'vorkath'), killsOf(undefined, 'vorkath')], ['Not known', 'Not known']);
 });
