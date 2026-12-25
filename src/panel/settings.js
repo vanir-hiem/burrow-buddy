@@ -8,7 +8,7 @@
     const v = $('#sp-av'); if (!v || !r) return;
     v.innerHTML = r.custom && r.kind === 'image' ? `<img src="${r.url}" alt="Your avatar">`
       : r.custom && r.kind === 'video' ? `<video src="${r.url}" autoplay loop muted playsinline></video>`
-      : `<img class="helm" src="${HELM}" alt="3D model">`;
+      : `<img src="${HELM}" alt="3D model">`;
     $('#sp-av-which').textContent = r.custom ? (r.kind === 'model' ? 'Showing your own 3D model.' : 'Showing your own picture.') : 'Showing your real look, built from the game files.';
     $('#sp-av-reset').classList.toggle('hidden', !r.custom); picStat();
   };
@@ -30,18 +30,17 @@
     return d.toDateString() === today.toDateString() ? `Today, ${tm}` : d.toDateString() === new Date(Date.now() - 864e5).toDateString() ? `Yesterday, ${tm}` : `${d.toLocaleDateString([], { month: 'short', day: 'numeric' })}, ${tm}`; };
   function backups(b) {
     if (!b) return; $('#bk').dataset.folder = b.folder || ''; foldStat('backups', when(b.last), b.last ? 'ok' : '');
-    $('#bk').innerHTML = `<div>Last backup</div><div>${esc(when(b.last))}</div><div>Kept</div><div>${b.count} of the last ${b.keep} days</div><div>Folder</div><div><code>${esc(b.folder || '')}</code></div>`;
+    $('#bk').innerHTML = `<dt>Last backup</dt><dd>${esc(when(b.last))}</dd><dt>Kept</dt><dd>${b.count} of the last ${b.keep} days</dd><dt>Folder</dt><dd><code>${esc(b.folder || '')}</code></dd>`;
   }
   window.onAbout = (a) => {
     if (!a) return; foldStat('about', a.version);
-    $('#about').innerHTML = `<div>Version</div><div>${esc(a.version)}</div><div>Electron</div><div>${esc(a.electron)}</div><div>Edition</div><div>${a.owner === false ? 'Clanmate' : 'Owner'} <span class="muted">(Clanmate edition hides the Burrow and Discord settings)</span></div>
-      <div>Settings and logs</div><div><code>${esc(a.userData)}</code></div><div>Made for</div><div>Homebase, The Burrow and Your Clan. Life is good here.</div>`;
-    $('#about-acts').innerHTML = `<button class="small ghost" data-path="${esc(a.userData)}">Open settings folder</button>`;
+    $('#about').innerHTML = `<dt>Version</dt><dd>${esc(a.version)}</dd><dt>Electron</dt><dd>${esc(a.electron)}</dd><dt>Edition</dt><dd>${a.owner === false ? 'Clanmate' : 'Owner'} <span class="bu-quiet">(Clanmate edition hides the Burrow and Discord settings)</span></dd>
+      <dt>Settings and logs</dt><dd><code>${esc(a.userData)}</code></dd><dt>Made for</dt><dd>The Burrow and Your Clan. Life is good here.</dd>`;
+    $('#about-acts').innerHTML = `<button type="button" class="bu-btn2" data-path="${esc(a.userData)}">Open settings folder</button>`;
     backups(a.backups);
   };
   $('#bk-now').addEventListener('click', async (e) => {
-    const b = e.target; b.disabled = true; const r = await api.invoke('backup'); b.disabled = false;
-    backups(r); toast(r?.ok ? 'Backed up.' : r?.msg || 'Couldn\'t back up.');
+    working(e.target, async () => { const r = await api.invoke('backup'); backups(r); toast(r?.ok ? 'Backed up.' : r?.msg || 'Couldn\'t back up.'); });
   });
   $('#bk-open').addEventListener('click', () => { const f = $('#bk').dataset.folder; if (f) api.invoke('openPath', f); });
 })();

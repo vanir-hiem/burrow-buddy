@@ -1,45 +1,44 @@
 // Settings page (approved mock-up v3): every [data-fold] panel is one line with its state at the right. It opens on a
 // click and the app remembers which ones you left open (data-solo = the only one on its tab, always open).
-// foldStat() sets the state, foldSaved() flashes "Saved", openFold() and goSetting() jump to a panel, and the search box
+// foldStat() sets the state, openFold() and goSetting() jump to a panel, setUI writes the rows, and the search box
 // filters the panels of every tab. Loads before panel.js.
 (() => {
   const root = document.getElementById('tab-settings'), KEY = 'bb.folds';
   const get = (id) => root.querySelector(`[data-fold="${id}"]`);
   let open; try { open = new Set(JSON.parse(localStorage.getItem(KEY))); } catch { open = new Set(); }
 
-  function toggle(p, on = !p.classList.contains('open')) {
-    if (p.dataset.solo != null) return;
-    p.classList.toggle('open', on); p.firstElementChild.setAttribute('aria-expanded', on);
+  function toggle(p, on) {
+    if (p.dataset.solo != null) return; const h = p.firstElementChild;
+    BurrowUI.fold(h, on); on = h.getAttribute('aria-expanded') === 'true';
     open[on ? 'add' : 'delete'](p.dataset.fold);
     try { localStorage.setItem(KEY, JSON.stringify([...open])); } catch {}
   }
   for (const p of root.querySelectorAll('[data-fold]')) {
-    const h = document.createElement('div'), b = document.createElement('div');
-    h.className = 'sfh'; b.className = 'sfb'; b.append(...p.childNodes);
-    h.innerHTML = '<h3></h3><span class="sfs"></span>'; h.firstChild.textContent = p.dataset.name;
-    p.classList.add('card', 'sfold'); p.append(h, b);
-    if (p.dataset.solo != null) { p.classList.add('open'); continue; }
-    h.tabIndex = 0; h.setAttribute('role', 'button');
-    h.addEventListener('click', () => toggle(p));
-    h.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(p); } });
-    toggle(p, open.has(p.dataset.fold));
+    const solo = p.dataset.solo != null, h = document.createElement(solo ? 'h2' : 'button'), b = document.createElement('div'), body = document.createElement('div');
+    b.append(...p.childNodes); body.append(b); h.append(p.dataset.name, document.createElement('small')); p.append(h, body); p.classList.add('sfold');
+    if (solo) { p.classList.add('bu-sec'); body.className = 'sfsolo'; continue; }
+    p.classList.add('bu-fold'); h.type = 'button'; h.className = 'bu-head'; body.className = 'bu-body';
+    h.setAttribute('aria-expanded', open.has(p.dataset.fold)); h.addEventListener('click', () => toggle(p));
   }
 
-  // cls: ok (green dot), bad (red dot) or nothing
+  // cls: ok, bad or nothing
   window.foldStat = (id, text, cls = '') => {
-    const s = get(id)?.querySelector('.sfs'); if (!s) return;
-    s.className = `sfs ${cls}`; s.textContent = text || '';
-  };
-  window.foldSaved = (el) => {
-    const h = el.closest('.sfold')?.firstElementChild; if (!h) return;
-    h.querySelector('.sfsaved')?.remove();
-    h.lastElementChild.insertAdjacentHTML('beforebegin', '<span class="sfsaved" role="status">Saved ✓</span>');
-    const s = h.querySelector('.sfsaved'); setTimeout(() => s.remove(), 2500);
+    const s = get(id)?.firstElementChild.querySelector('small'); if (!s) return;
+    s.className = cls && 'bu-state'; if (cls) s.dataset.s = cls; else delete s.dataset.s; s.textContent = text || '';
   };
   window.goSetting = (el) => {
     const p = el?.closest('.sfold'); if (!p) return;
     window.showSet(p.closest('.setsec').id.slice(4)); toggle(p, true);
-    setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: el === p ? 'start' : 'center' }), 60);
+    setTimeout(() => el.scrollIntoView({ behavior: document.body.classList.contains('bb-still') ? 'auto' : 'smooth', block: el === p ? 'start' : 'center' }), 60);
+  };
+  // what every tab writes its settings with. small: a line under the words. A control with its own buttons needs a <div>: tag 'div'
+  window.setUI = {
+    opt: (words, small, control, tag = 'label') => `<${tag} class="bu-opt"><span>${esc(words)}${small ? `<small>${esc(small)}</small>` : ''}</span>${control}</${tag}>`,
+    onoff: (attrs, on) => `<input type="checkbox" role="switch" class="bu-switch" ${attrs}${on ? ' checked' : ''}>`,
+    pick: (attrs, name, opts, now) => `<span class="bu-tabs bu-in" role="group" aria-label="${esc(name)}" ${attrs}>${opts.map(([k, t]) => `<button type="button" class="bu-tab" data-v="${esc(k)}" aria-current="${String(k) === String(now)}">${esc(t)}</button>`).join('')}</span>`,
+    list: (attrs, opts, now) => `<select class="bu-field" ${attrs}>${opts.map(([k, t]) => `<option value="${esc(k)}" ${String(k) === String(now) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`,
+    fld: (words, control) => `<label class="sbox">${esc(words)}${control}</label>`,
+    mark: (ok, words = '') => `<span class="bu-state" data-s="${ok === true ? 'ok' : ok === false ? 'bad' : 'off'}">${esc(words)}</span>`,
   };
   window.openFold = (id) => window.goSetting(get(id));
 
@@ -49,12 +48,10 @@
     ['Mascot, rest poses, pets, random events, light beam', 'desktop', 'mascot desktop rest sleep lounge pets hang out random events visitor light beam emotes cape size facing pixel smooth look'],
     ['Make and dress your character', 'make', 'character make dress equipment outfit hair colour skin body']];
   const textOf = (p) => `${p.dataset.name} ${p.dataset.about || ''} ${p.dataset.noindex != null ? '' : `${p.lastElementChild.textContent} ${[...p.querySelectorAll('input')].map(i => i.placeholder).join(' ')}`}`;
-  let hubAsked = false;
   function search() {
     const words = find.value.trim().toLowerCase().split(/\s+/).filter(Boolean), on = words.join('').length > 1, friend = document.body.classList.contains('friend');
     root.querySelector('.settings').classList.toggle('finding', on);
     if (!on) { res.replaceChildren(); return; }
-    if (!hubAsked && !friend && window.onHubSettings) { hubAsked = true; window.onHubSettings().then(search); } // the Hub's panels fill in when first needed
     let n = 0;
     for (const sec of root.querySelectorAll('.setsec')) {
       const tab = sec.dataset.name; let any = 0;
@@ -65,7 +62,7 @@
       sec.classList.toggle('miss', !any); n += any;
     }
     const more = BUDDY.filter(([t, , k]) => words.every(w => `buddy ${t} ${k}`.toLowerCase().includes(w)));
-    res.innerHTML = more.map(([t, k]) => `<button class="sres" data-sbuddy="${k}"><b>${t}</b><small>Buddy</small></button>`).join('') || (n ? '' : '<div class="muted small">Nothing matches. Try a shorter word.</div>');
+    res.innerHTML = more.map(([t, k]) => `<button type="button" class="bu-btn3" data-sbuddy="${k}">${t}<small>Buddy</small></button>`).join('') || (n ? '' : '<p class="bu-quiet">Nothing matches. Try a shorter word.</p>');
   }
   const clear = () => { if (find.value) { find.value = ''; search(); } };
   window.clearSetFind = clear;
