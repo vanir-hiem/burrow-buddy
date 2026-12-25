@@ -39,7 +39,7 @@
         ${goal(img('g-diaries.png'), 'Achievement diaries', v.diaryOf ? `${v.diaryDone} of ${v.diaryOf}` : 'Sync WikiSync', v.diaryOf ? pct(v.diaryDone, v.diaryOf) : null, go('progress:diaries'))}
         ${goal(img('g-clog.png'), 'Collection log', n == null ? 'Not known yet' : of ? `${num(n)} of ${num(of)}` : `${num(n)} slots`, n != null && of ? pct(n, of) : null, go('clog'))}</div></div>
       <div><div class="td-h"><h3>This week</h3>${act('bu-btn3', 'data-womup title="Ask Wise Old Man to check your account now"', 'Update Wise Old Man')}</div>${wk ? `<div class="td-wk">${fig(`+${short(wk.xp)}`, 'xp gained', 'g')}${fig(plus(wk.ehp, 1), 'EHP')}${fig(plus(wk.ehb, 1), 'EHB')}${fig(plus(sk.reduce((a, s) => a + (s.levels || 0), 0)), 'levels')}
-        ${fig(plus(wk.clogs), 'clog slots')}${boss ? fig(num(boss.kills), `${boss.name} kc`) : fig('0', 'boss kills')}${fig(num(v.count99), '99s')}${fig(sk[0]?.name || '-', 'top skill')}</div>` : '<p>No gains yet. Press Update Wise Old Man after a session.</p>'}</div>
+        ${fig(plus(wk.clogs), 'clog slots')}${boss ? fig(`${num(boss.kills)} kc`, boss.name.replace(/^The /, '')) : fig('0', 'boss kills')}${fig(num(v.count99), '99s')}${fig(sk[0]?.name || '-', 'top skill')}</div>` : '<p>No gains yet. Press Update Wise Old Man after a session.</p>'}</div>
       <div>${petHtml()}</div>`);
   }
   function petHtml(name = true) { // name: where it can be named. The account page only shows it

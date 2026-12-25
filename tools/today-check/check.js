@@ -20,7 +20,12 @@ async function hands(a) {
     // where the panels are to the eye, as grid places: this is what is checked, and that what was saved says the same
     lay: async () => {
       const seen = await p.js(`(()=>{const b=document.querySelector('#mods'),o=b.getBoundingClientRect(),w=b.clientWidth/24;return Object.fromEntries([...b.querySelectorAll(':scope>.mod')].filter(m=>m.offsetWidth).map(m=>{const r=m.getBoundingClientRect();return[m.dataset.id,[(r.left-o.left)/w,(r.top-o.top)/30,(r.right-o.left)/w,(r.bottom-o.top)/30].map(n=>Math.round(n*100)/100)]}))})()`);
-      const kind = await h.kind(), L = T.grid(kind, 'owner'); assert.ok(L.ok(seen), 'nothing lies over anything: ' + JSON.stringify(seen));
+      const kind = await h.kind(), L = T.grid(kind, 'owner');
+      if (await p.js("!!document.querySelector('#mods').style.gridTemplateRows")) { // the usual layout, not being arranged: its rows are as high as what is in them, so nothing scrolls and the last two start and end together
+        const want = T.usual(kind, 'owner'), cols = (l) => Object.fromEntries(Object.entries(l).map(([id, r]) => [id, [r[0], r[2]]])), { space, timers, buddy } = seen; assert.deepEqual(cols(seen), cols(want)); assert.ok(space[3] === timers[1] && timers[1] === buddy[1] && timers[3] === buddy[3], JSON.stringify(seen));
+        assert.deepEqual(await p.js("[...document.querySelectorAll('#mods>.mod')].filter(m=>m.offsetWidth&&m.scrollHeight>m.clientHeight+1).map(m=>m.dataset.id)"), []); const { grid } = await p.js("api.invoke('todayGrid')"); if (grid?.[kind]) assert.ok(T.same(T.open(grid, 'owner')[kind].lay, want), 'saved is what is shown'); return want;
+      }
+      assert.ok(L.ok(seen), 'nothing lies over anything: ' + JSON.stringify(seen));
       const { grid } = await p.js("api.invoke('todayGrid')"); if (grid?.[kind]) assert.ok(T.same(T.open(grid, 'owner')[kind].lay, seen), 'saved is what is shown'); return seen;
     },
     cell: (id, x = 0.5, y = 0.5) => p.js(`(r=>[r.x+r.width*${x},r.y+r.height*${y}])(document.querySelector('.tg-cover[data-id="${id}"]').getBoundingClientRect())`),

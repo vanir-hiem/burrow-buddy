@@ -59,7 +59,8 @@ body.osrs .td-game h3{font-family:var(--gf-b)}
 .td-figs{display:flex;flex-wrap:wrap;gap:12px 30px;padding:2px 6px 0}
 .td-figs>div{min-width:0;max-width:100%}.td-figs small{margin-top:4px}
 .td-wk{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:10px 12px;margin-top:8px}
-.td-wk>div{min-width:0}.td-wk small{white-space:normal;overflow-wrap:break-word;line-height:16px}
+.td-wk>div{min-width:0}
+.td-wk small{white-space:normal;overflow-wrap:break-word}.td-game .td-wk div small{line-height:16px}
 
 /* ---------- the Space ---------- */
 #sp-pair{height:100%}
