@@ -88,12 +88,13 @@ async function run(arg) {
     }
     return `Competitions ${prog.wom.botw} and ${prog.wom.sotw}`;
   });
+  const comp = (k) => { if (!prog.wom?.[k]) throw new Error('Waiting for the Wise Old Man competition.'); return prog.wom[k]; }; // what goes out links to it, and it goes out once
   await step('post', async () => {
     prog.post = prog.post || {};
     for (const ev of [p.botw, p.sotw]) {
       const k = ev.kind.toLowerCase(); if (prog.post[k]) continue;
       if (!config.secret(ev.hook)) throw new Error(`Paste the ${ev.channel} webhook in Settings first.`);
-      const r = await postHook(ev.hook, message(p, ev, prog.wom?.[k]), bannerFile(k)).catch(e => { throw new Error(`${ev.channel}: Discord said ${e.message}`); });
+      const r = await postHook(ev.hook, message(p, ev, comp(k)), bannerFile(k)).catch(e => { throw new Error(`${ev.channel}: Discord said ${e.message}`); });
       prog.post[k] = r?.id || true; save();
     }
     return 'Posted in #pvm and #skilling';
@@ -102,10 +103,10 @@ async function run(arg) {
     const token = config.secret('discord'); if (!token) throw new Error('No bot token in Settings.');
     prog.events = prog.events || {};
     for (const ev of [p.botw, p.sotw]) {
-      const k = ev.kind.toLowerCase(); if (prog.events[k]) continue;
+      const k = ev.kind.toLowerCase(); if (prog.events[k]) continue; const id = comp(k);
       const r = await req(`https://discord.com/api/v10/guilds/${GUILD}/scheduled-events`, { method: 'POST', headers: { Authorization: `Bot ${token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: ev.n ? `${ev.title} #${ev.n}` : ev.title, privacy_level: 2, entity_type: 3, scheduled_start_time: new Date(p.start).toISOString(), scheduled_end_time: new Date(p.end).toISOString(),
-          entity_metadata: { location: prog.wom?.[k] ? `https://wiseoldman.net/competitions/${prog.wom[k]}` : 'Wise Old Man' }, description: `${ev.kind}: ${ev.name}. Tracked on Wise Old Man. Good luck Burrow!` }) })
+          entity_metadata: { location: `https://wiseoldman.net/competitions/${id}` }, description: `${ev.kind}: ${ev.name}. Tracked on Wise Old Man. Good luck Burrow!` }) })
         .catch(e => { const x = new Error(e.status === 403 ? 'The bot isn\'t allowed to create events yet.' : `Discord said ${e.message}`); if (e.status === 403) x.help = 'Server Settings → Roles → the app bot\'s role → turn on Create Events. Or make them by hand: Events → Create Event, with the times shown above.'; throw x; });
       prog.events[k] = r?.id; save();
     }
