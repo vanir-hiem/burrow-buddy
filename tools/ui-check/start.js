@@ -9,6 +9,7 @@ async function connect(target) {
   ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id) { waiting.get(d.id)?.(d); waiting.delete(d.id); } else if (d.method === 'Runtime.exceptionThrown') errors.push(d.params.exceptionDetails.exception?.description || d.params.exceptionDetails.text); };
   const send = (method, params = {}) => new Promise((r, no) => { const id = ++n, late = setTimeout(() => no(new Error(`No answer to ${method}`)), 10e3); waiting.set(id, (d) => { clearTimeout(late); d.error ? no(new Error(d.error.message)) : r(d.result); }); ws.send(JSON.stringify({ id, method, params })); });
   await send('Runtime.enable');
+  await send('Emulation.setFocusEmulationEnabled', { enabled: true }); // another copy that starts takes the focus, and a blur drops a drag in the middle
   const js = async (code) => { const r = await send('Runtime.evaluate', { expression: code, awaitPromise: true, returnByValue: true, userGesture: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text); return r.result.value; };
   const type = async (t) => { for (const c of t) await send('Input.dispatchKeyEvent', { type: 'char', text: c }); };
   const shot = async () => Buffer.from((await send('Page.captureScreenshot', { format: 'png' })).data, 'base64');
