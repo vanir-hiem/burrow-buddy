@@ -297,11 +297,14 @@
     if ($('#cl-nobody')) $('#cl-nobody').hidden = !!n;
   }
   $('#cl-find').addEventListener('input', find);
+  // what got no answer: one of three for each, and nothing goes out or is marked until you say. A competition that is there needs its link, for the posts.
+  const askLost = (at, say) => `<fieldset class="cl-lost" data-lost="${esc(at)}"><legend>${esc(say)}</legend>${[['look', 'Look first'], ['there', 'It is there'], ['again', 'It is not there, send it again']].map(([v, words]) => `<label class="bu-check"><input type="radio" name="lost-${esc(at)}" value="${v}"${v === 'look' ? ' checked' : ''}><span>${words}</span></label>`).join('')}${at.startsWith('wom') ? '<label class="sheet-field">If it is there: its link or number on Wise Old Man<input class="bu-field" data-link></label>' : ''}</fieldset>`;
+  const lostBox = () => [...document.querySelectorAll('dialog[open] [data-lost]')], lostSaid = (boxes, get) => Object.fromEntries(boxes.map((b) => [b.dataset.lost, get(b)])), lostPick = (b) => b.querySelector(':checked').value;
   document.addEventListener('click', async (e) => {
     const t = e.target.closest('[data-winners]'); if (!t || waits(t)) return;
-    const c = (data.wom?.competitions || []).find((x) => String(x.id) === t.dataset.winners); if (!c) return; const ch = c.kind === 'BOTW' ? '#pvm' : '#skilling', again = !!data.week?.maybe?.[c.id];
-    if (!await confirmSheet({ where: `Discord, ${ch}, through its webhook`, title: `Post the ${c.kind} winners${again ? ' again' : ''}?`, body: `${again ? `<p role="status"><b>The winners may already be in ${ch}. Look first.</b></p>` : ''}${message({ content: W.winners(c) })}`, note: 'The crown command gets copied for you afterwards.', button: again ? 'Post it again' : `Post in ${ch}`, safe: true })) return;
-    await working(t, async () => { const r = await call('week', { op: 'winners', id: c.id, again }); toast(r.msg); if (r.ok) { data.week = { ...data.week, winners: { ...data.week?.winners, [c.id]: Date.now() } }; standings(); } else readWeek(); }, 'Posting…');
+    const c = (data.wom?.competitions || []).find((x) => String(x.id) === t.dataset.winners); if (!c) return; const ch = c.kind === 'BOTW' ? '#pvm' : '#skilling', lost = !!data.week?.maybe?.[c.id];
+    const yes = confirmSheet({ where: `Discord, ${ch}, through its webhook`, title: `Post the ${c.kind} winners?`, body: `${lost ? askLost('winners', `The winners may already be in ${ch}.`) : ''}${message({ content: W.winners(c) })}`, note: 'The crown command gets copied for you afterwards.', button: lost ? 'Go on' : `Post in ${ch}`, safe: true }), boxes = lostBox(); if (!await yes) return;
+    await working(t, async () => { const r = await call('week', { op: 'winners', id: c.id, lost: lostSaid(boxes, lostPick).winners }); toast(r.msg); if (r.ok) { data.week = { ...data.week, winners: { ...data.week?.winners, [c.id]: Date.now() } }; standings(); } else readWeek(); }, 'Posting…');
   });
   document.addEventListener('click', async (e) => {
     const t = e.target.closest('[data-promote]'); if (!t || waits(t)) return; const [name, rank] = t.dataset.promote.split('|'); let to = rank;
@@ -346,7 +349,7 @@
   let weekPick = null, weekSeq = 0; const OWN = {}; // what this page filled in by itself
   function weekArg() { const p = weekPick || data.clan?.picks || {}, v = (id) => $(id).value; return { boss: p.boss, skill: p.skill, picked: !!weekPick, start: Date.parse(v('#wk-start')) || null, end: Date.parse(v('#wk-end')) || null, botwN: v('#wk-bn'), sotwN: v('#wk-sn') }; }
   async function paintWeek() {
-    if (Date.parse($('#wk-start').value) <= Date.now()) for (const id in OWN) if ($(id).value === OWN[id] && document.activeElement !== $(id)) $(id).value = ''; // that week has begun: what you did not change moves to the next one
+    const begins = Date.parse($('#wk-start').value); if (begins <= Date.now() || begins >= Date.parse($('#wk-end').value)) for (const id in OWN) if ($(id).value === OWN[id] && document.activeElement !== $(id)) $(id).value = ''; // that week has begun, or you chose a later one: what you did not change goes with it
     const p = weekPick || data.clan?.picks, seq = ++weekSeq; if (!p) { draw($('#wk-what'), '<p>Reading the picks…</p>'); return null; }
     const pv = await api.invoke('week', { op: 'preview', ...weekArg() }).catch(() => null); if (seq !== weekSeq) return pv; if (!pv?.plan) { draw($('#wk-body'), '<p>The plan could not be read. Try again.</p>'); return null; }
     const put = (id, v) => { if (!$(id).value && v && document.activeElement !== $(id)) { $(id).value = v; OWN[id] = $(id).value; } };
@@ -360,9 +363,9 @@
     const b = e.currentTarget, pv = await working(b, paintWeek); if (waits(b)) return; if (!pv?.ok) return toast('Pick a boss and a skill first.');
     const { start, end, botw, sotw } = pv.plan, second = !!pv.already, maybe = pv.maybe || [], arg = { ...weekArg(), boss: botw, skill: sotw, start, end, botwN: botw.n, sotwN: sotw.n }, left = ['botw', 'sotw'].filter((k) => !pv.done.post?.[k]), ping = left.some((k) => W.pings(pv.messages[k])), from = `${when(pv.plan.start)} to ${when(pv.plan.end)}`; if (!(pv.plan.end > pv.plan.start)) return toast('The end is before the start.');
     const yes = confirmSheet({ where: `Wise Old Man, Discord #pvm and #skilling, ${pv.steps.some((s) => s.id === 'events') ? 'Discord events, ' : ''}Notion`, title: `${second ? 'Make a second pair for this week' : 'Run next week'}${ping ? ' and ping @everyone' : ''}?`, button: second ? 'Make a second pair' : 'Go', safe: true,
-      body: `${second ? `<p><b>${esc(pv.already)} Going on makes a second pair${ping ? ' and pings @everyone again' : ''}.</b></p>` : ''}${maybe.map((m) => `<p><b>${esc(m.say)}</b><br><label class="bu-check"><input type="checkbox" data-again="${esc(m.at)}"><span>It is not there: send it again</span></label></p>`).join('')}<p><b>${esc(from)}</b></p>${left.map((k) => `<p>In ${pv.plan[k].channel}, with the banner picture:</p>${message(pv.messages[k])}`).join('')}<ul>${pv.steps.map((s) => `<li>${pv.done[s.id]?.ok ? 'Done already: ' : ''}${esc(s.label)}</li>`).join('')}</ul>`,
-      note: `${left.length ? 'The leaderboard link is filled in once the competition exists. ' : ''}Steps that already worked are skipped, so pressing Go again only tries what failed.` }), ticks = [...document.querySelectorAll('dialog[open] [data-again]')];
-    if (!await yes) return; arg.second = second; arg.again = ticks.filter((x) => x.checked).map((x) => x.dataset.again);
+      body: `${second ? `<p><b>${esc(pv.already)} Going on makes a second pair${ping ? ' and pings @everyone again' : ''}.</b></p>` : ''}${maybe.map((m) => askLost(m.at, m.say.replace(' Look first.', ''))).join('')}<p><b>${esc(from)}</b></p>${left.map((k) => `<p>In ${pv.plan[k].channel}, with the banner picture:</p>${message(pv.messages[k])}`).join('')}<ul>${pv.steps.map((s) => `<li>${pv.done[s.id]?.ok ? 'Done already: ' : ''}${esc(s.label)}</li>`).join('')}</ul>`,
+      note: `${left.length ? 'The leaderboard link is filled in once the competition exists. ' : ''}Steps that already worked are skipped, so pressing Go again only tries what failed.` }), boxes = lostBox();
+    if (!await yes) return; arg.second = second; arg.lost = lostSaid(boxes, lostPick); arg.links = lostSaid(boxes, (x) => x.querySelector('[data-link]')?.value);
     await working(b, async () => { const r = await call('week', { op: 'run', ...arg }); $('#wk-out').innerHTML = (r.steps || []).map((s) => `<p>${state(s.ok ? 'ok' : 'bad', s.msg)}${s.help ? `<br>${esc(s.help)}` : ''}</p>`).join('') || `<p>${esc(r.msg)}</p>`; await paintWeek(); readWeek(); }, 'Running…');
   });
   const readWeek = () => api.invoke('week').then((w) => { data.week = w; standings(); }, () => {});

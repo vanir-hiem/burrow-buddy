@@ -28,9 +28,9 @@ const day = (t) => new Date(t).toLocaleDateString('en-US', { weekday: 'short', m
 function counts() { return store.get('week.n', { botw: null, sotw: null }); }
 const KINDS = ['botw', 'sotw'], made = (prog) => KINDS.filter((k) => prog?.wom?.[k] || prog?.maybe?.[`wom.${k}`]); // what is, or may be, on Wise Old Man
 // The last run goes on as it was: until its week is over while a competition or its post is missing, and until its week begins while another step that is set up
-// has not worked. Unless X picks another boss or skill.
+// has not worked. Unless X picks another boss or skill, or a week after it.
 function unfinished(arg) {
-  const last = store.get('week.last', null), prog = store.get('week.progress', {})[last?.key], now = Date.now(); if (!made(prog).length || last.end <= now) return null;
+  const last = store.get('week.last', null), prog = store.get('week.progress', {})[last?.key], now = Date.now(); if (!made(prog).length || last.end <= now || arg.start >= last.end) return null;
   if (prog.wom?.ok && prog.post?.ok && (last.start <= now || steps().every((s) => !s.ready || prog[s.id]?.ok))) return null;
   return arg.picked && (arg.boss?.metric !== last.botw.metric || arg.skill?.metric !== last.sotw.metric) ? null : last;
 }
@@ -41,7 +41,7 @@ function already(p) {
   return names.length ? `This week ${sure.some(Boolean) ? 'already has' : 'may already have'} ${new Intl.ListFormat('en').format(names)} on Wise Old Man.` : null;
 }
 function plan(arg = {}) {
-  const on = unfinished(arg), t = on || defaultTimes(); const start = +arg.start || t.start, end = +arg.end || t.end;
+  const on = unfinished(arg), t = on || defaultTimes(); const start = +arg.start || t.start, end = +arg.end || start + t.end - t.start;
   const boss = on?.botw || arg.boss || {}, skill = on?.sotw || arg.skill || {}, key = `${new Date(start).toISOString().slice(0, 10)}|${boss.metric}|${skill.metric}`;
   const last = store.get('week.last', null), own = last?.key === key ? last : null, n = counts(); // pressed again, a run keeps its numbers: the count went up with it
   return {
@@ -76,12 +76,12 @@ function preview(arg) {
     messages: { botw: message(p, p.botw, prog.wom?.botw), sotw: message(p, p.sotw, prog.wom?.sotw) }
   };
 }
-// Asking again after a time-out or a dropped line could do it twice: such an error is marked lost. These never left this PC.
+// Asking again after a time-out, a dropped line or a server's own error could do it twice: such an error is marked lost. These never left this PC.
 const NEVER_LEFT = ['ENOTFOUND', 'EAI_AGAIN', 'ECONNREFUSED', 'ENETUNREACH', 'EHOSTUNREACH', 'ENETDOWN', 'UND_ERR_CONNECT_TIMEOUT', 'ERR_INVALID_URL'];
 async function req(url, opts = {}) {
   const lost = (e) => { throw Object.assign(e, { lost: !NEVER_LEFT.includes(e.cause?.code) }); };
   const r = await fetch(url, { ...opts, signal: AbortSignal.timeout(20000) }).catch(lost), text = await r.text().catch((e) => (r.ok ? lost(e) : '')); let json = null; try { json = JSON.parse(text); } catch {}
-  if (!r.ok) { const e = new Error(json?.message || `${r.status}`); e.status = r.status; throw e; } return json;
+  if (!r.ok) { const e = new Error(json?.message || `${r.status}`); e.status = r.status; if (r.status >= 500) { e.lost = true; e.words = `The answer was an error (${r.status}).`; } throw e; } return json;
 }
 const hookBody = (json) => ({ allowed_mentions: { parse: [] }, ...json }); // only the announcements ask for a ping
 async function postHook(hookName, json, file) {
@@ -93,7 +93,14 @@ async function postHook(hookName, json, file) {
 // One at a time: a second Go, or the winners, while something is still going out does nothing.
 let busy = false;
 const alone = (fn) => async (...a) => { if (busy) return { ok: false, msg: 'Burrow Buddy is still sending the last one. Wait until it is done.' }; busy = true; try { return await fn(...a); } finally { busy = false; } };
-// arg.second: X said yes to a second pair in the same week. arg.again: what X looked for and wants sent again, such as ['post.botw'].
+// "It is there" for a competition: the number in its link, when Wise Old Man says it is this one. The posts link to it.
+async function found(ev, p, link) {
+  const id = +(/^\s*(?:(?:https?:\/\/)?(?:www\.)?wiseoldman\.net\/competitions\/)?(\d{1,9})(?:[/?#]\S*)?\s*$/i.exec(typeof link === 'string' ? link : '')?.[1] || 0); if (!id) throw new Error(`Paste the link or number of the ${ev.name} competition on Wise Old Man.`);
+  const c = await req(`${WOM}/competitions/${id}`).catch((e) => { throw new Error(e.status === 404 ? `Wise Old Man has no competition ${id}.` : `Competition ${id} could not be checked on Wise Old Man. Try again.`); });
+  if (c?.metric !== ev.metric || (c.groupId && +c.groupId !== +config.get().wom.groupId) || !(Date.parse(c.startsAt) < p.end && Date.parse(c.endsAt) > p.start)) throw new Error(`Competition ${id} is not the ${ev.name} competition of this week.`);
+  return id;
+}
+// arg.second: X said yes to a second pair in the same week. arg.lost: what X found for each lost one, such as { 'post.botw': 'there' } or 'again'; arg.links: a competition's link.
 const run = alone(async (arg) => {
   const pv = preview(arg); if (!pv.ok) return { ok: false, msg: 'Pick a boss and a skill first.' };
   if (pv.already && arg.second !== true) return { ok: false, msg: `${pv.already} Nothing was made or posted.` };
@@ -111,7 +118,8 @@ const run = alone(async (arg) => {
     for (const ev of [p.botw, p.sotw]) {
       const k = ev.kind.toLowerCase(), at = `${id}.${k}`, was = prog.maybe?.[at]; if (prog[id][k]) continue;
       try {
-        if (was && ![].concat(arg.again || []).includes(at)) throw new Error(`Not sent again. ${look(at, ev)}`);
+        if (was && arg.lost?.[at] === 'there') { prog[id][k] = id === 'wom' ? await found(ev, p, arg.links?.[at]) : true; delete prog.maybe[at]; save(); continue; }
+        if (was && arg.lost?.[at] !== 'again') throw new Error(`Not sent again. ${look(at, ev)}`);
         const send = fn(ev, k); prog.maybe = { ...prog.maybe, [at]: true }; save(); store.flush?.();
         try { prog[id][k] = await send(); delete prog.maybe[at]; }
         catch (e) { if (e.lost) throw new Error(`${e.words || 'No answer came back.'} ${look(at, ev)}`); if (!was) delete prog.maybe[at]; throw e; }
@@ -161,20 +169,19 @@ const run = alone(async (arg) => {
   return { ok: out.every(s => s.ok), steps: out, plan: p };
 });
 // Winners: the top 3 from WOM, posted in each channel when X presses the button.
-// again: X looked, and the post that got no answer is not there.
-const postWinners = alone(async (compId, again) => {
+// lost: X looked for the post that got no answer, and it is 'there', or not and goes out 'again'.
+const postWinners = alone(async (compId, lost) => {
   const c = (wom.view().competitions || []).find(x => String(x.id) === String(compId)); if (!c) return { ok: false, msg: 'Wise Old Man hasn\'t sent that competition yet. Try Refresh.' };
   if (!c.ended) return { ok: false, msg: 'That one is still running.' };
   if (!c.top[0]) return { ok: false, msg: 'Nobody gained anything, so there\'s no winner to post.' };
   const posted = store.get('week.winners', {}); if (posted[c.id]) return { ok: false, msg: 'Already posted.' };
   const hook = c.kind === 'BOTW' ? 'pvmWebhook' : 'skillingWebhook'; if (!config.secret(hook)) return { ok: false, msg: `Paste the ${c.kind === 'BOTW' ? '#pvm' : '#skilling'} webhook in Settings first.` };
   const maybe = (v) => { const m = { ...store.get('week.maybe', {}) }; if (v) m[c.id] = true; else delete m[c.id]; store.set('week.maybe', m); store.flush?.(); }, was = store.get('week.maybe', {})[c.id];
-  const there = `The winners may already be in ${c.kind === 'BOTW' ? '#pvm' : '#skilling'}. Look first.`; if (was && again !== true) return { ok: false, msg: `Not sent again. ${there}` };
-  maybe(true);
-  try { await postHook(hook, { content: winnersText(c) }); } catch (e) { if (e.lost) return { ok: false, msg: `No answer came back. ${there}` }; maybe(was); return { ok: false, msg: `Discord said ${e.message}` }; }
+  const there = `The winners may already be in ${c.kind === 'BOTW' ? '#pvm' : '#skilling'}. Look first.`; const isThere = was && lost === 'there'; if (was && !isThere && lost !== 'again') return { ok: false, msg: `Not sent again. ${there}` };
+  if (!isThere) { maybe(true); try { await postHook(hook, { content: winnersText(c) }); } catch (e) { if (e.lost) return { ok: false, msg: `${e.words || 'No answer came back.'} ${there}` }; maybe(was); return { ok: false, msg: `Discord said ${e.message}` }; } }
   maybe(false); posted[c.id] = Date.now(); store.set('week.winners', posted);
   const crown = `/temprole add @${c.top[0].name} 7d ${c.kind} Champion`;
-  return { ok: true, msg: `Posted. The crown command is copied: ${crown}`, crown };
+  return { ok: true, msg: `${isThere ? 'Marked as posted' : 'Posted'}. The crown command is copied: ${crown}`, crown };
 });
 function view() { return { last: store.get('week.last', null), winners: store.get('week.winners', {}), maybe: store.get('week.maybe', {}), defaults: defaultTimes(), counts: counts() }; }
 module.exports = { hookBody, preview, run, postWinners, winnersText, view, defaultTimes };

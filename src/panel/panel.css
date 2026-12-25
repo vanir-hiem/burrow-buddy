@@ -94,7 +94,7 @@ body>:is(.bu-pop,.bu-menu,.bu-msg){font-size:calc(1em + 1px)}
 
 /* the questions and forms over a page: confirmSheet(), and buddy.js's share card */
 .ask>.bu-quiet{margin-top:0}
-.sheet-body{max-height:min(420px,60vh);overflow:auto}.sheet-body :is(input:not([type=checkbox]),select,textarea){width:100%}
+.sheet-body{max-height:min(420px,60vh);overflow:auto}.sheet-body :is(input:not([type=checkbox],[type=radio]),select,textarea){width:100%}
 
 /* Appearance */
 body.calm *,body.calm *::before,body.calm *::after{animation:none!important;transition:none!important}
