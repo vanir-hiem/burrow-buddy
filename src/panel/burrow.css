@@ -1,5 +1,6 @@
 /* Recap (adoption.js), the Browser's bar and the welcome steps. No boxes: headings, rows and thin lines between columns. */
 :is(#recap,#adoption){container-type:inline-size}
+#rc-say{max-width:none}
 #tab-recap :is(h3,h4){margin:0;font:700 15px/1.3 var(--bu-font)}
 #tab-recap :is(h3,h4)>small{margin-left:8px;color:var(--bu-muted);font-size:13px;font-weight:400}
 #adoption h4{margin-top:18px}

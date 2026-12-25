@@ -22,7 +22,7 @@ body.calm .space-l .sky .ov{animation:none}
 [data-arr]>.sp-ed{display:none}
 .sp-ed>header{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px}.sp-ed>header>b{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:600 16px/1.3 var(--bu-read)}.sp-ed>header>.bu-acts{margin-left:auto}
 .sp-hint{margin:8px 0;color:var(--bu-muted);font-size:13px}
-.sp-list{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--bu-edge) transparent}
+.sp-list{flex:1;min-height:0;overflow:auto}
 .sp-list h3{margin:12px 0 6px;font:700 15px/1.3 var(--bu-font)}.sp-list h3:first-child{margin-top:0}.sp-list small{color:var(--bu-muted);font-weight:400;font-size:13px}
 .sp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}.sp-grid.sp-wide{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
 .sp-it{display:flex;flex-direction:column;align-items:stretch;gap:2px;min-width:0;padding:6px;border:1px solid transparent;border-radius:6px;background:none;color:var(--bu-ink);font:inherit;text-align:left;cursor:pointer}

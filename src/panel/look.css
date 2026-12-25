@@ -8,7 +8,6 @@ main>.tab.bb-out{display:block!important;position:fixed;z-index:5;overflow:hidde
 @keyframes bb-pgout{to{opacity:0;transform:translateY(-4px)}}
 body.bb-still main>.tab.on{animation:none!important} /* the rule above is the more specific one */
 
-main{scrollbar-width:auto;scrollbar-color:auto}
 
 /* ---- light skins: no black shadow behind text ---- */
 :is([data-bu-skin=sunrise],[data-bu-skin=lilac],[data-bu-skin=daylight]) *{text-shadow:none!important}

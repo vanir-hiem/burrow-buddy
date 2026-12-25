@@ -52,6 +52,7 @@ setInterval(() => {
   if (what === 'open') app.emit('second-instance');
   if (what === 'windows') fs.writeFileSync(path.join(dir, 'windows.json'), JSON.stringify(BaseWindow.getAllWindows().map((w) => ({ title: w.getTitle(), x: w.getBounds().x }))));
   if (what.startsWith('answer ')) { const [ch, ...a] = JSON.parse(what.slice(7)); if (a.length) answers[ch] = a; else delete answers[ch]; }
+  if (what.startsWith('data ')) panel()?.webContents.send('panel:data', ...JSON.parse(what.slice(5))); // what a watcher would have told the panel
   if (what === 'quit') app.quit();
 }, 50);
 require('../../src/main.js');

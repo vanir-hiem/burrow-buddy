@@ -47,13 +47,13 @@
   // 0.28.0: a still of the first Space on the page, for the Glass skin's backdrop (glass.js)
   const picks = w => { const p = V?.picks?.[w] || {}; const prev = PREV[w]; if (!prev) return p;
     return prev.kind === 'decor' ? { ...p, decor: [prev.id, ...(p.decor || []).filter(d => d !== prev.id)].slice(0, V.max.decor) } : { ...p, [prev.kind]: prev.id }; };
-  let flat = false; // this PC cannot draw 3D: the still picture stays
+  let known = false, flat = false; // this PC cannot draw 3D: the still picture stays
   const isOn = w => V && !flat && V.picks?.[w]?.on !== false;
 
   function attach(d, host) {
     const layer = document.createElement('div'); layer.className = 'space-l'; layer.innerHTML = '<div class="sky"></div>';
     host.prepend(layer); host.classList.add('has-space');
-    let sp; try { sp = Space3D.create(layer, { fog: '#b9d6ff', pitch: 4, height: 0.6, calm }); } catch { flat = true; layer.remove(); host.classList.remove('has-space'); return; }
+    let sp; try { sp = Space3D.create(layer, { fog: '#b9d6ff', pitch: 4, height: 0.6, calm }); } catch { flat = true; layer.remove(); host.classList.replace('has-space', 'no-space'); return; }
     const off = new AbortController(), btn = d.today ? $('#sp-edit') : document.createElement('button'); // Today has its own, beside the tabs
     if (!d.today) { btn.className = 'sp-edit bu-btn2'; btn.type = 'button'; btn.textContent = 'Edit Space'; btn.title = 'Floors, skies, decorations and pets'; btn.setAttribute('aria-expanded', 'false');
       host.append(btn); btn.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); toggleEditor(c); }); }
@@ -68,7 +68,7 @@
   // keep each card's Space in step with the page (cards get redrawn, the character moves to the account page and back)
   function sync() {
     for (const d of DEF) {
-      const host = V && isOn(d.w) ? d.find() : null, c = CARDS.get(d.id);
+      const at = d.find(), host = isOn(d.w) ? at : null, c = CARDS.get(d.id); if (known) at?.classList.toggle('no-space', !host);
       if (c && (c.host !== host || !host?.isConnected)) detach(c);
       if (host && !CARDS.has(d.id) && d.region(host)) attach(d, host);
     }
@@ -155,7 +155,7 @@
     if (c.mapId !== id) {
       if (!PLD[id]) { c.pv.innerHTML = `<span>Building ${esc(f.name)} from your game files…</span>`; c.pv.classList.add('on'); c.building = true; }
       const m = await placeData(id); c.building = false; if (tok !== c.tok || !CARDS.has(c.d.id)) return;
-      if (!m?.grid) { c.pv.classList.remove('on'); c.sp.setFloor(tex(129)); toast(`Couldn't build ${f.name}${m?.error ? ': ' + m.error : ''}. Showing grass for now.`); return; }
+      if (!m?.grid) { c.pv.classList.remove('on'); c.sp.setFloor(tex(129)); toast(`Couldn't build ${f.name}${m?.error ? ': ' + m.error.replace(/\.$/, '') : ''}. Showing grass for now.`); return; }
       // a campfire beside you where it's cold (the game's own animated Fire)
       const sg = m.turn === 2 ? -1 : 1, sc = fx.fire && m.fireBuf ? [...m.scenery, { m: m.fire, buf: m.fireBuf, x: 190 * sg, y: 0, z: -40 * sg, ry: 0, fl: 1 }] : m.scenery;
       c.life.forEach(a => c.sp.remove(a)); c.life = []; if (c.boss) { c.sp.remove(c.boss); c.boss = null; }
@@ -301,5 +301,5 @@
   const ticks = () => { for (const w of ['ig', 'bd']) { const box = document.getElementById('sp-on-' + w); if (box && V) box.checked = isOn(w); } };
   api.onData((t) => { if (t === 'spaces') ticks(); });
   window.Spaces = { show: async (w, on = true) => save(w, { on }), view: () => V, cards: CARDS, on: isOn, sync, repaint, popup, edit: (id) => { const c = CARDS.get(id); if (c) toggleEditor(c); }, close: closeAll };
-  api.invoke('spaces').then(v => { if (v) { V = v; sync(); repaint(); ticks(); } });
+  api.invoke('spaces').catch(() => null).then(v => { known = true; V = v || V; sync(); if (v) { repaint(); ticks(); } });
 })();

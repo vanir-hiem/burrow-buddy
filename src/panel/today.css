@@ -1,14 +1,14 @@
 /* Today: the top line, and what is in the panels. Their places are today-grid.css's. No boxes: headings, rows and lines. */
 /* ---------- the top line: the greeting, what needs you (gone when nothing does), what you put off, the page's buttons ---------- */
-.td-top{display:grid;grid-template-columns:auto auto auto minmax(0,1fr);align-items:baseline;gap:0 18px;padding:0 6px}
+.td-top{display:grid;grid-template-columns:auto auto auto minmax(0,1fr);align-items:baseline;gap:0 18px;grid-template-rows:minmax(39px,auto);margin:0}
 .td-top h1{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px;margin:0;font:400 15px/1.45 var(--bu-font);color:var(--bu-muted)}
 .td-top h1 b{font:500 24px/1.3 var(--bu-read);color:var(--bu-ink)}
 .td-top p{margin:0}
-.td-top>.bu-acts{grid-area:1/4;justify-self:end;display:flex;align-items:center;gap:8px}
+.td-top>.bu-acts{grid-area:1/4;justify-self:end;display:flex;align-items:baseline;gap:8px}
 .td-top .checked{margin:0;font-size:13px;color:var(--bu-muted)}
 .td-top>#snoozed{grid-area:1/3;justify-self:start;width:auto;padding:4px 0;border:0;font:inherit;color:var(--bu-muted)}
 .td-top>.bu-rows,.td-top>.bu-body{grid-column:1/-1}
-.td-top>#needs{grid-row:2;margin-top:10px}
+.td-top>#needs{grid-row:2;margin-bottom:12px}
 .td-top>.bu-body{grid-row:3}.td-top>.bu-body>div{padding:0}
 #asleep{border-top:0}
 /* the side bar has Check now and how long ago; here only where it is not */
@@ -68,7 +68,7 @@ body.osrs .td-game h3{font-family:var(--gf-b)}
 .td-page{container-type:inline-size;cursor:pointer}
 .td-page[hidden]{display:none}
 .td-band{display:grid;grid-template-columns:minmax(0,1080fr) minmax(260px,500fr);gap:0 30px;align-items:end;border-bottom:1px solid var(--bu-line)}
-.td-band:not(:has(.has-space)){grid-template-columns:200px minmax(0,1fr)} /* no Space: only he stands there */
+.td-band:has(.no-space){grid-template-columns:200px minmax(0,1fr)} /* no Space: only he stands there. Until that is known its place is kept */
 .td-scene{position:relative;height:181px;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,#000 78%,transparent);mask-image:linear-gradient(90deg,#000 78%,transparent)}
 .td-scene>.sp-pv{top:8px;bottom:auto} /* not over his feet */
 .td-scene:not(.has-space){-webkit-mask-image:none;mask-image:none}
@@ -107,8 +107,8 @@ button.td-goal{cursor:pointer}button.td-goal:hover b{text-decoration:underline}
 .td-strip{display:flex;gap:6px;height:24px;margin-top:8px;overflow:hidden}.td-strip img{max-width:24px;max-height:24px}
 .td-new{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:8px;align-items:center;min-height:26px;margin-top:4px}
 .td-new :is(img,.i){max-width:22px;max-height:22px;margin:auto}.td-new>span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.td-new .bu-btn2{height:24px}
-@container (max-width:1250px){.td-band:has(.has-space){grid-template-columns:minmax(0,1fr) minmax(300px,max-content)}.td-trio{grid-template-columns:minmax(0,52fr) minmax(0,33fr) minmax(0,20fr)}#np-body{grid-template-columns:minmax(0,30fr) minmax(0,33fr) minmax(0,42fr)}.td-trio>div{padding-inline:18px}.td-trio>div:last-child{padding-right:0}.td-goals{gap:4px 22px}.td-goal{column-gap:8px}.td-plate .td-figs{gap:12px 14px}}
-@container (max-width:900px){.td-band,.td-trio,#np-body,.td-band:not(:has(.has-space)){grid-template-columns:minmax(0,1fr)}.td-plate{padding-top:12px}.td-trio>div{padding:14px 6px 0;border:0}.td-trio>div+div{margin-top:14px;border-top:1px solid var(--bu-line)}}
+@container (max-width:1250px){.td-band:not(:has(.no-space)){grid-template-columns:minmax(0,1fr) minmax(300px,max-content)}.td-trio{grid-template-columns:minmax(0,52fr) minmax(0,33fr) minmax(0,20fr)}#np-body{grid-template-columns:minmax(0,30fr) minmax(0,33fr) minmax(0,42fr)}.td-trio>div{padding-inline:18px}.td-trio>div:last-child{padding-right:0}.td-goals{gap:4px 22px}.td-goal{column-gap:8px}.td-plate .td-figs{gap:12px 14px}}
+@container (max-width:900px){.td-band,.td-trio,#np-body,.td-band:has(.no-space){grid-template-columns:minmax(0,1fr)}.td-plate{padding-top:12px}.td-trio>div{padding:14px 6px 0;border:0}.td-trio>div+div{margin-top:14px;border-top:1px solid var(--bu-line)}}
 @container (max-width:460px){.td-trio .td-wk{grid-template-columns:repeat(2,minmax(0,1fr))}.td-goals{grid-template-columns:minmax(0,1fr)}}
 
 /* ---------- Discord, timers, chores and your own parts of the account ---------- */

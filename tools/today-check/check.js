@@ -85,6 +85,7 @@ assert.equal(no, false, words); assert.deepEqual(l, { timers: [1, 0, 13, 18], sp
         await h.p.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x, y: 300, deltaX: 0, deltaY: 200, buttons: 1 }); await wait(500); assert.ok(await h.js("document.querySelector('main').scrollTop") > top + 50, 'it scrolled'); assert.ok(Math.abs(await off() - was) < 2, `${was} ${await off()}`);
         await h.key('Escape'); await h.let(x, 300); await h.size(width); await h.js("document.querySelector('main').scrollTop=0"); assert.deepEqual(await h.lay(), usual);
       });
+      await check(say('a longer sentence in the bar moves no panel'), async () => assert.ok(await h.js("(()=>{const s=document.querySelector('#tg-say'),t=()=>document.querySelector('#mods').getBoundingClientRect().top,was=s.textContent;s.textContent='Short.';const a=t();s.textContent='Timers, tasks and chores: column 13, row 14, 12 wide, 18 high. The others moved.';const b=t();s.textContent=was;return a===b})()")));
       await check(say('nothing in a panel was made anew: same elements and scroll'), async () => assert.deepEqual(await h.js("[[...document.querySelectorAll('.mod')].every(m=>m._same),document.querySelector('[data-id=timers].mod').scrollTop]"), [true, 70]));
       await h.key('Escape'); await check(say('Esc leaves, and the focus is on Arrange'), async () => { assert.equal(await h.js("document.querySelector('#mods').hasAttribute('data-arr')"), false); assert.equal(await h.at(), 'arrange'); assert.equal(await h.js("[...document.querySelectorAll('.mod')].some(m=>m.inert)"), false); });
     }
@@ -114,9 +115,10 @@ assert.equal(no, false, words); assert.deepEqual(l, { timers: [1, 0, 13, 18], sp
     await check('Usual layout is kept over a restart, and the old list is not read a second time', async () => {
       await h.click('#arrange'); await h.usual(); await h.key('Escape'); a.do('quit'); await until('the app to quit', a.isOver); a = await start({ skin, dir: a.dir }); h = await hands(a); await h.size(1920); assert.deepEqual(await h.lay(), T.usual('wide', 'owner'));
     });
+    let mates; const at = async (t) => { await h.js(`showTab('${t}');document.querySelector('main').scrollTop=0`); await wait(150); return h.js(`(r=>[r.left,r.right,r.bottom].map(Math.round))(document.querySelector('#tab-${t} :is(.td-top,.bu-pagebar)').getBoundingClientRect())`); };
     await check('a clanmate has no Discord panel, the others do not move, and its place is kept', async () => {
       await h.js("TodayGrid.show('discord')"); const l = await h.lay(), { discord, ...rest } = l; assert.ok(discord); await h.js("api.invoke('saveConfig',{mode:'friend'})"); a.do('quit'); await until('the app to quit', a.isOver); a = await start({ skin, dir: a.dir }); h = await hands(a); await h.size(1920);
-      const seen = await h.js("[...document.querySelectorAll('.mod')].filter(m=>m.offsetWidth).map(m=>m.dataset.id).sort()"); assert.deepEqual(seen, Object.keys(rest).sort()); assert.match(await h.js("(()=>{TodayGrid.open?.();document.querySelector('#today-add')?.click();return document.querySelector('dialog[open]')?.innerText||'Add'})()"), /^(?![^]*Discord)/); await h.key('Escape');
+      const seen = await h.js("[...document.querySelectorAll('.mod')].filter(m=>m.offsetWidth).map(m=>m.dataset.id).sort()"); assert.deepEqual(seen, Object.keys(rest).sort()); assert.match(await h.js("(()=>{TodayGrid.open?.();document.querySelector('#today-add')?.click();return document.querySelector('dialog[open]')?.innerText||'Add'})()"), /^(?![^]*Discord)/); await h.key('Escape'); mates = await at('home'); for (const t of ['iron', 'buddy', 'clan']) assert.deepEqual(await at(t), mates, t); await h.js("showTab('home')");
       await h.js("api.invoke('saveConfig',{mode:'owner'})"); a.do('quit'); await until('the app to quit', a.isOver); a = await start({ skin, dir: a.dir }); h = await hands(a); await h.size(1920); assert.deepEqual((await h.lay()).discord, discord);
     });
     const sample = require('../ui-check/today'); await sample.fill(h.p, { waiting: 2 });
@@ -128,6 +130,13 @@ assert.equal(no, false, words); assert.deepEqual(l, { timers: [1, 0, 13, 18], sp
       assert.deepEqual(await h.js("[document.querySelectorAll('#needs .bu-row').length,[...document.querySelectorAll('#tab-home .bu-btn')].filter(b=>b.offsetWidth).length,document.querySelector('#today-line').textContent]"), [3, 1, '3 things need you']);
       await h.js('document.activeElement.blur()'); await sample.fill(h.p, {}); assert.deepEqual(await h.js("[document.querySelector('#needs').offsetHeight,document.querySelector('#today-line').textContent]"), [0, '']);
       for (const [read, words] of [[null, 'Checking everything…'], [{ grouped: true, got: {}, errors: { group: 'no answer' } }, "Wise Old Man isn't answering, so rank-ups are not known."]]) { await sample.fill(h.p, { read }); assert.equal(await h.js("document.querySelector('#today-line').textContent"), words); }
+    });
+    await check("the pages' top lines lie at one height and start at one place, with and without a scroll bar", async () => {
+      const home = await at('home'); assert.deepEqual(mates, home, 'a clanmate has a button more in it, at the same height');
+      for (const t of ['iron', 'buddy', 'clan']) assert.deepEqual(await at(t), home, t); await h.js("showTab('home')"); assert.equal(await h.js("Math.round(document.querySelector('#mods').getBoundingClientRect().top)"), home[2], 'the first panels hang on that line');
+    });
+    await check('a Space that is still on its way has its place, and one that will not come gives it up', async () => {
+      const [wide, none] = await h.js("(b=>{const s=b.querySelector('.td-scene'),was=s.className,w=()=>s.offsetWidth;s.classList.remove('has-space','no-space');const a=w();s.classList.add('no-space');const c=w();s.className=was;return[a,c]})([...document.querySelectorAll('#sp-pair .td-band')].find(b=>b.offsetWidth))"); assert.ok(wide > 300 && none === 200, `${wide} ${none}`);
     });
     await check('words from outside stay words', async () => assert.equal(await h.js("[...document.querySelectorAll('#tab-home b')].some(b=>b.textContent==='mass'||b.textContent==='no')"), false));
     // editing the lists. The copy has nothing that saves them, so the answers are the check's own
@@ -166,6 +175,17 @@ assert.equal(no, false, words); assert.deepEqual(l, { timers: [1, 0, 13, 18], sp
     await check('Snooze: the Clan page and the side bar know at once, and one that fails says so', async () => {
       await sample.fill(h.p, { waiting: 3 }); await h.js("window.__lastNeeds='old';(on=>{window.onNeeds=(l)=>{window.__lastNeeds=l;on(l)}})(window.onNeeds)"); await answer('needs', sample.needs(2, 1)); await press('#needs [data-snooze]'); await wait(200); assert.deepEqual(await h.js("[window.__lastNeeds.length,document.querySelector('#nav-count').textContent,document.querySelectorAll('#needs .bu-row').length]"), [2, '2', 2]);
       for (const [b, words] of [['#needs [data-snooze]', /Couldn't snooze that/], ['#asleep [data-wake]', /Couldn't wake that/]]) { await sample.fill(h.p, { waiting: 3, asleep: 1 }); await answer('needs', null); await press(b); await wait(150); assert.match(await toasts(), words); } await answer('needs');
+    });
+    await check("a pet's name that could not be saved stays in its field and says so", async () => {
+      await answer('pet', { pet: { name: '', at: Date.now() }, count: 1 }); a.do('data ["moments",[]]'); await h.p.until("!!document.querySelector('[data-petname]')"); await press('[data-petname]'); await put('#pet-in', 'Sample'); await answer('pet', null); await h.js("document.querySelector('#pet-form').requestSubmit()"); await wait(150);
+      assert.match(await toasts(), /Couldn't save that/); assert.equal(await h.js("document.querySelector('#pet-in')?.value"), 'Sample'); await answer('pet', { pet: { name: 'Sample', at: Date.now() }, count: 1 }); await h.js("document.querySelector('#pet-form').requestSubmit()"); await wait(150); assert.match(await h.js("document.querySelector('.td-pet').textContent"), /Sample/); await answer('pet');
+    });
+    await check('Today: a competition that is over is gone, and Discord and the bots are said as on the Clan page', async () => {
+      const dc = (d, w) => h.js(`(()=>{data.wom=${JSON.stringify(w)};data.discord=${JSON.stringify(d)};Today.dc(data.discord);const o=document.querySelector('#q-dc-off');return[o.hidden?'':o.textContent,document.querySelector('#q-dc').textContent]})()`), on = { connected: true, error: null, memberCount: 9, online: 3, bots: { of: 3, seen: 3 }, botsOffline: [], events: [], joinsWeek: [], modQueue: [] };
+      const week = (end) => ({ got: { competitions: 1 }, errors: {}, competitions: [{ kind: 'BOTW', title: 'Vorkath', ongoing: true, ended: false, startsAt: Date.now() - 9e8, endsAt: new Date(Date.now() + end).toISOString(), top: [] }] });
+      let [state, t] = await dc(on, week(-1000)); assert.equal(state, ''); assert.match(t, /None scheduled/); assert.match(t, /all ?bots online/); [state, t] = await dc({ ...on, botsOffline: ['a', 'b'], error: 'not in the clan' }, week(9e6)); assert.equal(state, 'Needs a look'); assert.match(t, /Vorkath/);
+      assert.match((await dc({ ...on, botsOffline: ['a', 'b'] }, week(9e6)))[1], /2 ?bots off/); assert.equal((await dc({ ...on, connected: false, memberCount: null }, {}))[0], 'Connecting…');
+      t = (await dc(on, { competitions: [], got: {}, errors: { competitions: 'x' } }))[1]; assert.match(t, /Wise Old Man does not answer/); assert.doesNotMatch(t, /None scheduled/);
     });
     await check('the time until something is never 0 or below', async () => assert.deepEqual(await h.js("[-9e6,0,2e4,6e4,36e5].map(t=>until(Date.now()+t+500))"), ['in a moment', 'in a moment', 'in a moment', 'in 1 min', 'in 1 h']));
     await check('the two tabs of the Space write nothing when nothing changed', async () => assert.equal(await h.js("(()=>{const o=new MutationObserver(()=>{});o.observe(document.querySelector('#tab-home'),{subtree:true,attributes:true,childList:true,characterData:true});SpacePair.paint();return o.takeRecords().length})()"), 0));

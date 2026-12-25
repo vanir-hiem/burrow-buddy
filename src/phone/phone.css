@@ -165,3 +165,5 @@ body.osrs-all .tabbar :is(span,i){font:11px var(--bu-font)!important;text-shadow
 
 /* light looks: no black shadow behind the words */
 :is([data-bu-skin=sunrise],[data-bu-skin=lilac],[data-bu-skin=daylight]) *{text-shadow:none!important}
+/* 0.45.0 pictures from the game that are as dark as the page: a thin light edge */
+img:is([src$="skills/hunter.png"],[src$="skills/agility.png"],[src$="skills/thieving.png"],[src$="fe/beaver.png"],[src$="pet-fallback.png"],[src$="-sotw.png"],[src$="-botw.png"],[src$="fe-badge.png"],[src$="questListIcon.png"]){filter:drop-shadow(0 0 1px color-mix(in srgb,var(--bu-ink) 70%,transparent))}
