@@ -694,7 +694,7 @@ $('#sk-follow').addEventListener('change', e => setSkin({ skinFollow: e.target.c
 $('#sk-lt').addEventListener('change', e => setSkin({ skinLight: e.target.value }));
 $('#sk-dk').addEventListener('change', e => setSkin({ skinDark: e.target.value }));
 api.invoke('skin').then(R.skin);
-// The buddy on your desktop: Buddy, Desktop. Marks what is on without drawing the row anew, so the focus stays.
+// The buddy on your desktop: Buddy, Desktop. What is on stands in the HTML too: a drawing that was put off (repaint) brings it along.
 let mzV = null, mzBusy = 0; const mzWas = new Map();
 const mzAgo = (t) => { const m = Math.round((Date.now() - t) / 60e3); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
 const mzDraw = (id, html) => { if (mzWas.get(id) !== html) { mzWas.set(id, html); repaint($(id), html); } };
@@ -714,15 +714,15 @@ function paintMascot(v) {
   document.querySelectorAll('#mz-opts .mz-char').forEach(x => x.classList.toggle('hidden', osrs));
   const RN = { sit: 'Sit on the ground', cup: 'Tea break', doze: 'Doze off', sleep: 'Sleep', rest: 'Rest', lounge: 'Lounge', deeplounge: 'Deep Lounge', relax: 'Relax', leanback: 'Lean Back' }, rest = m.rest || ['sit'];
   if (osrs) { delete RN.cup; delete RN.doze; } // the tea cup and dozing need your own character
-  const check = (attr, k, n) => `<label class="bu-check"><input type="checkbox" data-${attr}="${k}"><span>${esc(n)}</span></label>`;
-  mzDraw('#mz-rest', Object.entries(RN).map(([k, n]) => check('mz-rest', k, n)).join('')); document.querySelectorAll('[data-mz-rest]').forEach((x) => { x.checked = rest.includes(x.dataset.mzRest); });
+  const check = (attr, k, n, on) => `<label class="bu-check"><input type="checkbox" data-${attr}="${k}"${on ? ' checked' : ''}><span>${esc(n)}</span></label>`;
+  mzDraw('#mz-rest', Object.entries(RN).map(([k, n]) => check('mz-rest', k, n, rest.includes(k))).join('')); document.querySelectorAll('[data-mz-rest]').forEach((x) => { x.checked = rest.includes(x.dataset.mzRest); });
   $('#mz-restafter').value = String(m.restAfter || 5); $('#mz-restevery').value = m.restEvery || '10';
-  mzDraw('#mz-setup', '<option value="">No gear (just your body)</option>' + v.setups.map(n => `<option>${esc(n)}</option>`).join(''));
+  mzDraw('#mz-setup', '<option value="">No gear (just your body)</option>' + v.setups.map(n => `<option${n === m.setup ? ' selected' : ''}>${esc(n)}</option>`).join(''));
   $('#mz-setup').value = v.setups.includes(m.setup) ? m.setup : ''; $('#mz-setup').disabled = !!v.building;
   mzPick('#mz-look', m.look); mzPick('#mz-size', m.size); $('#mz-face').value = m.face; $('#mz-every').value = m.every;
   // an animation he does not have yet cannot be shown: built with the next Rebuild
   const have = new Set(b?.anims || []), play = (k, words, what) => `<button type="button" class="bu-btn3" data-mz-play="${k}" title="${esc(have.has(k) ? what : 'Not built yet')}" aria-label="${esc(what)}"${have.has(k) ? '' : ' aria-disabled="true"'}>${esc(words)}</button>`;
-  mzDraw('#mz-extras', v.extras.map(([k, n]) => `<div>${check('mz-extra', k, n)}${play(k, 'Play', `Play ${n} now`)}</div>`).join('')); document.querySelectorAll('[data-mz-extra]').forEach((x) => { x.checked = m.extras.includes(x.dataset.mzExtra); });
+  mzDraw('#mz-extras', v.extras.map(([k, n]) => `<div>${check('mz-extra', k, n, m.extras.includes(k))}${play(k, 'Play', `Play ${n} now`)}</div>`).join('')); document.querySelectorAll('[data-mz-extra]').forEach((x) => { x.checked = m.extras.includes(x.dataset.mzExtra); });
   mzDraw('#mz-moods', v.moods.map(([mood, k, what]) => play(k, mood, `${mood}: ${what}`)).join(''));
 }
 R.mascot = paintMascot;
@@ -746,7 +746,7 @@ function paintExtras(x) {
   const pets = x.pets || [], b = x.beam || {}; $('#mz-petn').textContent = pets.length ? `${pets.length} from your collection log walk past now and then` : 'None in your collection log yet';
   // one pet hangs out by his side; while it does, the others don't walk past
   $('#mz-hang').checked = !!x.hang; $('#mz-hang').disabled = $('#mz-follower').disabled = !pets.length;
-  mzDraw('#mz-follower', pets.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('') || '<option value="">No pets yet</option>'); if (pets.some((p) => p.id === x.hangPet)) $('#mz-follower').value = x.hangPet;
+  mzDraw('#mz-follower', pets.map(p => `<option value="${p.id}"${p.id === x.hangPet ? ' selected' : ''}>${esc(p.name)}</option>`).join('') || '<option value="">No pets yet</option>'); if (pets.some((p) => p.id === x.hangPet)) $('#mz-follower').value = x.hangPet;
   $('#mz-hangnote').textContent = x.hang ? "Other pets won't walk past while this is on" : 'One pet stays by his side';
   $('#mz-beam').value = b.mode || 'big'; $('#mz-beam [value=white]').disabled = !b.white; $('#mz-beam [value=purple]').disabled = !b.purple;
   $('#mz-beamnote').textContent = !b.white ? 'White unlocks at your first 99, purple with a rare clue find or a new pet' : !b.purple ? 'Purple unlocks with a rare clue find or a new pet' : '';

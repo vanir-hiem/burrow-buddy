@@ -51,8 +51,7 @@
   // the helm beside the name on the account page: today.js and fe.js draw the ironman's own, the other kinds have theirs in the game files
   window.accountHelm = () => { const t = data.account?.type, src = t !== 'ironman' && SPR[TYPE[t]?.[1]], el = $('#ir-helm'); if (el && src) el.src = src; };
   function accountLook() {
-    const t = data.account?.type || 'ironman', [name, k] = TYPE[t] || TYPE.ironman, src = SPR[k] || (t === 'regular' ? '../assets/clan/icons/hiscores.png' : '../assets/clan/icons/ironman-helm.png');
-    const el = $('#nav-iron-ico'); if (el) el.src = src; window.accountHelm();
+    window.accountHelm();
     if (!data.account?.rsn) { $('#nav-iron').textContent = 'Your account'; }
   }
   const oldAcc = R.account; R.account = (v) => { oldAcc?.(v); accountLook(); nowCard(); if (onBuddy()) paint(); };
