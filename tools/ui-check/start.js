@@ -42,7 +42,7 @@ async function start({ skin = 'burrow', mode = 'owner', settings = {}, state = {
   const a = {
     dir, data, gone, find, page, isOver: () => over, said,
     end: () => over || spawnSync('taskkill', ['/PID', child.pid, '/T', '/F']), // this copy and what it started, by its own number
-    clean: async () => { a.end(); await gone; fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); },
+    clean: async () => { a.end(); await gone; fs.rmSync(dir, { recursive: true, force: true, maxRetries: 15, retryDelay: 200 }); },
     panel: async () => { const p = await page('panel/panel.html'); await p.until("document.readyState==='complete'&&typeof showTab==='function'"); return p; },
     do: async (what) => { const to = path.join(dir, 'do'); await until('the last order', () => !fs.existsSync(to)); fs.writeFileSync(to + '-next', what); fs.renameSync(to + '-next', to); },
     answer: async (...x) => { await a.do('answer ' + JSON.stringify(x)); await until('the answer', () => !fs.existsSync(path.join(dir, 'do'))); await wait(50); }, // what the app's own side says to the page, instead of asking anyone
