@@ -9,7 +9,8 @@ const notion = require('../core/notion');
 const pause = (ms) => new Promise(r => setTimeout(r, ms));
 
 let view = store.get('hub.cache', null) || { ok: false, clan: null, todos: [], error: null };
-let nodes = [], edited = null, lastFull = 0, onView = () => {}, timer = null, n = 0, busy = false;
+let nodes = [], edited = null, lastFull = 0, onView = () => {}, timer = null, n = 0, running = null;
+let writes = 0, seen = 0; // nodes are older than our own last write while these differ
 const cfg = () => config.get().clan || {};
 const ids = () => ({ hubPage: '', todosDb: '', ...(cfg().notion || {}) });
 const POSTS = () => ({ ranking: '', getRoles: '', ...(cfg().posts || {}) });
@@ -45,7 +46,7 @@ function derive() {
   const greet = Object.fromEntries(body(r.greetings).map(x => [x.cells[0].toLowerCase(), x.cells[1]]));
   return {
     facts: body(r.overview).map(x => [x.cells[0], x.cells[1]]),
-    rules: r.rules.map(x => x.text),
+    rules: r.rules.map(x => x.text), ruleIds: r.rules.map(x => x.id),
     chain: body(r.staff).map(x => ({ name: x.cells[0], purpose: x.cells[1], heldBy: x.cells[2] })),
     ranks: body(r.ranks).map(x => ({ name: x.cells[0], what: x.cells[1] })),
     promo: r.promo ? r.promo.text.replace(/^Promotions[^:]*:\s*/, '') : '',
@@ -69,8 +70,12 @@ function push(patch) {
   store.set('hub.cache', { ...view, error: null });
   onView(view);
 }
+// A forced reading waits for one that already runs: that one may have begun before the last write.
 async function tick(force = false) {
-  if (busy) return; busy = true;
+  if (running) { if (!force) return; await running; return tick(true); }
+  running = read(force); try { await running; } finally { running = null; }
+}
+async function read(force) {
   try {
     if (!config.secret('notion')) { push({ ok: false, error: 'nokey' }); return; }
     const todos = (await notion.queryDb(ids().todosDb)).map(todoOf)
@@ -79,12 +84,11 @@ async function tick(force = false) {
     if (force || n++ % 2 === 0) {
       const e = await notion.pageEdited(ids().hubPage);
       if (force || e !== edited || !nodes.length || Date.now() - lastFull > 10 * 60000) {
-        nodes = await notion.readPage(ids().hubPage); edited = e; lastFull = Date.now(); clan = derive();
+        const w = writes; nodes = await notion.readPage(ids().hubPage); seen = w; edited = e; lastFull = Date.now(); clan = derive();
       }
     }
     push({ ok: true, error: null, at: Date.now(), clan, todos });
   } catch (e) { push({ ok: !!view.clan, error: e.message }); }
-  finally { busy = false; }
 }
 function start(cb) { onView = cb; push({}); tick(true); clearInterval(timer); timer = setInterval(() => tick(), 30000); }
 
@@ -103,9 +107,9 @@ const rowFor = (t, name) => body(t).find(x => x.cells[0].toLowerCase().replace(/
 async function edit(section, data) {
   const o = { ...(cfg().overrides || {}) }, notes = [], discord = []; let rulesQueued = 0;
   const live = !!config.secret('notion') && nodes.length > 0;
-  if (config.secret('notion') && !nodes.length) await tick(true);
-  const r = refs(), canNotion = !!config.secret('notion') && nodes.length > 0;
-  const write = async (what, fn) => { if (!canNotion) return; try { await fn(); } catch (e) { notes.push(`Notion (${what}): ${e.message}`); } };
+  if (config.secret('notion') && (!nodes.length || seen !== writes)) await tick(true);
+  const r = refs(), canNotion = !!config.secret('notion') && nodes.length > 0 && seen === writes;
+  const write = async (what, fn) => { if (!canNotion) return; writes++; try { await fn(); } catch (e) { notes.push(`Notion (${what}): ${e.message}`); } writes++; };
 
   if (section === 'basics') {
     o.facts = data.facts.filter(([k, v]) => k.trim() || v.trim());
@@ -149,25 +153,43 @@ async function edit(section, data) {
     });
     discord.push(...data.chain.filter(x => !same(x.purpose, x.was)).map(x => ({ roleId: roleId(x.name), name: x.name, text: x.purpose })));
   }
+  let rows = null; // rules only
   if (section === 'rules') {
-    const list = data.rules.filter(x => x.was || x.text.trim());
-    o.rules = list.filter(x => x.text.trim()).map(x => x.text.trim());
-    await write('rules', async () => {
-      const items = r.rules; let last = items[items.length - 1]?.id;
-      for (const x of list) {
-        const node = x.idx != null ? items[x.idx] : null;
-        if (node && !x.text.trim()) await notion.removeBlock(node.id);
-        else if (node && !same(node.text, x.text)) await notion.setText(node, x.text.trim());
-        else if (!node && x.text.trim()) { const res = await notion.appendAfter(ids().hubPage, last, { type: 'numbered_list_item', numbered_list_item: { rich_text: notion.rich(x.text.trim()) } }); last = res?.results?.[0]?.id || last; }
-      }
-    });
-    const changes = list.filter(x => !same(x.was, x.text)).map(x => ({ was: x.was || '', text: x.text.trim() }));
-    if (changes.length) { store.set('hub.rulesPending', [...store.get('hub.rulesPending', []), ...changes]); discord.length = 0; rulesQueued = changes.length; }
+    if (!canNotion && config.secret('notion')) return { ok: false, msg: 'Notion could not be reached, so the rules are as they were. Press Save to try again.' };
+    rows = data.rules.map(x => ({ id: x.id || '', was: String(x.was || '').trim(), text: x.text.trim(), off: !!x.off, saved: !canNotion, wrote: !canNotion }));
+    await write('rules', () => saveRules(rows, r.rules, notes));
+    o.rules = rows.map(x => (x.saved ? x.text : x.was)).filter(Boolean);
+    // Every change waits, in order. One that was in Notion already may be waiting: then it is the newest of that rule.
+    const pending = store.get('hub.rulesPending', []), waits = (x) => { const p = pending.findLast(p => p.id === x.id); return p?.was === x.was && p.text === x.text; };
+    const changes = rows.filter(x => x.saved && x.was !== x.text && (x.wrote || !waits(x))).map(({ id, was, text }) => ({ id, was, text })).sort((a, b) => !a.text - !b.text); // what goes comes last, as in Notion: a new rule needs one to stand after
+    if (changes.length) { store.set('hub.rulesPending', [...pending, ...changes]); rulesQueued = changes.length; }
   }
   config.save({ clan: { overrides: o } });
   queueDiscord(discord.filter(d => d.roleId));
   if (canNotion) await tick(true); else push({});
-  return { ok: !notes.length, notion: canNotion ? (notes.length ? 'partly' : 'saved') : (config.secret('notion') ? 'offline' : 'nokey'), notes, discord: discord.length, rules: rulesQueued, wasLive: live };
+  return { ok: !notes.length, notion: canNotion ? (notes.length ? 'partly' : 'saved') : (config.secret('notion') ? 'offline' : 'nokey'), notes, discord: discord.length, rules: rulesQueued, rows: rows?.map(x => x.saved), ids: rows?.map(x => (x.saved && !x.text && (x.was || x.off) ? '' : x.id)), wasLive: live };
+}
+// A row knows its block in Notion by id; its old words only tell whether somebody changed it there meanwhile. Without an id it is new, or the form
+// is from before the first reading and goes by its words. What is already as asked counts as saved, so a save whose answer got lost can be sent
+// again. It stops at the first failure.
+async function saveRules(rows, items, notes) {
+  const free = items.filter(n => !rows.some(x => x.id === n.id)), take = (t) => { const i = t ? free.findIndex(n => same(n.text, t)) : -1; return i < 0 ? null : free.splice(i, 1)[0]; };
+  const said = (x) => (x.text ? `"${x.text}"` : x.was ? `without "${x.was}"` : 'without the empty rule'), gone = []; let last = items[items.length - 1]?.id, why = '';
+  const go = async (x, fn) => { if (why) return; try { await fn(); x.saved = x.wrote = true; } catch (e) { why = e.message; } };
+  for (const x of rows) x.node = items.find(n => n.id === x.id) || (!x.id && take(x.was));
+  for (const x of rows) {
+    const remove = x.off || !x.text, now = x.node && x.node.text.trim();
+    if (!x.node && (x.id === 'new' || (!x.id && (!x.was || !items.length)))) { // to be added
+      x.node = take(x.text); if (remove || x.node) { x.saved = true; x.id = x.node?.id || ''; continue; } x.id = 'new';
+      await go(x, async () => { const res = await notion.appendAfter(ids().hubPage, last, { type: 'numbered_list_item', numbered_list_item: { rich_text: notion.rich(x.text) } }); last = res?.results?.[0]?.id || last; x.id = res?.results?.[0]?.id || ''; });
+    } else if ((x.was === x.text && !x.off) || (x.node ? now === x.text && !x.off : x.id && remove)) x.saved = true; // nothing to do, or done already
+    else if (!x.node || now !== x.was) gone.push(x);
+    else if (!remove) await go(x, () => notion.setText(x.node, x.text));
+    else x.cut = true;
+  }
+  for (const x of rows) if (x.cut) await go(x, () => notion.removeBlock(x.node.id)); // last, because a new rule is put after one of these
+  if (gone.length) notes.push(`These were changed or removed in Notion meanwhile, so they were left alone: ${gone.map(x => `"${x.was}"`).join(', ')}. Close this window and open it again to see the list as it is now.`);
+  if (why) { const did = rows.filter(x => x.saved && x.was !== x.text), not = rows.filter(x => !x.saved && !gone.includes(x)); notes.push(`Saved: ${did.map(said).join(', ') || 'nothing'}. Not saved yet: ${not.map(said).join(', ')}. ${why} Press Save to try the rest again.`); }
 }
 
 // ---------- Discord (Ranking System embed) ----------
@@ -249,7 +271,7 @@ const GUILD = () => config.get().discord?.guildId || '';
 const rulesHook = () => hookOf('rulesWebhook', '#rules-and-access');
 const rulesPosts = () => cfg().posts?.rules || null;
 const dc = () => require('./discord');
-const brief = (m) => ({ id: m.id, at: m.at, author: m.author, content: m.content, images: m.attachments.map(a => a.name), embeds: m.embeds.length, reactions: m.reactions });
+const brief = (m) => ({ id: m.id, at: m.at, author: m.author, content: m.content, images: m.attachments.map(a => a.name), embeds: m.embeds.map(cleanEmbed), reactions: m.reactions });
 async function originals() {
   const msgs = await dc().readChannel(RULES_CH(), 50);
   return msgs.filter(m => !m.bot && !m.webhookId);
@@ -264,10 +286,10 @@ async function hookChannel() {
 async function rulesScan() {
   const posts = rulesPosts();
   if (posts?.state === 'done') return { ok: true, done: true, posts, hasHook: !!config.secret('rulesWebhook') };
-  const list = await originals();
+  const done = posts?.state === 'partial' ? posts.items : [], list = (await originals()).filter(m => !done.some(x => x.from === m.id));
   let hook = { ok: false, msg: 'No #rules-and-access webhook in Settings yet.' };
   try { hook = await hookChannel(); } catch (e) { hook = { ok: false, msg: e.message }; }
-  return { ok: true, done: false, partial: posts?.state === 'partial' ? posts.items.length : 0, messages: list.map(brief), hasHook: hook.ok, hookMsg: hook.ok ? '' : hook.msg };
+  return { ok: true, done: false, partial: done.length, messages: list.map(brief), hasHook: hook.ok, hookMsg: hook.ok ? '' : hook.msg };
 }
 // Forget a repost (for example one that went to the wrong channel) so it can be done again. Deletes nothing.
 function rulesReset() {
@@ -322,21 +344,18 @@ async function rulesRepost() {
 }
 // Line edits on the rules message: change, remove or add a numbered rule, keeping the "1. " style.
 function patchRules(content, changes) {
-  let lines = String(content).split('\n'); const missing = [];
+  let lines = String(content).split('\n').map(t => ({ t })); const missing = [], num = /^(\s*)(\d+)([.)]\s*)/;
   const key = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 40);
-  const find = (was) => lines.findIndex(l => key(was) && key(l).includes(key(was)));
-  const num = /^(\s*)(\d+)([.)]\s*)/;
   for (const c of changes) {
-    if (c.was && c.text) { const i = find(c.was); if (i < 0) { missing.push(c.was); continue; } const m = lines[i].match(num); lines[i] = (m ? m[0] : '') + c.text.trim(); }
-    else if (c.was && !c.text) { const i = find(c.was); if (i < 0) missing.push(c.was); else lines.splice(i, 1); }
-    else if (c.text) {
-      let last = -1; lines.forEach((l, i) => { if (num.test(l)) last = i; });
-      const m = last >= 0 ? lines[last].match(num) : null;
-      lines.splice(last + 1, 0, (m ? `${m[1]}0${m[3]}` : '') + c.text.trim());
-    }
+    const text = String(c.text || '').trim(), was = String(c.was || '').trim();
+    if (was) {
+      // a line that was changed before belongs to that rule (c.id), so two rules can swap words
+      const free = lines.filter(l => !l.id || !c.id), l = (c.id && lines.find(x => x.id === c.id)) || free.find(x => x.t.replace(num, '').trim() === was) || free.find(x => key(was) && key(x.t).includes(key(was)));
+      if (!l) missing.push(c.was); else if (text) { l.t = (l.t.match(num)?.[0] || '') + text; l.id = c.id; } else lines = lines.filter(x => x !== l);
+    } else if (text) { const last = lines.findLastIndex(l => num.test(l.t)), m = last >= 0 ? lines[last].t.match(num) : null; lines.splice(last + 1, 0, { t: (m ? `${m[1]}0${m[3]}` : '') + text, id: c.id }); }
   }
-  let n = 0; lines = lines.map(l => { const m = l.match(num); return m ? `${m[1]}${++n}${m[3]}${l.slice(m[0].length)}` : l; });
-  return { content: lines.join('\n'), missing };
+  let n = 0; const out = lines.map(({ t }) => { const m = t.match(num); return m ? `${m[1]}${++n}${m[3]}${t.slice(m[0].length)}` : t; });
+  return { content: out.join('\n'), missing };
 }
 async function rulesPreview() {
   const p = rulesPosts(), pending = store.get('hub.rulesPending', []);

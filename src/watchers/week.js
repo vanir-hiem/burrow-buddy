@@ -10,6 +10,7 @@ const path = require('path');
 const config = require('../core/config');
 const store = require('../core/store');
 const wom = require('./wom');
+const { winners: winnersText } = require('../core/clanwords');
 
 const WOM = 'https://api.wiseoldman.net/v2';
 const GUILD = '';
@@ -39,7 +40,7 @@ function message(p, ev, compId) {
   const json = JSON.parse(wom.draft({ kind: ev.kind, n: ev.n ?? '?', target: ev.name, start: day(p.start), end: day(p.end), compId: compId || '(link once the competition exists)' }));
   if (ev.n == null) json.embeds[0].title = json.embeds[0].title.replace(' #? - ', ': ');
   json.embeds[0].image = { url: `attachment://${ev.kind.toLowerCase()}${path.extname(bannerFile(ev.kind.toLowerCase()))}` };
-  return json;
+  json.allowed_mentions = { parse: ['everyone'] }; return json;
 }
 function preview(arg) {
   const p = plan(arg); const prog = store.get('week.progress', {})[p.key] || {};
@@ -59,9 +60,10 @@ async function req(url, opts = {}) {
   const r = await fetch(url, { ...opts, signal: AbortSignal.timeout(20000) }); const text = await r.text(); let json = null; try { json = JSON.parse(text); } catch {}
   if (!r.ok) { const e = new Error(json?.message || `${r.status}`); e.status = r.status; throw e; } return json;
 }
+const hookBody = (json) => ({ allowed_mentions: { parse: [] }, ...json }); // only the announcements ask for a ping
 async function postHook(hookName, json, file) {
   const url = config.secret(hookName); const form = new FormData();
-  form.append('payload_json', JSON.stringify({ ...json, allowed_mentions: { parse: ['everyone'] } }));
+  form.append('payload_json', JSON.stringify(hookBody(json)));
   if (file) form.append('files[0]', new Blob([fs.readFileSync(file)]), path.basename(json.embeds?.[0]?.image?.url?.replace('attachment://', '') || path.basename(file)));
   return req(url + (url.includes('?') ? '&' : '?') + 'wait=true', { method: 'POST', body: form });
 }
@@ -121,11 +123,6 @@ async function run(arg) {
   return { ok: out.every(s => s.ok), steps: out, plan: p };
 }
 // Winners: the top 3 from WOM, posted in each channel when X presses the button.
-function winnersText(c) {
-  const medal = ['🥇', '🥈', '🥉'];
-  const unit = c.kind === 'BOTW' ? 'kills' : 'XP';
-  return `🏆 **${c.title} is over!**\n${c.top.slice(0, 3).map((t, i) => `${medal[i]} **${t.name}**: ${t.gained.toLocaleString()} ${unit}`).join('\n')}\n\nGZ ${c.top[0]?.name}! Champion role is on its way. Thanks to everyone who joined in 🐾`;
-}
 async function postWinners(compId) {
   const c = (wom.view().competitions || []).find(x => String(x.id) === String(compId)); if (!c) return { ok: false, msg: 'Wise Old Man hasn\'t sent that competition yet. Try Refresh.' };
   if (!c.ended) return { ok: false, msg: 'That one is still running.' };
@@ -138,4 +135,4 @@ async function postWinners(compId) {
   return { ok: true, msg: `Posted. The crown command is copied: ${crown}`, crown };
 }
 function view() { return { last: store.get('week.last', null), winners: store.get('week.winners', {}), defaults: defaultTimes(), counts: counts() }; }
-module.exports = { preview, run, postWinners, winnersText, view, defaultTimes };
+module.exports = { hookBody, preview, run, postWinners, winnersText, view, defaultTimes };

@@ -5,11 +5,13 @@ const notify = require('../core/notify');
 const store = require('../core/store');
 
 let client = null, ready = false, guild = null;
-const view = { connected: false, error: null, lastGeneral: null, botsOffline: [], events: [], memberCount: null, online: null, joinsWeek: [], modQueue: [] };
+const view = { connected: false, error: null, lastGeneral: null, botsOffline: [], bots: null, events: [], memberCount: null, online: null, joinsWeek: [], modQueue: [] };
 // Things a mod should look at: ticket activity and mod-log hits from the last 2 days.
 function modItem(kind, text, url, key) { view.modQueue = [{ kind, key, text: String(text).replace(/\s+/g, ' ').slice(0, 140), url, t: Date.now() }, ...view.modQueue.filter(x => Date.now() - x.t < 2 * 864e5 && (!key || x.key !== key))].slice(0, 8); store.set('dc.modQueue', view.modQueue); }
 function stats() {
   if (guild) view.online = guild.members.cache.filter(m => !m.user.bot && m.presence && m.presence.status !== 'offline').size;
+  // offline is only told to us when it changes; a watched bot that was away before the app started is found here
+  if (guild) { const watch = config.get().discord.watchBots, on = guild.members.cache.filter(m => m.user.bot && m.presence && m.presence.status !== 'offline'); view.bots = { of: watch.length, seen: watch.filter(b => on.some(m => [m.displayName, m.user.username].some(n => n.toLowerCase() === b.toLowerCase()))).length }; }
   view.joinsWeek = store.readLog(Date.now() - 7 * 864e5).filter(e => e.type === 'dc.join').map(e => ({ who: e.who, t: e.t }));
   view.modQueue = (view.modQueue.length ? view.modQueue : store.get('dc.modQueue', [])).filter(x => Date.now() - x.t < 2 * 864e5);
 }
@@ -97,7 +99,7 @@ async function start(cb) {
   });
   client.on(Events.Error, (e) => { view.error = e.message; onView(view); });
   client.on(Events.ShardDisconnect, () => { view.connected = false; onView(view); });
-  client.on(Events.ShardResume, () => { view.connected = true; onView(view); });
+  client.on(Events.ShardResume, () => { view.connected = true; view.error = null; onView(view); });
 
   try { await client.login(token); }
   catch (e) { view.error = /disallowed intents/i.test(e.message) ? 'Turn on the 3 Privileged Gateway Intents for your bot in the Discord Developer Portal (Server Members, Presence, Message Content).' : `Discord login failed: ${e.message}`; onView(view); return; }

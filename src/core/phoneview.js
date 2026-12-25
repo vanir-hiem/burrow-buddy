@@ -1,6 +1,6 @@
 // What the phone gets: an explicit, trimmed copy of what the panel shows. Only names, numbers and words go out.
 // No keys, tokens, webhook URLs, file paths, IP addresses or the ntfy topic are ever copied in here.
-const needs = require('./needs');
+const needs = require('./needs'), W = require('./burrowwords');
 
 const s = (v, n = 200) => (v == null ? null : String(v).slice(0, n));
 const n = (v) => (typeof v === 'number' && isFinite(v) ? v : null);
@@ -57,6 +57,7 @@ function discord(d, w) {
 function jellyfin(m, services) {
   const e = (services || []).find(x => /ersatz/i.test(x.id));
   return {
+    known: { watching: W.isKnown(m, 'jellyfin-sessions'), requests: W.isKnown(m, 'jellyseerr'), recent: W.isKnown(m, 'jellyfin-new') }, // without it an empty list means nothing
     watching: (m?.nowPlaying || []).slice(0, 4).map(p => ({ user: s(p.user, 30), title: s(p.title, 100), client: s(p.client, 40), paused: !!p.paused, pct: n(p.pct), transcoding: !!p.transcoding })),
     requests: (m?.pending || []).slice(0, 8).map(r => ({ id: s(r.id, 30), title: s(r.title, 100), type: r.type === 'tv' ? 'tv' : 'movie', who: s(r.who, 30), seasons: (r.seasons || []).slice(0, 20).map(n), poster: img(r.poster), year: s(r.year, 4), at: ts(r.at) })),
     recent: (m?.recent || []).slice(0, 6).map(r => ({ title: s(r.series || r.name, 100), sub: r.type === 'Movie' ? `Movie${r.year ? ` · ${r.year}` : ''}` : s(`${r.se || ''} ${r.name || ''}`.trim(), 100), movie: r.type === 'Movie', at: ts(r.at), poster: img(r.poster) })),
@@ -66,9 +67,9 @@ function jellyfin(m, services) {
 }
 function burrow(latest, cfg) {
   const svc = (latest.services || []).map(x => ({ id: s(x.id, 40), name: s(x.name, 60), state: x.state, detail: s(x.detail, 120), restartable: !!x.restartable, checkedAt: n(x.checkedAt) }));
-  const sys = latest.system || {}, net = latest.network || {};
+  const sys = latest.system || {}, net = latest.network || {}, d = { services: latest.services || [], problems: latest.problems || [], cert: sys.cert, network: latest.network };
   return {
-    services: svc,
+    services: svc, friends: W.friends(d), fine: W.fine(d), say: s(W.sentence(d), 200),
     disks: (sys.disks || []).map(d => ({ name: s(d.name, 4), freeGB: n(d.freeGB), pct: d.usedGB != null && d.freeGB != null ? Math.round((100 * d.usedGB) / (d.usedGB + d.freeGB)) : null })),
     backup: sys.backup ? { at: n(sys.backup.at), error: sys.backup.error ? 'Can\'t read the backup folder' : null } : null,
     cert: sys.cert ? { ok: !!sys.cert.ok, days: n(sys.cert.days) } : null,
