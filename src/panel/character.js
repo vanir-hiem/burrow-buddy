@@ -100,7 +100,7 @@
     const box = $('#cc-body'); if (!box || !V) return; const { goal, long } = window.Today, now = V.now?.skill, at = $('#cc-now');
     const cur = now && now !== 'combat' ? now : V.last?.skill && V.last.skill !== 'combat' ? V.last.skill : [...V.skills].sort((a, b) => b.mins - a.mins)[0]?.skill || 'woodcutting';
     const s = V.skills.find(x => x.skill === cur), nx = V.skills.flatMap(x => x.gear.filter(g => !g.ok).map(g => ({ ...g, skill: x.skill, level: x.level, gap: g.req - x.level }))).sort((a, b) => a.gap - b.gap)[0];
-    $('#cc-ico').src = SK(cur); const doing = !now ? 'Not playing right now' : now === 'combat' ? `Fighting${V.now.boss ? ` ${V.now.boss}` : ''}` : `Training ${cap(now)}`;
+    const doing = !now ? 'Not playing right now' : now === 'combat' ? `Fighting${V.now.boss ? ` ${V.now.boss}` : ''}` : `Training ${cap(now)}`;
     if (at.textContent !== doing) at.textContent = doing; at.dataset.s = now ? 'run' : 'off';
     draw(box, `<div class="td-game">${goal(`<img class="px" src="${SK(cur)}" alt="">`, `${cap(cur)} ${s.level}`, s.level < 99 ? `${long(s.next)} to ${s.level + 1}` : 'Maxed', s.level >= 99 ? 100 : (s.mins - s.from) / Math.max(1, s.mins - s.from + s.next) * 100)}
       ${nx ? goal(ic(nx.id), iname(nx.id), `at ${cap(nx.skill)} ${nx.req}`) : ''}</div><p class="bu-quiet">${long(s.mins)} of ${esc(cap(cur))} so far.${nx ? ` The next thing to unlock is ${esc(iname(nx.id))}, ${nx.gap} level${nx.gap === 1 ? '' : 's'} away.` : ''}</p>`);

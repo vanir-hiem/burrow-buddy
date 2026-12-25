@@ -5,6 +5,7 @@ window.TodayGrid = (() => {
   const T = window.TodayRules, page = $('#tab-home'), box = $('#mods'), bar = $('#tg-bar'), main = $('main'), note = $('#tg-note'), POP = new URLSearchParams(location.search).has('popover');
   const HELP = 'Drag a panel to move it. Drag an edge to resize it.', EDGES = ['l', 't', 'r', 'b', 'tl', 'tr', 'bl', 'br'].map((s) => `<i data-ed="${s}"></i>`).join('');
   let S = null, saved = null, edition = 'owner', mode = 'wide', on = false, undo = [], drag = null;
+  const NOT = (id) => `${name(id)} doesn't fit there.`;
   const kinds = {}; // 'p' (what an id starts with): { make(id) puts the panel in the page, name(id) }
   const kind = () => (mode === 'wide' ? 'wide' : 'medium'), L = () => T.grid(kind(), edition), lay = () => S[kind()].lay;
   const pan = (id) => box.querySelector(`:scope>.mod[data-id="${CSS.escape(id)}"]`), cover = (id) => box.querySelector(`:scope>.tg-cover[data-id="${CSS.escape(id)}"]`), ghost = () => box.querySelector(':scope>.tg-ghost');
@@ -14,13 +15,15 @@ window.TodayGrid = (() => {
 
   function place(l = lay()) { // the panels, and their covers while arranging, to where the layout says
     const stack = mode === 'stack', ids = T.order(l); if (stack) ids.push(...S.away.medium.filter(here)); // under each other there is room for all
+    // the usual layout ends where what is in it ends, and nothing in it scrolls; what someone arranged keeps the sizes they gave it
+    const low = !stack && !on && T.same(l, T.usual(kind(), edition)) ? Math.max(...Object.values(l).map((r) => r[1])) : 0; box.style.gridTemplateRows = low ? `repeat(${low},minmax(30px,auto)) auto` : '';
     for (const id of ids) {
       if (!pan(id)) { const k = kinds[id[0]]; k?.make(id); if (!pan(id)) continue; }
       if (on && !cover(id)) box.insertAdjacentHTML('beforeend', `<div class="tg-cover" data-id="${id}" tabindex="0" role="group" aria-label="${esc(name(id))}. Arrow keys move it, Shift and arrow keys resize it, Delete takes it off."><b>${esc(name(id))}</b><button type="button" class="bu-btn3" data-tg="off">Take off</button>${EDGES}</div>`);
     }
     for (const e of box.children) {
       const id = e.dataset.id, r = l[id]; if (!id) continue;
-      e.hidden = !ids.includes(id); e.style.gridArea = r && !stack ? area(r) : ''; e.style.order = stack ? ids.indexOf(id) : '';
+      e.hidden = !ids.includes(id); e.style.gridArea = r && !stack ? area(low && r[1] === low ? [r[0], low, r[2], low + 1] : r) : ''; e.style.order = stack ? ids.indexOf(id) : '';
       e.classList.toggle('tg-left', !r || !r[0]); if (e.matches('.mod')) e.inert = on; // inert: the Tab key skips what is under the covers
     }
   }
@@ -103,7 +106,7 @@ window.TodayGrid = (() => {
     const cx = Math.floor(c.x / px), cy = Math.floor(c.y / py), over = Object.keys(base).find((k) => { const q = base[k]; return cx >= q[0] && cx < q[2] && cy >= q[1] && cy < q[3]; });
     const tx = r[0] + Math.round(x / px), ty = r[1] + Math.round(y / py), n = drag.next = T.move(L(), base, id, tx, ty, over, px / py), home = tx === r[0] && ty === r[1];
     place({ ...(n || base), [id]: r }); g.hidden = false; g.classList.toggle('no', !n && !home); g.style.gridArea = area((n || base)[id]); // where it will land
-    const words = n || home ? HELP : `${name(id)} doesn't fit there. Make something smaller, or drop it somewhere else.`, p = $('#tg-say'); if (p.textContent !== words) p.textContent = words; // a screen reader reads out every write
+    const words = n || home ? HELP : `${NOT(id)} Make something smaller, or drop it somewhere else.`, p = $('#tg-say'); if (p.textContent !== words) p.textContent = words; // a screen reader reads out every write
   }
   function roll() { // held near the top or bottom of the window, the page scrolls along
     if (!drag) return; const r = main.getBoundingClientRect(), y = drag.last.clientY, by = !drag.went ? 0 : y < r.top + 70 ? -10 : y > r.bottom - 40 ? 10 : 0;
@@ -111,10 +114,10 @@ window.TodayGrid = (() => {
     requestAnimationFrame(roll);
   }
   function drop(e, lost) {
-    if (!drag || (e && e.pointerId !== drag.pid)) return; const { id, base, next } = drag; drag = null;
+    if (!drag || (e && e.pointerId !== drag.pid)) return; const { id, base, next } = drag, no = ghost().classList.contains('no') && !ghost().hidden; drag = null;
     const still = () => { pan(id).style.transform = cover(id).style.transform = ''; };
     pan(id).classList.remove('tg-lift'); cover(id).classList.remove('held'); ghost().hidden = true;
-    if (!lost && next && !T.same(next, base)) { set(put(next), '', null, still); say(spot(id)); } else show(lost ? `${name(id)} is back where it was.` : '', null, still);
+    if (!lost && next && !T.same(next, base)) { set(put(next), '', null, still); say(spot(id)); } else show(lost ? `${name(id)} is back where it was.` : no ? `${NOT(id)} It is back where it was. Make something smaller first, or try another place.` : '', null, still);
   }
   addEventListener('pointermove', (e) => { if (drag && e.pointerId === drag.pid) follow(e); });
   addEventListener('pointerup', (e) => drop(e)); addEventListener('pointercancel', (e) => drop(e, true)); addEventListener('blur', () => drop(null, true));

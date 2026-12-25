@@ -4,11 +4,11 @@ const assert = require('node:assert/strict'), fs = require('fs'), path = require
 const skin = process.argv[2] || 'burrow';
 // what 0.33 would have left behind (invented): Discord hidden, three things pinned, one of them wide
 const OLD = [{ id: 'timers', w: 2, hidden: false }, { id: 'p:sk:slayer', w: 1, hidden: false }, { id: 'discord', w: 1, hidden: true }, { id: 'p:raids', w: 2, hidden: false }, { id: 'char', w: 1, hidden: true }];
-let bad = 0;
-const check = async (name, fn) => { try { await fn(); console.log(`ok    ${name}`); } catch (e) { bad++; console.log(`FAIL  ${name}\n      ${e.message.split('\n').slice(0, 14).join('\n      ')}`); } };
+let bad = 0, page = null;
+const check = async (name, fn) => { try { await fn(); console.log(`ok    ${name}`); } catch (e) { bad++; console.log(`FAIL  ${name}\n      ${e.message.split('\n').slice(0, 14).join('\n      ')}\n      The bar says: ${await page?.js("document.querySelector('#tg-say').textContent").catch(() => 'nothing, the page is gone')}`); } };
 
 async function hands(a) {
-  const p = await a.panel(); await p.until("!document.documentElement.classList.contains('booting')&&document.querySelector('#mods').dataset.mode");
+  const p = page = await a.panel(); await p.until("!document.documentElement.classList.contains('booting')&&document.querySelector('#mods').dataset.mode");
   const mouse = (type, x, y) => p.send('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' && !h.down ? 'none' : 'left', buttons: type === 'mouseReleased' || (type === 'mouseMoved' && !h.down) ? 0 : 1, clickCount: 1 });
   const h = {
     p, down: false, js: p.js,
@@ -55,7 +55,7 @@ async function hands(a) {
         const [x, y] = await h.cell(A, 0.5, 0.5); await h.press(x, y); await h.to(x + 40, y - 30 * 13, [x, y]); const words = await h.said(), no = await h.js("document.querySelector('.tg-ghost').classList.contains('no')"); await h.let(x + 40, y - 30 * 13); const l = await h.lay();
 assert.equal(no, false, words); assert.deepEqual(l, { timers: [1, 0, 13, 18], space: [0, 18, 24, 31], buddy: [12, 31, 24, 49] });
       });
-      await h.usual(); await h.click('.tg-cover[data-id=buddy] button'); await h.focus(A); for (let i = 0; i < 12; i++) await h.key('ArrowLeft', 8); { const [x, y] = await h.cell(A, 0.5, 0.3); await h.drag(x, y, x + W * 6, y + 30 * 7); assert.deepEqual((await h.lay())[A], [6, 20, 18, 38]); } // room to pull into
+      await h.usual(); await check(say('room to pull into: one panel off, and the other dragged free'), async () => { await h.click('.tg-cover[data-id=buddy] button'); await h.focus(A); for (let i = 0; i < 12; i++) await h.key('ArrowLeft', 8); const [x, y] = await h.cell(A, 0.5, 0.3); await h.drag(x, y, x + W * 6, y + 30 * 7); assert.deepEqual((await h.lay())[A], [6, 20, 18, 38]); });
       for (const [ed, x, y] of [['l', 0, .5], ['r', 1, .5], ['t', .5, 0], ['b', .5, 1], ['tl', 0, 0], ['tr', 1, 0], ['bl', 0, 1], ['br', 1, 1]]) await check(say(`resize from ${ed}`), async () => {
         const was = (await h.lay()).timers, [cx, cy] = await h.cell(A, x, y), dx = ed.includes('l') ? -2 : ed.includes('r') ? -2 : 0, dy = ed.includes('t') ? 3 : ed.includes('b') ? 3 : 0;
         const px = cx + (x === 1 ? -2 : x ? 0 : 2), py = cy + (y === 1 ? -2 : y ? 0 : 2); assert.equal(await h.js(`document.elementFromPoint(${px},${py}).dataset.ed`), ed, 'the handle is under the pointer');
