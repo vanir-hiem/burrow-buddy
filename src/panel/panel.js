@@ -290,7 +290,7 @@ function paintNeeds() {
   repaint($('#asleep'), asleep.map(i => row(i, '<button type="button" class="bu-btn2" data-wake>Wake</button>', `${needSub(i)}${/[.!?]$/.test(needSub(i)) ? '' : '.'} ${TodayWords.asleep(i.until)}`)).join(''));
   head.hidden = !asleep.length; head.textContent = `${asleep.length} snoozed`; if (!asleep.length) head.setAttribute('aria-expanded', 'false');
   cnt.textContent = n; cnt.classList.toggle('hidden', !n);
-  const words = n || !needsNow || r.known || !r.owner ? TodayWords.count(n) : 'Checking everything…'; if (needsNow && $('#today-line').textContent !== words) $('#today-line').textContent = words;
+  const words = TodayWords.count(n) || r.say || ''; if (needsNow && $('#today-line').textContent !== words) $('#today-line').textContent = words;
 }
 // after a row went, the focus stands on the one that took its place
 async function putOff(t, arg) {

@@ -122,6 +122,7 @@ assert.equal(no, false, words); assert.deepEqual(l, { timers: [1, 0, 13, 18], sp
     await check('the rows, one filled button, and nothing at all when nothing waits', async () => {
       assert.deepEqual(await h.js("[document.querySelectorAll('#needs .bu-row').length,[...document.querySelectorAll('#tab-home .bu-btn')].filter(b=>b.offsetWidth).length,document.querySelector('#today-line').textContent]"), [3, 1, '3 things need you']);
       await h.js('document.activeElement.blur()'); await sample.fill(h.p, {}); assert.deepEqual(await h.js("[document.querySelector('#needs').offsetHeight,document.querySelector('#today-line').textContent]"), [0, '']);
+      for (const [read, words] of [[null, 'Checking everything…'], [{ grouped: true, got: {}, errors: { group: 'no answer' } }, "Wise Old Man isn't answering, so rank-ups are not known."]]) { await sample.fill(h.p, { read }); assert.equal(await h.js("document.querySelector('#today-line').textContent"), words); }
     });
     await check('words from outside stay words', async () => assert.equal(await h.js("[...document.querySelectorAll('#tab-home b')].some(b=>b.textContent==='mass'||b.textContent==='no')"), false));
     // editing the lists. The copy has nothing that saves them, so the answers are the check's own

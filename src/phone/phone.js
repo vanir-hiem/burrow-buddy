@@ -155,7 +155,7 @@
       <h1>${esc(title)}</h1><div class="sum">${summary}</div>
       ${button ? `<div class="chk"><span>Checked ${esc(ago(last))}</span><button class="g sm" data-op="${button[1]}">${esc(button[0])}</button></div>` : ''}</div>${offline ? `<div class="offline">${ic('wifioff')}Can't reach Burrow Buddy right now. Showing what it last said.</div>` : ''}`;
   }
-  const needSummary = (n) => (!S.needs.known && S.owner ? 'Checking everything…' : n ? `<b>${n} thing${n > 1 ? 's' : ''} need${n > 1 ? '' : 's'} you.</b>${S.health.known === S.health.total ? ' Everything else is fine.' : ''}` : 'Nothing needs you. Rare. Enjoy it.');
+  const needSummary = (n) => (n ? `<b>${n} thing${n > 1 ? 's' : ''} need${n > 1 ? '' : 's'} you.</b>${S.health.total && S.health.known === S.health.total ? ' Everything else is fine.' : ''}` : esc(S.needs.say) || 'Nothing needs you. Rare. Enjoy it.');
   const NEED_ICON = { down: ic('alert', 'ni bad'), problem: ic('alert', 'ni'), rank: img('today/need-rank.png'), rules: img('clan/icons/flag.png'), request: ic('film', 'ni acc'), promo: img('today/need-rank.png'), week: img('today/ev-botw.png') };
   function needIcon(i) { if (i.kind === 'timers') return img(i.icon ? `clan/${i.icon}` : 'today/need-herb.png'); return NEED_ICON[i.kind] || ic('alert', 'ni'); }
   function needBtn(a, i) {
@@ -233,7 +233,7 @@
     const d = new Date(), h = d.getHours();
     const hello = h < 5 ? 'Up late' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
     return header(esc(d.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })), hello, needSummary(needsN()))
-      + needsCard(S.needs.items, 'Needs you', !S.needs.known && S.owner ? 'Not known yet.' : undefined)
+      + needsCard(S.needs.items, 'Needs you', S.needs.known ? undefined : 'Not known yet.')
       + feStrip()
       + (S.owner ? discordCard() + jellyfinCard() : '')
       + `<section class="card" id="today-farm"><div class="ch">${img('today/t-farm.png', 'hico px')}<h3>Farm runs</h3><small>he taps his foot when they're ready</small></div>${timerRows()}</section>`
@@ -250,7 +250,7 @@
     const sub = subs.burrow;
     if (sub === 'health') {
       const svc = [...b.services].sort((x, y) => (x.state === 'down' ? 0 : x.state === 'unknown' ? 1 : 2) - (y.state === 'down' ? 0 : y.state === 'unknown' ? 1 : 2));
-      body = needsCard(items, n ? `${n} thing${n > 1 ? 's' : ''} need${n > 1 ? '' : 's'} you` : 'Needs you', h.known === h.total ? 'Nothing here needs you.' : 'Nothing found so far. Not every service is known yet.')
+      body = needsCard(items, n ? `${n} thing${n > 1 ? 's' : ''} need${n > 1 ? '' : 's'} you` : 'Needs you', h.total && h.known === h.total ? 'Nothing here needs you.' : 'Nothing found so far. Not every service is known yet.')
         + `<section class="card"><div class="ch"><h3>Every service</h3><small>${h.known ? `${h.up} up` : 'not known yet'}${h.down.length ? ` · ${h.down.length} need a look` : ''}</small></div><div class="svgrid">${svc.map(s => `<div class="sv"><i class="dot ${s.state === 'up' ? 'up' : s.state === 'down' ? 'down' : ''}"></i><b>${esc(s.name.replace(/\s*\(.*\)$/, ''))}</b><small>${esc(s.detail || s.state)}</small>${s.state === 'down' && s.restartable ? `<button class="sm" data-restart="${esc(s.id)}">Restart</button>` : ''}</div>`).join('')}</div></section>`
         + `<section class="card"><div class="ch">${ic('globe', 'hico2')}<h3>Internet</h3><span class="bu-state" data-s="${b.net.state === 'online' ? 'ok' : ['router', 'isp'].includes(b.net.state) ? 'bad' : ''}">${b.net.state === 'online' ? 'up' : b.net.state === 'router' ? 'router down' : b.net.state === 'isp' ? 'ISP down' : 'checking'}</span></div>
           <div class="kv"><span>Friends watch</span><b>${esc((b.urls.friends || '').replace(/^https:\/\//, ''))}</b></div><div class="kv"><span>Requests</span><b>${esc((b.urls.requests || '').replace(/^https:\/\//, ''))}</b></div>

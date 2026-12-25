@@ -35,3 +35,21 @@ test('the snoozed ones are told by name, the count stays a number for the phone,
     assert.deepEqual(needs.list(latest).asleep.map((i) => i.title), ['One']);
   } finally { [store.get, store.set] = had; }
 });
+
+test('what Today can say when the list is empty rests on what this app reads: the clan group on Wise Old Man', () => {
+  const store = require('../src/core/store'), had = [store.get, store.set]; store.get = (k, d) => d; store.set = () => {};
+  try {
+    const { list } = require('../src/core/needs'), got = { group: Date.now() }, ask = (wom, more) => { const r = list({ mode: 'owner', wom, ...more }); return [r.known, r.say]; };
+    assert.deepEqual(ask(undefined), [false, 'Checking everything…'], 'before the first answer');
+    assert.deepEqual(ask({ grouped: true, got, errors: {}, members: [] }), [true, ''], 'read, and no service was ever asked');
+    assert.deepEqual(ask({ grouped: false, got: {}, errors: { group: 'x' } }), [true, ''], 'no group is set, so there are no rank-ups to know of');
+    for (const g of [{}, got]) assert.deepEqual(ask({ grouped: true, got: g, errors: { group: 'no answer' } }), [false, "Wise Old Man isn't answering, so rank-ups are not known."]);
+    assert.deepEqual(ask(undefined, { mode: 'friend' }), [true, ''], 'a clanmate has no such list');
+  } finally { [store.get, store.set] = had; }
+});
+test('no button in the list leads to a page this app does not have', () => {
+  const { build } = require('../src/core/needs'), html = require('node:fs').readFileSync(require('node:path').join(__dirname, '../src/panel/panel.html'), 'utf8');
+  const all = build({ mode: 'owner', services: [{ id: 'a', name: 'A', state: 'down', restartable: true }], problems: [{ key: 'p', title: 'P', message: 'm', actions: [] }], hub: { pending: { a: 1 }, rulesPending: [1] }, intake: { queue: [1] }, iron: { timers: [{ id: 't', name: 'T', endAt: 1 }] }, wom: { members: [{ name: 'N', suggested: 'jade' }] },
+    media: { pending: [1, 2, 3, 4].map((id) => ({ id, title: 'R' })), queue: [1, 2, 3].map((id) => ({ id, app: 'sonarr', title: 'Q', stuck: true })) } });
+  assert.ok(all.length >= 12); assert.deepEqual(all.flatMap((i) => i.actions).filter((a) => a.kind === 'go' && !html.includes(`id="tab-${a.tab}"`)), []); assert.ok(all.find((i) => i.key.startsWith('stuck:more')).title);
+});

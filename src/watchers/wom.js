@@ -126,7 +126,7 @@ async function achievements() {
 }
 // each source by itself: one that works does not hide one that failed
 async function safe(fn) { const k = fn.name; try { await fn(); delete view.errors[k]; view.got[k] = Date.now(); } catch (e) { view.errors[k] = `Wise Old Man: ${e.message}`; } view.error = Object.values(view.errors)[0] || null; }
-async function tick() { await safe(player); await safe(group); await safe(competitions); await safe(achievements); onView(view); }
+async function tick() { view.grouped = !!config.get().wom.groupId; await safe(player); await safe(group); await safe(competitions); await safe(achievements); onView(view); }
 function start(cb, tipsCb) { onView = cb; onTips = tipsCb; tick(); return setInterval(tick, 30 * 60e3); }
 
 // Discohook JSON for next week's announcement, from the template in the Notion hub.

@@ -21,7 +21,7 @@ function phoneActions(i) {
 }
 function needsView(latest) {
   const r = needs.list(latest);
-  return { known: r.known, owner: r.owner, snoozed: r.snoozed, items: r.items.map(i => ({ key: s(i.key, 300), sev: i.sev, kind: i.kind, icon: s(i.icon, 80), title: s(i.title, 160), sub: s(i.sub, 300), since: ts(i.since), snooze: n(i.snooze), actions: phoneActions(i) })) };
+  return { known: r.known, say: r.say, owner: r.owner, snoozed: r.snoozed, items: r.items.map(i => ({ key: s(i.key, 300), sev: i.sev, kind: i.kind, icon: s(i.icon, 80), title: s(i.title, 160), sub: s(i.sub, 300), since: ts(i.since), snooze: n(i.snooze), actions: phoneActions(i) })) };
 }
 
 function fe(a) {
