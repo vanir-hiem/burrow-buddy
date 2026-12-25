@@ -7,7 +7,7 @@
 #c-hero:has(img+img) img{max-width:360px}
 body.nobanners #c-hero{display:none}body.nobanners .cl-band{grid-template-columns:minmax(0,1fr)}
 #cl-plate{padding:0}#cl-plate>p{margin:6px 0 0}#cl-plate>.td-name{margin:0}.td-name img.px{width:28px;height:28px}
-.cl-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px 16px;max-width:760px;padding-top:18px}
+.cl-facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px 16px;max-width:760px;padding-top:18px}
 .cl-facts>div{display:grid;grid-template-columns:32px minmax(0,1fr);gap:0 12px;align-items:center}.cl-facts img{grid-row:1/3;justify-self:center;max-width:32px;max-height:32px}.cl-facts b{color:var(--osrs-o)}
 #tab-clan .cl-facts small{color:var(--bu-ink)}
 

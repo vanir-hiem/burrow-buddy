@@ -188,6 +188,10 @@ assert.equal(no, false, words); assert.deepEqual(l, { timers: [1, 0, 13, 18], sp
       assert.match((await dc({ ...on, botsOffline: ['a', 'b'] }, week(9e6)))[1], /2 ?bots off/); assert.equal((await dc({ ...on, connected: false, memberCount: null }, {}))[0], 'Connecting…');
       t = (await dc(on, { competitions: [], got: {}, errors: { competitions: 'x' } }))[1]; assert.match(t, /Wise Old Man does not answer/); assert.doesNotMatch(t, /None scheduled/);
     });
+    await check('Today: what Discord did not say is a question mark, not a 0', async () => {
+      const says = (d) => h.js(`(()=>{data.discord=${JSON.stringify(d)};Today.dc(data.discord);return document.querySelector('#q-dc').innerText})()`), d = { memberCount: 9, online: 3, botsOffline: [], events: [], joinsWeek: [], modQueue: [] };
+      let t = await says({ ...d, connected: false }); assert.match(t, /\?\s*this week/); assert.match(t, /\?\s*mod reports[^]*\?\s*joined this week/); assert.doesNotMatch(t, /\b0\b/); t = await says({ ...d, connected: true }); assert.match(t, /\+0\s*this week/); assert.match(t, /0\s*mod reports/);
+    });
     await check('the time until something is never 0 or below', async () => assert.deepEqual(await h.js("[-9e6,0,2e4,6e4,36e5].map(t=>until(Date.now()+t+500))"), ['in a moment', 'in a moment', 'in a moment', 'in 1 min', 'in 1 h']));
     await check('the two tabs of the Space write nothing when nothing changed', async () => assert.equal(await h.js("(()=>{const o=new MutationObserver(()=>{});o.observe(document.querySelector('#tab-home'),{subtree:true,attributes:true,childList:true,characterData:true});SpacePair.paint();return o.takeRecords().length})()"), 0));
     await check("it calls itself Burrow Buddy in both editions", async () => {
@@ -196,6 +200,7 @@ assert.equal(no, false, words); assert.deepEqual(l, { timers: [1, 0, 13, 18], sp
     });
     await check('no errors of the grid on the page', async () => assert.deepEqual([...errors, ...h.p.errors].filter((e) => /today-?grid/.test(e)), []));
   } finally { await a.clean(); }
+  await require('./space').space(check, skin);
   await require('./account').account(check, skin);
   await require('./buddy').buddy(check, skin);
   await require('./clan').clan(check, skin);

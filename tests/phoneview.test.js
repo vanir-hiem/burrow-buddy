@@ -21,5 +21,5 @@ test('fine only when every service is up and friends can connect; otherwise the 
 });
 test('Discord: the same words as on the PC, and no competition that is over', () => {
   const past = new Date(Date.now() - 1000).toISOString(), d = P.discord({ connected: true, error: 'not in the clan', botsOffline: [] }, { competitions: [{ kind: 'BOTW', title: 'Over', ongoing: true, ended: false, endsAt: past }, { kind: 'SOTW', title: 'Next', ongoing: false, ended: false }] });
-  assert.deepEqual([d.state, d.comps.map((c) => c.title), d.bots], ['Needs a look', ['Next'], ['?', 'bots online', false]]); assert.equal(P.discord(null, null).state, 'Not known yet'); assert.match(P.discord(null, null).noComps, /not known yet/); assert.equal(P.discord({ connected: true, botsOffline: ['a'], bots: { of: 2, seen: 1 } }, null).bots.join(' '), '1 bot off false');
+  assert.deepEqual([d.state, d.comps.map((c) => c.title), d.bots], ['Needs a look', ['Next'], ['?', 'bots online', false]]); assert.equal(P.discord(null, null).state, 'Not known yet'); assert.deepEqual([null, { connected: true }].map((x) => P.discord(x, null)).map((x) => [x.joins, x.mod]), [['?', '?'], [0, 0]]); assert.match(P.discord(null, null).noComps, /not known yet/); assert.equal(P.discord({ connected: true, botsOffline: ['a'], bots: { of: 2, seen: 1 } }, null).bots.join(' '), '1 bot off false');
 });

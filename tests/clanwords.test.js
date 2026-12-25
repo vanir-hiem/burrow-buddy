@@ -43,6 +43,9 @@ test('the bots in one figure, and what is still an event', () => {
   assert.deepEqual([W.bots(on), W.bots({ ...on, botsOffline: ['a', 'b'] }), W.bots({ ...on, botsOffline: ['a'] }), W.bots({ ...on, bots: { of: 3, seen: 1 } })], [['all', 'bots online', true], ['2', 'bots off', false], ['1', 'bot off', false], ['1 of 3', 'bots seen online', false]]);
   for (const d of [null, { ...on, bots: null }, { ...on, connected: false }, { ...on, error: 'x' }]) assert.deepEqual(W.bots(d), ['?', 'bots online', false]);
   const past = new Date(Date.now() - 1000).toISOString(); assert.deepEqual([{ ongoing: true, endsAt: past }, { ongoing: true }, { ongoing: false }, { ended: true }].map(W.coming), [false, true, true, false]);
+  const next = new Date(Date.now() + 9e6).toISOString(), stale = [{ ongoing: false, startsAt: past, endsAt: past }, { ongoing: false, startsAt: past, endsAt: next }, { ongoing: false, startsAt: next, endsAt: next }]; // the last answer can be older than the start and the end
+  assert.deepEqual([stale.map(W.coming), stale.map(W.live)], [[false, true, true], [false, true, false]]);
+  assert.deepEqual([null, { connected: false }, { connected: true, error: 'not in the clan' }, { connected: true }, { connected: true, joinsWeek: ['a'] }, { connected: false, joinsWeek: ['a'] }].map((d) => W.count(d, 'joinsWeek')), ['?', '?', '?', 0, 1, 1]);
 });
 test('without competitions it says whether there are none or nobody knows', () => {
   assert.equal(W.noComps({ got: { competitions: 1 }, errors: {} }), '');

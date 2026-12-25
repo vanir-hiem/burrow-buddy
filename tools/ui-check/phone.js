@@ -41,8 +41,8 @@ async function states(look, say) {
         await press(`[data-tab=${tab}]`); if (sub) await press(`[data-sub="burrow|${sub}"]`); const t = await p.js("document.querySelector('#screen').innerText"); await tell(`font ${font}, nothing known, ${tab}${sub && ' ' + sub}`, true);
         if (!t.includes(words) || /Everything is fine|All clear|\b0 up|0 of 2|No requests waiting|Nobody is watching|Nothing new yet|Nothing here needs you/.test(t)) throw new Error(`The phone says more than anyone knows: ${t}`);
       }
-      S = { ...S, health: { ...S.health, total: 0 }, burrow: { ...S.burrow, services: [] } }; await open(at); await ready(); await press('[data-tab=burrow]'); await press('[data-sub="burrow|health"]'); await tell(`font ${font}, no services`, true);
-      { const t = await p.js("document.querySelector('#screen').innerText"); if (!t.includes('Nothing found so far.') || /every service|Nobody knows/i.test(t)) throw new Error(`Without services the phone still talks about them: ${t}`); }
+      S = { ...S, health: { ...S.health, total: 0 }, burrow: { ...S.burrow, ...NOT.burrow, services: [] } }; await open(at); await ready(); await press('[data-tab=burrow]'); await press('[data-sub="burrow|health"]'); await tell(`font ${font}, no services`, true);
+      { const t = await p.js("document.querySelector('#screen').innerText"); if (!t.includes('Nothing found so far.') || /every service|Nobody knows|checking|Friends watch|Requests/i.test(t)) throw new Error(`Without services the phone still talks about them: ${t}`); }
       S = all; await open(at); await ready();
       await press('[data-tab=today]'); await press('.bell'); await tell(`font ${font}, activity`, true); if (font !== 'game') continue;
       await press('.back'); await press('#today-farm [data-timer=a]:not([data-stop])'); await tell('a sheet with choices'); await press('[data-no]'); await press('[data-tab=burrow]'); await press('[data-sub="burrow|health"]'); await press('.sv [data-restart=s1]'); await tell('a question'); await press('[data-no]');

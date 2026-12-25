@@ -26,8 +26,11 @@ function winners(c) {
 }
 
 // ---------- the four facts at the top: what nobody knows is said, never guessed ----------
-const live = (c) => !!c.ongoing && !(new Date(c.endsAt).getTime() < Date.now()); // the last answer can be older than the end
-const coming = (c) => !c.ended && (!c.ongoing || live(c)); // on now, or still to come
+// the last answer can be older than the start and the end, so the times decide
+const coming = (c) => !c.ended && !(new Date(c.endsAt).getTime() < Date.now()); // on now, or still to come
+const live = (c) => coming(c) && (!!c.ongoing || new Date(c.startsAt).getTime() <= Date.now());
+// how many of a list of Discord's: none is only said when Discord is known to be connected
+const count = (d, key) => d?.[key]?.length || (d?.connected && !d.error ? 0 : '?');
 // why an empty list of competitions does not mean there are none; '' when it does
 const noComps = (w) => (w?.errors?.competitions ? 'Wise Old Man does not answer, so the competitions are not known.' : w?.got?.competitions ? '' : 'The competitions are not known yet.');
 // the watched bots as one figure and the words under it, for Today and the phone: [figure, words, whether all is well]
@@ -61,6 +64,6 @@ function rank(role) { if (!role) return null; const id = String(role).toLowerCas
 // a day that exists, as MM-DD (29 February counts)
 function birthday(s) { const m = /^(\d{1,2})-(\d{1,2})$/.exec(String(s).trim()); if (!m) return null; const [mo, d] = [+m[1], +m[2]], t = new Date(2024, mo - 1, d); return mo >= 1 && t.getMonth() === mo - 1 && t.getDate() === d ? `${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}` : null; }
 
-const api = { post, MAY_PING, pings, winners, live, coming, noComps, bots, facts, art, milestone, rank, birthday };
+const api = { post, MAY_PING, pings, winners, live, coming, count, noComps, bots, facts, art, milestone, rank, birthday };
 if (typeof module === 'object') module.exports = api; else root.ClanWords = api;
 })(globalThis);

@@ -97,16 +97,16 @@
     if (d.error && !d.connected) return draw($('#q-dc'), `<p class="bu-quiet">Not connected yet.</p><div class="bu-acts">${act('bu-btn2', 'data-tab-go="settings"', 'Connect')}</div>`);
     const w = data.wom || {}, now = Date.now();
     const comps = (w.competitions || []).filter(ClanWords.coming).map(c => {
-      const start = Date.parse(c.startsAt) || 0, end = Date.parse(c.endsAt) || 0, live = c.ongoing, top = c.top?.[0];
+      const start = Date.parse(c.startsAt) || 0, end = Date.parse(c.endsAt) || 0, live = ClanWords.live(c), top = c.top?.[0];
       return line(img(c.kind === 'SOTW' ? 'ev-sotw.png' : 'ev-botw.png'), `${c.kind}: ${c.title}`, [live && 'on now', top && `${top.name} leads with ${num(top.gained)}`].filter(Boolean).join(', '), live ? `ends ${until(end)}` : `starts ${until(start)}`, live && end > start ? meter(pct(now - start, end - start)) : '');
     });
     const evs = (d.events || []).filter(e => (e.end || e.start) > now).slice(0, 4).map(e => line(img('ev-bingo.png'), e.name, [e.start <= now && 'on now', e.interested && `${e.interested} interested`].filter(Boolean).join(', '), e.start > now ? when(e.start) : `ends ${until(e.end)}`));
     const ach = (w.achievements || []).slice(0, 2).map(a => line(img('lt-1.png'), a.who, a.name, ago(a.at)));
-    const [bots, botWords, well] = ClanWords.bots(d), away = d.botsOffline || [], joined = (d.joinsWeek || []).length, look = (pic, n, what, cls = '', all = '') => `<div${all && ` title="${esc(all)}"`}>${img(pic)}${`<b${cls && ` class="${cls}"`}>${n}</b><small title="${esc(all || what)}">${what}</small>`}</div>`;
-    draw($('#q-dc'), `<div class="td-figs td-game">${fig(d.online ?? '?', 'online')}${fig(d.memberCount ?? '?', 'members')}${fig(`+${joined}`, 'this week')}</div>
+    const [bots, botWords, well] = ClanWords.bots(d), away = d.botsOffline || [], joined = ClanWords.count(d, 'joinsWeek'), look = (pic, n, what, cls = '', all = '') => `<div${all && ` title="${esc(all)}"`}>${img(pic)}${`<b${cls && ` class="${cls}"`}>${n}</b><small title="${esc(all || what)}">${what}</small>`}</div>`;
+    draw($('#q-dc'), `<div class="td-figs td-game">${fig(d.online ?? '?', 'online')}${fig(d.memberCount ?? '?', 'members')}${fig(joined === '?' ? joined : `+${joined}`, 'this week')}</div>
       ${label('Post to the clan')}<div class="td-post">${QA.map(([k, i, l]) => act('bu-btn2', `data-compose="${k}"`, img(i) + l)).join('')}</div>
       ${label('Events')}${comps.length + evs.length ? list([...comps, ...evs]) : `<p class="bu-quiet">${ClanWords.noComps(w) || 'None scheduled. Boss and Skill of the Week next?'}</p>`}
-      ${label('At a glance')}<div class="td-glance td-game">${look('gl-mod.png', (d.modQueue || []).length, 'mod reports')}${look('gl-new.png', joined, 'joined this week')}${look('gl-bots.png', bots, botWords, well ? 'g' : '', away.length ? `Offline: ${away.join(', ')}` : '')}</div>
+      ${label('At a glance')}<div class="td-glance td-game">${look('gl-mod.png', ClanWords.count(d, 'modQueue'), 'mod reports')}${look('gl-new.png', joined, 'joined this week')}${look('gl-bots.png', bots, botWords, well ? 'g' : '', away.length ? `Offline: ${away.join(', ')}` : '')}</div>
       ${ach.length ? label('Latest from the clan') + list(ach) : ''}`);
   }
   const when = (t) => new Date(t).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });

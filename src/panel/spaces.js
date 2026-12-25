@@ -54,6 +54,7 @@
     const layer = document.createElement('div'); layer.className = 'space-l'; layer.innerHTML = '<div class="sky"></div>';
     host.prepend(layer); host.classList.add('has-space');
     let sp; try { sp = Space3D.create(layer, { fog: '#b9d6ff', pitch: 4, height: 0.6, calm }); } catch { flat = true; layer.remove(); host.classList.replace('has-space', 'no-space'); return; }
+    sp.setFloor(null); // a new scene's floor is cream until it is told otherwise
     const off = new AbortController(), btn = d.today ? $('#sp-edit') : document.createElement('button'); // Today has its own, beside the tabs
     if (!d.today) { btn.className = 'sp-edit bu-btn2'; btn.type = 'button'; btn.textContent = 'Edit Space'; btn.title = 'Floors, skies, decorations and pets'; btn.setAttribute('aria-expanded', 'false');
       host.append(btn); btn.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); toggleEditor(c); }); }
@@ -150,16 +151,20 @@
     return PL[id]; }
   function clearPlace(c) { c.sp.setMap(null); c.sp.clearLife(); c.sp.glint(null); c.sp.setLight({}); c.sp.setParticles(null); c.life.forEach(a => c.sp.remove(a)); c.life = [];
     if (c.boss) { c.sp.remove(c.boss); c.boss = null; } c.layer.querySelector('.fxg')?.remove(); c.mapId = null; c.lk = ''; c.isMap = false; c.sitting = false; c.sp.set({ pitchDeg: undefined }); }
+  // what is being built, until it stands there or will not come
+  const building = (c, f) => { c.pv.innerHTML = `<span>Building ${esc(f.name)} from your game files…</span>`; c.pv.classList.add('on'); c.building = true; };
+  const built = (c) => { if (c.building) { c.building = false; c.pv.classList.remove('on'); } };
+  const floorOf = (c) => byId(picks(c.w).floor) || byId('lumbridge') || byId('grass');
   async function paintPlace(c, f, night) {
     const id = f.place, fx = FX[id] || {}, tok = c.tok;
     if (c.mapId !== id) {
-      if (!PLD[id]) { c.pv.innerHTML = `<span>Building ${esc(f.name)} from your game files…</span>`; c.pv.classList.add('on'); c.building = true; }
-      const m = await placeData(id); c.building = false; if (tok !== c.tok || !CARDS.has(c.d.id)) return;
-      if (!m?.grid) { c.pv.classList.remove('on'); c.sp.setFloor(tex(129)); toast(`Couldn't build ${f.name}${m?.error ? ': ' + m.error.replace(/\.$/, '') : ''}. Showing grass for now.`); return; }
+      if (!PLD[id]) building(c, f);
+      const m = await placeData(id); if (tok !== c.tok || !CARDS.has(c.d.id)) return;
+      if (!m?.grid) { built(c); c.sp.setFloor(tex(129)); toast(`Couldn't build ${f.name}${m?.error ? ': ' + m.error.replace(/\.$/, '') : ''}. Showing grass for now.`); return; }
       // a campfire beside you where it's cold (the game's own animated Fire)
       const sg = m.turn === 2 ? -1 : 1, sc = fx.fire && m.fireBuf ? [...m.scenery, { m: m.fire, buf: m.fireBuf, x: 190 * sg, y: 0, z: -40 * sg, ry: 0, fl: 1 }] : m.scenery;
       c.life.forEach(a => c.sp.remove(a)); c.life = []; if (c.boss) { c.sp.remove(c.boss); c.boss = null; }
-      c.sp.setMap({ ...m, scenery: sc }); c.mapId = id; c.isMap = true; c.lk = ''; c.pv.classList.remove('on'); place(c);
+      c.sp.setMap({ ...m, scenery: sc }); c.mapId = id; c.isMap = true; c.lk = ''; built(c); place(c);
       setTimeout(() => { if (c.mapId === id && CARDS.has(c.d.id)) try { THUMB['pl:' + id] = c.sp.snap(200, 80); saveThumbs(); } catch {} }, 2500);
     }
     c.sp.set({ pitchDeg: fx.pitch || 14 });
@@ -188,13 +193,14 @@
       else if (c.sitting) { c.sitting = false; m0.play('idle'); } }
   }
   async function paint(c) {
-    if (!V) return; await art(); if (!CARDS.has(c.d.id)) return;
+    if (!V) return; if (!ART) building(c, floorOf(c)); await art(); if (!CARDS.has(c.d.id)) return;
     const tok = c.tok = (c.tok || 0) + 1;
-    const p = picks(c.w), f = byId(p.floor) || byId('lumbridge') || byId('grass'), isPlace = !!f.place, night = isPlace && OUTDOOR.has(f.place) && isNight();
+    const p = picks(c.w), f = floorOf(c), isPlace = !!f.place, night = isPlace && OUTDOOR.has(f.place) && isNight();
     // a real place brings its own sky (and night after 7 PM outside); the Skies list is for the texture floors
     const s = isPlace ? byId(night ? 'night' : f.sky) || byId('day') : byId(p.sky) || byId('day');
     sky(c, s); c.sp.setFog(s.fog); c.night = night;
-    if (isPlace) await paintPlace(c, f, night); else { if (c.mapId || c.isMap) { clearPlace(c); place(c); } c.sp.setFloor(tex(f.tex)); }
+    try { if (isPlace) await paintPlace(c, f, night); else { if (c.mapId || c.isMap) { clearPlace(c); place(c); } c.sp.setFloor(tex(f.tex)); } }
+    finally { if (tok === c.tok) built(c); } // a newer one has its own words
     if (tok !== c.tok || !CARDS.has(c.d.id)) return;
     const fit = c.d.fit?.[c.kind], z = c.d.zone?.(c.host), nd = isPlace ? 0 : fit ? Math.min(fit[0], V.max.decor) : V.max.decor;   // decorations: texture floors only (on hold for places)
     const ids = (p.decor || []).slice(0, nd).filter(id => byId(id));

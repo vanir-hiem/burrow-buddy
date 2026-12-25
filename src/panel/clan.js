@@ -79,7 +79,7 @@
   function needs() {
     const items = list.filter((i) => KEYS.test(i.key)), w = data.wom;
     const known = w?.got?.competitions && !w.errors?.competitions; // with Wise Old Man away nobody knows what is set
-    if (known && !w.competitions.some((c) => !c.ended && !c.ongoing)) items.push({ key: 'week', title: "Next week's BOTW and SOTW aren't set", sub: 'Weeks start Sunday 8 PM Central. Burrow Buddy has picks ready.' });
+    if (known && !w.competitions.some((c) => W.coming(c) && !W.live(c))) items.push({ key: 'week', title: "Next week's BOTW and SOTW aren't set", sub: 'Weeks start Sunday 8 PM Central. Burrow Buddy has picks ready.' });
     draw($('#c-needs'), items.length ? items.map((i, n) => row(pic(ART[i.key.split(':')[0]]), esc(i.title), esc(i.sub || ''), `<div class="bu-acts">${i.key === 'week' ? act(n ? 'btn2' : 'btn', 'data-csubgo="events" data-scrollto="wk-card"', 'Set them up') : (i.actions || []).map((a) => needBtn(a, a.ghost ? 'bu-btn3' : n ? 'bu-btn2' : 'bu-btn')).join('')}</div>`)).join('') : `<p>${nothing(w, known)}</p>`);
     const cc = $('#nav-ccount'); if (cc) { cc.textContent = items.length; cc.classList.toggle('hidden', !items.length || document.body.classList.contains('friend')); }
   }
@@ -282,7 +282,7 @@
   function standings() {
     const list = data.wom?.competitions || [];
     draw($('#competitions'), list.length ? `${old('competitions')}<div class="ir-two">${list.map((c) => `<div class="cl-comp"><div class="ir-h"><h3>${pic(W.art(c.metric) || W.art(c.title) || (c.kind === 'SOTW' ? 'icons/hiscores.png' : 'icons/slayer-master.png'))}${esc(c.title)}</h3><small>${c.kind}, ${W.live(c) ? `live now, ends ${when(c.endsAt)}` : c.ended || c.ongoing ? `ended ${when(c.endsAt)}` : `starts ${when(c.startsAt)}`}</small>${act('btn3', `data-url="https://wiseoldman.net/competitions/${esc(c.id)}" aria-label="Leaderboard: ${esc(c.title)}"`, 'Leaderboard')}</div>
-        ${c.top?.length ? c.top.map((p, i) => `<div class="ir-row"><i>${i + 1}</i><span>${esc(p.name)}</span><span>${num(p.gained)} ${c.kind === 'BOTW' ? 'kills' : 'XP'}</span></div>`).join('') : `<p>${c.failed ? 'The standings could not be read.' : c.ongoing || c.ended ? 'No gains yet.' : 'It has not started yet.'}</p>`}
+        ${c.top?.length ? c.top.map((p, i) => `<div class="ir-row"><i>${i + 1}</i><span>${esc(p.name)}</span><span>${num(p.gained)} ${c.kind === 'BOTW' ? 'kills' : 'XP'}</span></div>`).join('') : `<p>${c.failed ? 'The standings could not be read.' : W.live(c) || !W.coming(c) ? 'No gains yet.' : 'It has not started yet.'}</p>`}
         ${c.ended && c.top?.[0] ? `<div class="bu-acts">${(data.week?.winners || {})[c.id] ? '<span data-owner>Winners posted</span>' : act('btn2', `data-winners="${esc(c.id)}" data-owner`, 'Post winners')}${act('btn3', `data-owner data-copy="${esc(`/temprole add @${c.top[0].name} 7d ${c.kind} Champion`)}"`, 'Copy crown command')}</div>` : ''}</div>`).join('')}</div>` : none('competitions', 'No current competitions.'));
   }
   function members() {

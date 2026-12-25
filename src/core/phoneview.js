@@ -46,11 +46,11 @@ function iron(v) {
 }
 function discord(d, w) {
   const now = Date.now();
-  const comps = (w?.competitions || []).filter(C.coming).map(c => ({ kind: s(c.kind, 10), title: s(c.title, 80), live: !!c.ongoing, start: ts(c.startsAt), end: ts(c.endsAt), leader: c.top?.[0] ? { name: s(c.top[0].name, 30), gained: n(c.top[0].gained) } : null }));
+  const comps = (w?.competitions || []).filter(C.coming).map(c => ({ kind: s(c.kind, 10), title: s(c.title, 80), live: C.live(c), start: ts(c.startsAt), end: ts(c.endsAt), leader: c.top?.[0] ? { name: s(c.top[0].name, 30), gained: n(c.top[0].gained) } : null }));
   const events = (d?.events || []).filter(e => (e.end || e.start) > now).slice(0, 5).map(e => ({ name: s(e.name, 80), start: n(e.start), end: n(e.end), live: e.start <= now, interested: n(e.interested) }));
   return {
-    connected: !!d?.connected, state: C.facts(d).discord, bots: C.bots(d), note: d?.connected ? null : s(d?.error, 160), online: n(d?.online), members: n(d?.memberCount), joins: (d?.joinsWeek || []).length,
-    mod: (d?.modQueue || []).length, botsOff: (d?.botsOffline || []).map(x => s(x, 30)), comps, noComps: C.noComps(w), events,
+    connected: !!d?.connected, state: C.facts(d).discord, bots: C.bots(d), note: d?.connected ? null : s(d?.error, 160), online: n(d?.online), members: n(d?.memberCount), joins: C.count(d, 'joinsWeek'),
+    mod: C.count(d, 'modQueue'), botsOff: (d?.botsOffline || []).map(x => s(x, 30)), comps, noComps: C.noComps(w), events,
     achievements: (w?.achievements || []).slice(0, 4).map(a => ({ who: s(a.who, 30), name: s(a.name, 80), at: ts(a.at) }))
   };
 }
@@ -83,7 +83,7 @@ function clan(latest, post) {
   const comps = w.competitions || [];
   return {
     members: (w.members || []).filter(m => m.suggested && m.suggested !== 'opal').slice(0, 12).map(m => ({ name: s(m.name, 30), suggested: s(m.suggested, 20), days: n(m.days) })),
-    weekSet: !w.competitions || comps.some(c => !c.ended && !c.ongoing),
+    weekSet: !w.competitions || comps.some(c => C.coming(c) && !C.live(c)),
     post: { channels: (post?.channels || []).map(c => ({ hook: s(c.hook, 30), name: s(c.name, 30), ready: !!c.ready })), posted: (post?.posted || []).slice(0, 6).map(p => ({ at: n(p.at), kind: s(p.kind, 10), title: s(p.title, 80), channel: s(p.channel, 30) })) }
   };
 }
