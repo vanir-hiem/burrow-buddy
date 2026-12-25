@@ -56,6 +56,8 @@ const accounts = require('./core/accounts');
 const character = require('./core/character');
 const clog = require('./core/clog');
 const spaces = require('./core/spaces');
+const look = require('./core/look');
+const todaygrid = require('./core/todaygrid');
 const clanlink = require('./core/clanlink');
 const intake = require('./core/intake');
 const mcp = require('./core/mcp');
@@ -112,6 +114,8 @@ function openPanel(tab) {
     webPreferences: { preload: path.join(__dirname, 'panel', 'preload.js'), contextIsolation: true, nodeIntegration: false }
   });
   glassWindow(panel);
+  panel.webContents.setWindowOpenHandler(({ url }) => { openLink(url); return { action: 'deny' }; });
+  panel.webContents.on('will-navigate', (e, url) => { if (url === panel.webContents.getURL()) return; e.preventDefault(); openLink(url); }); // whatever a dropped file tries, the panel stays; a reload is fine
   browser.attach(panel, (topic, v) => { if (panel && !panel.isDestroyed()) panel.webContents.send('panel:data', topic, v); },
     () => (config.get().links?.persist ? 'persist:burrow-browser' : 'burrow-browser'),
     { scheme: browserScheme, session: { get: () => store.get('browser.session', null), set: (v) => store.set('browser.session', v) } });
@@ -216,20 +220,19 @@ function currentWear() {
   return w;
 }
 // 0.10.0 skins: the panel, popover, bubble and phone all get the same state and work out the skin from it.
-const SKIN_IDS = ['classic', 'osrs', 'dark', 'sunrise', 'lilac', 'dusk', 'midnight', 'glass']; // 0.16.0 osrs = Old School, 0.28.0 glass
-const WAVE_COLORS = ['#3ef0ff', '#ff4fd8', '#ffb347', '#7dff6a', '#000000']; // cyan, pink, amber, lime, black (names in panel/look.js)
+const SKIN_IDS = ['burrow', 'daylight', 'classic', 'osrs', 'dark', 'sunrise', 'lilac', 'dusk', 'midnight', 'glass']; // 0.16.0 osrs = Old School, 0.28.0 glass
 function skinState() {
   const ui = config.get().ui || {}, ok = id => SKIN_IDS.includes(id);
   return { skin: ok(ui.skin) ? ui.skin : 'classic', follow: !!ui.skinFollow, lt: ok(ui.skinLight) ? ui.skinLight : 'sunrise', dk: ok(ui.skinDark) ? ui.skinDark : 'dark',
     bubble: true, // 0.17.0: his bubble always follows the skin (the switch is gone)
     glassClear: !!ui.glassClear, glassFx: ui.glassFx !== false, solid: transparencyOff || !acrylicOk, // Glass: Clear option; solid = the desktop can't show through
-    wave: ui.wave !== false, ripple: ui.ripple !== false, magnetic: ui.magnetic !== false, waveColor: WAVE_COLORS.includes(ui.waveColor) ? ui.waveColor : WAVE_COLORS[0], // Settings → Look
+    ...look.movement(), colours: look.COLOURS, // Settings › Appearance › The thread
     dark: nativeTheme.shouldUseDarkColors };
 }
 // 0.29.0: the phone and his bubble draw Glass only while its effect is on; off means the flat Classic look
 function lookSkin(st = skinState()) { const e = effectiveSkin(st); return e === 'glass' && st.glassFx === false ? 'classic' : e; }
 function effectiveSkin(st = skinState()) { return st.follow ? (st.dark ? st.dk : st.lt) : st.skin; }
-const SKIN_BG = { classic: '#1c1512', osrs: '#3e3529', dark: '#151617', sunrise: '#fff7ec', lilac: '#fcfaff', dusk: '#3a1d3c', midnight: '#1c2a4a', glass: '#1c1512' }; // window colour before the page paints
+const SKIN_BG = { burrow: '#1c1512', daylight: '#f7f4ee', classic: '#1c1512', osrs: '#3e3529', dark: '#151617', sunrise: '#fff7ec', lilac: '#fcfaff', dusk: '#3a1d3c', midnight: '#1c2a4a', glass: '#1c1512' }; // window colour before the page paints
 function sendSkin() { const st = skinState(); toBuddy('skin', st); toPanel('skin', st); try { browser.applyScheme(); } catch {} glassWindow(panel); glassWindow(popover); }
 // Glass on Windows 11 22H2 or later: Windows draws frosted acrylic behind the page. It only works if the window has it from
 // the start, so every window is made with it (acrylic) and glassWindow turns it off for the solid skins.
@@ -242,7 +245,7 @@ function glassWindow(w) {
   if (w.isResizable()) w.setMaximizable(true); // acrylic from the start turns maximize off
 }
 // 0.15.0: the built-in browser's page colours. Match my skin: dark skins give dark pages, Classic follows Windows.
-const DARK_SKINS = new Set(['dark', 'dusk', 'midnight', 'osrs', 'glass']);
+const DARK_SKINS = new Set(['burrow', 'dark', 'dusk', 'midnight', 'osrs', 'glass']);
 function browserScheme() {
   const c = config.get().links?.colors; if (c === 'light' || c === 'dark') return c;
   const sk = effectiveSkin(); return sk === 'classic' ? (nativeTheme.shouldUseDarkColors ? 'dark' : 'light') : DARK_SKINS.has(sk) ? 'dark' : 'light';
@@ -258,7 +261,7 @@ function readTransparency() {
 nativeTheme.on('updated', () => { readTransparency(); if (skinState().follow) sendSkin(); else try { browser.applyScheme(); } catch {} });
 // 0.11.0 mascot: the desktop window gets the settings plus a version (the build time), so it reloads after a rebuild
 function mascotState() {
-  const m = config.get().mascot || {}, built = mascot.view().built;
+  const m = { ...config.get().mascot, she: himHer() === 'her' }, built = mascot.view().built;
   if (m.kind !== 'osrs') { // 0.12.0: your own character; the model follows what Discord says you're doing (0.13.0: the only other choice is your real look)
     if (!charModel.file) return { ...m, kind: built ? 'osrs' : 'none', ver: built?.at || 0 };
     const cur = character.current();
@@ -494,7 +497,7 @@ function switchedAccount(a, why) {
   toPanel('accounts', accounts.view());
   if (why === 'runelite') notify.say('info', 'Playing now', `Switched to ${a.rsn}, the account RuneLite logged in last.`, { category: 'iron' });
   later(() => account.tick()); later(() => wom.tick()); later(() => temple.tick()); later(() => runelite.tick());
-  toPanel('iron', iron.view()); charChanged(); later(refreshPets);
+  toPanel('iron', iron.view()); charChanged(); toPanel('clog', clog.view(character._state())); later(refreshPets);
   if (config.get().mascot?.kind === 'osrs') later(() => buildMascot());
 }
 const acctMenu = () => { const v = accounts.view(); return v.list.length > 1 ? [{ label: 'Playing now', submenu: v.list.map(a => ({ label: a.rsn || 'No RSN yet', type: 'radio', checked: a.id === v.active, click: () => accounts.switchTo(a.id) })) }] : []; };
@@ -749,7 +752,14 @@ async function invoke(_e, ch, arg) {
       return r?.ok ? mascot.data(r.file) : null; }
     case 'spacePet': { const r = await extras.npcModel(+arg); return r.ok ? mascot.data(r.file) : null; }
     case 'charModelData': { const r = await character.model('idle'); return r.ok ? mascot.data(r.file) : null; }
-    case 'todayLayout': if (Array.isArray(arg)) store.set('today.layout', arg.filter(x => x && typeof x.id === 'string').slice(0, 60).map(x => ({ id: x.id.slice(0, 48), w: x.w === 2 ? 2 : 1, hidden: !!x.hidden }))); else if (arg === 'reset') store.set('today.layout', null); return store.get('today.layout', null);
+    // Where Today's panels sit (core/todaygrid.js). The list from before 0.34 (today.layout) is read once and left alone, so an older version still finds it.
+    case 'todayGrid': { const edition = isFriend() ? 'buddy' : 'owner';
+      if (arg === 'reset') store.set('today.grid', { wide: null, medium: null });
+      else if (arg) { const g = todaygrid.clean(arg); if (!g) return { ok: false }; store.set('today.grid', g); }
+      else if (!todaygrid.load(store.get('today.grid'), edition)) { // never arranged, but a leader whose bot is connected had Discord on Today: it stays
+        const old = store.get('today.layout') || (edition === 'owner' && config.secretNames().includes('discord') ? [{ id: 'discord' }] : null);
+        if (old) store.set('today.grid', todaygrid.convert(old, edition)); }
+      return { ok: true, edition, grid: todaygrid.load(store.get('today.grid'), edition) }; }
     case 'charLook': { const look = character.setLook(arg); charChanged(); return { ok: true, look, view: character.view() }; }
     case 'charIdle': { character.setIdle(arg); charChanged(); return { ok: true, view: character.view() }; }
     case 'charOpenKey': { const r = character.openKey(); if (r.ok) { toPanel('char', character.view()); toPanel('clog', clog.view(character._state())); if (r.wearable && r.fresh) charChanged();
@@ -759,8 +769,8 @@ async function invoke(_e, ch, arg) {
     case 'mascotPlay': if (arg === 'cape' || Object.prototype.hasOwnProperty.call(mascot.ANIMS, arg)) toBuddy('mascot-play', arg); return { ok: true };
     case 'setSkin': { const p = arg || {}, ui = {};
       for (const k of ['skin', 'skinLight', 'skinDark']) if (SKIN_IDS.includes(p[k])) ui[k] = p[k];
-      for (const k of ['skinFollow', 'bubbleSkin', 'glassClear', 'glassFx', 'wave', 'ripple', 'magnetic']) if (typeof p[k] === 'boolean') ui[k] = p[k];
-      if (WAVE_COLORS.includes(p.waveColor)) ui.waveColor = p.waveColor;
+      for (const k of ['skinFollow', 'bubbleSkin', 'glassClear', 'glassFx']) if (typeof p[k] === 'boolean') ui[k] = p[k];
+      Object.assign(ui, look.pick(p));
       config.save({ ui }); sendSkin(); return skinState(); }
     case 'saveSecrets': config.setSecrets(arg); return { ok: true, secretsSet: config.secretNames(), note: 'Saved. Restart Burrow Buddy (tray → Quit, then start it again) so the Discord bot picks up a new token.' };
     case 'action': return doAction(arg);
@@ -838,6 +848,7 @@ async function invoke(_e, ch, arg) {
     case 'needs': {
       if (arg?.adopt) needs.adopt(arg.adopt);
       if (arg?.snooze) needs.snooze(arg.snooze, arg.mins);
+      if (arg?.wake) needs.wake(arg.wake);
       return needs.list(latest);
     }
     case 'phone': return arg?.op ? phone.op(arg) : phone.view();
@@ -884,6 +895,7 @@ async function invoke(_e, ch, arg) {
     case 'account': {
       if (arg?.goals) return account.editGoals(arg.goals);
       if (arg?.updateWom) return account.updateWom();
+      if (arg?.sync) return account.sync();
       if (arg?.refresh) return account.tick();
       if (arg?.who) { config.save({ owner: { rsn: String(arg.who.rsn || '').trim().slice(0, 12), accountType: ['regular', 'ironman', 'hardcore', 'ultimate'].includes(arg.who.type) ? arg.who.type : 'ironman' } }); accounts.edit({ id: accounts.activeId(), rsn: config.get().owner.rsn, type: config.get().owner.accountType }); toPanel('accounts', accounts.view()); return account.tick(); }
       return account.get();
