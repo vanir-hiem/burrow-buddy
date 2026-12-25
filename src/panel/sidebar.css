@@ -1,90 +1,85 @@
-/* The sidebar (sidebar.js). Burrow Owner and Burrow Buddy have the same file: change both. Text is never scaled (it blurs). */
-body>aside{box-sizing:border-box;flex:none;overflow:hidden;--side-hover:color-mix(in srgb,var(--bu-ink) 9%,transparent);--side-dim:color-mix(in srgb,var(--bu-ink) 6%,transparent)}
-aside{transition:none}
-.brand{justify-content:center;position:relative}
-.sidefoot{flex-direction:row;margin-top:auto;padding-top:8px}
-.healthpill:not(.hidden)+.sidefoot{margin-top:0}
-/* foot: gear, bell and hide in one row, bare line icons */
-.navfoot{flex:none}.navfoot .nlabel{display:none}
-.sidefoot :is(#nav-bell,#nav-min,.navfoot button){display:flex;position:relative;width:38px;height:38px;padding:0;margin:0;justify-content:center;align-items:center;
-  border:0!important;background:transparent!important;box-shadow:none!important;border-radius:8px;color:var(--bu-ink);transform:none;top:auto;right:auto}
-.sidefoot #nav-min{margin-left:auto}
-.sidefoot .navfoot .nico{width:auto}
-.sidefoot :is(#nav-bell,#nav-min,.navfoot button) svg{opacity:.7;transition:opacity .15s}
-.sidefoot :is(#nav-bell,#nav-min,.navfoot button):is(:hover,:focus-visible,.on) svg{opacity:1}
-.sidefoot .navfoot .sdot{position:absolute;top:6px;right:6px}
+/* The sidebar (sidebar.js). Burrow Owner and Burrow Buddy have the same file: change both. Its box, its colours, the folds and the
+   thread come from burrow-ui (bu-bar, bu-fold, data-bu-nav="y"). Text is never scaled (it blurs). */
+body>aside{position:relative;z-index:6;height:100%;overflow:hidden;font-size:15px}
+aside .brand{all:unset;position:relative;display:flex;flex:none;align-items:center;gap:11px;padding:2px 14px 16px;cursor:pointer}
+aside .brand:focus-visible{outline:2px solid var(--bu-accent);outline-offset:-2px}
+.brand img{display:block;width:40px;height:40px;border-radius:6px;object-fit:cover}
+.bname,.bname b{display:block;font:600 22px/25px var(--bu-read);color:var(--bu-ink);text-shadow:none}
+.bname{height:40px;margin-top:-13px} /* two lines are 50px: their letters start and end with the picture */
+[data-bu-skin=osrs] :is(.bname,.bname b){font:400 32px/22px "RuneScape UF",var(--bu-font);color:#ff981f;text-shadow:1px 1px 0 #000}
+[data-bu-skin=osrs] .bname{position:relative;top:2px;margin-top:-2px}
+aside #nav-search{flex:none;margin:0 14px 12px;min-height:32px;padding:4px 12px;border:1px solid var(--bu-line);border-radius:var(--bu-r-field);background:none;color:var(--bu-muted);font:inherit;text-align:center}
+aside #nav-search:hover{border-color:var(--bu-edge);color:var(--bu-ink);filter:none}
 
-/* one list, words only, centred; the page you are on is bigger and bright, the rest dimmer */
-aside nav[aria-label="Main"]{position:relative;display:flex;flex-direction:column;gap:2px;flex:0 1 auto;min-height:60px;overflow-y:auto;scrollbar-width:none;user-select:none;padding:2px 0 8px}
-aside nav[aria-label="Main"]::-webkit-scrollbar{display:none}
-aside nav[aria-label="Main"].more{mask-image:linear-gradient(#000 calc(100% - 26px),transparent)}
-aside nav[aria-label="Main"] .nico{display:none!important}
-aside nav[aria-label="Main"]>button.hidden{display:none}
-:is(aside nav[aria-label="Main"],.nlift) :is(button,.nfh){position:relative;display:flex;flex:none;justify-content:center;align-items:center;text-align:center;box-sizing:border-box;width:100%;min-height:36px;padding:8px 30px;gap:0;touch-action:none;cursor:pointer;color:var(--bu-muted);outline:0}
-.nfh{border-radius:8px}[data-bu-skin=osrs] .nfh{font-family:"RuneScape UF","Segoe UI",sans-serif}
-body.glass :is(aside,.nlift) .nfh{border-radius:999px}
-aside .nfh:is(:hover,:focus-visible){background:var(--bu-card);color:var(--bu-ink)}
-aside nav[aria-label="Main"] .nlabel{flex:none;line-height:20px;font-size:1em;opacity:.6;transition:font-size .18s ease,opacity .18s ease}
-aside nav[aria-label="Main"] :is(button,.nfh):hover .nlabel{opacity:.9;font-size:1.06em}
-aside nav[aria-label="Main"] button.on .nlabel{opacity:1;font-size:1.12em;font-weight:700}
-aside nav[aria-label="Main"] .here:not(.open)>.nfh .nlabel{opacity:1;font-weight:700}
-
-/* folders glide open and shut */
+/* one list, words only, centred */
+aside nav{position:relative;display:flex;flex-direction:column;flex:1;min-height:60px;overflow:hidden auto;scrollbar-width:none;user-select:none}
+aside nav::-webkit-scrollbar{display:none}
+:is(aside nav,.nlift) :is(button[data-tab],button[data-lift],.nfh){position:relative;z-index:1;display:block;flex:none;box-sizing:border-box;width:100%;min-height:34px;margin:0;padding:6px 26px;border:0;border-radius:0;background:none;color:var(--bu-muted);font:400 1em/22px var(--bu-font);text-align:center;touch-action:none;cursor:pointer;outline-offset:-2px;filter:none}
+aside nav :is(button[data-tab],.nfh):is(:hover,:focus-visible,[aria-current=page]),aside nav .here:not(.open)>.nfh{color:var(--bu-ink)}
+aside nav button[data-tab][aria-current=page],aside nav .here:not(.open)>.nfh{font-weight:700}
+aside nav .nfh:focus-visible{outline:2px solid var(--bu-accent)}
+/* the game's lettering is drawn for 16px, and made bold its letters run into each other */
+:is([data-bu-skin=osrs],.osrs-all) :is(aside,.nlift,.nmenu,#side-note) :is(button,div,span,small,b):not(.brand *,.ncount,.sdot){font-family:"RuneScape UF",var(--bu-font);font-size:16px;font-weight:400}
+:is([data-bu-skin=osrs],.osrs-all) aside nav .ncount{font-weight:400}:is([data-bu-skin=osrs],.osrs-all) .nfk:not(:has(button))::after{font-size:16px}
+aside nav button.hidden{display:none}
+aside nav button[data-tab].end{margin-top:auto}
+aside nav.longer .end{position:sticky;bottom:0;z-index:2;background:var(--bu-float);box-shadow:inset 0 1px 0 var(--bu-line)} /* a low window: Settings stays in reach, the rest scrolls under it */
 .nfold,.nfa{flex:none}
-.nfh .nlabel::after{content:'';display:inline-block;width:6px;height:6px;margin:0 0 2px 8px;border:solid currentColor;border-width:0 1.8px 1.8px 0;transform:rotate(-45deg);transition:transform .34s cubic-bezier(.4,0,.2,1)}
-.nfold.open>.nfh .nlabel::after{transform:rotate(45deg) translate(-1px,-1px)}
-.nfa{display:grid;grid-template-rows:0fr;visibility:hidden;opacity:0;transition:grid-template-rows .34s cubic-bezier(.4,0,.2,1),opacity .3s,visibility .34s}
-.nfold.open>.nfa{grid-template-rows:1fr;visibility:visible;opacity:1}
-.nfk{position:relative;display:flex;flex-direction:column;gap:2px;margin:0 6px;min-height:0;overflow:hidden}.nfold.open:not(.moving) .nfk{overflow:visible}
-.nfbg{position:absolute;left:0;right:0;top:0;height:100%;border-radius:16px;background:light-dark(rgba(0,0,0,.05),rgba(0,0,0,.14))}
-.nfk:not(:has(button))::after{content:'Drop tabs here';font-size:12px;color:var(--bu-muted);text-align:center;padding:9px}
-.fname[contenteditable=true]{outline:1px solid var(--bu-accent);border-radius:5px;padding:0 6px;cursor:text}
-aside nav[aria-label="Main"] .nlabel:has([contenteditable=true]){opacity:1}.nlabel:has([contenteditable=true])::after{display:none}
+.nfk{display:flex;flex-direction:column}
+.nfk:not(:has(button))::after{content:'Drop tabs here';font-size:13px;color:var(--bu-muted);text-align:center;padding:7px}
+.fname[contenteditable=true]{outline:1px solid var(--bu-accent);border-radius:3px;padding:0 6px;cursor:text}.nfh:has([contenteditable=true])::after{display:none}
 
-/* on a row: a number waits on you, a red dot is a problem, a quiet dot is good to know, bars play, a line downloads */
-aside nav[aria-label="Main"] .ncount{position:absolute;right:8px;top:50%;margin-top:-9px}
-aside nav[aria-label="Main"] .ncount:is(.quiet,.alert){font-size:0;padding:0;min-width:0;border:0;box-shadow:none;border-radius:50%}
-aside nav[aria-label="Main"] .ncount.quiet{width:6px;height:6px;right:13px;margin-top:-3px;background:var(--bu-muted);opacity:.75}
-aside nav[aria-label="Main"] .ncount.alert{width:8px;height:8px;right:12px;margin-top:-4px;background:var(--bu-bad)}
-.nplay{position:absolute;right:11px;top:50%;margin-top:-6px;height:11px;display:flex;gap:2px;align-items:flex-end}.nplay i{width:2.5px;height:100%;border-radius:1px;background:var(--bu-ink);opacity:.8;transform-origin:bottom;animation:nplay .9s ease-in-out infinite alternate}.nplay i:nth-child(2){animation-duration:.6s}.nplay i:nth-child(3){animation-duration:.75s}
+/* on a row: a number waits on you, a red diamond is a problem, a quiet dot is good to know, bars play, a line downloads */
+aside nav .ncount{margin-left:7px;padding:0;background:none;color:color-mix(in srgb,var(--bu-accent) 70%,var(--bu-ink));font-size:1em;font-weight:700;line-height:inherit}
+aside nav :is(.ncount:is(.quiet,.alert),.sdot):not(.hidden){display:inline-block;width:7px;height:7px;font-size:0;vertical-align:middle;border-radius:50%;background:var(--bu-faint)}
+aside nav .ncount.alert{border-radius:1px;background:var(--bu-bad);transform:rotate(45deg)}
+aside nav .end .sdot{margin-left:7px;background:var(--bu-accent)}
+.nplay{display:inline-flex;height:11px;margin-left:8px;gap:2px;align-items:flex-end}.nplay i{width:2.5px;height:100%;background:var(--bu-accent);transform-origin:bottom;animation:nplay .9s ease-in-out infinite alternate}.nplay i:nth-child(2){animation-duration:.6s}.nplay i:nth-child(3){animation-duration:.75s}
 @keyframes nplay{from{transform:scaleY(.3)}to{transform:scaleY(1)}}
-.nbar{position:absolute;left:46px;right:46px;bottom:3px;height:2px;border-radius:2px;background:color-mix(in srgb,var(--bu-ink) 16%,transparent);overflow:hidden}.nbar b{display:block;height:100%;width:var(--got,0%);background:var(--bu-accent);transition:width .35s linear}
-.fsum{transition:opacity .2s}.nfold.open>.nfh .fsum{opacity:0}
-.num{position:absolute;left:7px;top:50%;min-width:20px;height:20px;margin-top:-10px;padding:0 5px;box-sizing:border-box;border-radius:6px;border:1px solid var(--bu-line);background:light-dark(rgba(0,0,0,.05),rgba(0,0,0,.25));font-size:11.5px;line-height:18px;color:var(--bu-ink);opacity:0;pointer-events:none;transition:opacity .15s}
-body.sidekeys:not(.sideedit) .num:not(:empty){opacity:1}body.sidekeys .nfold.open>.nfh .num{opacity:0!important}
+.nbar{position:absolute;left:46px;right:46px;bottom:3px;height:2px;background:color-mix(in srgb,var(--bu-ink) 16%,transparent);overflow:hidden}.nbar b{display:block;height:100%;width:var(--got,0%);background:var(--bu-accent);transition:width .35s linear}
+.nfold.open>.nfh .fsum{display:none}
+.num{position:absolute;left:10px;top:0;font-size:13px;line-height:34px;color:var(--bu-muted);opacity:0;pointer-events:none;transition:opacity .15s}
+body.sidekeys:not(.sideedit) .num:not(:empty){opacity:1}body.sidekeys .nfold.open>.nfh .num{opacity:0}
 
 /* editing and dragging */
-body:not(.sideedit) aside nav[aria-label="Main"] button.off{display:none}aside nav[aria-label="Main"] button.off .nlabel{opacity:.3;text-decoration:line-through}
-:is(aside,.nlift) :is(.eye,.grip){position:absolute;top:50%;width:26px;height:26px;margin-top:-13px;display:grid;place-items:center;color:var(--bu-muted);border-radius:50%;opacity:0;pointer-events:none;transition:opacity .2s}.eye{right:3px}.grip{left:3px;cursor:grab}
-.sideedit aside :is(.eye,.grip){opacity:1;pointer-events:auto}.eye:is(:hover,:focus-visible){color:var(--bu-ink);background:var(--side-hover)}
-.sideedit aside nav[aria-label="Main"] :is(.ncount,.fsum,.nmark){display:none}
-#side-under{flex:none;text-align:center;font-size:12.5px;color:var(--bu-muted)}
-#side-under button{all:unset;cursor:pointer;padding:6px 10px;border-radius:999px;opacity:0;transition:opacity .15s}
-aside:hover #side-under button,#side-under button:focus-visible,.sideedit #side-under button{opacity:1}#side-under button:is(:hover,:focus-visible){color:var(--bu-ink);background:var(--side-hover)}
-#side-note{flex:none;margin:0 4px;padding:10px 12px;border-radius:14px;background:var(--side-dim);font-size:12.5px;color:var(--bu-muted);display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;justify-content:center;text-align:center}#side-note[hidden]{display:none}@media(max-height:620px){#side-note.ask{display:none}}
-#side-note button{all:unset;cursor:pointer;color:var(--bu-ink);font-weight:600;padding:3px 6px;border-radius:8px}#side-note button:is(:hover,:focus-visible){background:var(--side-hover)}
-aside .into>.nfh{background:var(--side-hover)}aside nav[aria-label="Main"] .into>.nfh .nlabel{opacity:1}
-aside nav[aria-label="Main"] .hole{background:var(--side-dim)!important;box-shadow:none!important}aside nav[aria-label="Main"] .hole>*{visibility:hidden}
-body.sidedrag,body.sidedrag *{cursor:grabbing!important}body.sidedrag aside :is(button,.nfh):not(.on,.hole):hover{background:none}body.sidedrag #bu-ring{display:none!important}
+body:not(.sideedit) aside nav button.off{display:none}aside nav button.off .nlabel{text-decoration:line-through}
+:is(aside,.nlift) :is(.eye,.grip){position:absolute;top:4px;width:26px;height:26px;display:grid;place-items:center;color:var(--bu-muted);border-radius:6px;opacity:0;pointer-events:none;transition:opacity .2s}.eye{right:3px}.grip{left:3px;cursor:grab}
+.sideedit aside :is(.eye,.grip){opacity:1;pointer-events:auto}.eye:is(:hover,:focus-visible){color:var(--bu-ink);background:var(--bu-hover)}
+.sideedit aside nav :is(.ncount,.fsum,.nmark,.num,#side-total),.sideedit aside .nfh::after{display:none}
+#side-under{flex:none;padding:4px 0;text-align:center}
+#side-under button,#side-note button,.sidefoot .go{all:unset;box-sizing:border-box;cursor:pointer;padding:5px 8px;border-radius:6px;color:var(--bu-muted);white-space:nowrap}.sidefoot .go{padding:5px}
+#side-under button{font-size:13px;opacity:0;transition:opacity .15s}
+aside:hover #side-under button,#side-under button:focus-visible,.sideedit #side-under button{opacity:1}
+:is(#side-under button,#side-note button,.sidefoot .go):is(:hover,:focus-visible){color:var(--bu-ink);background:var(--bu-hover)}
+:is(#side-under button,#side-note button,.sidefoot button):focus-visible{outline:2px solid var(--bu-accent);outline-offset:-2px}
+#side-note{flex:none;margin-top:6px;padding:10px 14px;border-block:1px solid var(--bu-line);font-size:13px;color:var(--bu-muted);text-align:center}#side-note[hidden]{display:none}@media(max-height:620px){#side-note.ask{display:none}}
+#side-note span{display:block;margin-bottom:4px}#side-note button{color:var(--bu-ink);font-weight:700}
+aside .into>.nfh{background:var(--bu-sel);color:var(--bu-ink)}
+aside nav .hole:is(button,.nfh){background:var(--bu-hover)}aside nav .hole>*,aside nav .hole::after{visibility:hidden}
+body.sidedrag,body.sidedrag :is(*,#side-note){cursor:grabbing} /* naming an id makes a rule count for more than the parts' own */
 .nlift{position:fixed;left:0;top:0;z-index:60;pointer-events:none}
-.nlift :is(button,.nfh){margin:0;font:inherit;color:var(--bu-ink);background:color-mix(in srgb,var(--bu-ink) 14%,var(--bu-float))!important;border:0;box-shadow:0 10px 26px light-dark(rgba(0,0,0,.2),rgba(0,0,0,.45))!important;border-radius:999px}
-.nlift :is(.ncount,.sdot,.nmark,.fsum,.num,.nico,.eye){display:none!important}.nlift .grip{opacity:1}
-.nlift.over :is(button,.nfh){background:none!important;box-shadow:inset 0 0 0 2px var(--bu-accent)!important}.nlift.over :is(button,.nfh)>*{visibility:hidden}
+.nlift :is(button[data-lift],.nfh){color:var(--bu-ink);background:var(--bu-float);border-radius:6px;box-shadow:0 0 0 1px var(--bu-edge),0 10px 26px rgba(0,0,0,.35)}
+.nlift :is(.ncount,.sdot,.nmark,.fsum,.num,.eye){display:none}.nlift .grip{opacity:1}
+.nlift.over :is(button,.nfh){background:none;box-shadow:inset 0 0 0 2px var(--bu-accent)}.nlift.over :is(button,.nfh)>*{visibility:hidden}
 
-/* hidden: a slim strip that slides out */
-body.navmini :is(nav[aria-label="Main"],#side-under,#side-note,.searchbtn,.picedit){display:none!important}
-body.navmini .sidefoot{flex-direction:column}
-body.navmini .sidefoot #nav-min{margin:0}
-:is(body.navmini,body.float) .sidefoot #nav-min svg{transform:scaleX(-1)}
-#side-total{display:none;position:absolute;right:-2px;top:-4px}body.navmini #side-total:not(.hidden){display:inline-block}
-body.navmini>aside{overflow:visible}
-body.float>aside{position:fixed;left:0;top:0;bottom:0;z-index:40;background:var(--bu-float)!important;box-shadow:12px 0 40px light-dark(rgba(0,0,0,.18),rgba(0,0,0,.4));animation:sideout .18s ease-out}
-body.float>main{margin-left:64px}
-body.float.nativetab>aside{position:relative;box-shadow:none;animation:none}body.float.nativetab>main{margin-left:0}
-@keyframes sideout{from{transform:translateX(-120px);opacity:.4}}
-body.calm :is(.nfa,.nfh .nlabel::after){transition:none!important}body.calm .nplay i,body.calm.float>aside{animation:none!important}
-@media(prefers-reduced-motion:reduce){.nfa,.nfh .nlabel::after{transition:none!important}.nplay i,body.float>aside{animation:none!important}}
+/* the foot: what is up, look again, the activity list, and hiding the bar */
+.sidefoot{display:flex;flex:none;justify-content:center;align-items:center;margin-top:8px;padding:8px 8px 0;border-top:1px solid var(--bu-line)}
+#foot{font-weight:700;font-variant-numeric:tabular-nums;color:var(--bu-ink)}
+.sidefoot .icon{all:unset;position:relative;display:inline-grid;place-items:center;flex:none;width:24px;height:30px;border-radius:6px;color:var(--bu-muted);cursor:pointer}
+.sidefoot .icon:is(:hover,:focus-visible){color:var(--bu-ink);background:var(--bu-hover)}
+.sidefoot #nav-bell{margin-left:auto}body.friend .sidefoot #nav-min{margin-left:auto}
+.sidefoot svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#bell-count:not(.hidden){position:absolute;top:3px;right:3px;width:7px;height:7px;padding:0;border-radius:50%;background:var(--bu-accent);font-size:0}
 
-.nmenu{position:fixed;z-index:9100;min-width:190px;box-sizing:border-box;padding:6px;border-radius:12px;background:var(--bu-float);border:1px solid var(--bu-line);box-shadow:0 12px 30px light-dark(rgba(0,0,0,0.158),rgba(0,0,0,.45));font-size:13.5px}
-.nmenu div{padding:8px 11px;border-radius:8px;cursor:pointer}.nmenu div:is(:hover,:focus-visible){background:var(--bu-sel);outline:0}.nmenu hr{border:0;border-top:1px solid var(--bu-line);margin:5px 4px}
-.nmenu small{display:block;color:var(--bu-muted);font-size:11.5px}
+/* hidden: a slim strip. Point at it, or tab into it, and the bar slides out over the page. A page drawn on top of this one
+   (data-native) would cover it, so that one moves over instead */
+body>aside{transition:margin .38s var(--bu-out),box-shadow .3s}
+body.navmini>aside{margin-left:-186px;box-shadow:inset -1px 0 0 var(--bu-line)}
+body.navmini>aside>:not(#side-total){opacity:0}body>aside>*{transition:opacity .2s}
+body.float>aside{margin-right:-186px;background:var(--bu-float);box-shadow:14px 0 34px rgba(0,0,0,.35)}
+body.nativetab>aside{transition:none}body.float.nativetab>aside{margin-right:0;box-shadow:none}
+#side-total{display:none}body.navmini #side-total:not(.hidden){display:block;position:absolute;right:3px;top:24px;width:4px;height:22px;padding:0;border-radius:2px;background:var(--bu-accent);font-size:0} /* something waits on you */
+body.calm>aside,body.calm>aside :is(*,#side-note){transition:none}body.calm .nplay i{animation:none}
+@media(prefers-reduced-motion:reduce){body>aside,body>aside :is(*,#side-note){transition:none}.nplay i{animation:none}}
+
+.nmenu{position:fixed;z-index:9100}.nmenu hr{width:100%;margin:4px 0;border:0;border-top:1px solid var(--bu-line)}.nmenu small{display:block;margin:0}

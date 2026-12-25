@@ -1,27 +1,17 @@
-/* What the movement needs on top of burrow-ui (it draws the wave outline, the magnetic pull and the scrollbars), and small
-   per-skin fixes. Rule: text is never scaled or tilted (it blurs). */
-html.ink #bu-ring :is(.r0,.r1){opacity:.8}html.ink #bu-ring .r2{stroke-width:3} /* a black wave: dark line, white tip */
-/* while the wave plays it is the only outline */
-.bu-waves :is(.card,.tile,.chip,button:not(#brand)):is(:hover,:focus-visible){border-color:transparent!important;outline:0!important}
-.bu-waves body.glass :is(.card,.tile,.chip,button:not(#brand):not(nav button)):is(:hover,:focus-visible){box-shadow:inset 0 1px 0 rgba(255,255,255,.22)!important;background:var(--lg-frost)!important}
-.bu-waves body.glass .card:has(:is(.card,.tile,.chip,button):hover){border-color:rgba(255,255,255,.13)!important}
-main{scrollbar-width:auto;scrollbar-color:auto}
+/* Movement for every skin. The thread, the magnetic pull and the scrollbars come from burrow-ui; look.js turns them on.
+   Rule: text is never scaled or tilted (it blurs). */
 
-/* page changes */
+/* ---- page changes: the old page fades out, the new one fades in rising with a small bounce ---- */
 main>.tab.on:not(#tab-browser){animation:bb-pgin .5s cubic-bezier(.34,1.5,.64,1) .14s both}
 main>.tab.bb-out{display:block!important;position:fixed;z-index:5;overflow:hidden;pointer-events:none;margin:0!important;animation:bb-pgout .14s ease-in both}
 @keyframes bb-pgin{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @keyframes bb-pgout{to{opacity:0;transform:translateY(-4px)}}
 body.bb-still main>.tab.on{animation:none!important} /* the rule above is the more specific one */
 
-/* Settings → Look */
-#lk-colors{display:flex;gap:6px;flex-wrap:wrap}
-#lk-colors button{all:unset;cursor:pointer;width:26px;height:26px;border-radius:50%;border:2px solid var(--bu-line);box-sizing:border-box}
-#lk-colors button[aria-checked=true]{box-shadow:0 0 0 2px var(--bu-ink)}
-#lk-colors button:focus-visible{outline:2px solid var(--bu-accent)!important;outline-offset:4px}
+main{scrollbar-width:auto;scrollbar-color:auto}
 
-/* light skins: no black shadow behind text, and progress troughs in the skin's colour */
-:is([data-bu-skin=sunrise],[data-bu-skin=lilac]) *{text-shadow:none!important}
-:is([data-bu-skin=sunrise],[data-bu-skin=lilac]) :is(.pb,.skb){background:var(--bu-sel)!important;outline-color:var(--bu-line)!important}
-/* Old School: buttons and chips wear the game's lettering too */
-[data-bu-skin=osrs] :is(.chip,.btn,button){font-family:"RuneScape UF","Segoe UI",sans-serif}
+/* ---- light skins: no black shadow behind text ---- */
+:is([data-bu-skin=sunrise],[data-bu-skin=lilac],[data-bu-skin=daylight]) *{text-shadow:none!important}
+
+/* Old School: buttons wear the game's lettering too */
+[data-bu-skin=osrs] button{font-family:"RuneScape UF",var(--bu-font)}

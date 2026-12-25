@@ -21,7 +21,8 @@
     const grip = span('grip', GRIP), num = span('num', ''), eye = span('eye', PEN); grip.setAttribute('aria-hidden', 'true'); num.setAttribute('aria-hidden', 'true'); eye.setAttribute('role', 'button');
     row.prepend(grip); row.append(num); if (row.dataset.tab !== FIRST) row.append(eye);
   }
-  $$('button[data-tab]', list).forEach((b) => { by[b.dataset.tab] = b; DEFAULT.push(b.dataset.tab); b.dataset.k = b.dataset.tab; extras(b); });
+  const last = $('.end', list); // Settings: always at the bottom, never moved or hidden
+  $$('button[data-tab]:not(.end)', list).forEach((b) => { by[b.dataset.tab] = b; DEFAULT.push(b.dataset.tab); b.dataset.k = b.dataset.tab; extras(b); });
   const name = (id) => $('.nlabel', by[id]).textContent;
   let items = [], off = [], asked = false, edit = false, held = null, menu = null, undo = null, undoT = 0, offer = null, nk = 0;
   function take(s) { // anything saved, from any version, becomes: every tab exactly once, one level of folders
@@ -39,11 +40,11 @@
 
   // ---- on the page ----
   const under = Object.assign(document.createElement('div'), { id: 'side-under' }), note = Object.assign(document.createElement('div'), { id: 'side-note', hidden: true }), total = span('ncount hidden', ''); note.setAttribute('role', 'status'); total.id = 'side-total';
-  list.after(under, note); $('#brand').append(total);
+  last.before(under, note); side.append(total);
   const elOf = (it) => (isF(it) ? it.el.firstChild : by[it]), boxOf = (it) => (isF(it) ? it.el : by[it]); // the row itself; the whole block
   function folderEl(x) {
-    const f = document.createElement('div'), k = 'f' + ++nk; f.className = 'nfold'; f.item = x; x.el = f;
-    f.innerHTML = `<div class="nfh" role="button" tabindex="0" data-k="${k}"><span class="nlabel"><span class="fname"></span></span><span class="fsum"></span></div><div class="nfa"><div class="nfk"><i class="nfbg" data-k="bg${k}"></i></div></div>`;
+    const f = document.createElement('div'), k = 'f' + ++nk; f.className = 'nfold bu-fold'; f.item = x; x.el = f;
+    f.innerHTML = `<div class="nfh bu-head" role="button" tabindex="0" data-k="${k}"><span class="nlabel"><span class="fname"></span></span><span class="fsum"></span></div><div class="nfa bu-body"><div class="nfk"></div></div>`;
     extras(f.firstChild); $('.eye', f).title = 'Rename'; $('.eye', f).setAttribute('aria-label', 'Rename folder'); return f;
   }
   const place = (box, els) => { let at = box.firstElementChild; for (const e of els) { if (e === at) at = at.nextElementSibling; else box.insertBefore(e, at); } };
@@ -51,7 +52,7 @@
     const had = document.activeElement;
     items.forEach((x) => { if (isF(x) && !x.el) folderEl(x); });
     place(list, items.map(boxOf));
-    for (const x of items) if (isF(x)) { const f = x.el, h = f.firstChild; $('.fname', f).textContent = x.f; f.classList.toggle('open', !!x.open); h.setAttribute('aria-expanded', !!x.open); $('.nfa', f).inert = !x.open; h.classList.toggle('hole', held?.it === x); place($('.nfk', f), [$('.nfbg', f), ...x.kids.map((id) => by[id])]); }
+    for (const x of items) if (isF(x)) { const f = x.el, h = f.firstChild; $('.fname', f).textContent = x.f; f.classList.toggle('open', !!x.open); h.setAttribute('aria-expanded', !!x.open); $('.nfa', f).inert = !x.open; h.classList.toggle('hole', held?.it === x); place($('.nfk', f), x.kids.map((id) => by[id])); }
     $$('.nfold', list).forEach((f) => { if (!items.includes(f.item)) { f.remove(); } });
     for (const id in by) { const b = by[id], o = off.includes(id), e = $('.eye', b); b.classList.toggle('off', o); b.classList.toggle('hole', held?.it === id); if (e && e.dataset.o !== String(o)) { e.dataset.o = o; e.innerHTML = o ? SHUT : EYE; e.title = o ? 'Show' : 'Hide'; e.setAttribute('aria-label', `${e.title} ${name(id)}`); } }
     $$('.eye', list).forEach((e) => { e.tabIndex = edit ? 0 : -1; });
@@ -66,7 +67,7 @@
     note.replaceChildren(Object.assign(document.createElement('span'), { textContent: undo ? undo.text : offer.text }), ...(undo ? [['undo', 'Undo']] : [['tidy', 'Do it'], ['no', 'No thanks']]).map(([n, t]) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.n = n; b.textContent = t; return b; }));
   }
   const undoable = (text) => { undo = { text, was: state() }; clearTimeout(undoT); undoT = setTimeout(() => { undo = null; notes(); fade(); }, 12e3); };
-  const fade = () => list.classList.toggle('more', list.scrollTop + list.clientHeight < list.scrollHeight - 4);
+  const fade = () => list.classList.toggle('longer', list.scrollTop + list.clientHeight < list.scrollHeight - 4);
 
   // What is on the tabs, added up on their folder (seen while it is shut) and on the picture (seen while the sidebar is hidden).
   // .ncount = waits on you; .quiet = a dot, good to know; .alert = a red dot, a problem.
@@ -80,7 +81,7 @@
       x.el.classList.toggle('here', x.kids.some((id) => by[id].classList.contains('on')));
     }
     const all = count($$(NUM + ':not(.sub)', list).filter((e) => !e.closest('.fsum') && !e.closest('.off'))); total.textContent = all; total.classList.toggle('hidden', !all);
-    for (const id in by) if (by[id].classList.contains('on')) by[id].setAttribute('aria-current', 'page'); else by[id].removeAttribute('aria-current');
+    for (const b of [...Object.values(by), last]) if (b.classList.contains('on')) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     const now = $('button.on[data-tab]', side)?.dataset.tab || null; B.classList.toggle('nativetab', !!by[now]?.hasAttribute('data-native'));
     if (now !== cur) { cur = now; if (B.classList.contains('float') && !edit) peek(false); }
   }
@@ -94,13 +95,13 @@
 
   // ---- movement: everything slides from where it was to where it now belongs ----
   function slide(change) {
-    const was = new Map($$('[data-k]', list).filter((e) => e.offsetParent && e.offsetHeight).map((e) => [e.dataset.k, e.getBoundingClientRect()])); change(); draw(); if (still()) return;
+    const was = new Map($$('[data-k]', list).filter((e) => e.offsetParent && e.offsetHeight).map((e) => [e.dataset.k, e.getBoundingClientRect()])); const line = $('.bu-thread', list), at = line?.getBoundingClientRect().top; change(); draw(); BurrowUI.thread(list, true); if (still()) return;
+    if (at !== undefined && !line.hidden) line.animate([{ translate: `0 ${Math.round(at - line.getBoundingClientRect().top)}px` }, { translate: '0 0' }], { duration: time(), easing: EASE });
     for (const e of $$('[data-k]', list)) {
-      const a = was.get(e.dataset.k), b = e.getBoundingClientRect(), bg = e.matches('.nfbg'); if (!b.height || e.closest('.nfold:not(.open)>.nfa')) continue;
-      if (!a) { if (!bg) e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: time() }); continue; }
+      const a = was.get(e.dataset.k), b = e.getBoundingClientRect(); if (!b.height || e.closest('.nfold:not(.open)>.nfa')) continue;
+      if (!a) { e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: time() }); continue; }
       const dy = Math.round(a.top - b.top), dx = Math.round(a.left - b.left);
-      if (bg) { if (dy || a.height !== b.height) e.animate([{ transform: `translateY(${dy}px)`, height: a.height + 'px' }, { transform: 'none', height: b.height + 'px' }], { duration: time(), easing: EASE }); }
-      else if (dy || dx) e.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: time(), easing: EASE });
+      if (dy || dx) e.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: time(), easing: EASE });
     }
   }
   function open(x, on = !x.open) { // the accordion: opening one shuts the rest
@@ -110,7 +111,7 @@
   const where = (it) => { for (const a of [items, ...items.filter(isF).map((f) => f.kids)]) { const i = a.indexOf(it); if (i >= 0) return [a, i]; } };
   const put = (it, a, i) => { const [b, j] = where(it); b.splice(j, 1); a.splice(b === a && j < i ? i - 1 : i, 0, it); };
   const parent = (a) => items.find((x) => isF(x) && x.kids === a);
-  const itemOf = (el) => { const b = el?.closest?.('button[data-tab]'); return b ? b.dataset.tab : el?.closest?.('.nfold')?.item; };
+  const itemOf = (el) => { const b = el?.closest?.('button[data-tab]:not(.end)'); return b ? b.dataset.tab : el?.closest?.('.nfold')?.item; };
   const hide = (id) => { slide(() => { const i = off.indexOf(id); if (i < 0) off.push(id); else off.splice(i, 1); }); if (off.includes(id) && by[id].classList.contains('on')) showTab(FIRST); save(); };
   function folder(withTab) {
     const f = { f: 'New folder', open: true, kids: [] };
@@ -133,7 +134,7 @@
     if (isF(it)) { if (e.detail < 2 && e.target.closest('.nfh')) open(it); } else if (edit) e.stopPropagation();
   }, true);
   list.addEventListener('dblclick', (e) => { const it = itemOf(e.target); if (isF(it) && !e.target.closest('.eye') && !naming()) { open(it, true); rename(it); } });
-  list.addEventListener('scroll', fade); addEventListener('resize', fade);
+  list.addEventListener('scroll', () => { fade(); BurrowUI.thread(list, true); }); addEventListener('resize', fade);
   list.addEventListener('keydown', (e) => {
     const it = itemOf(e.target); if (!it) return; const go = e.key === 'Enter' || e.key === ' ';
     if (go && e.target.closest('.eye')) { e.preventDefault(); return press(it); }
@@ -148,7 +149,7 @@
   // ---- drag: the row lifts and follows the pointer, the others make room, and it settles where you let go ----
   const rest = (el) => { let y = 0; for (let e = el; e && e !== list; e = e.offsetParent) y += e.offsetTop; return y; }; // where it belongs, whatever it is animating
   function aim() {
-    const { it, y } = held, at = y - list.getBoundingClientRect().top + list.scrollTop, hole = rest(elOf(it)), half = (t, h) => t + h * (hole > t ? .7 : .3); // rows give way early, so the gap sits under the row you hold
+    held.sprung = null; const { it, y } = held, at = y - list.getBoundingClientRect().top + list.scrollTop, hole = rest(elOf(it)), half = (t, h) => t + h * (hole > t ? .7 : .3); // rows give way early, so the gap sits under the row you hold
     const shown = items.filter((x) => boxOf(x).offsetHeight); let into = null, to = null;
     if (isF(it)) { let i = 0; for (const x of shown) { if (x === it) continue; if (at > half(rest(boxOf(x)), boxOf(x).offsetHeight)) i = items.indexOf(x) + 1; else break; } to = [items, i]; }
     else for (const x of shown) {
@@ -165,19 +166,20 @@
   }
   function hover(x) { // over a shut folder: hold still and it opens, let go and the tab drops in
     if (held.into === x) return; clearTimeout(held.t); held.into?.el.classList.remove('into'); held.into = x; held.lift.classList.toggle('over', !!x); if (!x) return;
-    x.el.classList.add('into'); held.t = setTimeout(() => { if (held?.into !== x) return; open(x, true); hover(null); setTimeout(() => held && !held.done && aim(), glide() + 40); }, 420);
+    x.el.classList.add('into'); held.t = setTimeout(() => { if (held?.into !== x) return; open(x, true); hover(null); held.sprung = x; setTimeout(() => held && !held.done && aim(), glide() + 40); }, 420);
   }
   const follow = () => { held.lift.style.transform = `translate(${Math.round(held.x - held.dx)}px,${Math.round(held.y - held.dy)}px)`; };
   function roll() { if (!held || held.done) return; const r = list.getBoundingClientRect(), v = held.y < r.top + 28 ? -5 : held.y > r.bottom - 28 ? 5 : 0; if (v) { const b = list.scrollTop; list.scrollTop += v; if (list.scrollTop !== b) aim(); } requestAnimationFrame(roll); }
   function lift(it, e) {
-    const row = elOf(it), r = row.getBoundingClientRect(), g = row.cloneNode(true), box = document.createElement('div'); g.style.transform = ''; g.removeAttribute('id'); $$('[id]', g).forEach((n) => n.removeAttribute('id')); g.removeAttribute('data-k'); g.removeAttribute('data-tab');
+    const row = elOf(it), r = row.getBoundingClientRect(), g = row.cloneNode(true), box = document.createElement('div'); g.style.transform = ''; g.removeAttribute('id'); $$('[id]', g).forEach((n) => n.removeAttribute('id')); g.removeAttribute('data-k'); g.removeAttribute('data-tab'); g.dataset.lift = ''; g.removeAttribute('aria-current');
     box.className = 'nlift'; box.style.width = r.width + 'px'; box.append(g); B.append(box);
     held = { it, lift: box, dx: e.clientX - r.left, dy: e.clientY - r.top, x: e.clientX, y: e.clientY, back: state(), was: isF(it) && it.open }; B.classList.add('sidedrag');
     if (held.was) open(it, false); follow(); row.classList.add('hole'); requestAnimationFrame(roll);
   }
   function restore(s) { const els = new Map(items.filter(isF).map((x) => [x.f, x.el])); take(s); for (const x of items) if (isF(x) && els.get(x.f)) { x.el = els.get(x.f); x.el.item = x; els.delete(x.f); } }
   function drop(cancel) {
-    const h = held; clearTimeout(h.t); h.into?.el.classList.remove('into');
+    // let go while the folder it opened still glides: it goes in there
+    const h = held; clearTimeout(h.t); h.into ||= h.sprung; h.into?.el.classList.remove('into');
     const end = () => { if (held !== h) return; held = null; h.lift.remove(); B.classList.remove('sidedrag'); draw(); if (h.was && !cancel) open(h.it, true); if (!cancel) save(); leave(); };
     if (cancel) { slide(() => restore(h.back)); return end(); }
     slide(() => { if (h.into) put(h.it, h.into.kids, h.into.kids.length); });
@@ -185,7 +187,7 @@
     h.lift.animate([{ transform: h.lift.style.transform, opacity: 1 }, { transform: `translate(${Math.round(x)}px,${Math.round(y)}px)`, opacity: h.into ? 0 : 1 }], { duration: ms, easing: EASE, fill: 'forwards' }); setTimeout(end, ms);
   }
   list.addEventListener('pointerdown', (e) => {
-    dragged = false; const row = e.target.closest('button[data-tab],.nfh'), it = itemOf(row); if (e.button || held || !it || naming() || (edit && e.target.closest('.eye'))) return; const sx = e.clientX, sy = e.clientY;
+    dragged = false; const row = e.target.closest('button[data-tab]:not(.end),.nfh'), it = itemOf(row); if (e.button || held || !it || naming() || (edit && e.target.closest('.eye'))) return; const sx = e.clientX, sy = e.clientY;
     const move = (m) => { if (held?.done) return; if (!held) { if (Math.hypot(m.clientX - sx, m.clientY - sy) < 5) return; dragged = true; lift(it, e); } held.x = m.clientX; held.y = m.clientY; follow(); aim(); };
     const stop = (u) => { for (const [n, f, c] of on) removeEventListener(n, f, c); if (held && !held.done) drop(u === true || u.type !== 'pointerup'); setTimeout(() => (dragged = false)); };
     const esc = (k) => { if (k.key === 'Escape' && held) { k.stopPropagation(); k.preventDefault(); stop(true); } };
@@ -203,8 +205,8 @@
     }
     if (isF(it)) rows.push(['Rename folder', () => rename(it)], ['Remove folder', () => { undoable('Folder removed'); slide(() => items.splice(items.indexOf(it), 1, ...it.kids)); save(); }, 'Its tabs stay in the sidebar']);
     if (rows.length) rows.push(null); rows.push(['Edit sidebar', () => slide(() => (edit = true))]);
-    menu = document.createElement('div'); menu.className = 'nmenu'; menu.setAttribute('role', 'menu');
-    for (const r of rows) { if (!r) { menu.append(document.createElement('hr')); continue; } const d = document.createElement('div'); d.setAttribute('role', 'menuitem'); d.tabIndex = 0; d.textContent = r[0]; if (r[2]) d.append(Object.assign(document.createElement('small'), { textContent: r[2] })); const run = () => { r[1](); shut(); }; d.onclick = run; d.onkeydown = (k) => { if (k.key === 'Enter') run(); }; menu.append(d); }
+    menu = document.createElement('div'); menu.className = 'bu-menu nmenu'; menu.setAttribute('role', 'menu');
+    for (const r of rows) { if (!r) { menu.append(document.createElement('hr')); continue; } const d = document.createElement('button'); d.type = 'button'; d.setAttribute('role', 'menuitem'); d.textContent = r[0]; if (r[2]) d.append(Object.assign(document.createElement('small'), { textContent: r[2] })); const run = () => { r[1](); shut(); }; d.onclick = run; menu.append(d); }
     B.append(menu); const wide = B.classList.contains('nativetab') ? side.offsetWidth : innerWidth; // a page drawn on top would cover the menu
     Object.assign(menu.style, { left: Math.max(4, Math.min(e.clientX, wide - menu.offsetWidth - 6)) + 'px', top: Math.max(8, Math.min(e.clientY, innerHeight - menu.offsetHeight - 8)) + 'px' });
   });
@@ -226,6 +228,8 @@
   function leave() { clearTimeout(t); if (away && !busy() && !side.matches(':hover')) t = setTimeout(() => busy() || peek(false), 300); }
   btn.addEventListener('click', () => { away = !away; try { localStorage.setItem(MINI, away ? '1' : ''); } catch {} peek(false); });
   side.addEventListener('mouseenter', () => { clearTimeout(t); if (away) t = setTimeout(() => peek(true), 150); });
+  side.addEventListener('focusin', (e) => { if (away && e.target.matches(':focus-visible')) { clearTimeout(t); peek(true); } }); // the Tab key
+  side.addEventListener('focusout', (e) => { if (!side.contains(e.relatedTarget)) leave(); });
   side.addEventListener('mouseleave', () => { clearTimeout(t); if (away && !busy()) t = setTimeout(() => busy() || peek(false), 300); });
   addEventListener('blur', () => { keys(false); if (away && !busy()) peek(false); }); // also when you click into a page drawn on top
 

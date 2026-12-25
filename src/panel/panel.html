@@ -1,359 +1,189 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Burrow Buddy</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://cdn.discordapp.com https://image.tmdb.org https://oldschool.runescape.wiki; media-src 'self' data:; style-src 'self' 'unsafe-inline'">
-<link rel="stylesheet" href="../../node_modules/burrow-ui/burrow-ui.css"><link rel="stylesheet" href="../skin-osrs.css"><link rel="stylesheet" href="panel.css"><link rel="stylesheet" href="v17.css"><link rel="stylesheet" href="spaces.css"><link rel="stylesheet" href="spacecard.css"><link rel="stylesheet" href="spacepair.css"><link rel="stylesheet" href="bandcard.css"><link rel="stylesheet" href="intake.css"><link rel="stylesheet" href="claude.css"><link rel="stylesheet" href="adoption.css"><link rel="stylesheet" href="glass.css"><link rel="stylesheet" href="look.css"><link rel="stylesheet" href="sidebar.css"></head>
+<link rel="stylesheet" href="../../node_modules/burrow-ui/burrow-ui.css"><link rel="stylesheet" href="../skin-osrs.css"><link rel="stylesheet" href="panel.css"><link rel="stylesheet" href="v17.css"><link rel="stylesheet" href="spaces.css"><link rel="stylesheet" href="glass.css"><link rel="stylesheet" href="look.css"><link rel="stylesheet" href="sidebar.css"><link rel="stylesheet" href="today-grid.css"><link rel="stylesheet" href="today.css"><link rel="stylesheet" href="account.css"><link rel="stylesheet" href="buddy.css"><link rel="stylesheet" href="clan.css"><link rel="stylesheet" href="burrow.css"></head>
 <body>
-<aside>
-  <button class="brand" id="brand" type="button" title="Today"><img src="../assets/tray/tray32.png" alt=""><div><b>Burrow Buddy</b></div></button>
-  <button class="searchbtn" id="nav-search" type="button" aria-label="Search or run a command"><span>Search or run…</span><kbd>Ctrl K</kbd></button>
+<aside class="bu-bar">
+  <button class="brand" id="brand" type="button" title="Today"><img src="../assets/tray/tray32.png" alt=""><span class="bname">Burrow<b>Buddy</b></span></button>
+  <button id="nav-search" type="button" title="Ctrl+K">Search or run</button>
   <!-- data-native: the app draws that page on top of this one -->
-  <nav aria-label="Main">
+  <nav aria-label="Main" data-bu-nav="y">
     <button data-tab="home" class="on"><span class="nlabel">Today</span><span class="ncount hidden" id="nav-count"></span></button>
     <button data-tab="iron"><span class="nlabel" id="nav-iron">Your account</span></button>
     <button data-tab="buddy"><span class="nlabel">Buddy</span><span class="ncount quiet hidden" id="nav-buddy-count" title="Clue scrolls to open"></span></button>
     <button data-tab="clan"><span class="nlabel">Clan</span><span class="ncount sub hidden" id="nav-ccount" title="Clan things to look at"></span></button>
-    <button data-tab="burrow" data-owner data-server><span class="nlabel">The Burrow</span><span class="sdot hidden" id="nav-bdot"></span><span class="ncount hidden" id="nav-bcount"></span></button>
     <button data-tab="recap"><span class="nlabel">Recap</span></button>
     <button data-tab="browser" data-native id="nav-browser"><span class="nlabel">Browser</span></button>
+    <button class="end" data-tab="settings"><span class="nlabel">Settings</span><span class="sdot hidden" id="nav-set-dot" title="Update ready"></span></button>
   </nav>
-  <button class="healthpill hidden" id="nav-health" type="button" data-owner><span class="sdot bad"></span><span id="nav-health-text"></span><small>Fix</small></button>
   <div class="sidefoot">
-    <nav class="navfoot" aria-label="Settings"><button data-tab="settings" title="Settings" aria-label="Settings"><span class="nico"><svg class="fi-ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span><span class="nlabel">Settings</span><span class="sdot bad hidden" id="nav-set-dot" title="Update ready"></span></button></nav>
-    <button class="bell" id="nav-bell" type="button" title="Activity" aria-label="Activity" data-owner><svg class="fi-ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span class="ncount hidden" id="bell-count"></span></button>
-    <button class="navmin" id="nav-min" type="button" title="Hide the sidebar (Ctrl+B)" aria-label="Hide the sidebar"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/><line x1="20" y1="5" x2="20" y2="19"/></svg></button>
+    <b id="foot" data-owner></b><button class="go" type="button" data-checknow data-owner>Check now</button>
+    <button class="icon" id="nav-bell" type="button" title="Activity" aria-label="Activity" data-owner><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span class="ncount hidden" id="bell-count"></span></button>
+    <button class="icon" id="nav-min" type="button" title="Hide the sidebar (Ctrl+B)" aria-label="Hide the sidebar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button>
   </div>
-  <div class="foot" id="foot"></div>
 </aside>
 <script src="sidebar.js"></script>
 <main>
   <section id="tab-home" class="tab on">
-    <header class="pagehead"><div><span class="eyebrow" id="today-date"></span><h1 id="today-hello">Today</h1><span class="muted" id="today-line"></span></div><div class="row"><button class="small hidden" id="pop-open">Open full panel</button><span class="checked muted"></span><button class="ghost small" id="refresh">Check now</button></div></header>
-    <div class="healthbar hidden" id="healthbar"></div>
-    <div id="problems" class="hidden"></div>
-    <section class="card needs" aria-label="Needs you"><div class="needs-head"><h3>Needs you</h3><span class="muted" id="needs-sub">Most urgent first</span></div><div id="needs"><div class="need-empty muted">Checking everything…</div></div></section>
-    
-    <!-- 0.21.1: your account and your buddy share one card on Today; the switch at the top left picks which Space shows -->
-    <div class="sp-pair" id="sp-pair">
-    <section class="card fe" id="q-iron" title="Open your account">
-      <div class="fe-stage" id="fe-stage"><div class="char3d" id="char3d" title="Your account"><div class="aura"></div></div><div class="fe-fallback"><img src="../assets/clan/icons/ironman-helm.png" alt=""></div><div class="fe-custom" id="fe-custom"></div>
-        <div class="fe-swap hidden"><button class="small" id="av-pick" title="Use your own picture, GIF, video or .glb model">Change</button><button class="small hidden" id="av-reset">Use my character</button></div></div>
-      <div class="fe-info" id="q-iron-body"><p class="muted">Loading your account…</p></div>
-    </section>
-    <section class="card nowcard scard" id="nowcard" title="Open Buddy"><div class="sc-band" id="np-band"><div class="sc-stage np-stage" id="np-stage"></div><div class="sc-plate" id="np-plate"></div></div><div class="sc-body bud" id="np-body"><p class="muted" style="padding:12px 18px">Loading…</p></div></section>
-    </div>
-    <!-- 0.12.0: the cards below the Adventurer card can be moved, resized, hidden and added back (Arrange) -->
-    <div class="arrbar"><span class="muted">Your cards</span><span class="hiddenlist" id="hiddenlist"></span><span class="r"><button class="small ghost hidden" id="arr-reset">Back to default</button><button class="small ghost" id="arrange">Arrange</button></span></div>
-    <div class="mods" id="mods">
-      <div class="mod" data-id="discord" data-w="1" data-name="Discord" data-owner><div class="modbar"><span class="grip" title="Drag to move">⋮⋮</span><b>Discord</b><span class="mb-r"><button class="small ghost" data-mup title="Move up">↑</button><button class="small ghost" data-mdn title="Move down">↓</button><button class="small ghost" data-mwide>Width: half</button><button class="small ghost" data-mhide>Hide</button></span></div>
-        <section class="card qcard click" id="q-dc-card" data-owner title="Open the Clan page"><h3><img class="hico px" src="../assets/today/dc-logo.png" alt=""> Discord <small id="q-dc-sub"></small><span class="go">›</span></h3><div id="q-dc"><p class="muted">Connecting…</p></div></section></div>
-      <div class="mod" data-id="jellyfin" data-w="1" data-name="Jellyfin" data-owner><div class="modbar"><span class="grip" title="Drag to move">⋮⋮</span><b>Jellyfin</b><span class="mb-r"><button class="small ghost" data-mup title="Move up">↑</button><button class="small ghost" data-mdn title="Move down">↓</button><button class="small ghost" data-mwide>Width: half</button><button class="small ghost" data-mhide>Hide</button></span></div>
-        <section class="card qcard click" id="q-jf-card" data-owner title="Open The Burrow"><h3><svg class="jfi" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .002C8.826.002-1.398 18.537.16 21.666c1.56 3.129 22.14 3.094 23.682 0C25.384 18.573 15.177 0 12 0zm7.76 18.949c-1.008 2.028-14.493 2.05-15.514 0C3.224 16.9 9.92 4.755 12.003 4.755c2.081 0 8.77 12.166 7.759 14.196zM12 9.198c-1.054 0-4.446 6.15-3.93 7.189.518 1.04 7.348 1.027 7.86 0 .511-1.027-2.874-7.19-3.93-7.19z"/></svg> Jellyfin <small id="q-jf-sub"></small><span class="go">›</span></h3><div id="q-jf"><p class="muted">Checking…</p></div></section></div>
-      <div class="mod" data-id="timers" data-w="2" data-name="Timers, Tasks and Chores"><div class="modbar"><span class="grip" title="Drag to move">⋮⋮</span><b>Timers, Tasks and Chores</b><span class="mb-r"><button class="small ghost" data-mup title="Move up">↑</button><button class="small ghost" data-mdn title="Move down">↓</button><button class="small ghost" data-mwide>Width: full</button><button class="small ghost" data-mhide>Hide</button></span></div>
-        <!-- 0.15.0: one section, three tabs. Drag a tab to reorder; the first one opens by default. -->
-        <section class="card" id="timercard"><h3><img class="hico px" src="../assets/today/t-farm.png" alt="" id="tt-ico"> Timers, Tasks and Chores <small id="tt-sub"></small></h3>
-          <div class="mtabs" id="ttabs" role="tablist"></div>
-          <div data-tpane="timers"><div class="tphead"><small class="muted">Every patch type; herbs and birdhouses sync from RuneLite</small><span class="h3r"><button class="small ghost edit-only" data-addtimer>+ Add your own</button><button class="small ghost" data-edit="timercard">Manage</button></span></div><div class="timers" id="timers"></div></div>
-          <div data-tpane="tasks" hidden><div class="tasks" id="t-slayer"></div></div>
-          <div data-tpane="chores" hidden id="chorecard"><div class="tphead"><span class="ctabs" role="tablist"><button data-ctab="daily" class="on" role="tab">Daily <span class="prog" id="prog-daily"></span></button><button data-ctab="weekly" role="tab">Weekly <span class="prog" id="prog-weekly"></span></button></span><span class="h3r"><small id="ch-reset">resets 6 PM Central</small><button class="small ghost" data-edit="dailycard" id="ch-edit">Edit</button></span></div>
-            <div data-cpane="daily" id="dailycard"><div id="daily"></div><div class="edit-only addrow"><button class="small ghost" data-addchore="daily">+ Add chore</button></div></div>
-            <div data-cpane="weekly" id="weeklycard" hidden><div id="weekly-iron"></div><div class="edit-only addrow"><button class="small ghost" data-addchore="weekly">+ Add weekly</button></div></div></div></section></div>
-      <div class="mod" data-id="char" data-w="1" data-name="Your buddy" hidden><div class="modbar"><span class="grip" title="Drag to move">⋮⋮</span><b>Your buddy</b><span class="mb-r"><button class="small ghost" data-mup title="Move up">↑</button><button class="small ghost" data-mdn title="Move down">↓</button><button class="small ghost" data-mwide>Width: half</button><button class="small ghost" data-mhide>Hide</button></span></div>
-        <section class="card" id="charcard"><h3><img class="hico px" src="../assets/clan/icons/hiscores.png" alt="" id="cc-ico"> Your buddy <small>levels from your Discord status</small><span class="go" data-tab-go="buddy" title="Open Buddy">›</span></h3><div id="cc-body"><p class="muted">Loading…</p></div></section></div>
+    <!-- the top line: the greeting, what needs you (gone when nothing does), what you put off, and the page's own buttons -->
+    <header class="td-top">
+      <h1><b id="today-hello">Today</b><span id="today-date"></span></h1><p id="today-line" role="status">Checking everything…</p>
+      <div class="bu-acts"><button type="button" class="bu-btn2 hidden" id="pop-open">Open full panel</button><span class="checked"></span><button type="button" class="bu-btn3" id="refresh">Check now</button><button type="button" class="bu-btn3" data-tg="add">Add a panel</button><button type="button" class="bu-btn2" id="arrange" data-tg="start">Arrange</button></div>
+      <div class="bu-rows td-rows" id="needs" hidden></div>
+      <button type="button" class="bu-head" id="snoozed" aria-expanded="false" hidden></button>
+      <div class="bu-body"><div><div class="bu-rows td-rows" id="asleep"></div></div></div>
+    </header>
+    <p class="tg-note" id="tg-note" role="status" hidden><span></span><button type="button" class="bu-btn3" data-tg="told">Got it</button></p>
+    <!-- while arranging, this bar stands in for everything above it -->
+    <div class="tg-bar" id="tg-bar" hidden><h2>Arrange panels</h2><p id="tg-say" role="status"></p><span><button type="button" class="bu-btn3" data-tg="add">Add a panel</button><button type="button" class="bu-btn2" data-tg="undo">Undo</button><button type="button" class="bu-btn2" data-tg="usual">Usual layout</button><button type="button" class="bu-btn" data-tg="done">Done</button></span></div>
+    <!-- every panel has a place on a grid (today-grid.js). Pinned ones are added by v17.js -->
+    <div class="tgrid" id="mods">
+      <!-- your account and your buddy share one panel (spacepair.js); #td-ig and #td-bd hold their Spaces (spaces.js) -->
+      <div class="mod" data-id="space" data-name="Space"><div id="sp-pair">
+        <div class="td-head td-tabs"><nav class="bu-tabs bu-in" id="sp-who" data-bu-nav aria-label="Which Space"><button type="button" class="bu-tab" data-spw="ig" aria-current="true">Your account</button><button type="button" class="bu-tab" data-spw="bd" aria-current="false">Buddy</button></nav>
+          <button type="button" class="bu-btn3" id="sp-edit" aria-expanded="false" title="Floors, skies, decorations and pets" hidden>Edit Space</button><select class="bu-field hidden" data-acctsw aria-label="Account"></select></div>
+        <section class="td-page" id="q-iron" title="Open your account">
+          <div class="td-band"><div class="td-scene" id="td-ig"><div class="fe-stage" id="fe-stage"><div class="char3d" id="char3d" title="Drag to turn"><div class="aura"></div></div><div class="fe-fallback"><img src="../assets/clan/icons/ironman-helm.png" alt=""></div><div class="fe-custom" id="fe-custom"></div>
+            <div class="fe-swap hidden"><button id="av-pick" title="Use your own picture, GIF, video or .glb model">Change</button><button class="hidden" id="av-reset">Use my character</button></div></div></div>
+            <div class="td-plate td-game" id="q-iron-plate"></div></div>
+          <div class="td-trio td-game" id="q-iron-body"></div>
+        </section>
+        <section class="td-page" id="nowcard" title="Open Buddy">
+          <div class="td-band"><div class="td-scene" id="td-bd"><div class="np-stage" id="np-stage"></div></div><div class="td-plate td-game" id="np-plate"></div></div>
+          <div class="td-trio td-game" id="np-body"></div>
+        </section></div>
+      </div>
+      <div class="mod" data-id="discord" data-name="Discord" data-owner>
+        <section class="td-go" id="q-dc-card" data-owner title="Open the Clan page"><div class="td-head"><h2><img class="px" src="../assets/today/dc-logo.png" alt=""><button type="button" class="td-link" id="q-dc-open">Discord</button></h2><span class="bu-state" data-s="off" id="q-dc-off" hidden>Offline</span></div><div id="q-dc"><p class="bu-quiet">Connecting…</p></div></section></div>
+      <div class="mod" data-id="timers" data-name="Timers, tasks and chores">
+        <!-- one section, three tabs. Drag a tab to reorder; the first one opens by default. -->
+        <section id="timercard"><div class="td-head"><h2>Timers, tasks and chores</h2><button type="button" class="bu-btn3" id="tt-edit" aria-pressed="false">Manage</button></div>
+          <nav class="bu-tabs bu-in td-tabs" id="ttabs" data-bu-nav aria-label="Timers, tasks and chores"></nav>
+          <div data-tpane="timers" id="timers"></div>
+          <div data-tpane="tasks" id="t-slayer" hidden></div>
+          <div data-tpane="chores" id="chores" hidden></div></section></div>
+      <div class="mod" data-id="buddy" data-name="Your buddy">
+        <section id="charcard"><div class="td-head"><h2><img class="px" src="../assets/clan/icons/hiscores.png" alt="" id="cc-ico"><button type="button" class="td-link" data-tab-go="buddy" title="Open Buddy. Levels come from your Discord status">Your buddy</button></h2><span class="bu-state" data-s="off" id="cc-now"></span></div><div id="cc-body"><p class="bu-quiet">Loading…</p></div></section></div>
     </div>
     <div hidden><span id="iron-sub"></span><div id="iron"></div></div>
       </section>
 
-  <section id="tab-burrow" class="tab">
-    <header class="pagehead"><div><h1>The Burrow</h1><span class="muted" id="b-sum">Checking…</span></div><div class="row"><span class="checked muted"></span><button class="ghost small" data-checknow>Check now</button></div></header>
-    <div class="addr" id="b-addr">
-      <span class="a"><i>Friends watch</i><code id="b-url"></code><button class="small ghost" id="b-copy-url">Copy</button><button class="small ghost" id="b-open-url">Open</button></span>
-      <span class="a"><i>Requests</i><code id="b-req"></code><button class="small ghost" id="b-copy-req">Copy</button><button class="small ghost" id="b-open-req">Open</button></span>
-      <span class="sp"></span>
-      <span class="a hidden" id="b-lan"><i>At home use</i><code></code><button class="small ghost" data-copy="">Copy</button></span>
-    </div>
-    <div class="subnav" id="burrow-nav">
-      <button data-sub="jf" class="on">Jellyfin</button>
-      <button data-sub="health">Health <span class="sdot bad hidden" id="b-health-dot"></span></button>
-      <button data-sub="live">Live TV and Stream</button>
-      <button data-sub="care">Upkeep</button>
-      <button data-sub="doc">Reference</button>
-    </div>
+  <section id="tab-clan" class="tab"><h1 class="hush">Clan</h1>
+    <div class="bu-pagebar" id="cl-bar">
+      <nav class="bu-tabs" id="clan-nav" data-bu-nav aria-label="Clan"><button type="button" class="bu-tab" data-csub="overview" aria-current="true">Overview</button><button type="button" class="bu-tab" data-csub="ranks" aria-current="false">Ranks</button><button type="button" class="bu-tab" data-csub="events" aria-current="false">Events</button><button type="button" class="bu-tab" data-csub="members" aria-current="false">Members</button><button type="button" class="bu-tab" data-csub="intake" data-owner aria-current="false">Intake <b id="ci-count" hidden></b></button><button type="button" class="bu-tab" data-csub="server" data-owner aria-current="false">Server</button></nav>
+      <div class="bu-end"><button type="button" class="bu-btn3" data-checknow>Check now</button><span class="bu-quiet checked"></span></div></div>
+    <div class="cl-band"><div id="c-hero"><div id="c-hero-imgs"></div><div id="c-hero-swap" data-owner></div></div><div class="td-plate td-game" id="cl-plate"></div></div>
 
-    <div class="sub on" id="sub-jf">
-      <div class="kpis" id="b-kpis"></div>
-      <div class="cards2">
-        <div class="card"><h3>Watching right now <span class="live hidden" id="b-live">LIVE</span></h3><div id="nowplaying"></div></div>
-        <div class="card"><h3>Requests waiting for you <small>from Jellyseerr</small></h3><div id="pending"></div></div>
-      </div>
-      <div class="card"><h3>New on The Burrow <small>newest first</small></h3><div class="nstrip" id="b-strip"><p class="muted">Checking…</p></div></div>
-      <div class="card"><h3>Wishlist <small>from server stuff.txt · green means it's already on The Burrow</small></h3><div id="wishlist" class="chips"></div></div>
-      <div class="card"><h3>Friends <small>add someone in a minute</small></h3>      <div class="cards2">
-        <div class="card"><h3>Add a friend in 5 steps</h3><ol class="steps" id="friend-steps"></ol>
-          <div class="row"><input id="nf-user" placeholder="Username"><input id="nf-pass" placeholder="Starter password"></div>
-          <button id="nf-go">Create account</button>
-          <div id="nf-out"></div>
-        </div>
-        <div class="card"><h3>What to tell your friend</h3><ul class="steps" id="friend-help"></ul>
-          <div class="note">💡 Ask them to change their password after their first login: profile icon → Profile → Password.</div>
-        </div>
-      </div>
-    </div>
-    </div>
-
-    <div class="sub" id="sub-health">
-      <div class="hbanner" id="b-banner"><div><b>Checking…</b></div></div>
-      <div id="b-issues"></div>
-      <div class="card hidden" id="b-stuck"></div>
-      <h2 class="section">Every service <small class="muted" id="b-svc-sum"></small></h2>
-      <div class="grid compact" id="lights"></div>
-      <div class="card" data-owner><details><summary><b>System and internet</b> <span class="muted" id="sys-sum"></span></summary><div id="sysinfo"></div><div id="netinfo"><p class="muted">Checking…</p></div></details></div>
-      <details class="card fold"><summary><b>Friends' problems, answered</b> <span class="muted">pick what you're seeing</span></summary><div id="fix-list"></div></details>
-    </div>
-
-    <div class="sub" id="sub-live">
-      <div class="card"><h3>📺 24/7 Throwbacks</h3><p id="live-about"></p><div class="chips" id="live-networks"></div>
-        <div class="row"><button class="small" data-path="D:\Media\Streams">Open the recordings folder</button><button class="small ghost" data-restart="ersatztv">Fix the channel</button></div></div>
-      <div class="cards2">
-        <div class="card"><h3>Add a recording</h3><ol class="steps" id="live-add"></ol><div class="note" id="live-new"></div></div>
-        <div class="card"><h3>Stream it into Discord after a reboot</h3><ol class="steps" id="live-discord"></ol>
-          <div class="row"><button class="small ghost" data-restart="vlcstream">Restart the VLC stream</button></div></div>
-      </div>
-    
-      <h2 class="section">Going live <small class="muted">pre-flight before you stream</small></h2>
-      <div class="row" style="margin-top:0;justify-content:flex-end"><button class="ghost small" id="pf-refresh">Re-check</button></div>
-      
-      <div class="cards2">
-        <div class="card"><h3>Pre-flight</h3><div id="preflight"></div></div>
-        <div class="card"><h3>Twitch</h3><div id="twitch"></div></div>
-      </div>
-    
-    </div>
-
-    <div class="sub" id="sub-care">
-      <div class="warnbox" id="remote-warn" style="margin:0 0 12px"></div>
-      <div class="card"><h3>📝 Not set up yet</h3><div id="b-todo"></div></div>
-      <div class="cards2">
-        <div class="card"><h3>Every week <small>about 2 minutes</small></h3><div id="weekly"></div></div>
-        <div class="card"><h3>Every month <small id="month"></small></h3><div id="monthly"></div></div>
-      </div>
-      <div class="cards2">
-        <div class="card"><h3>Changing the theme safely</h3><ol class="steps" id="theme-steps"></ol></div>
-        <div class="card"><h3>Helper scripts</h3><p class="muted">These live in D:\Apps. Each button runs one.</p><div id="scripts"></div>
-          <div class="warnbox">⚠️ Never run the old Fix-ErsatzTV-Data.cmd. It puts back outdated settings and has been retired.</div></div>
+    <div class="csub on td-game" id="csub-overview">
+      <div id="c-needs" data-owner></div>
+      <div class="ir-cols">
+        <div><section><div class="ir-h td-game"><h3><img class="px" src="../assets/clan/icons/clan-hub.png" alt="">Invite link for new people</h3></div>
+            <p class="cl-line"><b id="c-invite"></b><button type="button" class="bu-btn3" id="c-copy-invite">Copy invite</button><button type="button" class="bu-btn3" id="c-copy-recruit">Copy recruit post</button></p></section>
+          <section data-owner><div class="ir-h td-game"><h3><img class="px" src="../assets/clan/icons/chat.png" alt="">Discord right now</h3></div><div id="dcinfo"></div></section>
+          <section id="cl-ready"></section></div>
+        <div><section><div class="ir-h td-game"><h3><img class="px" src="../assets/clan/icons/compass.png" alt="">The basics</h3><button type="button" class="bu-btn3" data-cedit="basics" data-owner aria-label="Edit: The basics">Edit</button></div><div id="c-facts"></div><div class="bu-acts" id="c-links"></div></section></div>
+        <div><section><div class="ir-h td-game"><h3><img class="px" src="../assets/fe/beaver.png" alt="">Buddy board</h3><small>time seen playing, last 7 days</small></div><div id="c-board"><p>Reading the board…</p></div></section>
+          <section><div class="ir-h td-game"><h3><img class="px" src="../assets/clan/icons/member.png" alt="">What new people see</h3><button type="button" class="bu-btn3" data-cedit="newpeople" data-owner aria-label="Edit: What new people see">Edit</button></div><p id="c-onboard"></p><p class="cl-quote" id="c-greeting"></p></section></div>
       </div>
     </div>
 
-    
-    <div class="sub" id="sub-doc">
-      <p class="muted" id="b-docline" style="margin-top:0">Your movie server, explained simply</p>
-      <details class="card fold"><summary><b>How The Burrow works</b> <span class="muted">requests, apps, folders</span></summary>
-      <div class="card"><h3>How a request reaches a friend's screen <small>fully automatic</small></h3><div class="flow" id="flow"></div></div>
-      <div class="cards2">
-        <div class="card"><h3>The apps, in plain English</h3><div id="apps"></div></div>
-        <div class="card"><h3>Good to know</h3><div id="facts"></div>
-          <h3 style="margin-top:14px">Folders</h3><div id="folders"></div></div>
-      </div>
-      <div class="card" id="automations-card" hidden><h3>What runs by itself <small>from your Master Reference</small></h3><div id="automations"></div></div>
-    </details>
-      <div class="card"><div class="row" style="margin-top:0"><input id="doc-search" placeholder="Search the Master Reference (e.g. port, VPN, backup)"><button class="small ghost" id="doc-refresh">Re-read</button><button class="small ghost" id="doc-open">Open in Word</button></div><div class="muted" id="doc-meta"></div></div>
-      <div id="doc-body"><p class="muted">Reading your Master Reference…</p></div>
-    </div>
-  </section>
-
-  <section id="tab-clan" class="tab">
-    <header class="pagehead"><div><h1>Clan</h1><span class="muted">Life is good here.</span></div><div class="row"><span class="checked muted"></span><button class="ghost small" data-checknow>Check now</button></div></header>
-    <div class="bnrbox chero" id="c-hero"><div class="imgs" id="c-hero-imgs"></div><div class="swap" data-owner id="c-hero-swap"></div></div>
-    <div class="subnav" id="clan-nav">
-      <button data-csub="overview" class="on">Overview</button>
-      <button data-csub="ranks">Ranks</button>
-      <button data-csub="events">Events</button>
-      <button data-csub="members">Members</button>
-      <button data-csub="intake" data-owner>Intake <span class="ncount hidden" id="ci-count"></span></button>
-      <button data-csub="server" data-owner>Server</button>
-    </div>
-
-    <div class="csub on" id="csub-overview">
-      <div class="hero2 card">
-        <img class="ic20" src="../assets/clan/icons/clan-hub.png" alt="">
-        <div><div class="label" style="margin:0">Invite link for new people</div><div class="big" id="c-invite"></div></div><span class="sp"></span>
-        <button class="small" id="c-copy-invite">Copy invite</button><button class="small ghost" id="c-copy-recruit">Copy recruit post</button>
-      </div>
-      <section class="card needs" data-owner id="c-needs-card"><div class="needs-head"><h3>Needs you</h3><span class="muted" id="c-needs-sub"></span></div><div id="c-needs"></div></section>
-      <div class="tiles" id="c-tiles"></div>
-      <div class="cards2">
-        <div class="card" data-owner><h3><img class="hico" src="../assets/clan/icons/chat.png" alt=""> Discord right now</h3><div id="dcinfo"></div></div>
-        <div class="card"><h3><img class="hico" src="../assets/clan/icons/compass.png" alt=""> The basics</h3><div id="c-facts"></div><div class="row" id="c-links"></div></div>
-      </div>
-      <section class="card" id="c-board-card"><div class="ch"><img class="hico px" src="../assets/fe/beaver.png" alt=""><h3>Buddy board</h3><small>time each member's RuneLite status showed them playing, last 7 days</small></div><div id="c-board"><p class="muted">Loading…</p></div></section>
-      <div class="strip"></div>
-      <div class="card"><h3><img class="hico" src="../assets/clan/icons/member.png" alt=""> What new people see</h3><p id="c-onboard"></p>
-        <div class="quote" id="c-greeting"></div></div>
-    </div>
-
-    <div class="csub" id="csub-ranks">
-      <div class="card hidden" id="c-discord" data-owner><h3>💬 Discord needs updating <small>Ranking System post, #get-roles</small></h3>
-        <div id="cd-summary"></div>
-        <div class="row"><button class="small hidden" id="cd-preview">Preview</button><button class="small" id="cd-send">Review &amp; post</button><button class="small ghost" id="cd-discard">Forget these</button></div>
-        <div class="muted" id="cd-hint"></div><div id="cd-out"></div></div>
-      <div class="card"><h3>Gem ranks <small>lowest to highest</small></h3><div class="gems" id="c-ranks"></div></div>
-      <div class="cards2">
-        <div class="card"><h3><img class="hico" src="../assets/clan/icons/diary.png" alt=""> How promotions work</h3><ol class="steps" id="c-promo"></ol>
-          <button class="small ghost" data-csubgo="members">See who's eligible →</button></div>
-        <div class="card"><h3><img class="hico" src="../assets/clan/icons/clog.png" alt=""> Specialty ranks</h3><div id="c-specialty"></div></div>
-      </div>
-      <div class="cards2">
-        <div class="card"><h3>Chain of command</h3><div id="c-chain"></div></div>
-        <div class="card"><h3>Roles people pick for themselves <small>#get-roles</small></h3><div id="c-self"></div></div>
+    <div class="csub td-game" id="csub-ranks">
+      <section class="cl-top" id="c-discord" data-owner hidden><div class="ir-h td-game"><h3><img class="px" src="../assets/clan/icons/flag.png" alt="">Discord needs updating</h3><small>the Ranking System post in #get-roles</small></div>
+        <p id="cd-summary"></p><div class="bu-acts"><button type="button" class="bu-btn" id="cd-send">Review and post</button><button type="button" class="bu-btn2" id="cd-preview">Preview</button><button type="button" class="bu-btn3" id="cd-discard">Forget these</button></div><p id="cd-hint"></p><div id="cd-out" role="status"></div></section>
+      <div class="ir-cols cl-53" data-two>
+        <div><section><div class="ir-h td-game"><h3><img class="px" src="../assets/clan/ranks/jade.png" alt="">Gem ranks</h3><small>lowest to highest</small><button type="button" class="bu-btn3" data-cedit="ranks" data-owner aria-label="Edit: Gem ranks">Edit</button></div><div class="ir-wide" id="c-ranks"></div></section></div>
+        <div><section><div class="ir-h td-game"><h3><img class="px" src="../assets/clan/icons/diary.png" alt="">How promotions work</h3><button type="button" class="bu-btn3" data-cedit="promotions" data-owner aria-label="Edit: How promotions work">Edit</button></div><div id="c-promo"></div><div class="bu-acts"><button type="button" class="bu-btn2" data-csubgo="members">See who's eligible</button></div></section>
+          <section><div class="ir-h td-game"><h3><img class="px" src="../assets/clan/icons/clog.png" alt="">Specialty ranks</h3><button type="button" class="bu-btn3" data-cedit="specialty" data-owner aria-label="Edit: Specialty ranks">Edit</button></div><div id="c-specialty"></div></section>
+          <section><div class="ir-h td-game"><h3><img class="px" src="../assets/clan/ranks/administrator.png" alt="">Chain of command</h3><button type="button" class="bu-btn3" data-cedit="chain" data-owner aria-label="Edit: Chain of command">Edit</button></div><div id="c-chain"></div></section>
+          <section><div class="ir-h td-game"><h3><img class="px" src="../assets/clan/icons/member.png" alt="">Roles people pick for themselves</h3><small>#get-roles</small></div><div id="c-self"></div></section></div>
       </div>
     </div>
 
-    <div class="csub" id="csub-events">
-
-      <div class="card" data-owner id="cmp-card"><h3><img class="hico" src="../assets/clan/icons/poll.png" alt=""> Post to the clan <small>write it, preview it, then confirm. Nothing posts before that.</small></h3>
-        <div class="types" id="cmp-types"></div>
-        <div class="cmp"><div class="fm" id="cmp-form"></div><div><div class="label" style="margin-top:0">Preview <span class="muted" style="text-transform:none;letter-spacing:0">how it looks in Discord</span></div><div class="dc" id="cmp-prev"></div>
-          <div class="sendbar"><span class="muted" id="cmp-note"></span><span class="sp"></span><button id="cmp-post">Post…</button></div>
-          <div class="confirm" id="cmp-confirm" hidden></div></div></div></div>
-      <div class="card" data-owner><h3><img class="hico" src="../assets/clan/icons/compass.png" alt=""> Burrow Buddy suggests for next week <small>avoids recent repeats</small></h3><div id="c-picks"></div></div>
-      <div class="card" data-owner id="wk-card"><h3><img class="hico" src="../assets/clan/icons/event.png" alt=""> Run next week <small>competitions, announcements, events and Notion in one go</small></h3>
-        <div id="wk-what"></div>
-        <div class="row"><label class="muted">Starts <input type="datetime-local" id="wk-start"></label><label class="muted">Ends <input type="datetime-local" id="wk-end"></label><label class="muted">BOTW # <input id="wk-bn" type="number" min="1" style="width:70px"></label><label class="muted">SOTW # <input id="wk-sn" type="number" min="1" style="width:70px"></label></div>
-        <div id="wk-body"></div><button id="wk-go">Review &amp; go</button><div id="wk-out"></div></div>
-      <div class="card"><h3><img class="hico" src="../assets/clan/icons/hiscores.png" alt=""> This week's standings <small>live from Wise Old Man</small></h3><div id="competitions"></div></div>
-      <div class="card" data-owner><h3><img class="hico" src="../assets/clan/icons/diary.png" alt=""> Posted lately <small>what Burrow Buddy sent for you</small></h3><div id="cmp-log"><p class="muted">Nothing yet.</p></div></div>
-      <details class="card fold"><summary><b>More tools</b> <span class="muted">banners, step-by-step, Discohook, clan bingo</span></summary>
-      <div data-owner><h3>BOTW and SOTW banners</h3>
-        <div class="row"><b style="min-width:60px">BOTW</b><button class="small" data-banner="pick|botw">Choose picture</button><button class="small ghost" data-banner="copy|botw">Copy for Discord</button><button class="small ghost" data-banner="open|botw">Show file</button><button class="small ghost" data-banner="reset|botw">Use the original</button></div>
-        <div class="row"><b style="min-width:60px">SOTW</b><button class="small" data-banner="pick|sotw">Choose picture</button><button class="small ghost" data-banner="copy|sotw">Copy for Discord</button><button class="small ghost" data-banner="open|sotw">Show file</button><button class="small ghost" data-banner="reset|sotw">Use the original</button></div>
-        <div class="muted" id="bn-note"></div></div>
-      <div class="cards2" data-owner>
-        <div class="card"><h3><img class="hico" src="../assets/clan/icons/event.png" alt=""> Running next week, step by step</h3><ol class="steps" id="c-event-steps"></ol>
-          <div class="note">👑 Crown command: <code id="c-crown"></code></div></div>
-        <div class="card"><h3>Need an idea? <small>click one to fill the form</small></h3>
-          <div class="muted" style="margin-bottom:4px">Bosses</div><div class="picks" id="c-bosses"></div>
-          <div class="muted" style="margin:10px 0 4px">Skills</div><div class="picks" id="c-skills"></div></div>
+    <div class="csub td-game" id="csub-events">
+      <section class="cl-top cl-first"><div class="ir-h td-game"><h3><img class="px" src="../assets/clan/icons/hiscores.png" alt="">This week's standings</h3><small>live from Wise Old Man</small><button type="button" class="bu-btn3" id="cl-bingo" aria-expanded="false" aria-controls="cl-bingo-box">Clan bingo board</button></div><div id="competitions"></div>
+        <div id="cl-bingo-box" hidden><div class="ir-h td-game"><h3><img class="px" src="../assets/clan/icons/minigame.png" alt="">Clan bingo board</h3><small>shuffle until you like it, then save it</small></div>
+          <div class="cl-row"><select class="bu-field" id="bingo-mix" aria-label="What is on the board"><option value="mix">Mix of everything</option><option value="pvm">PVM heavy</option><option value="skill">Skilling heavy</option><option value="iron">Ironman friendly</option><option value="clog">From the collection log</option></select><button type="button" class="bu-btn2" id="bingo-new">Shuffle</button><button type="button" class="bu-btn2" id="bingo-save">Save picture and copy it</button><button type="button" class="bu-btn3" id="bingo-text">Copy as text</button></div>
+          <p id="bingo-out" role="status"></p>
+          <div id="bingo-card" data-bu-object><div class="bingo-title"><img src="../assets/clan/icons/clan-hub.png" alt=""> Your Clan Bingo <span id="bingo-date"></span></div><div class="bingo" id="bingo"></div></div></div></section>
+      <div class="ir-cols" data-two data-owner>
+        <div><section id="cmp-card"><div class="ir-h td-game"><h3><img class="px" src="../assets/clan/icons/poll.png" alt="">Post to the clan</h3><small>write it, preview it, then confirm</small></div>
+            <nav class="bu-tabs bu-in" id="cmp-types" data-bu-nav aria-label="Kind of post"></nav><div id="cmp-form"></div></section>
+          <section id="cmp-see"><div class="ir-h td-game"><h3><img class="px" src="../assets/clan/icons/chat.png" alt="">Preview</h3><small>how it looks in Discord</small></div><div id="cmp-prev"></div></section>
+          <section><div class="ir-h td-game"><h3><img class="px" src="../assets/clan/icons/diary.png" alt="">Posted lately</h3></div><div id="cmp-log"></div></section></div>
+        <div><section><div class="ir-h td-game"><h3><img class="px" src="../assets/clan/icons/compass.png" alt="">Burrow Buddy suggests for next week</h3><small>avoids recent repeats</small></div><div id="c-picks"></div></section>
+          <section id="wk-card"><div class="ir-h td-game"><h3><img class="px" src="../assets/clan/icons/event.png" alt="">Run next week</h3><small>competitions, announcements, events and Notion in one go</small></div>
+            <div id="wk-what"></div>
+            <div class="cl-two"><label class="cl-f">Starts<input class="bu-field" type="datetime-local" id="wk-start"></label><label class="cl-f">Ends<input class="bu-field" type="datetime-local" id="wk-end"></label><label class="cl-f">BOTW number<input class="bu-field" id="wk-bn" type="number" min="1"></label><label class="cl-f">SOTW number<input class="bu-field" id="wk-sn" type="number" min="1"></label></div>
+            <div id="wk-body"></div><p class="cl-line"><button type="button" class="bu-btn2" id="wk-go">Review and go</button><span>Nothing goes to Discord until you confirm.</span></p><div id="wk-out" role="status"></div></section>
+          <div class="bu-fold"><button type="button" class="bu-head" aria-expanded="false" id="cl-more">More tools <small>banners, step by step, Discohook</small></button><div class="bu-body"><div><div class="cl-in"><div class="ir-h td-game"><h3>BOTW and SOTW banners</h3></div><div class="cl-row"><b>BOTW</b><button type="button" class="bu-btn2" data-banner="pick|botw">Choose picture</button><button type="button" class="bu-btn3" data-banner="copy|botw">Copy for Discord</button><button type="button" class="bu-btn3" data-banner="open|botw">Show file</button><button type="button" class="bu-btn3" data-banner="reset|botw">Use the original</button></div><div class="cl-row"><b>SOTW</b><button type="button" class="bu-btn2" data-banner="pick|sotw">Choose picture</button><button type="button" class="bu-btn3" data-banner="copy|sotw">Copy for Discord</button><button type="button" class="bu-btn3" data-banner="open|sotw">Show file</button><button type="button" class="bu-btn3" data-banner="reset|sotw">Use the original</button></div><p id="bn-note" role="status"></p><div class="ir-h td-game"><h3><img class="px" src="../assets/clan/icons/event.png" alt="">Running next week, step by step</h3></div><ol id="c-event-steps"></ol><p>Crown command: <code id="c-crown"></code></p><div class="ir-h td-game"><h3><img class="px" src="../assets/clan/icons/compass.png" alt="">Need an idea?</h3><small>press one to fill the form</small></div><h4>Bosses</h4><div class="cl-ideas" id="c-bosses"></div><h4>Skills</h4><div class="cl-ideas" id="c-skills"></div><div class="ir-h td-game"><h3><img class="px" src="../assets/clan/icons/poll.png" alt="">Make the announcement</h3><small>a Discohook post</small></div><div class="cl-two"><label class="cl-f">Kind<select class="bu-field" id="d-kind"><option>BOTW</option><option>SOTW</option></select></label><label class="cl-f">Number<input class="bu-field" id="d-n" type="number" min="1"></label><label class="cl-f">Boss or skill<input class="bu-field" id="d-target" placeholder="Such as Vorkath"></label><label class="cl-f">Wise Old Man competition ID<input class="bu-field" id="d-comp"></label><label class="cl-f">Starts<input class="bu-field" id="d-start" placeholder="Such as Sun 6 Dec"></label><label class="cl-f">Ends<input class="bu-field" id="d-end" placeholder="Such as Sun 13 Dec"></label><label class="cl-f cl-all">Banner address, if you have one<input class="bu-field" id="d-banner"></label></div><div class="bu-acts"><button type="button" class="bu-btn2" id="d-go">Make Discohook JSON</button><button type="button" class="bu-btn3" id="d-copy">Copy</button><button type="button" class="bu-btn3" id="d-open">Open Discohook</button><button type="button" class="bu-btn3" data-url="https://wiseoldman.net/groups">Competitions on Wise Old Man</button></div><pre id="d-out" class="cl-code" tabindex="0" aria-label="The Discohook JSON"></pre></div></div></div></div></div>
       </div>
-      <div class="card" data-owner><h3><img class="hico" src="../assets/clan/icons/poll.png" alt=""> Make the announcement</h3>
-        <div class="row">
-          <select id="d-kind"><option>BOTW</option><option>SOTW</option></select>
-          <input id="d-n" type="number" min="1" placeholder="#" style="width:70px">
-          <input id="d-target" placeholder="Boss or skill (e.g. Vorkath)">
-          <input id="d-comp" placeholder="WOM competition ID">
-        </div>
-        <div class="row"><input id="d-start" placeholder="Start (e.g. Sun 6 Dec)"><input id="d-end" placeholder="End (e.g. Sun 13 Dec)"><input id="d-banner" placeholder="Banner image URL (optional)"></div>
-        <button id="d-go">Make Discohook JSON</button> <button class="ghost" id="d-copy">Copy</button> <button class="ghost" id="d-open">Open Discohook</button> <button class="ghost" data-url="https://wiseoldman.net/groups">WOM competitions</button>
-        <pre id="d-out" class="code"></pre>
-      </div>
-      <h2 class="section">Clan bingo</h2>
-      <div class="card"><h3><img class="hico" src="../assets/clan/icons/minigame.png" alt=""> Clan bingo board <small>shuffle until you like it, then save it</small></h3>
-        <div class="row"><select id="bingo-mix"><option value="mix">Mix of everything</option><option value="pvm">PVM heavy</option><option value="skill">Skilling heavy</option><option value="iron">Ironman friendly</option><option value="clog">From the collection log</option></select>
-          <button class="small" id="bingo-new">🎲 Shuffle</button><button class="small ghost" id="bingo-save">Save picture + copy</button><button class="small ghost" id="bingo-text">Copy as text</button></div>
-        <div id="bingo-out" class="muted"></div>
-      </div>
-      <div id="bingo-card"><div class="bingo-title"><img src="../assets/clan/icons/clan-hub.png" alt=""> Your Clan Bingo <span id="bingo-date"></span></div><div class="bingo" id="bingo"></div></div>
-      </details>
-        </div>
-
-    <div class="csub" id="csub-members">
-      <div class="cards2">
-        <div class="card"><h3><img class="hico" src="../assets/clan/ranks/jade.png" alt=""> Promotions <small>months are a minimum; activity decides</small></h3><div id="members"></div></div>
-        <div class="card"><h3><img class="hico" src="../assets/clan/fun/loot-purple.webp" alt=""> Clan milestones</h3><ul class="feed" id="achievements"></ul></div>
-      </div>
-      <div class="card"><h3><img class="hico" src="../assets/clan/fun/party.gif" alt=""> Coming up <small>join anniversaries from Wise Old Man, plus birthdays you add</small></h3><div id="c-upcoming"></div>
-        <details data-owner><summary>Add birthdays</summary>
-          <div class="row"><input id="bd-name" placeholder="Name"><input id="bd-date" placeholder="MM-DD (e.g. 03-14)" style="max-width:170px"><button class="small" id="bd-add">Add</button></div>
-          <div id="bd-list"></div></details></div>
-      <div class="note" data-owner>💡 Promote in game (Clan settings → Members) and in Discord (right-click → Roles). Burrow Buddy nudges you on the first Saturday of the month.</div>
     </div>
 
-    
+    <div class="csub td-game" id="csub-members">
+      <div class="ir-cols cl-53" data-two>
+        <div><section><div class="ir-h td-game"><h3><img class="px" src="../assets/clan/ranks/jade.png" alt="">Promotions</h3><small>months are a minimum; activity decides</small><input class="bu-field" type="search" id="cl-find" placeholder="Find a member" aria-label="Find a member"></div><div class="ir-wide" id="members"></div></section></div>
+        <div><section><div class="ir-h td-game"><h3><img class="px" src="../assets/clan/icons/hiscores.png" alt="">Clan milestones</h3></div><div id="achievements"></div></section>
+          <section><div class="ir-h td-game"><h3><img class="px" src="../assets/today/gl-anniv.png" alt="">Coming up</h3><small>join anniversaries and birthdays</small></div><div id="c-upcoming"></div>
+            <div data-owner><div class="ir-form"><input class="bu-field" id="bd-name" placeholder="Name" aria-label="Whose birthday" maxlength="60"><input class="bu-field" id="bd-date" placeholder="MM-DD" aria-label="Birthday, month and day" maxlength="5"><button type="button" class="bu-btn2" id="bd-add">Add</button></div><p id="bd-said" role="status"></p>
+              <div class="bu-fold"><button type="button" class="bu-head" aria-expanded="false" id="bd-saved">Birthdays you added</button><div class="bu-body"><div><div class="cl-in"><div id="bd-list"></div></div></div></div></div>
+              <p>Promote in game (Clan settings, Members) and in Discord (right-click, Roles). Burrow Buddy nudges you on the first Saturday of the month.</p></div></section></div>
+      </div>
+    </div>
 
     <div class="csub" id="csub-intake" data-owner>
-      <div class="ktiles" id="ci-kpis"></div>
-      <div class="ci-grid"><div>
-        <section class="card needs ci-head"><div class="needs-head"><h3><img class="hico" src="../assets/clan/icons/poll.png" alt=""> Needs you</h3><span class="muted" id="ci-sub"></span></div></section>
-        <div id="ci-queue"></div>
-        <section class="card"><h3><img class="hico" src="../assets/clan/icons/clog.png" alt=""> Saved on their own <small id="ci-saved-sub"></small></h3><table class="ci-at" id="ci-saved"></table><div class="row" style="margin-top:8px"><span class="muted" style="font-size:12px" id="ci-more"></span></div></section>
-      </div><div>
-        <section class="card ci-rules"><h3><img class="hico" src="../assets/clan/icons/diary.png" alt=""> Rules</h3>
-          <label class="check" style="margin-top:0"><input type="checkbox" id="ci-on"> Read clan drops for me</label>
-          <div class="thr"><span class="muted">Save on its own when it's at least</span><b class="gf" id="ci-thr-v"></b></div>
-          <input type="range" min="50" max="100" step="5" id="ci-thr">
-          <div class="muted" style="font-size:12px" id="ci-thr-hint"></div>
-          <label class="rl">Read from</label><div id="ci-chans"></div>
-          <label class="check"><input type="checkbox" id="ci-pics"> Pictures in those channels (read on this PC)</label>
-          <label class="rl">Send saved records to</label>
-          <label class="check"><input type="checkbox" id="ci-notion"> Notion clan hub (Drops table)</label><div id="ci-notion-st" class="muted" style="font-size:12px"></div>
-          <label class="check"><input type="checkbox" disabled> Discord <small>never on its own</small></label>
-          <label class="rl">Learned from your fixes</label><div id="ci-alias"></div>
-        </section>
-        <section class="card"><h3><img class="hico" src="../assets/clan/icons/chat.png" alt=""> Paste a drop log</h3>
-          <textarea id="ci-paste" class="ci-ta" maxlength="20000" placeholder="Paste a Loot Tracker list, a message, or a few lines. Put a clan member's name on the first line if it's theirs."></textarea>
-          <div class="row" style="margin-top:8px"><span class="muted" style="font-size:12px" id="ci-paste-out"></span><span class="sp" style="flex:1"></span><button class="small" id="ci-paste-go">Read it</button></div>
-        </section>
-      </div></div>
+      <div class="ir-six cl-four td-game" id="ci-kpis"></div>
+      <div class="ir-cols" data-two>
+        <div><section><div class="ir-h td-game"><h3><img class="px" src="../assets/clan/icons/poll.png" alt="">Needs you</h3></div><p id="ci-sub"></p><div id="ci-queue"></div></section>
+          <section><div class="ir-h td-game"><h3><img class="px" src="../assets/clan/icons/clog.png" alt="">Saved on their own</h3><small><span id="ci-saved-sub"></span></small></div><div class="ir-wide" id="ci-saved"></div><p id="ci-more"></p></section>
+          <section><div class="ir-h td-game"><h3><img class="px" src="../assets/clan/icons/chat.png" alt="">Paste a drop log</h3></div><textarea class="bu-field" id="ci-paste" rows="4" maxlength="20000" aria-label="Drop log" placeholder="Paste a Loot Tracker list, a message, or a few lines. Put a clan member's name on the first line if it's theirs."></textarea><p class="cl-line"><button type="button" class="bu-btn2" id="ci-paste-go">Read it</button><span id="ci-paste-out" role="status"></span></p></section></div>
+        <div><section class="cl-rules"><div class="ir-h td-game"><h3><img class="px" src="../assets/clan/icons/diary.png" alt="">Rules</h3></div>
+            <label class="bu-opt"><span>Read clan drops for me</span><input type="checkbox" role="switch" class="bu-switch" id="ci-on"></label>
+            <label class="bu-opt"><span>Save on its own when it's at least<small id="ci-thr-hint"></small></span><span class="cl-thr"><input type="range" min="50" max="100" step="5" id="ci-thr"><b id="ci-thr-v"></b></span></label>
+            <div class="bu-opt"><span>Read from</span><div id="ci-chans" role="group" aria-label="Read from"></div></div>
+            <label class="bu-opt"><span>Pictures in those channels<small>Read on this PC</small></span><input type="checkbox" role="switch" class="bu-switch" id="ci-pics"></label>
+            <label class="bu-opt"><span>Send saved records to the Notion clan hub<small>The Drops table</small></span><input type="checkbox" role="switch" class="bu-switch" id="ci-notion"></label>
+            <div id="ci-notion-st"></div><p>Nothing goes to Discord on its own, ever.</p></section>
+          <section><div class="ir-h td-game"><h3><img class="px" src="../assets/clan/icons/compass.png" alt="">Learned from your fixes</h3></div><div id="ci-alias"></div></section></div>
+      </div>
     </div>
 
-    <div class="csub" id="csub-server">
-      <div class="row" data-owner style="justify-content:flex-end;margin-top:0"><button class="small" id="ml-open">📝 Log it</button></div>
-      <div class="card hidden" id="c-rulesmove" data-owner><h3>💬 Let Burrow Buddy edit the rules post <small>one time</small></h3>
-        <p class="why" style="margin-top:0">You posted the rules yourself, and Discord only lets the sender edit a message. Burrow Buddy can repost them once, exactly as they are (text, code blocks and pictures), through a webhook in #rules-and-access. After that, rule edits here update Discord in place.</p>
-        <ol class="steps" id="rm-steps"><li>Server Settings → Integrations → Webhooks → New Webhook. Name it (burrow butler is fine), set the channel to <b>#rules-and-access</b>, Copy Webhook URL.</li>
-          <li>Paste it in <a class="lnk" data-tab-go="settings">Settings</a> as "#rules-and-access webhook URL".</li><li>Check the posts below, then press Repost.</li></ol>
-        <div class="row"><button class="small ghost" id="rm-scan">Check the current posts</button><button class="small" id="rm-go" disabled>Repost them through the webhook</button></div>
-        <div class="muted" id="rm-hint"></div><div id="rm-out"></div></div>
-      <div class="card hidden" id="c-rulesdiscord" data-owner><h3>💬 Discord rules need updating <small>#rules-and-access</small></h3>
-        <div id="rd-summary"></div>
-        <div class="row"><button class="small hidden" id="rd-preview">Preview</button><button class="small" id="rd-send">Review &amp; post</button><button class="small ghost" id="rd-discard">Forget these</button></div>
-        <div id="rd-out"></div></div>
-<details class="card fold" open><summary><b>Rules and what to do</b> <span class="muted">the rules, and help when something happens</span></summary>
-      <div class="cards2">
-        <div class="card"><h3><img class="hico" src="../assets/clan/icons/flag.png" alt=""> The rules <small>#rules-and-access</small></h3><ol class="steps" id="c-rules"></ol><div class="muted" id="c-rulesstate" data-owner></div></div>
-        <div class="card"><h3><img class="hico" src="../assets/clan/icons/slayer-master.png" alt=""> Something happened?</h3><p class="muted" style="margin-top:0">Pick what you're seeing.</p><div id="c-modhelp"></div></div>
+    <div class="csub" id="csub-server" data-owner>
+      <section class="cl-top" id="c-rulesmove" hidden><div class="ir-h td-game"><h3><img class="px" src="../assets/clan/icons/flag.png" alt="">Let Burrow Buddy edit the rules post</h3><small>one time</small></div>
+        <div id="rm-how"><p>You posted the rules yourself, and Discord only lets the sender edit a message. Burrow Buddy can repost them once, exactly as they are (text, code blocks and pictures), through a webhook in #rules-and-access. After that, rule edits here update Discord in place.</p>
+          <ol><li>Server Settings, Integrations, Webhooks, New Webhook. Name it (burrow butler is fine), set the channel to <b>#rules-and-access</b>, Copy Webhook URL.</li><li>Paste it in <button type="button" class="bu-btn3" data-tab-go="settings">Settings</button> as "#rules-and-access webhook URL".</li><li>Check the posts below, then press Repost.</li></ol>
+          <div class="bu-acts"><button type="button" class="bu-btn2" id="rm-scan">Check the current posts</button><button type="button" class="bu-btn2" id="rm-go" aria-disabled="true">Repost them through the webhook</button></div><p id="rm-hint"></p></div><div id="rm-out" role="status"></div></section>
+      <section class="cl-top" id="c-rulesdiscord" hidden><div class="ir-h td-game"><h3><img class="px" src="../assets/clan/icons/flag.png" alt="">Discord rules need updating</h3><small>#rules-and-access</small></div>
+        <p id="rd-summary"></p><div class="bu-acts"><button type="button" class="bu-btn" id="rd-send">Review and post</button><button type="button" class="bu-btn2" id="rd-preview">Preview</button><button type="button" class="bu-btn3" id="rd-discard">Forget these</button></div><div id="rd-out" role="status"></div></section>
+      <div class="ir-cols" data-two>
+        <div><section><div class="ir-h td-game"><h3><img class="px" src="../assets/clan/icons/diary.png" alt="">The rules</h3><small>#rules-and-access</small><button type="button" class="bu-btn3" data-cedit="rules" data-owner aria-label="Edit: The rules">Edit</button></div><ol id="c-rules"></ol><div id="c-rulesstate"></div></section>
+          <section><div class="ir-h td-game"><h3><img class="px" src="../assets/clan/icons/slayer-master.png" alt="">Something happened?</h3><small>pick what you're seeing</small><button type="button" class="bu-btn3" id="ml-open">Log it</button></div><div id="c-modhelp"></div></section>
+          <section><div class="ir-h td-game"><h3><img class="px" src="../assets/clan/icons/chat.png" alt="">Channel map</h3></div><div id="c-channels"></div></section></div>
+        <div><section><div class="ir-h td-game"><h3><img class="px" src="../assets/clan/icons/robot.png" alt="">Auto-moderation</h3><small>Carl-bot</small><button type="button" class="bu-btn3" data-url="https://carl.gg/dashboard/000000000000000001/automod">Open Carl-bot automod</button></div><p id="c-automod-how"></p><div class="bu-fold"><button type="button" class="bu-head" aria-expanded="false" id="cl-first">Do these first <small>one time</small></button><div class="bu-body"><div><div class="cl-in"><ol id="c-automod-first"></ol></div></div></div></div><div class="ir-wide cl-am" id="c-automod"></div></section>
+          <section><div class="ir-h td-game"><h3><img class="px" src="../assets/clan/icons/poll.png" alt="">Server to-dos</h3><small><span id="cl-todofrom"></span></small><button type="button" class="bu-btn3" id="c-hubrefresh">Refresh</button></div><p id="c-hubline"></p><div id="c-todo"></div><h4>Quick wins, minutes each</h4><div id="c-quick"></div><h4>Already done</h4><div id="c-done"></div></section>
+          <section><div class="ir-h td-game"><h3><img class="px" src="../assets/clan/icons/robot.png" alt="">The bots</h3><small>who does what</small></div><div id="c-bots"></div></section></div>
       </div>
-
-      </details><details class="card fold"><summary><b>Auto-moderation</b> <span class="muted">Carl-bot</span></summary>
-      <div class="card"><h3><img class="hico" src="../assets/clan/icons/robot.png" alt=""> Auto-moderation <small>Carl-bot</small></h3>
-        <p class="why" id="c-automod-how"></p>
-        <details><summary>Do these first (one time)</summary><ol class="steps" id="c-automod-first"></ol></details>
-        <table class="am" id="c-automod"></table>
-        <div class="row"><button class="small" data-url="https://carl.gg/dashboard/000000000000000001/automod">Open Carl-bot automod</button></div>
-      </div>
-      </details>
-<details class="card fold"><summary><b>Bots and server setup</b> <span class="muted">who does what, and the to-do list</span></summary>
-      <div class="cards2">
-        <div class="card"><h3>The bots <small>who does what</small></h3><div id="c-bots"></div></div>
-        <div class="card"><h3>Server to-dos <small>from your Discord Hub</small> <button class="small ghost" id="c-hubrefresh" data-owner>Refresh</button></h3><div class="muted" id="c-hubline" style="margin-bottom:6px"></div><div id="c-todo"></div>
-          <h3 style="margin-top:14px">Quick wins <small>minutes each</small></h3><div id="c-quick"></div>
-          <h3 style="margin-top:14px">Already done 🎉</h3><div class="chips" id="c-done"></div></div>
-      </div>
-      </details>
-<details class="card fold"><summary><b>Channel map</b> <span class="muted">every channel and what it is for</span></summary>
-      <div class="card"><h3><img class="hico" src="../assets/clan/icons/compass.png" alt=""> Channel map</h3><div id="c-channels"></div></div>
-      </details>
-      <div class="fun" id="c-fun"></div>
-        </div>
-
-    
+      <div id="c-fun"></div>
+    </div>
   </section>
 
-  <div id="drawer" class="drawer-wrap hidden"><div class="drawer" role="dialog" aria-label="Activity" tabindex="-1">
-    <div class="drawer-head"><h2>Activity</h2><button class="ghost small" id="dr-recap">Weekly recap</button><button class="iconbtn" id="dr-close" aria-label="Close">✕</button></div>
-    <div class="chips" id="dr-filter"><span class="chip click on" data-ff="all">Everything</span><span class="chip click" data-ff="warn">Problems</span><span class="chip click" data-ff="cheer">Good news</span></div>
-    <div id="feed"></div></div></div>
-  <div id="cedit" class="modal hidden"><div class="card"><h3 id="ce-title"></h3><div class="muted" id="ce-note"></div>
-    <div id="ce-body" class="form"></div>
-    <div class="row"><button id="ce-save">Save</button><button class="ghost" id="ce-cancel">Close</button></div><div id="ce-out"></div></div></div>
+  <dialog id="drawer" class="bu-pop" aria-label="Activity">
+    <div class="bu-sec"><h2>Activity<span class="bu-end"><button type="button" class="bu-btn3" id="dr-recap">Weekly recap</button><button type="button" class="bu-btn3" id="dr-close">Close</button></span></h2></div>
+    <div class="bu-tabs bu-in" id="dr-filter" role="group" aria-label="Show"><button type="button" class="bu-tab" data-ff="all" aria-current="true">Everything</button><button type="button" class="bu-tab" data-ff="warn">Problems</button><button type="button" class="bu-tab" data-ff="cheer">Good news</button></div>
+    <div id="feed"></div></dialog>
+  <dialog id="cedit" class="bu-pop" aria-labelledby="ce-title"><h2 class="bu-title" id="ce-title"></h2><p class="bu-quiet" id="ce-note"></p>
+    <div class="sheet-body" id="ce-body"></div><div id="ce-out" role="status"></div>
+    <div class="bu-acts"><button type="button" class="bu-btn3" id="ce-cancel">Close</button><button type="button" class="bu-btn" id="ce-save">Save</button></div></dialog>
 
 
-  <section id="tab-recap" class="tab">
-    <header class="pagehead"><div><span class="eyebrow">Burrow Buddy · the week in review</span><h1>Recap</h1><span class="muted">Your weekly recap</span></div><div class="row"><button class="ghost small hidden" id="ad-copy" data-owner>Copy summary</button><button class="ghost small hidden" id="ad-csv" data-owner>Export CSV</button><button class="ghost" id="recap-now">Build it now</button></div></header>
-    <div id="adoption" data-owner></div>
+  <section id="tab-recap" class="tab"><!-- drawn by adoption.js -->
+    <h1 class="bu-say" id="rc-say">No recap has been built yet.</h1>
+    <div class="bw-line"><p class="bu-quiet"><span id="rc-when"></span> It builds itself every Sunday at 6 PM.</p><div class="bu-acts"><button type="button" class="bu-btn2" id="recap-now">Build it now</button><button type="button" class="bu-btn3" id="ad-copy" data-owner hidden>Copy summary</button><button type="button" class="bu-btn3" id="ad-csv" data-owner hidden>Export CSV</button></div></div>
     <div id="recap"></div>
+    <section class="bu-sec" id="adoption" data-owner></section>
   </section>
 
   <section id="tab-care" class="tab hidden"><!-- 0.13.0: the old care and wardrobe page is gone; kept hidden so old code still finds its elements -->
-    <header class="pagehead"><div><span class="eyebrow">Burrow Buddy · care and wardrobe</span><h1>Burrow Buddy</h1><span class="muted">Wardrobe, snacks and head pats</span></div></header>
+    <header class="pagehead"><div><span class="eyebrow">Burrow Buddy · care and wardrobe</span><h1>Burrow Buddy</h1><span>Wardrobe, snacks and head pats</span></div></header>
     <div class="cards2">
       <div class="card"><h3>Wardrobe</h3>
         <label>Hat</label><div id="hats" class="chips pick"></div>
@@ -361,294 +191,300 @@
         <label class="check"><input type="checkbox" id="seasonal"> Seasonal hats when no hat is chosen (Santa in December!)</label>
       </div>
       <div class="card"><h3>Care</h3>
-        <div class="row"><button id="do-feed">🍓 Feed a berry</button><button id="pet">✋ Pet</button><button class="ghost" id="cheer">💬 Pep talk</button></div>
-        <div id="care"></div><div class="muted" id="project-saves" style="margin-top:6px"></div>
+        <div class="row"><button id="do-feed">🍓 Feed a berry</button><button id="pet">✋ Pet</button><button id="cheer">💬 Pep talk</button></div>
+        <div id="care"></div><div id="project-saves" style="margin-top:6px"></div>
       </div>
     </div>
     <div class="card"><h3>Milestone hats <small>earn these</small></h3><div id="locked"></div></div>
   </section>
 
-  <section id="tab-iron" class="tab">
-    <header class="pagehead"><div><span class="eyebrow" id="ir-eyebrow"><img class="hico px" id="ir-eyebrow-ico" src="../assets/clan/icons/ironman-helm.png" alt="" style="width:9px;height:13px;vertical-align:-2px;margin-right:6px"><span id="ir-type-name">Your account</span></span><h1 id="ir-name">Your account</h1><span class="muted" id="ir-sub">From the hiscores, Wise Old Man, WikiSync and RuneLite</span></div>
-      <div class="row" style="margin:0"><select class="acctsw hidden" data-acctsw aria-label="Account"></select><button class="small ghost" id="ir-update" title="Ask Wise Old Man to re-read your hiscores">Update WOM</button><button class="small ghost" id="ir-refresh">Check now</button></div></header>
-    <div class="subnav" id="iron-nav">
-      <button data-isub="overview" class="on">Overview</button>
-      <button data-isub="skills">Skills</button>
-      <button data-isub="bosses">Bosses</button>
-      <button data-isub="clog">Clog</button>
-      <button data-isub="progress">Progress</button>
-      <button class="small ghost more" data-tab-go="buddy" title="Your buddy's own levels, gear and log">Your buddy ›</button>
-    </div>
-    <!-- 0.16.0: the In app side moved to its own page (Buddy); kept empty so older code finds it -->
-    <div class="isub-app hidden" id="isub-app"></div>
+  <!-- Your account: drawn by fe.js, looks in account.css. Any account: everything it shows comes from data.account -->
+  <section id="tab-iron" class="tab"><h1 class="hush">Your account</h1>
+    <div class="bu-pagebar" id="ir-bar">
+      <nav class="bu-tabs" id="iron-nav" data-bu-nav aria-label="Your account"><button type="button" class="bu-tab" data-isub="overview" aria-current="true">Overview</button><button type="button" class="bu-tab" data-isub="skills" aria-current="false">Skills</button><button type="button" class="bu-tab" data-isub="bosses" aria-current="false">Bosses</button><button type="button" class="bu-tab" data-isub="clog" aria-current="false">Clog</button><button type="button" class="bu-tab" data-isub="progress" aria-current="false">Progress</button></nav>
+      <div class="bu-end"><select class="bu-field hidden" data-acctsw aria-label="Account"></select>
+        <button type="button" class="bu-btn3" id="ir-sync" title="Quests, diaries and combat tasks come from WikiSync. Press to read them again."><img class="px" src="../assets/clan/icons/compass.png" alt="">WikiSync <span></span></button>
+        <button type="button" class="bu-btn2" id="ir-update" title="Press after a session, so your gains count"><img class="px" src="../assets/clan/icons/wom.png" alt="">Update Wise Old Man <span></span></button>
+        <button type="button" class="bu-btn3" id="ir-refresh" title="Read the hiscores, Wise Old Man and WikiSync now">Check now</button><button type="button" class="bu-btn3" data-irlink="wom">Wise Old Man</button><button type="button" class="bu-btn3" data-irlink="hiscores">Hiscores</button><button type="button" class="bu-btn3" data-irlink="temple">TempleOSRS</button></div></div>
+    <p id="ir-bad" role="status"></p>
+    <div id="ir-none"></div>
 
-    <div class="isub on" id="isub-overview">
-      <section class="card fe2 scard" id="fe2"><div class="sc-band" id="fe2-band"><div class="sc-stage" id="fe2-slot"></div><div class="sc-plate" id="fe2-plate"></div></div><div class="sc-body acct" id="fe2-info"><p class="muted" style="padding:12px 18px">Loading your account…</p></div></section>
-      <div class="cards2">
-        <section class="card" id="goalcard"><div class="ch"><img class="hico px" src="../assets/clan/icons/hiscores.png" alt=""><h3>Your goals</h3><small>he cheers when one is done</small><div class="r"><button class="small ghost edbtn" data-for="goalcard">Edit</button></div></div>
-          <div id="ir-goals"></div>
-          <div class="addgoal edit-only"><div class="label">Add a goal</div><div class="two" id="ir-addgoal"></div><p class="muted small" id="ir-goal-note"></p></div>
-          <div class="eta" id="goaleta"></div></section>
-        <section class="card"><div class="ch"><img class="hico px" src="../assets/clan/icons/event.png" alt=""><h3>This week</h3><small>since the Wednesday reset · from Wise Old Man</small></div>
-          <div id="fe-week"></div><div class="label">Where the XP went</div><div id="fe-wkskills"></div></section>
+    <div class="isub on td-game" id="isub-overview">
+      <div class="td-band"><div class="td-scene" id="fe2-band"></div><div class="td-plate" id="fe2-plate"></div></div>
+      <div class="ir-six" id="fe2-info"></div>
+      <div class="ir-cols">
+        <div><section id="fe-max"></section>
+          <section id="goalcard"><div class="ir-h"><h3><img class="px" src="../assets/clan/icons/hiscores.png" alt="">Your goals</h3><button type="button" class="bu-btn3" id="ir-gedit" aria-pressed="false" aria-label="Edit your goals">Edit</button></div><div id="ir-goals"></div>
+            <div id="ir-gadd" hidden><h3>Add a goal</h3><div class="ir-form" id="ir-addgoal"></div><p id="ir-goal-note" role="status"></p></div></section>
+          <section id="ir-slayer" class="hidden"></section>
+          <section><div class="ir-h"><h3><img class="px" src="../assets/clan/icons/event.png" alt="">This week</h3></div><div id="fe-week"></div></section></div>
+        <div><section><h3>Closest 99s</h3><div id="fe-closest"></div></section><section><div class="ir-h"><h3>Lowest skills</h3><small>he is judging (lovingly)</small></div><div id="fe-lowest"></div></section></div>
+        <div><section><h3>Top bosses</h3><div id="fe-topbosses"></div></section><section><div class="ir-h"><h3>Recent moments</h3></div><p id="ir-session"></p><div id="ir-moments"></div></section></div>
       </div>
-      <div class="cards2">
-        <section class="card"><div class="ch"><h3>Closest 99s</h3><small>click one to see it on Skills</small></div><div id="fe-closest"></div></section>
-        <section class="card"><div class="ch"><h3>Lowest skills</h3><small>he is judging (lovingly)</small></div><div id="fe-lowest"></div>
-          <div class="ch" style="margin-top:14px"><h3>Top bosses</h3></div><div id="fe-topbosses"></div></section>
+    </div>
+
+    <div class="isub td-game" id="isub-skills">
+      <div class="ir-top"><nav class="bu-tabs bu-in" id="skview" data-bu-nav aria-label="Show skills as"><button type="button" class="bu-tab" data-v="grid" aria-current="true">Grid</button><button type="button" class="bu-tab" data-v="table" aria-current="false">Table</button></nav><div class="ir-line" id="fe-skhead"></div>
+        <select class="bu-field" id="sksort" aria-label="Sort skills"><option value="game">Game order</option><option value="level">Lowest level first</option><option value="to99">Closest to 99</option><option value="xp">Most XP</option><option value="rank">Best rank</option></select></div>
+      <div class="ir-sk"><div id="skmain"></div><section id="skdet" aria-label="The skill you picked"></section></div>
+    </div>
+
+    <div class="isub td-game" id="isub-bosses">
+      <div class="ir-top"><nav class="bu-tabs bu-in" id="bochips" data-bu-nav aria-label="Kind of boss"><button type="button" class="bu-tab" data-bf="All" aria-current="true">All</button><button type="button" class="bu-tab" data-bf="Raids" aria-current="false">Raids</button><button type="button" class="bu-tab" data-bf="Slayer" aria-current="false">Slayer</button><button type="button" class="bu-tab" data-bf="Skilling" aria-current="false">Skilling</button><button type="button" class="bu-tab" data-bf="Wilderness" aria-current="false">Wilderness</button><button type="button" class="bu-tab" data-bf="Other" aria-current="false">Other</button><button type="button" class="bu-tab" data-bf="Pets I have" aria-current="false">Pets I have</button></nav>
+        <div class="ir-find"><select class="bu-field" id="bosort" aria-label="Sort bosses"><option value="kc">Most kills</option><option value="az">A to Z</option><option value="rank">Best rank</option><option value="ehb">Most EHB</option></select><input class="bu-field" id="bosearch" type="search" placeholder="Search bosses" aria-label="Search bosses"></div></div>
+      <div class="ir-line" id="bostat"></div>
+      <div class="ir-two" id="bogrid"></div>
+      <p>The hiscores only list a boss once you have 5 kills. Pets come from your collection log.</p>
+      <section><div class="ir-h"><h3><img class="px" src="../assets/fe/clueScrollMaster.png" alt="">Clue scrolls</h3><small id="clue-sub"></small></div><div class="ir-six" id="clues"></div></section>
+    </div>
+
+    <div class="isub td-game" id="isub-clog">
+      <div class="ir-top"><h3>Collection Log</h3><nav class="bu-tabs bu-in" id="irl-tabs" data-bu-nav aria-label="Collection log"></nav><div id="irl-got"></div></div>
+      <div class="ir-log"><div id="irl-list" data-rove role="group" aria-label="Pages of the log"></div><div id="irl-page" tabindex="-1"></div></div>
+      <p id="clhead"></p>
+      <div class="ir-cols">
+        <div><section><div class="ir-h"><h3><img class="px" src="../assets/fe/collectionLog.png" alt="">By category</h3><small id="tp-sub"></small></div><div id="tp-clog"></div><div class="bu-acts"><button type="button" class="bu-btn3" id="tp-refresh">Refresh</button><button type="button" class="bu-btn3" data-irlink="clog">Full log on TempleOSRS</button></div></section></div>
+        <div><section><div class="ir-h"><h3><img class="px" src="../assets/fe/beaver.png" alt="">Pets</h3><small id="pets-sub"></small></div><div id="pets"></div></section><section id="fe-pet"></section></div>
+        <div><section id="huntcard"><div class="ir-h"><h3><img class="px" src="../assets/clan/icons/clog.png" alt="">Hunting for</h3><small>up to 12 items</small><button type="button" class="bu-btn3" id="ir-hedit" aria-pressed="false" aria-label="Edit what you are hunting for">Edit</button></div><div id="hunt"></div>
+          <div class="ir-form"><input class="bu-field" id="huntadd" placeholder="Item name, such as Abyssal whip" aria-label="Item to hunt for" maxlength="60"><button type="button" class="bu-btn2" id="huntgo">Add</button></div></section></div>
       </div>
-      <section class="card hidden" id="ir-slayer"></section>
-      <div class="card" id="ir-moments-card"><h3>Recent moments <small>from your RuneLite screenshots and TempleOSRS</small></h3><div id="ir-session" class="muted"></div><div id="ir-moments" class="moments"><p class="muted">Nothing yet. Go get a level!</p></div></div>
     </div>
 
-    <div class="isub" id="isub-skills">
-      <section class="card"><div class="skhead" id="fe-skhead"></div></section>
-      <div class="skwrap"><div id="skmain"></div><aside class="skdet card" id="skdet"></aside></div>
-    </div>
-
-    <div class="isub" id="isub-bosses">
-      <section class="card"><div class="bohead"><div class="bostat" id="bostat"></div>
-        <div class="boctl"><input id="bosearch" placeholder="Search bosses"><select id="bosort"><option value="kc">Most kc</option><option value="az">A to Z</option><option value="rank">Best rank</option><option value="ehb">Most EHB</option></select></div></div>
-        <div class="chips" id="bochips"></div></section>
-      <div class="bogrid" id="bogrid"></div>
-      <p class="muted small" style="margin-top:10px">The hiscores only list a boss once you have 5 kills. Pets come from your collection log.</p>
-      <section class="card"><div class="ch"><img class="hico px" src="../assets/fe/clueScrollMaster.png" alt=""><h3>Clue scrolls</h3><small id="clue-sub">caskets opened, from the hiscores</small></div><div class="clues" id="clues"></div></section>
-    </div>
-
-    <div class="isub" id="isub-clog">
-      <section class="card"><div class="clhead" id="clhead"></div></section>
-      <div class="cards2">
-        <section class="card"><div class="ch"><img class="hico px" src="../assets/fe/beaver.png" alt=""><h3>Pets</h3><small id="pets-sub"></small></div>
-          <div id="fe-pet"></div><div class="label">Your pets</div><div class="pets" id="pets"></div></section>
-        <section class="card" id="huntcard"><div class="ch"><img class="hico px" src="../assets/clan/icons/clog.png" alt=""><h3>Hunting for</h3><small>he does the purple dance when you get one</small><div class="r"><button class="small ghost edbtn" data-for="huntcard">Edit</button></div></div>
-          <div id="hunt"></div>
-          <div class="edit-only addgoal"><div class="label">Add an item</div><div class="two"><input id="huntadd" placeholder="Item name, e.g. Abyssal whip" style="flex:1" maxlength="60"><button class="small" id="huntgo">Add</button></div><div class="muted small">Up to 12. Or press + Hunt on any missing item below.</div></div></section>
+    <div class="isub td-game" id="isub-progress">
+      <div class="ir-cols" data-two>
+        <div><section><div class="ir-h"><h3><img class="px" src="../assets/clan/icons/wom.png" alt="">Gains</h3><nav class="bu-tabs bu-in" id="gseg" data-bu-nav aria-label="Gains for"><button type="button" class="bu-tab" data-g="day" aria-current="false">Today</button><button type="button" class="bu-tab" data-g="week" aria-current="true">This week</button><button type="button" class="bu-tab" data-g="month" aria-current="false">This month</button></nav><span data-irpin="gains"></span></div><div id="gains"></div></section>
+          <section><div class="ir-h"><h3><img class="px" src="../assets/fe/questPointCape.png" alt="">Quests</h3><small id="q-sub"></small><span data-irpin="quests"></span></div><div id="fe-quests"></div></section></div>
+        <div><section><div class="ir-h"><h3><img class="px" src="../assets/fe/achievementDiaryCape.png" alt="">Achievement diaries</h3><small id="d-sub"></small><span data-irpin="diaries"></span></div><div id="fe-diary"></div></section>
+          <section><div class="ir-h"><h3><img class="px" src="../assets/fe/combatAchievementsIcon.png" alt="">Combat achievements</h3><span data-irpin="ca"></span></div><div id="fe-ca"></div></section></div>
       </div>
-      <section class="card"><div class="ch"><h3>By category</h3><small id="tp-sub"></small><div class="r"><button class="small ghost" id="tp-refresh">Refresh</button></div></div><div id="tp-clog"><p class="muted">Loading…</p></div></section>
-    </div>
-
-    <div class="isub" id="isub-progress">
-      <section class="card"><div class="ch"><img class="hico px" src="../assets/clan/icons/wom.png" alt=""><h3>Gains</h3><small>from Wise Old Man</small><div class="r"><div class="seg" id="gseg"><button data-g="day">Today</button><button data-g="week" class="on">This week</button><button data-g="month">This month</button></div></div></div>
-        <div id="gains"></div><p class="muted small" style="margin:10px 0 0">Gains only count after Wise Old Man updates. Press Update WOM after you play.</p></section>
-      <div class="cards2">
-        <section class="card"><div class="ch"><img class="hico px" src="../assets/fe/questPointCape.png" alt=""><h3>Quests</h3><small id="q-sub"></small></div><div id="fe-quests"></div></section>
-        <section class="card"><div class="ch"><img class="hico px" src="../assets/fe/achievementDiaryCape.png" alt=""><h3>Achievement diaries</h3><small id="d-sub"></small></div><div id="fe-diary"></div></section>
-      </div>
-      <section class="card"><div class="ch"><img class="hico px" src="../assets/fe/combatAchievementsIcon.png" alt=""><h3>Combat achievements</h3><small>from WikiSync</small></div><div id="fe-ca"></div></section>
     </div>
   </section>
 
-  <!-- 0.16.0: your buddy's own page. Everything the app tracks itself (levels from time seen playing, gear, outfits,
-       the in-app collection log, pets, caskets), laid out like the game's side panel. Your real account stays on its own page. -->
-  <section id="tab-buddy" class="tab">
-    <header class="pagehead"><div><span class="eyebrow" id="bd-eyebrow">Your buddy · levelled by playing</span><h1 id="bd-name">Buddy</h1><span class="muted" id="bd-sub">Levels, gear and loot from the time Discord shows you playing</span></div>
-      <div class="row" style="margin:0"><span class="mzseg dk" id="dk-pick" title="Who stands on your desktop"><button type="button" data-mz-kind="char">My character</button><button type="button" data-mz-kind="osrs">My real look</button></span></div></header>
-    <div class="subnav gametabs" id="buddy-nav">
-      <button data-bsub="overview" class="on">Overview</button>
-      <button data-bsub="skills">Skills</button>
-      <button data-bsub="gear">Equipment</button>
-      <button data-bsub="outfits">Outfits</button>
-      <button data-bsub="unlocks">Unlocks</button>
-      <button data-bsub="clog">Collection log</button>
-      <button data-bsub="pets">Pets</button>
-      <button data-bsub="loot">Loot</button>
-      <button data-bsub="make">Make</button>
-      <button data-bsub="desktop">Desktop</button>
+  <!-- Your buddy: drawn by buddy.js and character.js, looks in account.css and buddy.css. Anyone's buddy: everything it shows comes from what the app keeps of him -->
+  <section id="tab-buddy" class="tab"><h1 class="hush">Buddy</h1>
+    <div class="bu-pagebar" id="bd-bar">
+      <nav class="bu-tabs" id="buddy-nav" data-bu-nav aria-label="Buddy"><button type="button" class="bu-tab" data-bsub="overview" aria-current="true">Overview</button><button type="button" class="bu-tab" data-bsub="skills" aria-current="false">Skills</button><button type="button" class="bu-tab" data-bsub="gear" aria-current="false">Equipment</button><button type="button" class="bu-tab" data-bsub="outfits" aria-current="false">Outfits</button><button type="button" class="bu-tab" data-bsub="unlocks" aria-current="false">Unlocks</button><button type="button" class="bu-tab" data-bsub="clog" aria-current="false">Collection log</button><button type="button" class="bu-tab" data-bsub="pets" aria-current="false">Pets</button><button type="button" class="bu-tab" data-bsub="loot" aria-current="false">Loot</button><button type="button" class="bu-tab" data-bsub="make" aria-current="false">Make</button><button type="button" class="bu-tab" data-bsub="desktop" aria-current="false">Desktop</button></nav>
+      <div class="bu-end"><span class="bu-quiet">On your desktop</span><nav class="bu-tabs bu-in" id="dk-pick" data-bu-nav aria-label="Who stands on your desktop"><button type="button" class="bu-tab" data-mz-kind="char" aria-current="true" title="The one you made, with gear from your play time">My character</button><button type="button" class="bu-tab" data-mz-kind="osrs" aria-current="false" title="Your own body, in one of your Inventory Setups">My real look</button></nav></div></div>
+    <p id="bd-none" role="status">Loading your buddy…</p>
+
+    <div class="bsub on td-game" id="bsub-overview">
+      <div class="td-band"><div class="td-scene" id="bd-band"><div class="np-stage" id="bd-stage"></div></div><div class="td-plate" id="bd-plate"></div></div>
+      <div class="ir-six" id="bd-six"></div>
+      <div class="ir-cols">
+        <div><section id="bd-last"></section><section><div class="ir-h"><h3>Highest levels</h3></div><div id="bd-top"></div></section></div>
+        <div><section><div class="ir-h"><h3>Latest</h3><small>share any of these as a picture</small></div><div id="bd-latest"></div></section></div>
+        <div><section><div class="ir-h"><h3><img class="px" src="../assets/fe/clueScrollMaster.png" alt="">Clue scrolls</h3><small id="bd-every"></small></div><div class="ir-six bd-two" id="bd-clues"></div><div id="bd-held"></div></section></div>
+      </div>
     </div>
-    <div class="bsub on" id="bsub-overview"><div id="bd-overview"><p class="muted">Loading your buddy…</p></div></div>
-    <div class="bsub" id="bsub-skills"><div id="bd-skills"></div></div>
-    <div class="bsub" id="bsub-gear"><div class="chpane on" data-chp="dress"><section class="card eqc"><div class="ch"><h3>Dress <span data-pr="him">him</span></h3><small><span data-pr="his">his</span> look when you're not playing · double-click a worn item to take it off</small></div>
-          <div class="sr"><input id="eq-q" placeholder="Search your unlocks: rune, cape, axe, boots…" autocomplete="off"></div>
-          <div class="chips" id="eq-chips"></div>
-          <div class="eg"><div class="worn"><div class="wt">Worn Equipment</div><div class="wg" id="eq-worn"></div><div class="wsum" id="eq-sum"></div></div><div class="eqr"><div id="eq-slname" class="eq-sl">Weapon</div><div class="eqlist" id="eq-list"></div></div></div>
-          <div class="muted small auto"><b>Automatic while training:</b> <span data-pr="he">he</span> swaps to <span data-pr="his">his</span> best unlocked gear for the skill Discord says you're training (best hatchet or pickaxe, plus the skill's outfit once you've earned it; fighting = best armour and weapon).</div></section></div>
-          </div>
-    <div class="bsub" id="bsub-unlocks"><div id="bd-unlocks"></div></div>
-    <div class="bsub" id="bsub-outfits"><div class="chpane on" data-chp="outfits"><section class="card outs"><div class="ch"><h3>Outfits and minigame sets</h3><small>earned by time in the place the game gives them out</small></div>
-        <p class="muted small" style="margin:0 0 8px">Each set unlocks after time training its skill in its area, or time at its minigame, read from RuneLite's Discord status (it shows the skill and where you are). Once unlocked, every piece can be worn.</p>
-        <div class="og" id="outfits"></div></section>
-          <section class="card"><div class="ch"><h3>How it works</h3></div><ul class="muted small howl">
-        <li><b>Discord:</b> RuneLite's Discord plugin on, activity status showing in Discord, and you in the server with the app's bot (Presence permission on).</li>
-        <li><b>What counts:</b> minutes where your status says you're training a skill or at a boss. Combat time is split across Attack, Strength, Defence, Ranged and Magic by what you gained this week on Wise Old Man.</li>
-        <li><b>Pace:</b> each skill's 99 takes a tenth of a typical player's hours (Runecraft about 40 h). Early levels fly, the last ones take longest, like the game.</li>
-        <li><b>Gear:</b> unlocks at its level requirement, and your real level has to be there too. Skilling outfits unlock by time in their area instead.</li>
-        <li><b>Clue scrolls:</b> about one every 45 minutes of play. Open them on Buddy › Loot, or click the scroll next to your character on the desktop.</li>
-        <li><b>On the desktop:</b> pick My character at the top of this page, or right-click him on the desktop.</li></ul></section></div></div>
-    <div class="bsub" id="bsub-clog"><div id="bd-clog"></div></div>
-    <div class="bsub" id="bsub-pets"><div id="bd-pets"></div></div>
-    <div class="bsub" id="bsub-loot"><div id="bd-loot"></div></div>
-    <div class="bsub" id="bsub-make"><div class="chpane on" data-chp="make"><section class="card cre"><div class="ch"><h3>Make your character</h3><small>like the game's make-over screen</small></div>
-          <div class="cg"><div class="pv" id="cre-pv"><p class="muted small">Loading the game files…</p></div>
-            <div><div class="seg" id="cre-sex"><button data-s="m">Male</button><button data-s="f">Female</button></div>
-              <div class="cre-f"><div><div class="label">Look</div><div class="fl" id="cre-opts"></div></div>
-              <div><div class="label">Colours</div><div class="fl" id="cre-cols"></div></div></div>
-              <p class="muted small" style="margin:6px 0 0">The game gives most styles no name, so they're listed as Option 1, Option 2 and so on.</p>
-              <div class="row" style="margin-top:10px;gap:8px"><button class="small" id="cre-save">Save character</button><button class="small ghost" id="cre-real" title="Copies your body and colours from the game. Gear isn't copied.">Copy my real look</button><button class="small ghost" id="cre-undo">Undo changes</button></div>
-              <p class="muted small" id="cre-note"></p></div></div></section></div>
-          </div>
-    <div class="bsub" id="bsub-desktop"><div class="card" id="mascotcard"><h3>On your desktop</h3>
-          <p class="muted" style="margin:0 0 10px">Who stands on your desktop, and what he does there. Right-click him there for the same choices. Your character is built from the game files RuneLite keeps on this PC, with your body and the gear from one of your Inventory Setups, and only plays official OSRS animations.</p>
-          <div class="skg" id="mz-pick"></div>
-          <div id="mz-status" class="muted small" style="margin:-4px 0 10px"></div>
-          <div id="mz-opts" class="hidden">
-            <div class="form">
-              <label class="mz-osrs">Outfit</label><div class="row mz-osrs" style="margin:0;gap:8px;flex-wrap:nowrap"><select id="mz-setup"></select><button class="small ghost" id="mz-build">Rebuild</button></div>
-              <label class="mz-char">Your character</label><div class="mz-char"><button class="small ghost" data-chgo="make">Make and dress your character</button> <span class="muted small" id="mz-charnote"></span></div>
-              <label>Rest</label><div><div class="mzchips" id="mz-rest"></div><div class="muted small">Tick several and they take turns. Sleep, Rest, Lounge, Deep Lounge, Relax and Lean Back are the Resting plugin's poses.</div></div>
-              <label>Rest after</label><select id="mz-restafter"><option value="2">2 minutes of quiet</option><option value="5">5 minutes of quiet</option><option value="10">10 minutes of quiet</option></select>
-              <label>Change rest</label><select id="mz-restevery"><option value="each">Each rest</option><option value="10">Every 10 minutes</option><option value="30">Every 30 minutes</option></select>
-              <label>Look</label><div class="mzseg" id="mz-look"><button type="button" data-v="pixel">Pixel</button><button type="button" data-v="smooth">Smooth</button></div>
-              <label>Size</label><div class="mzseg" id="mz-size"><button type="button" data-v="S">S</button><button type="button" data-v="M">M</button><button type="button" data-v="L">L</button></div>
-              <label>Facing</label><input type="range" id="mz-face" min="-90" max="90" step="5">
-              <label>Idle extras</label><select id="mz-every"><option value="1-2">Every 1–2 minutes</option><option value="3-8">Every 3–8 minutes</option><option value="10-20">Every 10–20 minutes</option><option value="off">Off</option></select>
-              <label>Which emotes</label><div class="mzchips" id="mz-extras"></div>
-              <label>Turn slowly</label><label class="check" style="margin:0"><input type="checkbox" id="mz-turn"> Turn the character on the Adventurer card <small class="muted">· off: drag him to turn him</small></label>
-              <label>Cape emotes</label><label class="check" style="margin:0"><input type="checkbox" id="mz-cape"> In a skill cape, he does its emote now and then <small class="muted">· with the Idle extras</small></label>
-              <label>Pets</label><div><label class="check" style="margin:0"><input type="checkbox" id="mz-pets"> Your pets walk past every 10 to 20 minutes <small class="muted" id="mz-petn"></small></label> <button type="button" class="small ghost" id="mz-petnow">Walk past now</button></div>
-              <label>Hang out</label><div><label class="check" style="margin:0;display:inline-flex"><input type="checkbox" id="mz-hang"> One pet stays by his side</label> <select id="mz-follower"></select> <div class="muted small" id="mz-hangnote"></div></div>
-              <label>Random events</label><div><label class="check" style="margin:0"><input type="checkbox" id="mz-events"> A visitor turns up every hour or two <small class="muted">· never while you're playing or streaming</small></label> <button type="button" class="small ghost" id="mz-visit">Send one now</button></div>
-              <label>Light beam</label><div><select id="mz-beam"><option value="big">Only when something big happens</option><option value="white">Always: white</option><option value="purple">Always: purple</option><option value="off">Off</option></select> <span class="muted small" id="mz-beamnote"></span></div>
-            </div>
-            <table class="mzmoods" id="mz-moods"></table>
-          </div></div>
-        </div>
+
+    <div class="bsub td-game" id="bsub-skills"><div class="ir-sk"><div id="bd-skmain"></div><section id="bd-skdet" aria-label="The skill you picked"></section></div></div>
+
+    <div class="bsub td-game" id="bsub-gear">
+      <div class="ir-cols bd-gear">
+        <div><section><div class="ir-h"><h3>Worn equipment</h3></div><div class="bd-worn"><div class="bd-pic" id="eq-pic"></div><div id="eq-worn" data-rove role="group" aria-label="Worn equipment"></div></div>
+          <p>Press a worn item to take it off. While you train, <span data-pr="he">he</span> swaps to <span data-pr="his">his</span> best unlocked gear for that skill by <span data-pr="himself">himself</span>, and to its outfit once <span data-pr="he">he</span> has it.</p></section></div>
+        <div><section><div class="ir-h"><h3><span>Dress <span data-pr="him">him</span></span></h3><small id="eq-n" role="status"></small><button type="button" class="bu-btn3" id="eq-every" hidden>Every slot</button><input class="bu-field" id="eq-q" type="search" placeholder="Search: rune, cape, boots" aria-label="Search your unlocks" autocomplete="off"></div>
+          <nav class="bu-tabs bu-in" id="eq-kinds" data-bu-nav aria-label="Kind of gear"></nav><div class="ir-two" id="eq-list" tabindex="-1" data-rove role="group" aria-label="What fits"></div></section></div>
+      </div>
+    </div>
+
+    <div class="bsub td-game" id="bsub-outfits"><div id="outfits"></div>
+      <section class="bd-sec"><div class="ir-h"><h3>How it works</h3></div><dl class="bd-how">
+        <dt>Discord</dt><dd>RuneLite's Discord plugin on, activity status showing in Discord, and you in the server with the app's bot (Presence permission on).</dd>
+        <dt>What counts</dt><dd>Minutes where your status says you're training a skill or at a boss. Combat time is split across Attack, Strength, Defence, Ranged and Magic by what you gained this week on Wise Old Man.</dd>
+        <dt>Outfits</dt><dd>Each set unlocks after time training its skill in its area, or time at its minigame. Once unlocked, every piece can be worn.</dd>
+        <dt>Pace</dt><dd>Each skill's 99 takes a tenth of a typical player's hours (Runecraft about 40 h). Early levels fly, the last ones take longest, like the game.</dd>
+        <dt>Gear</dt><dd>Unlocks at its level requirement, and your real level has to be there too. Skilling outfits unlock by time in their area instead.</dd>
+        <dt>Clue scrolls</dt><dd>About one every 45 minutes of play. Open them here on Buddy, or press the scroll next to your character on the desktop.</dd>
+        <dt>On the desktop</dt><dd>Pick My character at the top of this page, or right-click <span data-pr="him">him</span> on the desktop.</dd></dl></section>
+    </div>
+
+    <div class="bsub td-game" id="bsub-unlocks">
+      <div class="ir-cols bd-gear"><div><section id="un-keys"></section></div><div><section id="un-capes"></section></div></div>
+      <div class="ir-cols" id="un-hol" tabindex="-1" role="group" aria-label="Holidays"></div>
+      <p class="bd-in">Holiday items are handed out during the holiday, by this PC's date. Missed one? It comes back next year. Unlocked items stay.</p>
+      <section class="bd-sec"><div class="ir-h"><h3><img class="px" src="../assets/clan/icons/tbow.png" alt="">Mega rares</h3><small>the chase list, at real rates</small><button type="button" class="bu-btn3" id="un-all" aria-expanded="false" aria-controls="un-mega"></button></div><div id="un-mega"></div></section>
+      <section class="bd-sec"><div class="ir-h"><h3><img class="px" src="../assets/clan/icons/compass.png" alt="">From your own account</h3><small id="un-src"></small></div><div class="ir-cols" id="un-acc"></div></section>
+    </div>
+
+    <div class="bsub td-game" id="bsub-clog">
+      <p id="bdl-none">The collection log comes from the game files on this PC. Open RuneLite once and log in if it does not come.</p>
+      <div id="bdl"><div class="ir-top"><h3>Collection Log</h3><nav class="bu-tabs bu-in" id="bdl-tabs" data-bu-nav aria-label="Collection log"></nav><div id="bdl-got"></div></div>
+        <div class="ir-log"><div id="bdl-list" data-rove role="group" aria-label="Pages of the log"></div><div id="bdl-page" tabindex="-1"></div></div></div>
+      <section class="bd-sec"><div class="ir-h"><h3><img class="px" src="../assets/clan/skills/smithing.png" alt="">Gear unlocked</h3><small id="bdl-gn"></small></div><div id="bdl-gear"></div></section>
+    </div>
+
+    <div class="bsub td-game" id="bsub-pets"><div class="ir-cols" data-two>
+      <div><section><div class="ir-h"><h3><img class="px" src="../assets/fe/beaver.png" alt="">Pets</h3><small id="bd-petn"></small></div><div id="bd-pets"></div><p>Pets roll at their real drop rates while Discord shows you at a boss or skilling there.</p></section></div>
+      <div><section><div class="ir-h"><h3>On your desktop</h3><small id="bd-walkn"></small><button type="button" class="bu-btn3" id="bd-petnow">Walk one past now</button></div><div id="bd-walk" tabindex="-1" role="group" aria-label="Who hangs out"></div><p>Your real pets, from your collection log, join in too.</p></section></div></div></div>
+
+    <div class="bsub td-game" id="bsub-loot"><div class="ir-cols bd-gear bd-flip">
+      <div><section><div class="ir-h"><h3><img class="px" src="../assets/fe/rewardCasketHard.png" alt="">Caskets</h3><small>latest first</small></div><div id="bd-caskets"></div></section></div>
+      <div><section><div class="ir-h"><h3><img class="px" src="../assets/clan/icons/slayer-master.png" alt="">Time at bosses</h3></div><div id="bd-bosses"></div></section>
+        <section><div class="ir-h"><h3><img class="px" src="../assets/fe/clueScrollMaster.png" alt="">Clue scrolls</h3></div><div id="bd-bag"></div></section>
+        <section><div class="ir-h"><h3><img class="px" src="../assets/clan/icons/event.png" alt="">Clan rewards</h3></div><p>Take part in a BOTW or SOTW and <span data-pr="he">he</span> gets a hard clue when it ends: elite for the top 3, master for the winner.</p></section></div></div></div>
+
+    <div class="bsub td-game" id="bsub-make"><div class="ir-cols">
+      <div><div class="bd-pic" id="cre-pv"></div><p id="cre-bad" role="status">Loading the game files…</p></div>
+      <div><section><div class="ir-h"><h3>Look</h3><small>like the game's make-over screen</small></div><div class="bd-form"><div class="bu-opt"><span>Body</span><nav class="bu-tabs bu-in" id="cre-sex" data-bu-nav aria-label="Body"><button type="button" class="bu-tab" data-s="m" aria-current="true">Male</button><button type="button" class="bu-tab" data-s="f" aria-current="false">Female</button></nav></div><div id="cre-opts"></div></div>
+        <p>The game gives most styles no name, so they are Option 1, Option 2 and so on.</p></section></div>
+      <div><section><div class="ir-h"><h3>Colours</h3></div><div class="bd-form" id="cre-cols"></div>
+        <div class="bu-acts"><button type="button" class="bu-btn" id="cre-save">Save character</button><button type="button" class="bu-btn2" id="cre-real" title="Copies your body and colours from the game. Gear isn't copied.">Copy my real look</button><button type="button" class="bu-btn3" id="cre-undo">Undo changes</button></div>
+        <p id="cre-note" role="status"></p></section></div></div></div>
+
+    <div class="bsub td-game" id="bsub-desktop"><div class="ir-cols" data-two id="mascotcard">
+      <div><section><div class="ir-h"><h3>On your desktop</h3></div><p id="mz-status" role="status"></p><div class="bd-form" id="mz-opts">
+        <div class="bu-opt mz-osrs"><span>Outfit</span><div class="bu-acts"><select class="bu-field" id="mz-setup" aria-label="Outfit"></select><button type="button" class="bu-btn3" id="mz-build">Rebuild</button></div></div>
+        <div class="bu-opt mz-char"><span>Your character</span><button type="button" class="bu-btn3" data-chgo="make">Make and dress your character</button></div>
+        <div class="bu-opt"><span>Look</span><nav class="bu-tabs bu-in" id="mz-look" data-bu-nav aria-label="Look"><button type="button" class="bu-tab" data-v="pixel" aria-current="true">Pixel</button><button type="button" class="bu-tab" data-v="smooth" aria-current="false">Smooth</button></nav></div>
+        <div class="bu-opt"><span>Size</span><nav class="bu-tabs bu-in" id="mz-size" data-bu-nav aria-label="Size"><button type="button" class="bu-tab" data-v="S" aria-current="true">S</button><button type="button" class="bu-tab" data-v="M" aria-current="false">M</button><button type="button" class="bu-tab" data-v="L" aria-current="false">L</button></nav></div>
+        <label class="bu-opt"><span>Facing</span><input type="range" id="mz-face" min="-90" max="90" step="5"></label>
+        <label class="bu-opt"><span>Idle extras</span><select class="bu-field" id="mz-every"><option value="1-2">Every 1 to 2 minutes</option><option value="3-8">Every 3 to 8 minutes</option><option value="10-20">Every 10 to 20 minutes</option><option value="off">Off</option></select></label>
+        <label class="bu-opt"><span>Rest after</span><select class="bu-field" id="mz-restafter"><option value="2">2 minutes of quiet</option><option value="5">5 minutes of quiet</option><option value="10">10 minutes of quiet</option></select></label>
+        <label class="bu-opt"><span>Change rest</span><select class="bu-field" id="mz-restevery"><option value="each">Each rest</option><option value="10">Every 10 minutes</option><option value="30">Every 30 minutes</option></select></label>
+        <label class="bu-opt"><span>Light beam<small id="mz-beamnote"></small></span><select class="bu-field" id="mz-beam"><option value="big">Only when something big happens</option><option value="white">Always: white</option><option value="purple">Always: purple</option><option value="off">Off</option></select></label></div></section>
+        <section><div class="ir-h"><h3>Which emotes</h3><small>for the idle extras</small></div><div class="bd-emotes" id="mz-extras"></div></section></div>
+      <div><section><div class="ir-h"><h3><span>What <span data-pr="he">he</span> does</span></h3></div><div class="bd-form">
+        <label class="bu-opt"><span>Turn slowly<small>Turns the character on your account page. Off: drag him to turn him</small></span><input type="checkbox" role="switch" class="bu-switch" id="mz-turn"></label>
+        <label class="bu-opt"><span>Cape emotes<small>In a skill cape, its emote now and then, with the idle extras</small></span><input type="checkbox" role="switch" class="bu-switch" id="mz-cape"></label>
+        <label class="bu-opt"><span>Pets<small id="mz-petn"></small></span><input type="checkbox" role="switch" class="bu-switch" id="mz-pets"></label>
+        <div class="bu-opt"><label for="mz-hang">Hang out<small id="mz-hangnote"></small></label><select class="bu-field" id="mz-follower" aria-label="Which pet hangs out"></select><input type="checkbox" role="switch" class="bu-switch" id="mz-hang"></div>
+        <label class="bu-opt"><span>Random events<small>A visitor turns up every hour or two, never while you're playing or streaming</small></span><input type="checkbox" role="switch" class="bu-switch" id="mz-events"></label></div>
+        <div class="bu-acts"><button type="button" class="bu-btn3" id="mz-petnow">Walk a pet past now</button><button type="button" class="bu-btn3" id="mz-visit">Send a visitor now</button></div></section>
+        <section><div class="ir-h"><h3>Rests</h3><small>tick several and they take turns</small></div><div id="mz-rest"></div></section>
+        <section><div class="ir-h"><h3>Moods</h3><small>press one to see it</small></div><div class="bu-acts" id="mz-moods"></div></section></div></div></div>
   </section>
 
   <!-- 0.16.0 first run: the game first, the server last -->
   <section id="tab-welcome" class="tab">
-    <header class="pagehead"><div><span class="eyebrow">Welcome</span><h1>Hi, I'm Burrow Buddy!</h1><span class="muted">Four quick steps. Skip anything; it's all in Settings later.</span></div></header>
-    <div class="wsteps" id="w-steps"><span data-w="1" class="on">1 · Your account</span><span data-w="2">2 · Your character</span><span data-w="3">3 · Your clan</span><span data-w="4">4 · This PC</span></div>
-    <section class="card wcard" data-wpane="1"><h3>What's your RSN?</h3>
-      <p class="muted">Burrow Buddy reads your levels from the hiscores and Wise Old Man. Nothing to log in to.</p>
-      <div class="row"><input id="w-rsn" placeholder="RSN" maxlength="12" autocomplete="off"><button class="small" id="w-find">Find my account</button></div>
-      <div class="row"><label class="muted small" for="w-type">Account type</label><select id="w-type"><option value="regular">Regular account</option><option value="ironman">Ironman</option><option value="hardcore">Hardcore ironman</option><option value="ultimate">Ultimate ironman</option><option value="group">Group ironman</option></select></div>
-      <p class="small" id="w-find-note"></p>
-      <div class="row"><button id="w-next1">Next</button><button class="ghost small" data-wgo="2">Skip</button></div></section>
-    <section class="card wcard" data-wpane="2" hidden><h3>Your character</h3>
-      <p class="muted">Your buddy is built from the game files RuneLite keeps on this PC. No game files come with the app.</p>
+    <p class="bu-quiet">Welcome</p><h1 class="bu-say">Hi, I'm Burrow Buddy!</h1><p class="bu-quiet">Four quick steps. Skip anything; it's all in Settings later.</p>
+    <div class="wsteps" id="w-steps"><span data-w="1" aria-current="step">1 · Your account</span><span data-w="2">2 · Your character</span><span data-w="3">3 · Your clan</span><span data-w="4">4 · This PC</span></div>
+    <section class="wcard" data-wpane="1"><h3>What's your RSN?</h3>
+      <p class="bu-quiet">Burrow Buddy reads your levels from the hiscores and Wise Old Man. Nothing to log in to.</p>
+      <div class="wrow"><input class="bu-field" id="w-rsn" placeholder="RSN" aria-label="RSN" maxlength="12" autocomplete="off"><button type="button" class="bu-btn2" id="w-find">Find my account</button></div>
+      <div class="wrow"><label class="bu-quiet" for="w-type">Account type</label><select class="bu-field" id="w-type"><option value="regular">Regular account</option><option value="ironman">Ironman</option><option value="hardcore">Hardcore ironman</option><option value="ultimate">Ultimate ironman</option><option value="group">Group ironman</option></select></div>
+      <p role="status" id="w-find-note"></p>
+      <div class="wrow"><button type="button" class="bu-btn" id="w-next1">Next</button><button type="button" class="bu-btn3" data-wgo="2">Skip</button></div></section>
+    <section class="wcard" data-wpane="2" hidden><h3>Your character</h3>
+      <p class="bu-quiet">Your buddy is built from the game files RuneLite keeps on this PC. No game files come with the app.</p>
       <div id="w-cache"></div>
-      <div class="row"><button id="w-next2">Next</button><button class="ghost small" data-wgo="3">Skip</button></div></section>
-    <section class="card wcard" data-wpane="3" hidden><h3>Your clan <small>optional</small></h3>
-      <p class="muted">Your buddy levels up from your RuneLite status in Discord. If your clan runs Burrow Buddy, link to it and the clan's bot does the watching, so you don't need a bot of your own.</p>
-      <div class="form"><label>Clan address</label><input id="w-cl-url" placeholder="https://… (from your clan leader)"><label>Clan code</label><input id="w-cl-code" placeholder="from your clan leader"><label>Your Discord name</label><input id="w-cl-dc" placeholder="your Discord username"></div>
-      <p class="small" id="w-cl-note"></p>
-      <div class="row"><button id="w-link">Link and continue</button><button class="ghost small" data-wgo="4">Skip</button></div></section>
-    <section class="card wcard" data-wpane="4" hidden><h3>This PC</h3>
-      <p class="muted">Most people pick the first one. The second is for whoever runs The Burrow's Jellyfin server and Discord bot on this PC.</p>
-      <div class="wpick"><button class="wopt" data-wmode="friend"><b>Just me, playing</b><small>Account, buddy, clan, farm timers and pep talks</small></button>
-        <button class="wopt" data-wmode="owner"><b>I run The Burrow server here</b><small>Adds Jellyfin, the Discord bot and server health. Burrow Buddy restarts once.</small></button></div></section>
+      <div class="wrow"><button type="button" class="bu-btn" id="w-next2">Next</button><button type="button" class="bu-btn3" data-wgo="3">Skip</button></div></section>
+    <section class="wcard" data-wpane="3" hidden><h3>Your clan <small>optional</small></h3>
+      <p class="bu-quiet">Your buddy levels up from your RuneLite status in Discord. If your clan runs Burrow Buddy, link to it and the clan's bot does the watching, so you don't need a bot of your own.</p>
+      <div class="wform"><label for="w-cl-url">Clan address</label><input class="bu-field" id="w-cl-url" placeholder="https://… (from your clan leader)"><label for="w-cl-code">Clan code</label><input class="bu-field" id="w-cl-code" placeholder="from your clan leader"><label for="w-cl-dc">Your Discord name</label><input class="bu-field" id="w-cl-dc" placeholder="your Discord username"></div>
+      <p role="status" id="w-cl-note"></p>
+      <div class="wrow"><button type="button" class="bu-btn" id="w-link">Link and continue</button><button type="button" class="bu-btn3" data-wgo="4">Skip</button></div></section>
+    <section class="wcard" data-wpane="4" hidden><h3>This PC</h3>
+      <p class="bu-quiet">Most people pick the first one. The second is for whoever runs The Burrow's Jellyfin server and Discord bot on this PC.</p>
+      <div class="wpick"><button type="button" class="wopt" data-wmode="friend"><b>Just me, playing</b><small>Account, buddy, clan, farm timers and pep talks</small></button>
+        <button type="button" class="wopt" data-wmode="owner"><b>I run The Burrow server here</b><small>Adds Jellyfin, the Discord bot and server health. Burrow Buddy restarts once.</small></button></div></section>
   </section>
 
   <section id="tab-browser" class="tab">
-    <div class="bbar"><button class="small ghost" id="br-back" title="Back (Alt+Left)">◀</button><button class="small ghost" id="br-fwd" title="Forward (Alt+Right)">▶</button><button class="small ghost" id="br-reload" title="Reload (F5)">⟳</button><button class="small ghost" id="br-home" title="Wiki front page">⌂</button>
-      <form class="url" id="br-form"><img class="px" src="../assets/clan/icons/compass.png" alt=""><input id="br-url" spellcheck="false" placeholder="Search the wiki or type an address" aria-label="Address"><button type="button" class="star" id="br-star" title="Add to favourites">☆</button></form>
-      <button class="small ghost" id="br-ext" title="Open this page in your normal browser">Open in my browser ↗</button></div>
-    <div class="quick" id="br-quick"></div>
-    <div class="btabs" id="br-tabs"></div>
-    <div class="brview" id="br-view"><div class="brmsg muted" id="br-msg">Loading…</div></div>
+    <form id="br-form"><button type="button" class="bu-btn3 bu-sq" id="br-back" title="Back (Alt+Left)" aria-label="Back">‹</button><button type="button" class="bu-btn3 bu-sq" id="br-fwd" title="Forward (Alt+Right)" aria-label="Forward">›</button><button type="button" class="bu-btn3" id="br-reload" title="Reload (F5)">Reload</button><button type="button" class="bu-btn3" id="br-home" title="Wiki front page">Wiki</button>
+      <input class="bu-field" id="br-url" spellcheck="false" placeholder="Search the wiki or type an address" aria-label="Address"><button type="button" class="bu-btn3" id="br-star">Add to favourites</button><button type="button" class="bu-btn3" id="br-ext" title="Open this page in your normal browser">Open in my browser</button></form>
+    <div id="br-quick"></div>
+    <div id="br-tabs"><nav class="bu-tabs" id="br-list" aria-label="Open pages"></nav><button type="button" class="bu-btn3" id="br-new">New tab</button><button type="button" class="bu-btn3" id="br-shut" title="Close (Ctrl+W)">Close this tab</button></div>
+    <div class="brview" id="br-view"><div class="bw-off"><p class="bw-lead">The page you open shows here.</p><p id="br-msg"></p></div></div>
   </section>
   <section id="tab-settings" class="tab"><!-- [data-fold] panels fold to one line: settings-fold.js -->
-    <header class="pagehead"><div class="sethead"><h1>Settings</h1><button class="small ghost" id="upd-go">Check for updates</button></div></header>
+    <header class="sethead"><h1 class="bu-title">Settings</h1><button type="button" class="bu-btn2" id="upd-go">Check for updates</button></header>
     <div class="settings">
-      <div class="settop"><div class="setmenu" role="tablist" aria-label="Settings sections">
-        <button data-set="general" class="on">General</button>
-        <button data-set="appearance">Appearance</button>
-        <button data-set="osrs">OSRS</button>
-        <button data-set="alerts">Alerts</button>
-        <button data-set="conn" data-owner>Connections</button>
-        <button data-set="claude" data-owner>Claude</button>
-      </div><input class="setfind" id="set-find" type="search" placeholder="Find a setting" aria-label="Find a setting" autocomplete="off"></div>
-      <div class="setbody"><div class="setres" id="set-res"></div>
+      <div class="bu-pagebar"><div class="bu-tabs setmenu" data-bu-nav role="navigation" aria-label="Settings sections">
+        <button type="button" class="bu-tab" data-set="general" aria-current="true">General</button>
+        <button type="button" class="bu-tab" data-set="appearance">Appearance</button>
+        <button type="button" class="bu-tab" data-set="osrs">OSRS</button>
+        <button type="button" class="bu-tab" data-set="alerts">Alerts</button>
+        <button type="button" class="bu-tab" data-set="conn" data-owner>Connections</button>
+        <button type="button" class="bu-tab" data-set="claude" data-owner>Claude</button>
+      </div><span class="bu-end"><input class="bu-field setfind" id="set-find" type="search" placeholder="Find a setting" aria-label="Find a setting" autocomplete="off"></span></div>
+      <div><div id="set-res" role="status"></div>
 
         <div class="setsec on" id="set-general" data-name="General">
           <section class="hidden" data-fold="setup" data-name="Finish setting up" data-about="setup first run"><div id="setup-card"></div></section>
-          <section data-fold="tray" data-name="Tray and window" data-about="icon clock popover small window"><div class="form">
-            <label>Tray icon</label><label class="check" style="margin:0"><input type="checkbox" id="ui-popover" data-cfg="ui.trayPopover"> Left-click shows a small Needs you window (off opens the full panel)</label>
-            <label>Window</label><div class="muted">Burrow Buddy remembers where you put the panel and how big it was.</div></div></section>
+          <section data-fold="tray" data-name="Tray and window" data-about="icon clock popover small window">
+            <label class="bu-opt"><span>Tray icon<small>Left-click shows a small Needs you window. Off opens the full panel.</small></span><input type="checkbox" role="switch" class="bu-switch" id="ui-popover" data-cfg="ui.trayPopover"></label>
+            <p class="bu-quiet">Burrow Buddy remembers where you put the panel and how big it was.</p></section>
           <section data-fold="links" data-name="Where links open" data-about="browser wiki">
-          <div class="lopt"><div><b>Built-in browser</b><small>Shows Browser under More. Off = hidden, and every link opens in your normal browser.</small></div><label class="sw"><input type="checkbox" id="ln-browser"><i></i></label></div>
-          <div class="lopt ln-dep"><div><b>OSRS Wiki links</b><small>Item, boss, quest and skill links across the app</small></div><span class="lseg" data-ln="wiki"><button data-v="app">In Burrow Buddy</button><button data-v="browser">My browser</button></span></div>
-          <div class="lopt ln-dep"><div><b>Other OSRS sites</b><small>Wise Old Man, TempleOSRS, RuneLite, runescape.com</small></div><span class="lseg" data-ln="osrs"><button data-v="app">In Burrow Buddy</button><button data-v="browser">My browser</button></span></div>
-          <div class="lopt ln-dep"><div><b>Everything else</b><small>Jellyfin, Jellyseerr, Discohook, Twitch</small></div><span class="lseg" data-ln="other"><button data-v="app">In Burrow Buddy</button><button data-v="browser">My browser</button></span></div>
-          <div class="lopt ln-dep"><div><b>Page colours</b><small>Dark skins (Midnight, Dusk, Dark) give dark pages; Classic follows Windows</small></div><span class="lseg" data-ln="colors"><button data-v="skin">Match my skin</button><button data-v="light">Always light</button><button data-v="dark">Always dark</button></span></div>
-          <div class="lopt ln-dep"><div><b>Reopen my last tabs</b><small>Your tabs, on the page each was on, come back next time</small></div><label class="sw"><input type="checkbox" id="ln-reopen"><i></i></label></div>
-          <div class="lopt ln-dep"><div><b>Shift+click opens in my browser</b><small>One-off override, whichever way the setting is</small></div><label class="sw"><input type="checkbox" id="ln-shift"><i></i></label></div>
-          <div class="lopt ln-dep"><div><b>Stay signed in</b><small>Keep wiki and site logins and cookies between restarts. Applies to tabs you open next.</small></div><label class="sw"><input type="checkbox" id="ln-persist"><i></i></label></div>
-          </section>
-          <section data-fold="updates" data-name="Updates" data-about="new version install github token"><div id="upd"></div><div data-conns="githubToken"></div></section>
-          <section data-fold="project" data-name="Project folder" data-about="streak saves"><div data-conns="project" data-stat></div></section>
-          <section data-fold="backups" data-name="Backups" data-about="copy of your settings restore"><div class="kv" id="bk"></div><p class="muted small">Burrow Buddy copies your settings (never the keys) once a day. Restoring is by hand: close Burrow Buddy and copy a file back over settings.json.</p><div class="row"><button class="small ghost" id="bk-now">Back up now</button><button class="small ghost" id="bk-open">Open the folder</button></div>
-            <div data-conns="backups" data-owner></div></section>
-          <section data-fold="errs" data-name="Problems and help" data-about="recent problems errors copy diagnostics report" data-noindex><div class="row" style="margin-top:0"><button class="small ghost" data-diag>Copy diagnostics</button><button class="small ghost hidden" id="errs-clear">Clear</button></div>
-            <p class="muted small">Things that went wrong behind the scenes. Keys, tokens and webhook links are never kept here. Copy diagnostics puts a full report on your clipboard to paste wherever you need help.</p><ul class="errs" id="errs"></ul></section>
-          <section data-fold="about" data-name="About" data-about="version electron edition settings folder logs welcome setup again"><div class="kv" id="about"></div><div class="row" id="about-acts"></div>
-            <p class="small"><button class="linkish" id="setup-show">Show the setup list again</button> · <button class="linkish" id="welcome-again">Show the welcome steps again</button></p></section>
+            <label class="bu-opt"><span>Built-in browser<small>Shows Browser in the side bar. Off hides it, and every link opens in your normal browser.</small></span><input type="checkbox" role="switch" class="bu-switch" id="ln-browser"></label>
+            <div class="bu-opt ln-dep"><span>OSRS Wiki links<small>Item, boss, quest and skill links across the app</small></span><span class="bu-tabs bu-in" data-ln="wiki" role="group" aria-label="OSRS Wiki links"><button type="button" class="bu-tab" data-v="app">In Burrow Buddy</button><button type="button" class="bu-tab" data-v="browser">My browser</button></span></div>
+            <div class="bu-opt ln-dep"><span>Other OSRS sites<small>Wise Old Man, TempleOSRS, RuneLite, runescape.com</small></span><span class="bu-tabs bu-in" data-ln="osrs" role="group" aria-label="Other OSRS sites"><button type="button" class="bu-tab" data-v="app">In Burrow Buddy</button><button type="button" class="bu-tab" data-v="browser">My browser</button></span></div>
+            <div class="bu-opt ln-dep"><span>Everything else<small>Jellyfin, Jellyseerr, Discohook, Twitch</small></span><span class="bu-tabs bu-in" data-ln="other" role="group" aria-label="Everything else"><button type="button" class="bu-tab" data-v="app">In Burrow Buddy</button><button type="button" class="bu-tab" data-v="browser">My browser</button></span></div>
+            <div class="bu-opt ln-dep"><span>Page colours<small>Dark looks (Midnight, Dusk, Dark) give dark pages. Classic follows Windows.</small></span><span class="bu-tabs bu-in" data-ln="colors" role="group" aria-label="Page colours"><button type="button" class="bu-tab" data-v="skin">Match my look</button><button type="button" class="bu-tab" data-v="light">Always light</button><button type="button" class="bu-tab" data-v="dark">Always dark</button></span></div>
+            <label class="bu-opt ln-dep"><span>Reopen my last tabs<small>Your tabs, on the page each was on, come back next time</small></span><input type="checkbox" role="switch" class="bu-switch" id="ln-reopen"></label>
+            <label class="bu-opt ln-dep"><span>Shift+click opens in my browser<small>For one link, whichever way the setting is</small></span><input type="checkbox" role="switch" class="bu-switch" id="ln-shift"></label>
+            <label class="bu-opt ln-dep"><span>Stay signed in<small>Keeps wiki and site logins and cookies between restarts. For tabs you open next.</small></span><input type="checkbox" role="switch" class="bu-switch" id="ln-persist"></label></section>
+          <section data-fold="updates" data-name="Updates" data-about="new version install github token"><div id="upd"></div><div class="bu-rows" data-conns="githubToken"></div></section>
+          <section data-fold="project" data-name="Project folder" data-about="streak saves"><div class="bu-rows" data-conns="project" data-stat></div></section>
+          <section data-fold="backups" data-name="Backups" data-about="copy of your settings restore"><dl class="facts" id="bk"></dl><p class="bu-quiet">Burrow Buddy copies your settings (never the keys) once a day. Restoring is by hand: close Burrow Buddy and copy a file back over settings.json.</p><div class="bu-acts"><button type="button" class="bu-btn2" id="bk-now">Back up now</button><button type="button" class="bu-btn3" id="bk-open">Open the folder</button></div>
+            <div class="bu-rows" data-conns="backups" data-owner></div></section>
+          <section data-fold="errs" data-name="Problems and help" data-about="recent problems errors copy diagnostics report" data-noindex>
+            <p class="bu-quiet">Things that went wrong behind the scenes. Keys, tokens and webhook links are never kept here. Copy diagnostics puts a full report on your clipboard to paste wherever you need help.</p>
+            <div class="bu-acts"><button type="button" class="bu-btn2" data-diag>Copy diagnostics</button><button type="button" class="bu-btn3 hidden" id="errs-clear">Clear</button></div><ul class="bu-rows" id="errs"></ul></section>
+          <section data-fold="about" data-name="About" data-about="version electron edition settings folder logs welcome setup again"><dl class="facts" id="about"></dl><div class="bu-acts"><span id="about-acts"></span><button type="button" class="bu-btn3" id="setup-show">Show the setup list again</button><button type="button" class="bu-btn3" id="welcome-again">Show the welcome steps again</button></div></section>
         </div>
 
         <div class="setsec" id="set-appearance" data-name="Appearance">
-          <section data-fold="skin" data-name="Skin" data-about="look theme colours glass dark light"><div id="skincard">
-          <!-- 0.17.0: one dropdown that still shows each skin's colours; his bubble always follows the skin -->
-          <div class="skrow"><div class="skdd" id="skg"></div><label class="check" style="margin:0"><input type="checkbox" id="sk-follow"> Follow Windows light/dark</label></div>
-          <div class="skpair hidden" id="sk-pair"><span>When Windows is light, use <select id="sk-lt"></select></span><span>When Windows is dark, use <select id="sk-dk"></select></span></div>
-          <div class="skpair hidden" id="sk-glass"><label class="check" style="margin:0"><input type="checkbox" id="sk-fx"> Glass effect (off = flat, like Classic)</label><span id="sk-glass-opts"><label class="check" style="margin:0"><input type="checkbox" id="sk-clear"> Clear glass (lighter tint, a little harder to read)</label></span><span class="muted small" id="sk-glass-note"></span></div>
-          <p class="muted small" style="margin:8px 0 0">Every page, his speech bubble and the phone follow the skin.</p></div></section>
-          <section data-fold="look" data-name="Outline and movement" data-about="look wave magnetic pull reduced motion">
-            <div id="lookcard">
-          <div class="lopt"><div><b>Outline</b><small>Around whatever you point at or tab to.</small></div><label class="sw"><input type="checkbox" id="lk-wave" aria-label="Outline"><i></i></label></div>
-          <div class="lopt"><div><b>Wave animation</b><small>The outline ripples. Off, or with reduced motion, it stays still.</small></div><label class="sw"><input type="checkbox" id="lk-ripple" aria-label="Wave animation"><i></i></label></div>
-          <div class="lopt"><div><b>Outline colour</b></div><span id="lk-colors" role="radiogroup" aria-label="Outline colour"></span></div>
-          <div class="lopt"><div><b>Magnetic pull</b><small>Cards and buttons lean toward the pointer a little. Off with reduced motion.</small></div><label class="sw"><input type="checkbox" id="lk-mag" aria-label="Magnetic pull"><i></i></label></div>
-</div>
-            <div class="lopt"><div><b>Reduce motion</b><small>Stops the 3D spin, aura and dances in the panel.</small></div><label class="sw"><input type="checkbox" id="ui-calm" data-cfg="ui.calm" aria-label="Reduce motion"><i></i></label></div></section>
-          <section data-fold="text" data-name="Text" data-about="size font bigger smaller"><div class="form">
-            <label for="ui-text">Text size</label><select id="ui-text" data-cfg="ui.textSize"><option value="small">Smaller</option><option value="normal">Normal</option><option value="large">Larger</option></select>
-            <label for="ui-font">OSRS font</label><select id="ui-font" data-cfg="ui.font"><option value="game">Numbers, and all of your account page</option><option value="num">Numbers only</option><option value="all">Everywhere</option><option value="off">Off</option></select></div></section>
+          <section data-fold="skin" data-name="Look" data-about="skin theme colours glass dark light">
+            <div id="skg" role="radiogroup" aria-label="Look"></div>
+            <label class="bu-opt"><span>Follow Windows<small>One look when Windows is light, one when it is dark</small></span><input type="checkbox" role="switch" class="bu-switch" id="sk-follow"></label>
+            <div class="two hidden" id="sk-pair"><label class="sbox">When Windows is light<select class="bu-field" id="sk-lt"></select></label><label class="sbox">When Windows is dark<select class="bu-field" id="sk-dk"></select></label></div>
+            <div class="hidden" id="sk-glass"><label class="bu-opt"><span>Glass effect<small>Off is flat, like Classic</small></span><input type="checkbox" role="switch" class="bu-switch" id="sk-fx"></label>
+              <div id="sk-glass-opts"><label class="bu-opt"><span>Clear glass<small>A lighter tint, a little harder to read</small></span><input type="checkbox" role="switch" class="bu-switch" id="sk-clear"></label></div><p class="bu-quiet" id="sk-glass-note"></p></div>
+            <p class="bu-quiet">Every page, his speech bubble and the phone follow the look.</p></section>
+          <section data-fold="look" data-name="The thread" data-about="line colour where you are"><div id="lookcard"></div></section>
+          <section data-fold="move" data-name="Movement" data-about="magnetic pull reduced motion animation no movement">
+            <label class="bu-opt"><span>No movement<small>Everything jumps straight to where it ends up. The 3D spin, aura and dances stop too.</small></span><input type="checkbox" role="switch" class="bu-switch" id="ui-calm" data-cfg="ui.calm"></label>
+            <label class="bu-opt"><span>Magnetic pull<small>Buttons lean toward the pointer. Off with no movement.</small></span><input type="checkbox" role="switch" class="bu-switch" id="lk-mag"></label></section>
+          <section data-fold="text" data-name="Text" data-about="size font bigger smaller">
+            <label class="bu-opt"><span>Text size</span><select class="bu-field" id="ui-text" data-cfg="ui.textSize"><option value="small">Smaller</option><option value="normal">Normal</option><option value="large">Larger</option></select></label>
+            <label class="bu-opt"><span>OSRS font</span><select class="bu-field" id="ui-font" data-cfg="ui.font"><option value="game">Numbers, and all of your account page</option><option value="num">Numbers only</option><option value="all">Everywhere</option><option value="off">Off</option></select></label></section>
           <section data-fold="pics" data-name="Your own pictures" data-about="avatar welcome graphic gif video">
-<p class="muted" style="margin:0 0 10px">Swap in a picture, GIF or short video of your own. Burrow Buddy keeps the original, so you can always switch back. You can also change them on the page itself: hover over the picture.</p>
-            <div class="pics">
-              <div class="pic"><div class="t"><b>Today avatar</b><small>on Today and your account page</small></div><div class="view" id="sp-av"></div><div class="which" id="sp-av-which"></div>
-                <div class="acts"><button class="small ghost" data-spic="av-pick">Change picture</button><button class="small ghost hidden" data-spic="av-reset" id="sp-av-reset">Use my character</button><small>PNG, JPG, GIF, MP4 or a .glb model</small></div></div>
-              <div class="pic"><div class="t"><b>Clan welcome graphic</b><small>top of the Clan page</small></div><div class="view bn" id="sp-bn"></div><div class="which" id="sp-bn-which"></div>
-                <div class="acts"><button class="small ghost" data-banner="pick|welcome">Change picture</button><button class="small ghost hidden" data-banner="reset|welcome" id="sp-bn-reset">Use the original</button><small>Wide pictures fit best</small></div></div>
-            </div>
-          </section>
+            <p class="bu-quiet">Swap in a picture, GIF or short video of your own. Burrow Buddy keeps the original, so you can always switch back. You can also change them on the page itself: hover over the picture.</p>
+            <div class="bu-rows">
+              <div class="bu-row"><figure class="thumb" id="sp-av"></figure><div><b>Today avatar</b><small id="sp-av-which"></small><small>PNG, JPG, GIF, MP4 or a .glb model. On Today and your account page.</small></div><div class="bu-acts"><button type="button" class="bu-btn2" data-spic="av-pick">Change picture</button><button type="button" class="bu-btn3 hidden" data-spic="av-reset" id="sp-av-reset">Use my character</button></div></div>
+              <div class="bu-row"><figure class="thumb" id="sp-bn"></figure><div><b>Clan welcome graphic</b><small id="sp-bn-which"></small><small>Wide pictures fit best. On top of the Clan page.</small></div><div class="bu-acts"><button type="button" class="bu-btn2" data-banner="pick|welcome">Change picture</button><button type="button" class="bu-btn3 hidden" data-banner="reset|welcome" id="sp-bn-reset">Use the original</button></div></div>
+            </div></section>
         </div>
 
         <div class="setsec" id="set-osrs" data-name="OSRS">
-          <section data-fold="accounts" data-name="Your accounts" data-about="rsn ironman type switch"><div id="acct-card">
-          <div id="acct-list"></div>
-          <div class="row acct-add"><span class="plus">+</span><input id="acct-rsn" placeholder="RSN" maxlength="12"><select id="acct-type"><option value="regular">Regular account</option><option value="ironman">Ironman</option><option value="hardcore">Hardcore ironman</option><option value="ultimate">Ultimate ironman</option><option value="group">Group ironman</option></select><button class="small" id="acct-add">Add account</button></div>
-          <p class="muted small" style="margin:4px 0 12px">Change the type if it's wrong. Each account has its own RSN and type, real look and Inventory Setups, in-app character, levels, unlocks and clue scrolls, farm timers, goals, Slayer task and Wise Old Man stats. Discord, Jellyfin, The Burrow, chores, the desktop window and Settings are shared.</p>
-          <div class="acct-now"><b>Playing now:</b> <select id="acct-now"></select> <label class="check" style="margin:0 0 0 10px"><input type="checkbox" id="acct-auto"> Pick it by itself from the RuneLite account you logged in last</label></div>
-          <p class="muted small">Discord's status doesn't say which account you're on, so play time goes to the one playing now.</p>
-          <div class="hidden"><input id="ir-rsn"><select id="ir-type"><option value="ironman">Ironman</option><option value="hardcore">Hardcore ironman</option><option value="ultimate">Ultimate ironman</option><option value="regular">Regular account</option></select><button id="ir-who"></button></div></div></section>
-          <section data-fold="stats" data-name="Where your stats come from" data-about="wise old man temple runelite"><div data-conns="wom temple runelite womCode" data-stat></div></section>
-          <section data-fold="clanlink" data-name="Clan link" data-about="clan code discord bot invite"><div id="cl-body"><p class="muted">Loading…</p></div></section>
-          <section data-fold="pages" data-name="Today and Clan pages" data-about="spaces banners picture strips"><div class="form">
-            <label>Spaces</label><div><label class="check" style="margin:0"><input type="checkbox" id="sp-on-ig" checked> Your account's Space on Today</label><label class="check" style="margin:4px 0 0"><input type="checkbox" id="sp-on-bd" checked> Your buddy's Space (Today and Buddy)</label><label style="margin:6px 0 0;display:flex;gap:8px;align-items:center">Shows first on Today <select id="sp-first"><option value="ig">Your account</option><option value="bd">Your buddy</option></select></label></div>
-            <label>Clan banners</label><label class="check" style="margin:0"><input type="checkbox" id="ui-banners" data-cfg="ui.banners"> Show the picture strips on Clan pages</label></div></section>
+          <section data-fold="accounts" data-name="Your accounts" data-about="rsn ironman type switch">
+            <div class="bu-rows" id="acct-list"></div>
+            <div class="bu-acts"><input class="bu-field" id="acct-rsn" placeholder="RSN" aria-label="RSN of another account" maxlength="12"><select class="bu-field" id="acct-type" aria-label="Its type"><option value="regular">Regular account</option><option value="ironman">Ironman</option><option value="hardcore">Hardcore ironman</option><option value="ultimate">Ultimate ironman</option><option value="group">Group ironman</option></select><button type="button" class="bu-btn2" id="acct-add">Add account</button></div>
+            <p class="bu-quiet">Change the type if it's wrong. Each account has its own RSN and type, real look and Inventory Setups, in-app character, levels, unlocks and clue scrolls, farm timers, goals, Slayer task and Wise Old Man stats. Discord, Jellyfin, The Burrow, chores, the desktop window and Settings are shared.</p>
+            <label class="bu-opt"><span>Playing now<small>Discord's status doesn't say which account you're on, so play time goes to this one</small></span><select class="bu-field" id="acct-now"></select></label>
+            <label class="bu-opt"><span>Pick the one playing by itself<small>From the RuneLite account you logged in last</small></span><input type="checkbox" role="switch" class="bu-switch" id="acct-auto"></label>
+            <div class="hidden"><input id="ir-rsn"><select id="ir-type"><option value="ironman">Ironman</option><option value="hardcore">Hardcore ironman</option><option value="ultimate">Ultimate ironman</option><option value="regular">Regular account</option></select><button id="ir-who"></button></div></section>
+          <section data-fold="stats" data-name="Where your stats come from" data-about="wise old man temple runelite"><div class="bu-rows" data-conns="wom temple runelite womCode" data-stat></div></section>
+          <section data-fold="clanlink" data-name="Clan link" data-about="clan code discord bot invite"><div id="cl-body"><p class="bu-quiet">Loading…</p></div></section>
+          <section data-fold="pages" data-name="Today and Clan pages" data-about="spaces banners picture strips">
+            <label class="bu-opt"><span>Your account's Space on Today</span><input type="checkbox" role="switch" class="bu-switch" id="sp-on-ig" checked></label>
+            <label class="bu-opt"><span>Your buddy's Space<small>On Today and Buddy</small></span><input type="checkbox" role="switch" class="bu-switch" id="sp-on-bd" checked></label>
+            <label class="bu-opt"><span>Shows first on Today</span><select class="bu-field" id="sp-first"><option value="ig">Your account</option><option value="bd">Your buddy</option></select></label>
+            <label class="bu-opt"><span>Clan banners<small>The picture strips on Clan pages</small></span><input type="checkbox" role="switch" class="bu-switch" id="ui-banners" data-cfg="ui.banners"></label></section>
         </div>
 
         <div class="setsec" id="set-alerts" data-name="Alerts">
-          <section data-fold="quiet" data-name="Quiet hours" data-about="sound night do not disturb" data-owner><div class="form" id="quiet"></div></section>
-          <section data-fold="reminders" data-name="Reminders and limits" data-about="bedtime breaks water chores disk space"><div class="form" id="general"></div></section>
-          <section data-fold="ntfy" data-name="Phone alerts" data-about="ntfy push" data-owner><div data-conns="ntfy" data-stat></div></section>
+          <section data-fold="reminders" data-name="Reminders and limits" data-about="bedtime breaks water chores disk space"><div id="general"></div></section>
+          <section data-fold="quiet" data-name="Quiet hours" data-about="sound night do not disturb" data-owner><div id="quiet"></div></section>
+          <section data-fold="ntfy" data-name="Phone alerts" data-about="ntfy push" data-owner><div class="bu-rows" data-conns="ntfy" data-stat></div></section>
         </div>
 
         <div class="setsec" id="set-conn" data-name="Connections" data-owner>
-          <div class="setlead"><span id="conn-sum"></span><button class="small ghost" id="conn-all">Test everything</button></div>
-          <section data-fold="apps" data-name="Burrow apps" data-about="address key"><div data-conns="jellyfin jellyseerr sonarr radarr prowlarr bazarr qbittorrent wishlist" data-stat></div></section>
-          <section data-fold="friends" data-name="Friends’ link" data-about="public address outside url"><div class="form" id="addrs"></div><div data-conns="uptimerobot" data-stat></div></section>
-          <section data-fold="restarts" data-name="Restarts" data-about="auto-heal restart buttons launch file"><h4>Auto-heal</h4><div class="form" id="autoheal"></div>
-            <h4>Restart buttons</h4><p class="muted">What each one-click restart runs. Change a path if yours lives somewhere else.</p><div id="restarts" class="form"></div></section>
-          <section data-fold="discord" data-name="Discord and Notion" data-about="bot webhook token"><div data-conns="discord butlerWebhook rulesWebhook achievementsWebhook announceWebhook eventsWebhook pvmWebhook skillingWebhook notion" data-stat></div></section>
-          <section data-fold="twitch" data-name="Twitch" data-about="stream channel"><div class="form" id="twitchcfg"></div><div data-conns="twitchClientId twitchSecret" data-stat></div></section>
-          <section data-fold="phone" data-name="Phone" data-about="iphone pair pin qr"><div class="phonecard" id="phone-card"></div></section>
+          <div class="setlead"><span id="conn-sum"></span><button type="button" class="bu-btn2" id="conn-all">Test everything</button></div>
+          <section data-fold="apps" data-name="Burrow apps" data-about="address key"><div class="bu-rows" data-conns="jellyfin jellyseerr sonarr radarr prowlarr bazarr qbittorrent wishlist" data-stat></div></section>
+          <section data-fold="friends" data-name="Friends’ link" data-about="public address outside url"><div id="addrs"></div><div class="bu-rows" data-conns="uptimerobot" data-stat></div></section>
+          <section data-fold="restarts" data-name="Restarts" data-about="auto-heal restart buttons launch file"><h4>Auto-heal</h4><div id="autoheal"></div>
+            <h4>Restart buttons</h4><p class="bu-quiet">What each one-click restart runs. Change a path if yours lives somewhere else.</p><div id="restarts"></div></section>
+          <section data-fold="discord" data-name="Discord and Notion" data-about="bot webhook token"><div class="bu-rows" data-conns="discord butlerWebhook rulesWebhook achievementsWebhook announceWebhook eventsWebhook pvmWebhook skillingWebhook notion" data-stat></div></section>
+          <section data-fold="twitch" data-name="Twitch" data-about="stream channel"><div id="twitchcfg"></div><div class="bu-rows" data-conns="twitchClientId twitchSecret" data-stat></div></section>
+          <section data-fold="phone" data-name="Phone" data-about="iphone pair pin qr"><div id="phone-card"></div></section>
         </div>
 
         <div class="setsec" id="set-claude" data-name="Claude" data-owner>
-          <section data-fold="claude" data-name="Claude" data-about="mcp desktop code tools ask" data-solo><div class="mcpcard" id="mcp-card"><p class="muted">Loading…</p></div></section>
+          <section data-fold="claude" data-name="Claude" data-about="mcp desktop code tools ask" data-solo><div id="mcp-card"><p class="bu-quiet">Loading…</p></div></section>
         </div>
+
       </div>
     </div>
   </section>
@@ -662,6 +498,7 @@
 <script src="../renderer/itemicon.js"></script>
 <script src="icons.js"></script>
 <script src="settings-fold.js"></script>
+<script src="../core/todaywords.js"></script><script src="../core/account-rows.js"></script><script src="../core/buddywords.js"></script><script src="../core/clanwords.js"></script><script src="../core/burrowwords.js"></script>
 <script src="panel.js"></script>
 <script src="today.js"></script>
 <script src="clan.js"></script>
@@ -675,6 +512,7 @@
 <script src="phone-settings.js"></script>
 <script src="v09.js"></script>
 <script src="browser.js"></script>
+<script src="../../node_modules/burrow-ui/layout.js"></script><script src="../core/todaygrid.js"></script><script src="today-grid.js"></script>
 <script src="buddy.js"></script>
 <script src="v17.js"></script>
 <script src="spaces.js"></script>
