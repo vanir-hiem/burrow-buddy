@@ -352,7 +352,8 @@
     const begins = Date.parse($('#wk-start').value); if (begins <= Date.now() || begins >= Date.parse($('#wk-end').value)) for (const id in OWN) if ($(id).value === OWN[id] && document.activeElement !== $(id)) $(id).value = ''; // that week has begun, or you chose a later one: what you did not change goes with it
     const p = weekPick || data.clan?.picks, seq = ++weekSeq; if (!p) { draw($('#wk-what'), '<p>Reading the picks…</p>'); return null; }
     const pv = await api.invoke('week', { op: 'preview', ...weekArg() }).catch(() => null); if (seq !== weekSeq) return pv; if (!pv?.plan) { draw($('#wk-body'), '<p>The plan could not be read. Try again.</p>'); return null; }
-    const put = (id, v) => { if (!$(id).value && v && document.activeElement !== $(id)) { $(id).value = v; OWN[id] = $(id).value; } };
+    // a run that made something keeps its dates and numbers, so the fields show those. A start you typed stays yours: it is what finds that run.
+    const put = (id, v) => { const f = $(id), typed = f.value && f.value !== OWN[id]; if (document.activeElement === f || (f.value && !pv.plan.own) || (!v && !f.value)) return; f.value = v ?? ''; if (!typed || id !== '#wk-start') OWN[id] = f.value; };
     put('#wk-start', toLocal(pv.plan.start)); put('#wk-end', toLocal(pv.plan.end)); put('#wk-bn', pv.plan.botw.n); put('#wk-sn', pv.plan.sotw.n);
     draw($('#wk-what'), `<p>Boss: <b>${esc(pv.plan.botw.name || p.boss?.name || 'none yet')}</b>. Skill: <b>${esc(pv.plan.sotw.name || p.skill?.name || 'none yet')}</b>. Press Use above for another.</p>`);
     draw($('#wk-body'), pv.steps.map((s) => { const d = pv.done[s.id]; return `<p>${state(d?.ok ? 'ok' : d ? 'bad' : s.ready ? 'off' : 'warn', `${d?.ok ? 'Done: ' : ''}${s.label}`)}${!s.ready ? `. It needs ${esc(s.need)}, in ${act('btn3', 'data-tab-go="settings"', 'Settings')}` : ''}${d && !d.ok ? `<br>Last try: ${esc(d.err)}` : ''}</p>`; }).join(''));

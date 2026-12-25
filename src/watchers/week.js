@@ -27,11 +27,12 @@ function defaultTimes(now = new Date()) {
 const day = (t) => new Date(t).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 function counts() { return store.get('week.n', { botw: null, sotw: null }); }
 const KINDS = ['botw', 'sotw'], made = (prog) => KINDS.filter((k) => prog?.wom?.[k] || prog?.maybe?.[`wom.${k}`]); // what is, or may be, on Wise Old Man
+const worked = (prog) => steps().every((s) => !s.ready || prog[s.id]?.ok); // every step that is set up
 // The last run goes on as it was: until its week is over while a competition or its post is missing, and until its week begins while another step that is set up
 // has not worked. Unless X picks another boss or skill, or a week after it.
 function unfinished(arg) {
   const last = store.get('week.last', null), prog = store.get('week.progress', {})[last?.key], now = Date.now(); if (!made(prog).length || last.end <= now || arg.start >= last.end) return null;
-  if (prog.wom?.ok && prog.post?.ok && (last.start <= now || steps().every((s) => !s.ready || prog[s.id]?.ok))) return null;
+  if (prog.wom?.ok && prog.post?.ok && (last.start <= now || worked(prog))) return null;
   return arg.picked && (arg.boss?.metric !== last.botw.metric || arg.skill?.metric !== last.sotw.metric) ? null : last;
 }
 // Another run that already made competitions in the same days, in words. Going on with a run that made its own asks nothing.
@@ -43,11 +44,12 @@ function already(p) {
 function plan(arg = {}) {
   const on = unfinished(arg), t = on || defaultTimes(); const start = +arg.start || t.start, end = +arg.end || start + t.end - t.start;
   const boss = on?.botw || arg.boss || {}, skill = on?.sotw || arg.skill || {}, key = `${new Date(start).toISOString().slice(0, 10)}|${boss.metric}|${skill.metric}`;
-  const last = store.get('week.last', null), own = last?.key === key ? last : null, n = counts(); // pressed again, a run keeps its numbers: the count went up with it
+  const last = store.get('week.last', null), prog = store.get('week.progress', {})[key], is = made(prog).length > 0, was = (is && prog.run) || (last?.key === key ? last : null), n = counts(); // pressed again, a run keeps its numbers: the count went up with it
+  const own = is && !!was, num = (k, typed) => (own ? was[k].n : +typed || was?.[k].n || (n[k] != null ? n[k] + 1 : null)); // what is, or may be, on Wise Old Man has its dates and numbers: the fields change nothing then
   return {
-    key, start, end,
-    botw: { kind: 'BOTW', name: boss.name, metric: boss.metric, n: +arg.botwN || own?.botw.n || (n.botw != null ? n.botw + 1 : null), title: `Boss of the Week: ${boss.name}`, hook: 'pvmWebhook', channel: '#pvm' },
-    sotw: { kind: 'SOTW', name: skill.name, metric: skill.metric, n: +arg.sotwN || own?.sotw.n || (n.sotw != null ? n.sotw + 1 : null), title: `Skill of the Week: ${skill.name}`, hook: 'skillingWebhook', channel: '#skilling' }
+    key, own, start: own ? was.start : start, end: own ? was.end : end,
+    botw: { kind: 'BOTW', name: boss.name, metric: boss.metric, n: num('botw', arg.botwN), title: `Boss of the Week: ${boss.name}`, hook: 'pvmWebhook', channel: '#pvm' },
+    sotw: { kind: 'SOTW', name: skill.name, metric: skill.metric, n: num('sotw', arg.sotwN), title: `Skill of the Week: ${skill.name}`, hook: 'skillingWebhook', channel: '#skilling' }
   };
 }
 function bannerFile(kind) { const f = config.get().clan.banners?.[kind]; return f && fs.existsSync(f) ? f : BUILT_IN[kind]; }
@@ -129,7 +131,7 @@ const run = alone(async (arg) => {
     if (bad.length) throw Object.assign(new Error([...new Set(bad.map((e) => e.message))].map((m) => (/[.!?]$/.test(m) ? m : `${m}.`)).join(' ')), { help: bad.find((e) => e.help)?.help });
   };
   const words = (say) => (e) => { throw e.lost ? e : say(e); };
-  prog.run = { start: p.start, end: p.end, botw: p.botw, sotw: p.sotw }; store.set('week.last', { key: p.key, ...prog.run }); // before anything goes out, so a run cut short is known too
+  if (!(prog.wom?.ok && prog.post?.ok && worked(prog))) { prog.run = { start: p.start, end: p.end, botw: p.botw, sotw: p.sotw }; store.set('week.last', { key: p.key, ...prog.run }); } // before anything goes out, so a run cut short is known too
   await step('wom', async () => {
     const code = config.secret('womCode'); if (!code) throw new Error('Paste the WOM group verification code in Settings first.');
     const groupId = config.get().wom.groupId;
@@ -163,7 +165,7 @@ const run = alone(async (arg) => {
     return require('./hub').setCurrentWeek(line);
   });
   if (prog.wom?.botw && prog.wom?.sotw && !prog.counted) {
-    const n = counts(); store.set('week.n', { botw: p.botw.n ?? n.botw, sotw: p.sotw.n ?? n.sotw }); prog.counted = true; save();
+    const n = counts(); if (!Object.values(all).some((x) => x.counted && x.run?.start >= p.start)) store.set('week.n', { botw: p.botw.n ?? n.botw, sotw: p.sotw.n ?? n.sotw }); prog.counted = true; save();
     require('./clan').usedPick(p.botw.metric); require('./clan').usedPick(p.sotw.metric);
   }
   return { ok: out.every(s => s.ok), steps: out, plan: p };

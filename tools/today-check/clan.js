@@ -92,6 +92,15 @@ async function clan(check, skin) {
       const put = (id, v) => js(`(f=>{f.value=${JSON.stringify(v)};f.dispatchEvent(new Event('change',{bubbles:true}))})(document.querySelector('${id}'))`); for (const id of ['#wk-start', '#wk-end', '#wk-bn']) await put(id, ''); await wait(200); await js('document.activeElement.blur()'); const end = await js("document.querySelector('#wk-end').value");
       await put('#wk-start', end); await wait(200); const q = asked('week').filter((x) => x.op === 'preview').at(-1); assert.deepEqual([q.start, q.end, q.botwN], [Date.parse(end), null, '']); await put('#wk-start', ''); await wait(200);
     });
+    await check('next week: a run that made something shows its own dates and numbers, and those are sent', async () => {
+      const local = (t) => { const d = new Date(t); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); }, F = ['start', 'end', 'bn', 'sn'], vals = () => js(`${JSON.stringify(F)}.map(k=>document.querySelector('#wk-'+k).value)`), P = C.plan.plan;
+      const type = async (o) => { await js(`(()=>{document.activeElement.blur();const o=${JSON.stringify(o)};for(const k in o)document.querySelector('#wk-'+k).value=o[k];document.querySelector('#wk-card').dispatchEvent(new Event('change'))})()`); await wait(150); }; await go('events');
+      try { for (const start of [P.start, Date.now() - 2 * 864e5]) {
+        const plan = { ...P, own: true, start, end: start + 7 * 864e5 }, shown = [local(plan.start), local(plan.end), '12', '12'], typed = local(start + 6e5); await h.answer('week', { ...C.plan, plan }); await type({ start: typed, end: local(plan.end + 864e5), bn: '40', sn: '41' }); assert.deepEqual(await vals(), shown);
+        await h.click('#wk-go'); await p.until("!!document.querySelector('dialog[open]')"); assert.equal(asked('week').filter((x) => x.op === 'preview').at(-1).start, Date.parse(shown[0]), 'still the run that was asked for'); await h.click(yes); await wait(200); const r = asked('week').filter((x) => x.op === 'run').at(-1); assert.deepEqual([r.start, r.end, r.botwN, r.sotwN], [plan.start, plan.end, 12, 12]);
+        await h.answer('week', { ...C.plan, plan: { ...P, start: plan.end, end: plan.end + 7 * 864e5, botw: { ...P.botw, n: 13 }, sotw: { ...P.sotw, n: 13 } } }); await type({ start: local(plan.end) }); assert.deepEqual(await vals(), [local(plan.end), local(plan.end + 7 * 864e5), '13', '13'], 'and none of it stays for the week after'); } }
+      finally { await h.answer('week', C.plan); await type({ start: '', end: '', bn: '', sn: '' }); }
+    });
     await check('a change for #get-roles and one for the rules: before and after are shown, a failure is said, one press sends once', async () => {
       await js(`(()=>{R.hub(${JSON.stringify(C.WAIT)});return 1})()`);
       for (const [t, b, out, op] of [['ranks', '#cd-send', '#cd-out', 'apply'], ['server', '#rd-send', '#rd-out', 'rulesApply']]) {

@@ -135,3 +135,26 @@ test('a lost one whose week has begun does not hold up the next week', async (t)
     const r = await w.go({ ...B, start: next }); assert.deepEqual([r.ok, r.sent], [true, 'wom,wom,pvm,skilling,event,event']);
   }
 });
+const nums = (p) => [p.botw.n, p.sotw.n], next = SUNDAY + 7 * DAY;
+test('back on an earlier run: its own numbers, whatever was run after it', async (t) => {
+  const w = world(t), fresh = () => { world2(t, w); kept['week.n'] = { botw: 11, sotw: 21 }; }, texts = [];
+  const say = (no) => { texts.length = 0; w.answer = (k, j) => { texts.push(JSON.stringify(j)); return no?.(k); }; }, twelve = () => { assert.ok(texts.length); for (const x of texts) assert.match(x, /#(12|22)\b/); };
+  fresh(); say((k) => k !== 'wom' && down()); await w.go(A); say(down); assert.deepEqual(nums((await w.go({ ...B, start: next })).plan), [13, 23]); assert.deepEqual(nums(week.preview(A).plan), [12, 22]);
+  say(); let r = await w.go(A); assert.equal(r.sent, 'pvm,skilling,event,event'); twelve(); assert.deepEqual(nums(week.preview({ ...B, start: next }).plan), [13, 23], 'the one that made nothing goes on from the count');
+  fresh(); say((k) => k === 'pvm' && lost()); await w.go(A); say(); r = await w.go({ ...B, start: next }); assert.deepEqual([r.ok, nums(r.plan)], [true, [13, 23]]); say(); r = await w.go({ ...A, picked: true, lost: { 'post.botw': 'again' } }); assert.deepEqual([r.sent, r.ok], ['pvm', true]); twelve();
+  fresh(); say((k) => k !== 'wom' && down()); await w.go(A); say(); r = await w.go({ ...B, picked: true, second: true }); assert.deepEqual(nums(r.plan), [13, 23]); say(); assert.equal((await w.go({ ...A, picked: true })).sent, 'pvm,skilling,event,event'); twelve();
+  fresh(); w.answer = (k, j) => k === 'wom' && j.metric === 'mining' && down(); await w.go(A); w.answer = () => null; await w.go({ ...B, start: next, botwN: 13, sotwN: 23 }); await w.go({ ...A, picked: true }); assert.deepEqual(kept['week.n'], { botw: 13, sotw: 23 }, 'an earlier run that ends later does not turn the count back');
+});
+test('once a competition exists, or may, the run keeps its own start, end and numbers', async (t) => {
+  const w = world(t), other = { ...A, start: SUNDAY + 18e5, end: next + DAY, botwN: '40', sotwN: '41' }, own = [SUNDAY, next, 12, 22], of = (p) => [p.start, p.end, ...nums(p)]; let seen = [];
+  for (const no of [(k) => k !== 'wom' && down(), (k) => k === 'wom' && lost()]) {
+    world2(t, w); kept['week.n'] = { botw: 11, sotw: 21 }; w.answer = no; const key = (await w.go(A)).plan.key, pv = week.preview(other); assert.deepEqual([pv.plan.key, pv.plan.own, ...of(pv.plan)], [key, true, ...own]); assert.match(JSON.stringify(pv.messages.botw), /#12\b/);
+    seen = []; w.answer = (k, j) => { seen.push([k, j]); return null; }; const r = await w.go({ ...other, lost: { 'wom.botw': 'again', 'wom.sotw': 'again' } }); assert.equal(r.ok, true); assert.deepEqual(of(r.plan), own); for (const [k, j] of seen) { assert.match(JSON.stringify(j), /#(12|22)\b/); if (k === 'wom') assert.deepEqual([Date.parse(j.startsAt), Date.parse(j.endsAt)], [SUNDAY, next]); }
+  }
+  world2(t, w); w.answer = (k) => k !== 'wom' && down(); await w.go(A); assert.deepEqual(nums(week.preview(other).plan), [null, null], 'made without a number: it stays without');
+  world2(t, w); w.answer = () => down(); await w.go(A); assert.deepEqual([week.preview(other).plan.own, ...of(week.preview(other).plan)], [false, SUNDAY + 18e5, next + DAY, 40, 41], 'nothing made: the fields count');
+});
+test('a finished run pressed again with other dates saves nothing new', async (t) => {
+  const w = world(t); await w.go(A); w.answer = (k) => k !== 'wom' && down(); const on = (await w.go({ ...B, start: next })).plan.key, was = JSON.stringify(kept); w.answer = () => null;
+  const r = await w.go({ ...A, picked: true, start: SUNDAY + 18e5, end: next + DAY, botwN: 40 }); assert.deepEqual([r.ok, r.sent], [true, '']); assert.equal(JSON.stringify(kept), was); assert.equal(week.preview(A).plan.key, on, 'the one that is not done still goes on');
+});
