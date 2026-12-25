@@ -74,6 +74,11 @@ async function account(check, skin) {
       for (const b of [row, { ...row, boss: 'tombs_of_amascut_expert', name: 'Tombs of Amascut Expert', rank: null }]) { await h.fill({ ...W.full, bosses: [b] }); assert.match(await tile(), /^Tombs of Amascut: Expert ?26 ?kc/); assert.equal(await h.text('.ir-boss [data-pin]'), 'On Today'); }
       await h.fill(W.full);
     });
+    await check('account: a boss or raid that is not in the list is not ranked or not known, never 0', async () => {
+      const boss = 'p:bo:vorkath', tile = (id) => h.text(`.mod[data-id="${id}"] .pbody`); for (const id of [boss, 'p:raids']) assert.ok(await js(`!!TodayGrid.show('${id}')`));
+      await h.fill({ ...W.full, bosses: [] }); assert.match(await tile(boss), /^Not ranked/); assert.equal((await tile('p:raids')).match(/not ranked/g).length, 8); assert.doesNotMatch(await tile('p:raids') + await tile(boss), /0/);
+      await h.fill({ ...W.full, bosses: [], errors: { hiscores: 'x' } }); assert.match(await tile(boss), /^Not known/); assert.match(await tile('p:raids'), /not known/); await h.fill(W.full);
+    });
     await check('account: the collection log by mouse and keys, each item with its name and whether you have it', async () => {
       await h.go('clog'); await p.until("document.querySelector('#irl-page h2')"); assert.match(await h.text('#irl-page'), /^Zulrah ?Obtained: 1\/3 ?Zulrah kills: 1,111/); assert.match(await js("document.querySelector('[data-irit=\"11\"]').getAttribute('aria-label')"), /^Sample fang, in your log\. /); assert.match(await js("document.querySelector('[data-irit=\"12\"]').getAttribute('aria-label')"), /^Sample jar, not in your log yet/);
       assert.equal(await js("!!document.querySelector('#irl-page [data-irit=\"11\"] img')"), true); assert.equal(await h.text('#irl-page [data-irit="12"]'), 'Sample jar', 'without a picture its name stands there'); await h.click('#irl-list [data-irpage="Zulrah"]'); await h.key('ArrowDown'); await h.key('Enter'); assert.match(await h.text('#irl-page'), /^Callisto and Calvar'ion ?Obtained: 0\/1 ?Calvar'ion kills: 37/);

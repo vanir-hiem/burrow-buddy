@@ -28,9 +28,6 @@ function syncNews(before, after) {
   return words ? `${words} ${more.reduce((a, n) => a + Math.max(0, n), 0) > 1 ? 'are' : 'is'} new.` : 'Nothing new.';
 }
 
-// A boss's kills in words. The hiscores list a boss only from a rank on, so one that is not in the list is not the same as no kills.
-const killsOf = (list, name) => { const b = findBoss(list, name); return b?.kills != null ? Number(b.kills).toLocaleString('en-US') : list?.length ? 'Not ranked' : 'Not known'; };
-
-const api = { bossKey, findBoss, killsOf, oneEach, mergeBosses, syncNews };
+const api = { bossKey, findBoss, oneEach, mergeBosses, syncNews };
 if (typeof module === 'object') module.exports = api; else root.AccountRows = api;
 })(globalThis);
