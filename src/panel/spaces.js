@@ -168,6 +168,9 @@
       setTimeout(() => { if (c.mapId === id && CARDS.has(c.d.id)) try { THUMB['pl:' + id] = c.sp.snap(200, 80); saveThumbs(); } catch {} }, 2500);
     }
     c.sp.set({ pitchDeg: fx.pitch || 14 });
+    // its light at once: the animals can take seconds, and a night place would stand in daylight until then
+    c.sp.setLight(night ? NIGHT : fx.L || {}); c.sp.setParticles(night && fx.p === 'leaves' ? 'fireflies' : fx.p || null);
+    let g = c.layer.querySelector('.fxg'); if (fx.glow) { if (!g) { g = document.createElement('div'); g.className = 'fxg'; c.layer.append(g); } g.style.background = `radial-gradient(120% 70% at 45% 115%, ${fx.glow}, transparent 70%)`; } else g?.remove();
     const z = c.d.zone(c.host), W = c.layer.getBoundingClientRect().width || 1000, lk = [id, night, c.kind, Math.round(W / 60)].join(':');
     if (c.lk !== lk) { c.lk = lk; const m = PLD[id];
       c.sp.clearLife(); c.life.forEach(a => c.sp.remove(a)); c.life = []; if (c.boss) { c.sp.remove(c.boss); c.boss = null; }
@@ -186,8 +189,6 @@
       // a dropped item right by his feet that glints now and then
       const lb = fx.loot ? await lifeBuf(fx.loot) : null; if (c.lk !== lk) return; try { c.sp.glint(lb, { sx: (c.d.cx + 46) / W, sy: 0.93, face: 30 }); } catch {}
     }
-    c.sp.setLight(night ? NIGHT : fx.L || {}); c.sp.setParticles(night && fx.p === 'leaves' ? 'fireflies' : fx.p || null);
-    let g = c.layer.querySelector('.fxg'); if (fx.glow) { if (!g) { g = document.createElement('div'); g.className = 'fxg'; c.layer.append(g); } g.style.background = `radial-gradient(120% 70% at 45% 115%, ${fx.glow}, transparent 70%)`; } else g?.remove();
     // what he does here: sits on the bench or the grass in a park or garden
     const m0 = c.me; if (m0) { if (fx.sit && m0.has('sit')) { if (!c.sitting) { c.sitting = true; m0.has('sitDown') ? m0.play('sitDown', { repeat: false, done: () => m0.play('sit') }) : m0.play('sit'); } }
       else if (c.sitting) { c.sitting = false; m0.play('idle'); } }

@@ -17,6 +17,19 @@ async function space(check, skin) {
       // another floor is taken while a place is still being built
       await a.answer('spaces', v); await a.answer('spacePlace', { error: 'no' }, 1500); await again({ textures: {}, title: null }, 0); await p.until(on); await js(`Spaces.view().picks.ig=${JSON.stringify(flat.picks.ig)};Spaces.repaint('ig');1`); await p.until(`!(${on})`); await wait(1700); assert.equal(await js(on), '');
     });
+    await check('Space: he stands as tall whichever comes last: the picture, the place or himself', async () => {
+      const tall = await js(`(async()=>{
+        const head=new TextEncoder().encode(JSON.stringify({T:2,V:4,nFrames:1,anims:{},bounds:{minX:-30,maxX:30,minY:0,maxY:200,minZ:0,maxZ:0}})),hl=Math.ceil(head.length/4)*4,him=new ArrayBuffer(8+hl+24+8+24),u=new Uint8Array(him); u.set([66,66,77,49]); new DataView(him).setUint32(4,hl,true); u.set(head,8);
+        new Uint32Array(him,8+hl,6).set([0,1,2,0,2,3]); u.fill(255,32+hl,40+hl); new Int16Array(him,40+hl,12).set([-30,0,0,30,0,0,30,200,0,-30,200,0]);
+        const b64=(n)=>btoa(String.fromCharCode(...new Uint8Array(n))),place={col:{pos:'',c:''},tex:[],grid:{x0:0,y0:0,w:2,d:2,h:b64(8)}},frame=()=>new Promise((r)=>setTimeout(r,150)),out={};
+        for(const order of [['picture','place','him'],['picture','him','place'],['place','him','picture'],['him','picture','place'],['him','place','picture'],['place','picture','him']]){
+          const box=document.createElement('div');box.style.cssText='position:absolute;left:0;top:0;width:1100px;height:181px;z-index:9';document.body.append(box);const sp=Space3D.create(box,{pitch:4,height:.6,calm:()=>true,keep:true});let map=false;
+          const size=()=>sp.set({height:map?.46:.66,cx:130}),steps={picture:()=>sp.setFloor(null),place:()=>{sp.setMap(place);map=true;size();sp.set({pitchDeg:14})},him:()=>{sp.add(him,{main:true,sx:130/1100,sy:.88,shadow:0});size()}}; // as spaces.js does it
+          for(const s of order){steps[s]();await frame()}
+          await frame();const c=document.createElement('canvas');c.width=1100;c.height=181;const g=c.getContext('2d');g.drawImage(box.querySelector('canvas'),0,0,1100,181);const d=g.getImageData(130,0,1,181).data;let from=-1,to=-1;for(let y=0;y<181;y++)if(d[y*4]>150){if(from<0)from=y;to=y}out[order.join()]=[from,to];sp.dispose();box.remove();
+        }return out})()`);
+      const all = Object.values(tall), [from, to] = all[0]; assert.ok(to - from > 60, JSON.stringify(tall)); for (const [f, t] of all) assert.ok(Math.abs(f - from) < 2 && Math.abs(t - to) < 2, JSON.stringify(tall));
+    });
   } finally { await a.clean(); }
 }
 module.exports = { space };
