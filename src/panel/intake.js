@@ -1,101 +1,95 @@
-// 0.22.0 Clan > Intake (approved mock-up v1, 2026-12-07): records Burrow Buddy wasn't sure about, with a confidence bar per
-// field and Looks right / Fix / Not a record; what saved itself this week (with Undo); Rules; and a paste box.
+// Clan, Intake: records Burrow Buddy wasn't sure about, with how sure it was of every part and Looks right, Fix or Not a record; what saved itself
+// this week, with Undo; the rules; and a paste box. Nothing here goes to Discord.
 (() => {
   if (!$('#csub-intake')) return;
-  let V = null, shownAt = {};
-  const cls = (p) => p >= 85 ? 'hi' : p >= 65 ? 'mid' : 'lo';
-  const ago = (t) => { const d = new Date(t), now = new Date(); const sameDay = d.toDateString() === now.toDateString();
-    return sameDay ? d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : d.toLocaleDateString([], { weekday: 'short' }); };
-  const srcName = (s) => s.kind === 'paste' ? 'Pasted log' : `Discord · #${esc(s.channel || '')}${s.kind === 'picture' ? ' · picture' : ''}`;
-  const icon = (f) => f.k === 'item' && f.id && V.icons?.[f.id] ? `<img class="px" src="${V.icons[f.id]}" alt="">` : '';
-  function field(f) {
-    const opts = f.opts?.length ? `<select class="fx" data-k="${esc(f.k)}">${f.opts.map(o => `<option${o === f.val ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`
-      : f.k === 'drop' ? `<select class="fx" data-k="drop"><option>Yes, it's a drop</option></select>` : `<input class="fx" data-k="${esc(f.k)}" value="${esc(f.val)}" maxlength="80">`;
-    return `<div class="fld ${cls(f.p)}"><span class="fl">${esc(f.label)}</span><span class="fv">${icon(f)}<b>${esc(f.val)}</b>${opts}</span>
-      <span class="fp"><i style="width:${Math.max(3, f.p)}%"></i></span><span class="fn gf">${f.p}%</span>${f.why ? `<span class="fw">${esc(f.why)}</span>` : ''}</div>`;
+  let V = null; const { draw } = window.Today, A = '../assets/clan/', shownAt = {}, CARDS = new Map(), GOING = new Set(); // a card's id → what was done to it and not sent yet
+  const cs = (id) => { if (!CARDS.has(id)) CARDS.set(id, { fixing: false, remember: true, typed: {} }); return CARDS.get(id); };
+  const at = (t) => { const d = new Date(t); return d.toDateString() === new Date().toDateString() ? d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : d.toLocaleDateString([], { weekday: 'short' }); };
+  const call = (a) => api.invoke('intake', a).then((r) => r || { ok: true }, () => ({ ok: false, msg: 'That did not work. Try again.' }));
+  const act = (cls, attr, words) => `<button type="button" class="bu-${cls}" ${attr}>${words}</button>`;
+  const from = (s) => (s.kind === 'paste' ? 'Pasted log' : `Discord, #${esc(s.channel || 'unknown')}${s.kind === 'picture' ? ', a picture' : ''}`);
+  const icon = (f) => (f?.k === 'item' && f.id && V.icons?.[f.id] ? `<img class="px" src="${esc(V.icons[f.id])}" alt="">` : '');
+  const sure = (p) => (p >= 85 ? 'ok' : p >= 65 ? 'warn' : 'bad');
+  function part(f, s) {
+    const val = s.typed[f.k] ?? f.val, name = `aria-label="${esc(f.label)}"`;
+    const edit = !s.fixing || f.k === 'drop' ? `<b>${icon(f)}${esc(f.val)}</b>` : f.opts?.length ? `<select class="bu-field" data-k="${f.k}" ${name}>${f.opts.map((o) => `<option${o === val ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>` : `<input class="bu-field" data-k="${f.k}" ${name} value="${esc(f.val)}" maxlength="80">`;
+    return `<div class="ci-part"><span>${esc(f.label)}</span><div>${edit}${f.why ? `<small>${esc(f.why)}</small>` : ''}</div><span class="bu-state" data-s="${sure(f.p)}">${f.p}%</span></div>`;
   }
-  function reason(r) {
-    const low = [...r.fields].sort((a, b) => a.p - b.p)[0];
-    if (!low) return '';
-    const n = r.fields.filter(f => f.k === 'item').length;
-    return `Least sure: ${low.label.toLowerCase()}.${r.source.how === 'OCR' ? ' Read from the picture on this PC.' : ''}${n > 1 ? ` Found ${n} items in one message.` : ''}`;
+  function why(r) {
+    const low = [...r.fields].sort((a, b) => a.p - b.p)[0], n = r.fields.filter((f) => f.k === 'item').length; if (!low) return '';
+    return `Least sure: ${low.label.toLowerCase().replace(/\?$/, '')}.${r.source.how === 'OCR' ? ' Read from the picture on this PC.' : ''}${n > 1 ? ` Found ${n} items in one message.` : ''}`;
   }
-  function card(r) {
-    const notDrop = r.fields.some(f => f.k === 'drop' && f.p < 50);
-    const pic = r.source.kind === 'picture' ? `<div class="shot">${r.source.ocrLine ? `<span class="cv">${esc(r.source.ocrLine)}</span>` : ''}<small>${esc(r.source.file || 'picture')}${r.source.how ? ` · ${esc(r.source.how)}` : ''}</small></div>` : '';
-    const btns = notDrop
-      ? `<button class="small" data-ci="no">Not a record</button><button class="small ghost" data-ci="ok">It is a drop</button>`
-      : `<button class="small" data-ci="ok">Looks right</button><button class="small ghost" data-ci="fix">Fix</button><button class="small ghost" data-ci="no">Not a record</button>`;
-    return `<div class="card rv ${cls(r.conf)}" data-id="${esc(r.id)}">
-      <div class="rvh"><span class="conf gf">${r.conf}%</span><div><b>${srcName(r.source)}</b><small>${r.source.author ? `posted by <b>${esc(r.source.author)}</b> · ` : ''}${ago(r.source.at || r.at)}</small></div><span class="sp"></span>${r.source.url ? `<a class="lnk" data-ci-open="${esc(r.source.url)}">Open in Discord</a>` : ''}</div>
-      <div class="rvb"><div class="raw"><div class="q">${esc(r.source.text || '(no text)')}</div>${pic}<p class="why2">${esc(reason(r))}</p></div><div class="flds">${r.fields.map(field).join('')}</div></div>
-      <div class="row rva"><label class="check" style="margin:0"><input type="checkbox" class="ci-rem" checked> Remember this fix</label><span class="sp"></span>${btns}</div></div>`;
+  function card(r, i) {
+    const s = cs(r.id), q = r.source, notDrop = r.fields.some((f) => f.k === 'drop' && f.p < 50), first = i ? 'btn2' : 'btn';
+    const btns = notDrop ? act(first, 'data-ci="no"', 'Not a record') + act('btn3', 'data-ci="ok"', 'It is a drop') : s.fixing ? act(first, 'data-ci="fix"', 'Save fix') + act('btn3', 'data-ci="stop"', "Don't fix") : act(first, 'data-ci="ok"', 'Looks right') + act('btn2', 'data-ci="fix"', 'Fix') + act('btn3', 'data-ci="no"', 'Not a record');
+    return `<article class="ci-card" data-id="${esc(r.id)}" aria-label="${from(q)}, ${r.conf}% sure"><p class="cl-line"><b>${r.conf}% sure</b><span>${from(q)}${q.author ? `, posted by ${esc(q.author)}` : ''}, ${at(q.at || r.at)}</span>${q.url ? act('btn3', `data-ci-open="${esc(q.url)}"`, 'Open in Discord') : ''}</p>
+      <p class="cl-quote noicon">${esc(q.text || 'No text.')}</p>${q.kind === 'picture' ? `<p>${q.ocrLine ? `It reads: <span class="noicon">${esc(q.ocrLine)}</span><br>` : ''}${esc(q.file || 'picture')}${q.how ? `, read by ${esc(q.how)}` : ''}</p>` : ''}
+      <p>${esc(why(r))}</p>${r.fields.map((f) => part(f, s)).join('')}
+      <div class="bu-acts">${btns}${s.fixing ? `<label class="bu-check"><input type="checkbox" data-ci-rem ${s.remember ? 'checked' : ''}><span>Remember this fix</span></label>` : ''}</div></article>`;
   }
-  function kpis(v) {
-    const w = v.week, auto = v.savedWeek ? Math.round(100 * (w.auto || 0) / Math.max(1, w.read)) : 0, mins = Math.round((w.ms || 0) / 60e3);
-    return `<div class="tile"><b>${w.read}</b><span>read this week</span></div><div class="tile"><b>${w.auto}</b><span>saved on their own${w.read ? ` (${auto}%)` : ''}</span></div>
-      <div class="tile ${v.queue.length ? 'hot' : ''}"><b>${v.queue.length}</b><span>need you</span></div><div class="tile"><b>${mins < 1 && w.ms ? '<1' : mins} min</b><span>you spent reviewing</span></div>`;
-  }
+  const queue = () => draw($('#ci-queue'), V.queue.length ? V.queue.map(card).join('') : `<p>${V.on ? "All caught up. Burrow Buddy will ask when it's unsure." : 'Intake is off. Turn it on in Rules.'}</p>`);
   function hint() {
-    const t = +$('#ci-thr').value, n = (V.confs || []).filter(c => c < t).length, all = (V.confs || []).length;
-    $('#ci-thr-v').textContent = `${t}%`;
-    $('#ci-thr-hint').textContent = all ? `At ${t}%, ${n} of this week's ${all} would come to you.` : 'Nothing read this week yet.';
+    const t = +$('#ci-thr').value, all = V?.confs || []; $('#ci-thr-v').textContent = `${t}%`; $('#ci-thr').setAttribute('aria-valuetext', `${t}%`);
+    $('#ci-thr-hint').textContent = all.length ? `At ${t}%, ${all.filter((c) => c < t).length} of this week's ${all.length} would come to you.` : 'Nothing read this week yet.';
+  }
+  function saved(r) {
+    const g = (k) => r.fields.find((f) => f.k === k), it = g('item'), more = [g('boss')?.val, g('kc') && `kc ${g('kc').val}`, g('value')?.val].filter(Boolean).join(', ');
+    const how = r.status === 'auto' ? r.source.how || (r.source.kind === 'paste' ? 'pasted' : `#${r.source.channel}`) : r.status === 'fixed' ? 'fixed by you' : 'checked by you';
+    return `<tr data-id="${esc(r.id)}"><td>${icon(it)}<b>${esc(it?.val || 'No item')}</b>${more ? `<small>${esc(more)}</small>` : ''}</td><td>${esc(g('who')?.val || 'Nobody named')}</td><td data-num>${r.firstConf ?? r.conf}%</td><td>${esc(how)}<small>${at(r.savedAt || r.at)}${r.notion === 'done' ? ', in Notion' : ''}</small></td><td>${act('btn3', `data-ci-undo aria-label="Undo: ${esc(it?.val || 'this record')}"`, 'Undo')}</td></tr>`;
   }
   function render(v) {
-    V = v; if (!v) return;
-    const n = v.queue.length, cc = $('#ci-count'); cc.textContent = n; cc.classList.toggle('hidden', !n);
-    $('#ci-kpis').innerHTML = kpis(v);
-    $('#ci-sub').textContent = n ? "Burrow Buddy wasn't sure about these. Tap what's right; it learns from fixes." : '';
-    const now = Date.now(); for (const r of v.queue) shownAt[r.id] = shownAt[r.id] || now;
-    $('#ci-queue').innerHTML = n ? v.queue.map(card).join('') : `<div class="card ci-empty"><img class="px" src="../assets/fe/beaver.png" alt="">${v.on ? "All caught up. Burrow Buddy will ask when it's unsure." : 'Intake is off. Turn it on in Rules.'}</div>`;
-    $('#ci-saved-sub').textContent = `${v.threshold}% sure or more · last 7 days`;
-    $('#ci-saved').innerHTML = v.saved.length ? v.saved.map(r => { const g = (k) => r.fields.find(f => f.k === k);
-      const it = g('item'), extra = [g('boss')?.val, g('kc') ? `kc ${g('kc').val}` : '', g('value')?.val].filter(Boolean).join(' · ');
-      return `<tr><td>${icon(it || {})}</td><td><b>${esc(g('who')?.val || '?')}</b></td><td>${esc(it?.val || '')}${extra ? `<small class="muted"> · ${esc(extra)}</small>` : ''}</td>
-        <td><span class="cpill gf ${cls(r.firstConf ?? r.conf)}">${r.firstConf ?? r.conf}%</span></td><td class="muted">${esc(r.status === 'auto' ? (r.source.how || (r.source.kind === 'paste' ? 'pasted' : `#${r.source.channel}`)) : r.status === 'fixed' ? 'fixed by you' : 'checked by you')}</td>
-        <td class="muted">${ago(r.savedAt || r.at)}</td><td>${r.notion === 'done' ? '<span title="In Notion">✓</span>' : ''}</td><td><a class="lnk" data-ci-undo="${esc(r.id)}">Undo</a></td></tr>`; }).join('')
-      : '<tr><td class="muted">Nothing saved yet.</td></tr>';
+    V = v; const n = v.queue.length, w = v.week, now = Date.now(), mins = Math.round((w.ms || 0) / 60e3), count = $('#ci-count'); count.textContent = n; count.hidden = !n;
+    for (const id of [...CARDS.keys()]) if (!v.queue.some((r) => r.id === id)) CARDS.delete(id); for (const r of v.queue) shownAt[r.id] ||= now;
+    const auto = v.savedWeek ? Math.round(100 * (w.auto || 0) / Math.max(1, w.read)) : 0;
+    draw($('#ci-kpis'), [['compass', w.read, 'read this week'], ['clog', w.auto, `saved on their own${w.read ? ` (${auto}%)` : ''}`], ['poll', n, n === 1 ? 'needs you' : 'need you'], ['event', `${mins < 1 && w.ms ? 'under 1' : mins} min`, 'you spent reviewing']].map(([p, b, s]) => `<div><img class="px" src="${A}icons/${p}.png" alt=""><b>${b}</b><small>${s}</small></div>`).join(''));
+    $('#ci-sub').textContent = n ? "Burrow Buddy wasn't sure about these. Press what's right; it learns from fixes." : ''; queue();
+    $('#ci-saved-sub').textContent = `${v.threshold}% sure or more, last 7 days`;
+    draw($('#ci-saved'), v.saved.length ? `<table class="bu-table"><thead><tr><th>Item</th><th>Who</th><th data-num>Sure</th><th>How</th><th></th></tr></thead><tbody>${v.saved.map(saved).join('')}</tbody></table>` : '<p>Nothing saved yet.</p>');
     $('#ci-more').textContent = v.savedWeek > v.saved.length ? `${v.savedWeek - v.saved.length} more this week` : '';
-    $('#ci-on').checked = v.on; $('#ci-pics').checked = v.pictures; $('#ci-notion').checked = v.notion;
-    if (document.activeElement !== $('#ci-thr')) $('#ci-thr').value = v.threshold; hint();
-    const chans = [...new Set([...(v.dcChannels || []), ...v.channels])];
-    $('#ci-chans').innerHTML = chans.length ? chans.map(c => `<label class="check"><input type="checkbox" data-ci-ch="${esc(c)}" ${v.channels.includes(c) ? 'checked' : ''}> #${esc(c)}</label>`).join('') : '<p class="muted" style="font-size:12px">Connect the Discord bot to pick channels.</p>';
-    $('#ci-notion-st').innerHTML = !v.notion ? '' : !v.notionKey ? 'Add your Notion key in Settings first.' : !v.notionDb ? '<button class="small ghost" id="ci-mk">Make the Drops table in the clan hub</button>'
-      : v.notionErr ? `Notion said: ${esc(v.notionErr)}` : v.notionPending ? `${v.notionPending} waiting to go to Notion` : 'Saving to the Drops table.';
-    $('#ci-alias').innerHTML = v.aliases.length ? v.aliases.map(a => `<div class="alias"><span>${esc(a.from)} → <b>${esc(a.to)}</b></span><a class="lnk" data-ci-forget="${esc(a.kind)}|${esc(a.key)}">Forget</a></div>`).join('') : '<p class="muted" style="font-size:12px;margin:0">Nothing yet. Fixes you make are remembered here.</p>';
+    rules(); draw($('#ci-alias'), v.aliases.length ? v.aliases.map((a) => `<p class="cl-line"><span class="noicon">${esc(a.from)} is <b>${esc(a.to)}</b></span>${act('btn3', `data-ci-forget="${esc(a.kind)}|${esc(a.key)}" aria-label="Forget ${esc(a.from)}"`, 'Forget')}</p>`).join('') : '<p>Nothing yet. Fixes you make are remembered here.</p>');
   }
-  const old = R.intake; R.intake = (v) => { old?.(v); render(v); };
-  if (data.intake) render(data.intake); else api.invoke('intake', {}).catch(() => {});
-  const rules = (a) => api.invoke('intake', { op: 'rules', ...a }).then(render);
+  function rules() {
+    const v = V, chans = [...new Set([...(v.dcChannels || []), ...v.channels])]; $('#ci-on').checked = v.on; $('#ci-pics').checked = v.pictures; $('#ci-notion').checked = v.notion;
+    if (document.activeElement !== $('#ci-thr')) $('#ci-thr').value = v.threshold; hint();
+    draw($('#ci-chans'), chans.length ? chans.map((c) => `<label class="bu-check"><input type="checkbox" data-ci-ch="${esc(c)}" ${v.channels.includes(c) ? 'checked' : ''}><span>#${esc(c)}</span></label>`).join('') : '<p>Connect the Discord bot to pick channels.</p>');
+    for (const x of document.querySelectorAll('[data-ci-ch]')) x.checked = v.channels.includes(x.dataset.ciCh);
+    const st = (s, words) => `<p><span class="bu-state" data-s="${s}">${esc(words)}</span></p>`;
+    draw($('#ci-notion-st'), !v.notion ? '' : !v.notionKey ? `<p>Add your Notion key first. ${act('btn3', 'data-tab-go="settings"', 'Open Settings')}</p>` : !v.notionDb ? act('btn2', 'id="ci-mk"', 'Make the Drops table in the clan hub') : v.notionErr ? st('bad', `Notion said: ${v.notionErr}`) : v.notionPending ? st('run', `${v.notionPending} waiting to go to Notion`) : st('ok', 'Saving to the Drops table'));
+  }
+  const was = R.intake; R.intake = (v) => { was?.(v); if (v?.queue) { data.intake = v; render(v); } };
+  if (data.intake?.queue) render(data.intake); else api.invoke('intake', {}).catch(() => {});
 
-  document.addEventListener('click', async (e) => {
-    const b = e.target.closest('[data-ci]');
-    if (b) {
-      const c = b.closest('.rv'), id = c.dataset.id, ms = Date.now() - (shownAt[id] || Date.now());
-      if (b.dataset.ci === 'fix' && !c.classList.contains('fixing')) { c.classList.add('fixing'); b.textContent = 'Save fix'; c.querySelector('.fx')?.focus(); return; }
-      const fields = {}; if (c.classList.contains('fixing')) c.querySelectorAll('.fx').forEach(x => { if (x.dataset.k !== 'drop') fields[x.dataset.k] = x.value; });
-      c.classList.add('gone');
-      const r = await api.invoke('intake', { op: 'review', id, act: c.classList.contains('fixing') ? 'fix' : b.dataset.ci, fields, remember: c.querySelector('.ci-rem')?.checked, ms });
-      toast(r?.ok === false ? r.msg : b.dataset.ci === 'no' ? 'Skipped. Not a record.' : c.classList.contains('fixing') ? 'Saved with your fix.' : `Saved to the clan records${V?.notion && V?.notionDb ? ' and Notion' : ''}.`);
-      return;
-    }
-    const u = e.target.closest('[data-ci-undo]'); if (u) { const r = await api.invoke('intake', { op: 'undo', id: u.dataset.ciUndo }); toast(r?.msg || 'Undone.'); return; }
-    const f = e.target.closest('[data-ci-forget]'); if (f) { const [kind, ...k] = f.dataset.ciForget.split('|'); api.invoke('intake', { op: 'forget', kind, key: k.join('|') }); return; }
-    const o = e.target.closest('[data-ci-open]'); if (o) { api.invoke('openUrl', o.dataset.ciOpen); return; }
-    if (e.target.closest('#ci-mk')) { const t = e.target.closest('#ci-mk'); t.disabled = true; t.textContent = 'Making it…'; const r = await api.invoke('intake', { op: 'notionTable' }); if (r?.ok === false) { toast(r.msg); t.disabled = false; t.textContent = 'Try again'; } else toast('Drops table made in the clan hub.'); return; }
-    if (e.target.closest('#ci-paste-go')) {
-      const t = $('#ci-paste').value.trim(); if (!t) return;
-      const r = await api.invoke('intake', { op: 'paste', text: t });
-      $('#ci-paste-out').textContent = !r?.found ? 'No drops found in that.' : `Found ${r.found}: ${r.saved} saved, ${r.queued} sent to review.`;
-      if (r?.found) $('#ci-paste').value = '';
-    }
+  async function review(b, id, a) {
+    const s = cs(id); if (GOING.has(id)) return;
+    if (a === 'stop' || (a === 'fix' && !s.fixing)) { s.fixing = a === 'fix'; s.typed = {}; queue(); setTimeout(() => document.querySelector(`.ci-card[data-id="${CSS.escape(id)}"] ${s.fixing ? '[data-k]' : '[data-ci=fix]'}`)?.focus()); return; } // drawn when the mouse is up again
+    const fields = {}; if (a === 'fix') for (const x of b.closest('.ci-card').querySelectorAll('[data-k]')) fields[x.dataset.k] = x.value;
+    const i = V.queue.findIndex((r) => r.id === id); GOING.add(id);
+    await working(b, async () => {
+      const r = await call({ op: 'review', id, act: a, fields, remember: s.remember, ms: Date.now() - (shownAt[id] || Date.now()) });
+      toast(r.ok === false ? r.msg : a === 'no' ? 'Skipped. Not a record.' : a === 'fix' ? 'Saved with your fix.' : `Saved to the clan records${V.notion && V.notionDb ? ' and Notion' : ''}.`);
+    }, 'Saving…');
+    GOING.delete(id); if (document.activeElement === document.body) (document.querySelectorAll('.ci-card')[i] || document.querySelector('.ci-card:last-child'))?.querySelector('[data-ci]')?.focus({ preventScroll: true }); // on to the next one
+  }
+  document.addEventListener('click', (e) => {
+    const on = (s) => e.target.closest(s), b = on('#ci-queue [data-ci]'); if (b) return review(b, b.closest('.ci-card').dataset.id, b.dataset.ci);
+    const u = on('[data-ci-undo]'); if (u) return working(u, async () => { const r = await call({ op: 'undo', id: u.closest('[data-id]').dataset.id }); toast(r.msg || 'Undone.'); }, 'Undoing…');
+    const f = on('[data-ci-forget]'); if (f) return working(f, async () => { const [kind, ...k] = f.dataset.ciForget.split('|'), r = await call({ op: 'forget', kind, key: k.join('|') }); if (r.ok === false) toast(r.msg); });
+    const o = on('[data-ci-open]'); if (o) return void api.invoke('openUrl', o.dataset.ciOpen);
+    const m = on('#ci-mk'); if (m) return working(m, async () => { const r = await call({ op: 'notionTable' }); toast(r.ok === false ? r.msg : 'Drops table made in the clan hub.'); }, 'Making it…');
+    const p = on('#ci-paste-go'); if (p) working(p, async () => {
+      const text = $('#ci-paste').value; if (!text.trim()) { $('#ci-paste-out').textContent = 'Paste something first.'; return $('#ci-paste').focus(); }
+      const r = await call({ op: 'paste', text: text.trim() }); $('#ci-paste-out').textContent = r.ok === false ? r.msg : !r.found ? 'No drops found in that.' : `Found ${r.found}: ${r.saved} saved, ${r.queued} sent to review.`;
+      if (r.found && $('#ci-paste').value === text) $('#ci-paste').value = '';
+    }, 'Reading…');
   });
+  let sent = Promise.resolve(); // one change of the rules after the other, so an old answer can't undo a new choice
+  const set = (a) => { sent = sent.then(() => call({ op: 'rules', ...a })).then((r) => { if (r.queue) render(r); else if (r.ok === false) { toast(r.msg); $('#ci-thr').value = V.threshold; rules(); } }); };
   document.addEventListener('change', (e) => {
-    if (e.target.id === 'ci-on') rules({ on: e.target.checked });
-    else if (e.target.id === 'ci-pics') rules({ pictures: e.target.checked });
-    else if (e.target.id === 'ci-notion') rules({ notion: e.target.checked });
-    else if (e.target.id === 'ci-thr') rules({ threshold: +e.target.value });
-    else if (e.target.dataset?.ciCh != null) rules({ channels: [...document.querySelectorAll('[data-ci-ch]:checked')].map(x => x.dataset.ciCh) });
+    const t = e.target, on = t.checked; if (!V) return;
+    if (t.id === 'ci-on') set({ on }); else if (t.id === 'ci-pics') set({ pictures: on }); else if (t.id === 'ci-notion') set({ notion: on }); else if (t.id === 'ci-thr') set({ threshold: +t.value });
+    else if (t.dataset?.ciCh != null) set({ channels: [...document.querySelectorAll('[data-ci-ch]:checked')].map((x) => x.dataset.ciCh) });
+    else if (t.matches('[data-ci-rem]')) cs(t.closest('.ci-card').dataset.id).remember = on;
+    else if (t.matches('.ci-card select[data-k]')) cs(t.closest('.ci-card').dataset.id).typed[t.dataset.k] = t.value;
   });
-  document.addEventListener('input', (e) => { if (e.target.id === 'ci-thr') hint(); });
+  $('#ci-thr').addEventListener('input', hint);
 })();
