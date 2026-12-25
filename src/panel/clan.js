@@ -344,14 +344,14 @@
   // ---------- run next week ----------
   const toLocal = (t) => { const d = new Date(t); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
   let weekPick = null, weekSeq = 0; const OWN = {}; // what this page filled in by itself
-  function weekArg() { const p = weekPick || data.clan?.picks || {}, v = (id) => $(id).value; return { boss: p.boss, skill: p.skill, start: Date.parse(v('#wk-start')) || null, end: Date.parse(v('#wk-end')) || null, botwN: v('#wk-bn'), sotwN: v('#wk-sn') }; }
+  function weekArg() { const p = weekPick || data.clan?.picks || {}, v = (id) => $(id).value; return { boss: p.boss, skill: p.skill, picked: !!weekPick, start: Date.parse(v('#wk-start')) || null, end: Date.parse(v('#wk-end')) || null, botwN: v('#wk-bn'), sotwN: v('#wk-sn') }; }
   async function paintWeek() {
     if (Date.parse($('#wk-start').value) <= Date.now()) for (const id in OWN) if ($(id).value === OWN[id] && document.activeElement !== $(id)) $(id).value = ''; // that week has begun: what you did not change moves to the next one
     const p = weekPick || data.clan?.picks, seq = ++weekSeq; if (!p) { draw($('#wk-what'), '<p>Reading the picks…</p>'); return null; }
     const pv = await api.invoke('week', { op: 'preview', ...weekArg() }).catch(() => null); if (seq !== weekSeq) return pv; if (!pv?.plan) { draw($('#wk-body'), '<p>The plan could not be read. Try again.</p>'); return null; }
     const put = (id, v) => { if (!$(id).value && v && document.activeElement !== $(id)) { $(id).value = v; OWN[id] = $(id).value; } };
     put('#wk-start', toLocal(pv.plan.start)); put('#wk-end', toLocal(pv.plan.end)); put('#wk-bn', pv.plan.botw.n); put('#wk-sn', pv.plan.sotw.n);
-    draw($('#wk-what'), `<p>Boss: <b>${esc(p.boss?.name || 'none yet')}</b>. Skill: <b>${esc(p.skill?.name || 'none yet')}</b>. Press Use above for another.</p>`);
+    draw($('#wk-what'), `<p>Boss: <b>${esc(pv.plan.botw.name || p.boss?.name || 'none yet')}</b>. Skill: <b>${esc(pv.plan.sotw.name || p.skill?.name || 'none yet')}</b>. Press Use above for another.</p>`);
     draw($('#wk-body'), pv.steps.map((s) => { const d = pv.done[s.id]; return `<p>${state(d?.ok ? 'ok' : d ? 'bad' : s.ready ? 'off' : 'warn', `${d?.ok ? 'Done: ' : ''}${s.label}`)}${!s.ready ? `. It needs ${esc(s.need)}, in ${act('btn3', 'data-tab-go="settings"', 'Settings')}` : ''}${d && !d.ok ? `<br>Last try: ${esc(d.err)}` : ''}</p>`; }).join(''));
     return pv;
   }
