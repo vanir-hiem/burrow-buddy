@@ -68,6 +68,7 @@ img:is([src$="skills/hunter.png"],[src$="skills/agility.png"],[src$="skills/thie
 .ncount{background:var(--bu-main);color:var(--bu-on);font-size:11px;font-weight:700;border-radius:9px;padding:0 7px;line-height:18px}
 main{padding:30px 38px var(--s6);min-width:0}@media (max-width:1100px){main{padding-inline:26px}}
 
+main .bu-pagebar{min-height:39px} /* as high as Today's top, also in Old School, whose tabs are lower */
 /* a choice in a row: its line is a background, since a shadow gets thin sides when the words start between two pixels */
 .bu-in>.bu-tab:is([aria-current=true],[aria-selected=true]):not([data-bu-nav] *){box-shadow:none;background:linear-gradient(var(--bu-here),var(--bu-here)) bottom/100% 2px no-repeat}
 body>:is(.bu-pop,.bu-menu,.bu-msg){font-size:calc(1em + 1px)}
