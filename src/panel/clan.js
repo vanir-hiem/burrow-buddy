@@ -299,9 +299,9 @@
   $('#cl-find').addEventListener('input', find);
   document.addEventListener('click', async (e) => {
     const t = e.target.closest('[data-winners]'); if (!t || waits(t)) return;
-    const c = (data.wom?.competitions || []).find((x) => String(x.id) === t.dataset.winners); if (!c) return; const ch = c.kind === 'BOTW' ? '#pvm' : '#skilling';
-    if (!await confirmSheet({ where: `Discord, ${ch}, through its webhook`, title: `Post the ${c.kind} winners?`, body: message({ content: W.winners(c) }), note: 'The crown command gets copied for you afterwards.', button: `Post in ${ch}`, safe: true })) return;
-    await working(t, async () => { const r = await call('week', { op: 'winners', id: c.id }); toast(r.msg); if (r.ok) { data.week = { ...data.week, winners: { ...data.week?.winners, [c.id]: Date.now() } }; standings(); } }, 'Posting…');
+    const c = (data.wom?.competitions || []).find((x) => String(x.id) === t.dataset.winners); if (!c) return; const ch = c.kind === 'BOTW' ? '#pvm' : '#skilling', again = !!data.week?.maybe?.[c.id];
+    if (!await confirmSheet({ where: `Discord, ${ch}, through its webhook`, title: `Post the ${c.kind} winners${again ? ' again' : ''}?`, body: `${again ? `<p role="status"><b>The winners may already be in ${ch}. Look first.</b></p>` : ''}${message({ content: W.winners(c) })}`, note: 'The crown command gets copied for you afterwards.', button: again ? 'Post it again' : `Post in ${ch}`, safe: true })) return;
+    await working(t, async () => { const r = await call('week', { op: 'winners', id: c.id, again }); toast(r.msg); if (r.ok) { data.week = { ...data.week, winners: { ...data.week?.winners, [c.id]: Date.now() } }; standings(); } else readWeek(); }, 'Posting…');
   });
   document.addEventListener('click', async (e) => {
     const t = e.target.closest('[data-promote]'); if (!t || waits(t)) return; const [name, rank] = t.dataset.promote.split('|'); let to = rank;
@@ -358,9 +358,11 @@
   $('#wk-card').addEventListener('change', paintWeek);
   $('#wk-go').addEventListener('click', async (e) => {
     const b = e.currentTarget, pv = await working(b, paintWeek); if (waits(b)) return; if (!pv?.ok) return toast('Pick a boss and a skill first.');
-    const { start, end, botw, sotw } = pv.plan, arg = { ...weekArg(), start, end, botwN: botw.n, sotwN: sotw.n }, left = ['botw', 'sotw'].filter((k) => !pv.done.post?.[k]), ping = left.some((k) => W.pings(pv.messages[k])), from = `${when(pv.plan.start)} to ${when(pv.plan.end)}`; if (!(pv.plan.end > pv.plan.start)) return toast('The end is before the start.');
-    if (!await confirmSheet({ where: 'Wise Old Man, Discord #pvm and #skilling, Discord events, Notion', title: `Run next week${ping ? ' and ping @everyone' : ''}?`, button: 'Go', safe: true, body: `<p><b>${esc(from)}</b></p>${left.map((k) => `<p>In ${pv.plan[k].channel}, with the banner picture:</p>${message(pv.messages[k])}`).join('')}<ul>${pv.steps.map((s) => `<li>${pv.done[s.id]?.ok ? 'Done already: ' : ''}${esc(s.label)}</li>`).join('')}</ul>`,
-      note: `${left.length ? 'The leaderboard link is filled in once the competition exists. ' : ''}Steps that already worked are skipped, so pressing Go again only tries what failed.` })) return;
+    const { start, end, botw, sotw } = pv.plan, second = !!pv.already, maybe = pv.maybe || [], arg = { ...weekArg(), boss: botw, skill: sotw, start, end, botwN: botw.n, sotwN: sotw.n }, left = ['botw', 'sotw'].filter((k) => !pv.done.post?.[k]), ping = left.some((k) => W.pings(pv.messages[k])), from = `${when(pv.plan.start)} to ${when(pv.plan.end)}`; if (!(pv.plan.end > pv.plan.start)) return toast('The end is before the start.');
+    const yes = confirmSheet({ where: `Wise Old Man, Discord #pvm and #skilling, ${pv.steps.some((s) => s.id === 'events') ? 'Discord events, ' : ''}Notion`, title: `${second ? 'Make a second pair for this week' : 'Run next week'}${ping ? ' and ping @everyone' : ''}?`, button: second ? 'Make a second pair' : 'Go', safe: true,
+      body: `${second ? `<p><b>${esc(pv.already)} Going on makes a second pair${ping ? ' and pings @everyone again' : ''}.</b></p>` : ''}${maybe.map((m) => `<p><b>${esc(m.say)}</b><br><label class="bu-check"><input type="checkbox" data-again="${esc(m.at)}"><span>It is not there: send it again</span></label></p>`).join('')}<p><b>${esc(from)}</b></p>${left.map((k) => `<p>In ${pv.plan[k].channel}, with the banner picture:</p>${message(pv.messages[k])}`).join('')}<ul>${pv.steps.map((s) => `<li>${pv.done[s.id]?.ok ? 'Done already: ' : ''}${esc(s.label)}</li>`).join('')}</ul>`,
+      note: `${left.length ? 'The leaderboard link is filled in once the competition exists. ' : ''}Steps that already worked are skipped, so pressing Go again only tries what failed.` }), ticks = [...document.querySelectorAll('dialog[open] [data-again]')];
+    if (!await yes) return; arg.second = second; arg.again = ticks.filter((x) => x.checked).map((x) => x.dataset.again);
     await working(b, async () => { const r = await call('week', { op: 'run', ...arg }); $('#wk-out').innerHTML = (r.steps || []).map((s) => `<p>${state(s.ok ? 'ok' : 'bad', s.msg)}${s.help ? `<br>${esc(s.help)}` : ''}</p>`).join('') || `<p>${esc(r.msg)}</p>`; await paintWeek(); readWeek(); }, 'Running…');
   });
   const readWeek = () => api.invoke('week').then((w) => { data.week = w; standings(); }, () => {});
@@ -373,7 +375,7 @@
     const [, , home, fields] = TYPES[kind], comp = kind === 'comp';
     draw($('#cmp-types'), Object.entries(TYPES).map(([k, [name, ic]]) => `<button type="button" class="bu-tab" data-ctype="${k}" aria-current="${k === kind}"><img class="px" src="${T}${ic}.png" alt="">${name}</button>`).join(''));
     $('#cmp-see').hidden = comp;
-    if (comp) return draw($('#cmp-form'), `<p>Boss and Skill of the Week go through Run next week: it makes the competitions on Wise Old Man, posts the announcements with the banners and sets up the Discord events in one go.</p>${act('btn2', 'data-scrollto="wk-card"', 'Go to Run next week')}`);
+    if (comp) return draw($('#cmp-form'), `<p>Boss and Skill of the Week go through Run next week: it makes the competitions on Wise Old Man, posts the announcements with the banners and does the rest of the week in one go.</p>${act('btn2', 'data-scrollto="wk-card"', 'Go to Run next week')}`);
     const list = (chans || []).filter((c) => c.hook === home || (kind !== 'shout' && ['announceWebhook', 'eventsWebhook'].includes(c.hook)));
     if (!list.some((c) => c.hook === draft.hook)) draft.hook = home;
     draw($('#cmp-form'), `${fields.map((f) => `<label class="cl-f">${ASK[f][0]}${f === 'text' ? `<textarea class="bu-field" id="cf-text" data-cf="text" rows="4" maxlength="3500" placeholder="${ASK.text[1]}">${esc(draft.text || '')}</textarea>` : `<input class="bu-field" id="cf-${f}" data-cf="${f}" maxlength="${{ title: 200, how: 200, who: 60 }[f] || 100}" value="${esc(draft[f] || '')}" placeholder="${ASK[f][1]}">`}</label>`).join('')}

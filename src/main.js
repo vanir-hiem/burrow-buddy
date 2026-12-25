@@ -859,7 +859,7 @@ async function invoke(_e, ch, arg) {
     case 'do': toBuddy('do', arg); if (arg === 'feed' || arg === 'pet') { careCount(); wellness.care(arg); } return { ok: true };
     case 'week': {
       if (arg?.op === 'run') return week.run(arg);
-      if (arg?.op === 'winners') { const r = await week.postWinners(arg.id); if (r.crown) clipboard.writeText(r.crown); return r; }
+      if (arg?.op === 'winners') { const r = await week.postWinners(arg.id, arg.again); if (r.crown) clipboard.writeText(r.crown); return r; }
       if (arg?.op === 'preview') return week.preview(arg);
       return week.view();
     }

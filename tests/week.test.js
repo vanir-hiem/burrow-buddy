@@ -8,8 +8,19 @@ stub('../src/core/config', { get: () => ({ clan: {}, wom: { groupId: 1 } }), sec
 stub('../src/core/store', { get: (k, d) => (k in kept ? kept[k] : d), set: (k, v) => { kept[k] = v; } });
 stub('../src/core/errlog', { record() {} });
 stub('../src/watchers/clan', { usedPick: (m) => used.push(m) });
-stub('../src/watchers/hub', { setCurrentWeek: async (l) => { lines.push(l); return 'ok'; } });
-const week = require('../src/watchers/week');
+let noNotion = false; stub('../src/watchers/hub', { setCurrentWeek: async (l) => { if (noNotion) throw new Error('Notion is down.'); lines.push(l); return 'ok'; } });
+// the app's own file with a server id put in, or left empty: nothing here can reach a server
+const load = (guild) => { const M = require('node:module'), file = require.resolve('../src/watchers/week'), m = new M(file, module); m.filename = file; m.paths = module.paths; m._compile(require('node:fs').readFileSync(file, 'utf8').replace(/const GUILD = '\d*'/, `const GUILD = '${guild}'`), file); return m.exports; };
+const week = load('1'), wom = require('../src/watchers/wom');
+const A = { boss: { name: 'Zalcano', metric: 'zalcano' }, skill: { name: 'Mining', metric: 'mining' } }, B = { boss: { name: 'Nex', metric: 'nex' }, skill: { name: 'Hunter', metric: 'hunter' } };
+const FRIDAY = new Date(2026, 0, 9, 12), SUNDAY = new Date(2026, 0, 11, 20).getTime(), DAY = 864e5;
+// Everything that would go out, on an empty store and a Friday. answer(kind, json) gives a Response, or an error to throw; nothing: it works.
+function world(t) {
+  const real = global.fetch, w = { out: [], answer: () => null }; let id = 900; t.after(() => { global.fetch = real; }); for (const k in kept) delete kept[k]; t.mock.timers.enable({ apis: ['Date'], now: FRIDAY });
+  global.fetch = async (url, o) => { const kind = /wiseoldman/.test(url) ? 'wom' : /scheduled-events/.test(url) ? 'event' : /pvmWebhook/.test(url) ? 'pvm' : 'skilling', json = typeof o.body === 'string' ? JSON.parse(o.body) : JSON.parse(o.body.get('payload_json')); w.out.push(kind); const a = await w.answer(kind, json); if (a instanceof Error) throw a; return a || new Response(JSON.stringify({ id: ++id })); };
+  w.go = async (arg, on = week) => { w.out.length = 0; for (const k in kept) kept[k] = JSON.parse(JSON.stringify(kept[k])); const r = await on.run(arg); return { ...r, sent: w.out.join(), by: Object.fromEntries((r.steps || []).map((s) => [s.id, s])) }; }; return w;
+}
+const down = () => new Response('{"message":"down"}', { status: 503 }), lost = () => Object.assign(new TypeError('fetch failed'), { cause: Object.assign(new Error('gone'), { code: 'ECONNRESET' }) }), never = (code) => Object.assign(new TypeError('fetch failed'), { cause: Object.assign(new Error(code), { code }) });
 
 test('nothing is announced and no event is made before its competition exists, and Go again mends it', async (t) => {
   const out = [], real = global.fetch; let down = () => true, id = 700; t.after(() => { global.fetch = real; });
@@ -43,4 +54,53 @@ test('a run that made nothing moves on with the week, and so does one whose week
   const A = { boss: { name: 'Zalcano', metric: 'zalcano' }, skill: { name: 'Mining', metric: 'mining' } }, start = () => new Date(week.preview(A).plan.start).getDate();
   await week.run(A); t.mock.timers.setTime(new Date(2026, 0, 12, 12).getTime()); assert.equal(start(), 18);
   up = true; await week.run(A); t.mock.timers.setTime(new Date(2026, 0, 20, 12).getTime()); assert.equal(start(), 18, 'half done'); t.mock.timers.setTime(new Date(2026, 0, 26, 12).getTime()); assert.equal(start(), 1);
+});
+test('posted, but another step failed: it goes on until its week begins, whatever is suggested then', async (t) => {
+  const w = world(t); w.answer = (k) => k === 'event' && down(); let r = await w.go(A); assert.equal(r.sent, 'wom,wom,pvm,skilling,event,event'); assert.equal(r.by.post.ok, true);
+  assert.equal(week.preview(B).plan.key, r.plan.key, 'another suggestion is not another week'); w.answer = () => null; r = await w.go(B); assert.deepEqual([r.sent, r.ok], ['event,event', true]);
+  const w2 = world2(t, w); w2.answer = (k) => k === 'event' && down(); await w2.go(A); t.mock.timers.setTime(SUNDAY + 36e5); assert.equal(week.preview(B).plan.start, SUNDAY + 7 * DAY, 'its week has begun: the next one'); assert.equal(week.preview(B).already, null);
+});
+const world2 = (t, w) => { for (const k in kept) delete kept[k]; t.mock.timers.setTime(FRIDAY.getTime()); return w; };
+test('a second pair in the same days is refused until it is asked for', async (t) => {
+  const w = world(t), first = await w.go(A), says = /^This week already has Zalcano and Mining on Wise Old Man\./; assert.equal(first.ok, true); assert.equal(week.preview(A).already, null, 'the same run again');
+  for (const [arg, why] of [[B, 'another suggestion'], [{ ...B, picked: true }, 'another pick'], [{ ...A, start: SUNDAY + DAY }, 'the start a day later'], [{ ...A, start: SUNDAY - DAY, end: SUNDAY + DAY }, 'a day earlier']]) {
+    assert.match(week.preview(arg).already, says, why); for (const second of [undefined, 'yes', 1]) { const r = await w.go({ ...arg, second }); assert.deepEqual([r.ok, r.sent], [false, ''], why); assert.match(r.msg, says); }
+  }
+  assert.equal((await w.go(A)).sent, '', 'and nothing is forgotten by asking'); assert.equal(week.preview({ ...B, start: SUNDAY + 7 * DAY, end: SUNDAY + 14 * DAY }).already, null, 'the next week starts as this one ends');
+  w.answer = () => down(); let r = await w.go({ ...B, picked: true, second: true }); assert.equal(r.sent, 'wom,wom'); assert.match(week.preview({ boss: B.boss, skill: A.skill, picked: true }).already, says, 'a second one that made nothing does not hide the first');
+  w.answer = () => null; r = await w.go({ ...B, picked: true, second: true }); assert.equal(r.sent, 'wom,wom,pvm,skilling,event,event'); assert.equal((await w.go({ ...B, picked: true })).sent, '', 'its own run goes on without the question');
+});
+test('half done, then the start moved a day: refused, and the first one still goes on', async (t) => {
+  const w = world(t); w.answer = (k, j) => (k === 'wom' && j.metric === 'mining') && down(); assert.equal((await w.go(A)).sent, 'wom,wom,pvm,event');
+  const moved = await w.go({ ...A, start: SUNDAY + DAY }); assert.deepEqual([moved.ok, moved.sent], [false, '']); assert.match(moved.msg, /already has Zalcano on Wise Old Man/); w.answer = () => null; assert.equal((await w.go(A)).sent, 'wom,skilling,event');
+});
+test('without a server id there is no step for Discord events, and a run can end', async (t) => {
+  const w = world(t), none = load(''); noNotion = true; let r = await w.go(A, none); assert.equal(r.ok, false); assert.equal(none.preview(B).plan.key, r.plan.key, 'only Notion is left, and it is still the same run'); noNotion = false; r = await w.go(B, none); assert.deepEqual([r.ok, r.sent], [true, '']); world2(t, w); assert.deepEqual(none.preview(A).steps.map((s) => s.id), ['wom', 'post', 'notion']); r = await w.go(A, none); assert.deepEqual([r.ok, r.sent], [true, 'wom,wom,pvm,skilling']); assert.equal(none.preview(B).plan.botw.metric, 'nex');
+});
+test('an answer that got lost: named, and sent again only after a look', async (t) => {
+  const w = world(t), at = (arg) => week.preview(arg).maybe;
+  for (const e of [lost(), new DOMException('The operation was aborted due to timeout', 'TimeoutError')]) {
+    world2(t, w); w.answer = (k) => k === 'pvm' && e; let r = await w.go(A); assert.equal(r.sent, 'wom,wom,pvm,skilling,event,event', 'the other post still goes'); assert.match(r.by.post.msg, /No answer came back\. The post in #pvm may already be there\. Look first\./); assert.deepEqual(at(A), [{ at: 'post.botw', say: 'The post in #pvm may already be there. Look first.' }]);
+    w.answer = () => null; for (const again of [undefined, true, ['post.sotw']]) { r = await w.go({ ...A, again }); assert.equal(r.sent, '', String(again)); assert.match(r.by.post.msg, /Not sent again\. The post in #pvm may already be there/); }
+    w.answer = () => never('ENOTFOUND'); await w.go({ ...A, again: ['post.botw'] }); assert.equal(at(A).length, 1, 'the first one is still not known'); w.answer = () => null; r = await w.go({ ...A, again: ['post.botw'] }); assert.deepEqual([r.sent, r.ok, at(A).length], ['pvm', true, 0]);
+  }
+  world2(t, w); w.answer = (k, j) => k === 'wom' && j.metric === 'zalcano' && lost(); let r = await w.go(A); assert.equal(r.sent, 'wom,wom,skilling,event'); assert.match(r.by.wom.msg, /The Zalcano competition may already be on Wise Old Man\. Look first\./); assert.match(week.preview({ ...A, start: SUNDAY + DAY }).already, /already has Zalcano and Mining/);
+  t.mock.timers.setTime(SUNDAY + 36e5); assert.equal(week.preview(B).plan.key, r.plan.key, 'past its Sunday too'); w.answer = () => null; assert.equal((await w.go(A)).sent, ''); assert.equal((await w.go({ ...A, again: ['wom.botw'] })).sent, 'wom,pvm,event');
+  world2(t, w); w.answer = (k) => k === 'wom' && lost(); await w.go(A); assert.match(week.preview({ ...B, picked: true }).already, /^This week may already have Zalcano and Mining/); assert.equal(week.preview(B).plan.botw.metric, 'zalcano');
+  world2(t, w); w.answer = (k) => k === 'pvm' && new Response(new ReadableStream({ start(c) { c.error(new Error('cut')); } })); assert.match((await w.go(A)).by.post.msg, /may already be there/, 'it said yes and was cut off');
+});
+test('Wise Old Man answers without a competition: not done, and nothing is announced', async (t) => {
+  const w = world(t); w.answer = (k) => k === 'wom' && new Response('{}'); const r = await w.go(A); assert.equal(r.sent, 'wom,wom'); assert.equal(r.by.wom.ok, false); assert.match(r.by.wom.msg, /did not say which competition it made\. The Zalcano competition may already be/); assert.equal((await w.go(A)).sent, '');
+});
+test('what surely never left, and a real no, are tried again without a question', async (t) => {
+  const w = world(t); for (const e of ['ENOTFOUND', 'ECONNREFUSED', 'ENETUNREACH'].map((c) => () => never(c)).concat(down)) { world2(t, w); w.answer = (k) => k === 'pvm' && e(); await w.go(A); assert.deepEqual(week.preview(A).maybe, []); w.answer = () => null; assert.equal((await w.go(A)).sent, 'pvm'); }
+});
+test('one at a time: a second Go or the winners do nothing while one is going out, and a mark is kept before anything goes', async (t) => {
+  const w = world(t); let open; const wait = new Promise((r) => { open = r; }), seen = []; w.answer = async (k) => { seen.push(Object.keys(Object.values(kept['week.progress'])[0].maybe).join()); await wait; };
+  const one = week.run(A), two = await week.run(A), win = await week.postWinners(5); for (const r of [two, win]) { assert.equal(r.ok, false); assert.match(r.msg, /still sending/); } open(); assert.equal((await one).ok, true); assert.equal(w.out.length, 6); assert.equal(seen[0], 'wom.botw'); w.answer = () => null; assert.equal((await w.go(A)).ok, true, 'free again');
+});
+test('the winners: a lost answer is not sent again before a look', async (t) => {
+  const w = world(t), was = wom.view; t.after(() => { wom.view = was; }); wom.view = () => ({ competitions: [{ id: 5, kind: 'BOTW', ended: true, title: 'Boss of the Week: Zalcano', target: 'Zalcano', top: [{ name: 'Sample Fisher', gained: 9 }] }] });
+  w.answer = () => never('ENOTFOUND'); assert.equal((await week.postWinners(5)).ok, false); assert.equal(week.view().maybe[5], undefined); w.answer = () => lost(); let r = await week.postWinners(5); assert.match(r.msg, /The winners may already be in #pvm\. Look first\./); assert.equal(week.view().maybe[5], true);
+  w.answer = () => null; w.out.length = 0; r = await week.postWinners(5); assert.match(r.msg, /Not sent again/); await week.postWinners(5, 'yes'); assert.equal(w.out.length, 0); r = await week.postWinners(5, true); assert.equal(r.ok, true); assert.equal(w.out.length, 1); assert.equal(week.view().maybe[5], undefined); assert.match((await week.postWinners(5, true)).msg, /Already posted/);
 });
