@@ -6,7 +6,8 @@ personal details (names, addresses, IDs, hostnames, clan or account names). IDs 
 
 ## Run and check
 - Run from source: `npm install`, then `npm start`. `BURROW_USER_DATA=<folder>` runs it against a throwaway settings folder.
-- `npm test` checks that the skins and the panel's files fit together. Check anything else by running the app and watching the panel's console for errors.
+- `npm test` checks the rules and the words (`src/core/*words.js`), that the skins and the panel's files fit together, and that nothing private is in `src/`.
+- `node tools/ui-check/check.js [look] [width]` looks at every page of the real app for boxes, pills and cut-off words; `node tools/today-check/check.js [look]` uses Today, Your account, Buddy and Clan with a real mouse and keys. Both start their own copy with `tools/ui-check/start.js`: a throwaway folder, no network, invented data, windows off the screen. Never check against an installed app.
 - Errors land in Settings → General → Problems and help (`src/core/errlog.js`); record them with `errlog.record(label, err)`.
 - Releases: `.github/workflows/release.yml` builds the installer and takes notes from the matching `## New in <x.y.z>:` section of CHANGELOG.md.
 
@@ -15,6 +16,7 @@ personal details (names, addresses, IDs, hostnames, clan or account names). IDs 
 - `src/core/`: shared modules. config, store, errlog, notify and util are thin wrappers over [burrow-core](https://github.com/vanir-hiem/burrow-core) (change behaviour there, with a test, and bump the tag in package.json); the rest are Burrow Buddy's own: intake, MCP, adoption, character, spaces, clan link, phone server.
 - Colours, skins and movement come from [burrow-ui](https://github.com/vanir-hiem/burrow-ui): CSS uses its `--bu-*` values (a test fails on any other name), and `light-dark(light, dark)` for a colour that means something. Old School is `src/skin-osrs.css`.
 - `src/watchers/`: one module per thing being watched, each exporting `start(cb)`; start it in `src/main.js` and send results with `toPanel('<topic>', s)`.
+- Today is a grid: where its panels may sit is in `src/core/todaygrid.js` (page and app load the same file), moving them in `src/panel/today-grid.js`.
 - `src/panel/`: the control panel. Its preload exposes `window.api` (`invoke`, `onData`, `onTab`).
 - `src/renderer/`: the see-through desktop character window (`window.buddy`, `buddy:*` channels).
 - `src/phone/`: the phone web app served by `src/core/phone.js`.
