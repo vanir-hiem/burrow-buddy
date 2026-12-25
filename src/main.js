@@ -509,7 +509,7 @@ function trayMenu() {
     { label: 'Check for updates', click: () => { openPanel('update'); updater.check({ quiet: true }); } },
     { label: win?.isVisible() ? `Hide ${himHer()}` : `Show ${himHer()}`, click: () => (win.isVisible() ? win.hide() : win.show()) },
     ...(!isFriend() && c.home?.enabled ? [{ label: hubWin ? 'Hide the Hub' : 'Show the Hub', click: () => { store.set('hub.hidden', !!hubWin); syncHub(); } }] : []),
-    ...(isFriend() ? [] : [{ label: 'Going live? Pre-flight check', click: () => openPanel('stream') }, { label: 'Log it (mod log)…', click: () => openPanel('modlog') }]),
+    ...(isFriend() ? [] : [{ label: 'Log it (mod log)…', click: () => openPanel('modlog') }]),
     { type: 'separator' },
     { label: 'Mute friendly alerts (outages still show)', type: 'checkbox', checked: c.muted, click: (i) => { config.save({ muted: i.checked }); } },
     { label: 'Windows notifications', type: 'checkbox', checked: c.toasts, click: (i) => config.save({ toasts: i.checked }) },

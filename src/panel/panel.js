@@ -17,6 +17,7 @@ const TAB_ALIAS = { update: ['settings'], modlog: ['clan', 'mod', 'modlog'], iro
 function showTab(t) {
   const asked = t;
   const al = TAB_ALIAS[t]; if (al) { t = al[0]; if (al[1]) setTimeout(() => window.showClanSub?.(al[1])); if (al[2] === 'modlog') setTimeout(() => window.openModLog?.(), 50); }
+  if (!document.getElementById(`tab-${t}`)) t = 'home'; // an old link to a page this app does not have
   document.querySelectorAll('nav button[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
   document.querySelectorAll('.tab').forEach(s => s.classList.toggle('on', s.id === `tab-${t}`));
   if (t === 'settings') loadSettings();
