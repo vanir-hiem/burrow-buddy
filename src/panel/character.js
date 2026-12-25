@@ -6,7 +6,7 @@
   const SLOTN = { 0: 'Head', 1: 'Cape', 2: 'Neck', 3: 'Weapon', 4: 'Body', 5: 'Shield', 7: 'Legs', 9: 'Hands', 10: 'Feet', 12: 'Ring', 13: 'Ammo' };
   // Today and the account page are your real account; Buddy is the app's own.
   let V = null, ICONS = {}, CL = null; const { draw } = window.Today;
-  const iname = (id) => ICONS[id]?.name || CL?.names?.[id] || `Item ${id}`;
+  const iname = (id) => ICONS[id]?.name || CL?.names?.[id] || ItemNames[id] || `Item ${id}`;
   const src = (id) => (ICONS[id] ? ItemIcon.draw(ICONS[id], id) : '');
   const ic = (id, cls = 'px') => { const u = src(id); return u ? `<img class="${cls}" src="${u}" alt="${esc(iname(id))}">` : ''; };
   // a picture that is not there leaves the item's name in its place, or an empty place (alt '') where the name stands beside it

@@ -417,4 +417,4 @@ function init(o = {}) {
   if (o.realSkills) realSkills = o.realSkills; if (o.womGains) wom = o.womGains; if (o.realAccount) realAccount = o.realAccount;
 }
 module.exports = { openKey, pullCracker, init, presence, tick, openClue, giveClue, reward, sprites, fonts, SPRITES, addMins, eventItems, giveEventItem, setLook, setIdle, unlocks, bestFor, actAnim, appLevels, levelOf, minsFor, view, model, modelKey, jobFor,
-  icons, clogIcons, allIcons, poseJob, kits, current: () => ({ ...now }), REST, SKILLS, REAL, GEAR, OUTFITS, TF, _state: S, _save: save };
+  icons, clogIcons, allIcons, poseJob, kits, current: () => ({ ...now }), REST, SKILLS, REAL, GEAR, OUTFITS, ALL_IDS, TF, _state: S, _save: save };

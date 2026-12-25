@@ -126,6 +126,7 @@ assert.equal(no, false, words); assert.deepEqual(l, { timers: [1, 0, 13, 18], sp
       await h.js("(()=>{document.querySelector('[data-spw=bd]').click();document.querySelector('[data-tt=chores]').click()})()"); await h.size(1920, 700); await h.js("document.querySelector('main').scrollTop=90"); await sample.fill(h.p, { waiting: 3 }); await wait(500);
       assert.deepEqual(await h.js("[document.querySelector('main').scrollTop>0,document.querySelector('#sp-who [aria-current=true]').dataset.spw,document.querySelector('#ttabs [aria-current=true]').dataset.tt]"), [true, 'bd', 'chores']); await h.size(1920);
     });
+    await check('the next unlock has its name without the game files', async () => assert.match(await h.js("document.querySelector('#cc-body').innerText"), /^Mind tiara$[^]*The next thing to unlock is Mind tiara, 1 level away\./m));
     await check('the rows, one filled button, and nothing at all when nothing waits', async () => {
       assert.deepEqual(await h.js("[document.querySelectorAll('#needs .bu-row').length,[...document.querySelectorAll('#tab-home .bu-btn')].filter(b=>b.offsetWidth).length,document.querySelector('#today-line').textContent]"), [3, 1, '3 things need you']);
       await h.js('document.activeElement.blur()'); await sample.fill(h.p, {}); assert.deepEqual(await h.js("[document.querySelector('#needs').offsetHeight,document.querySelector('#today-line').textContent]"), [0, '']);

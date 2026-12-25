@@ -14,7 +14,7 @@
   const gone = new Set(), blank = (name) => `<span class="ir-art">${esc(name)}</span>`, tag = (src, name) => `<img class="px" src="${esc(src)}" alt="${esc(name)}" loading="lazy" data-irart>`;
   const px = (src, name = '') => (gone.has(src) ? blank(name) : tag(src, name)), sIco = (k) => px(`${C}skills/${k}.png`);
   document.addEventListener('error', (e) => { const t = e.target; if (t.tagName === 'IMG' && t.dataset.irart != null) { gone.add(t.getAttribute('src')); t.outerHTML = blank(t.alt); } }, true);
-  const parts = () => window.BuddyParts || {}, itemName = (id) => parts().ICONS?.[id]?.name || parts().CL?.names?.[id] || `Item ${id}`;
+  const parts = () => window.BuddyParts || {}, itemName = (id) => parts().iname?.(id) || `Item ${id}`;
   const fromFiles = (id, name = '') => { const g = parts().ICONS?.[id], src = g && ItemIcon.draw(g, id); return src ? tag(src, name) : ''; };
   let ids4 = null, byName = null; // an item's id by its name, from the game's own collection log
   const idOf = (name) => { const N = parts().CL?.names; if (N !== ids4) { ids4 = N; byName = new Map(Object.entries(N || {}).map(([id, n]) => [String(n).toLowerCase(), +id])); } return byName?.get(String(name).toLowerCase()); };

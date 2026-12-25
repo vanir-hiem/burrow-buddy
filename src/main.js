@@ -298,7 +298,7 @@ function setWear(patch) { config.save({ wear: patch }); sendWear(); }
 function startCharacter() {
   const slugs = () => Object.fromEntries((account.get().skills || []).map(x => [x.skill, x.level]));
   const weekGains = () => Object.fromEntries((account.get().gains?.week?.skills || []).map(x => [x.skill, x.xp]));
-  const NAMES = { 1359: 'Rune axe', 6739: 'Dragon axe', 23673: 'Crystal axe', 1275: 'Rune pickaxe', 11920: 'Dragon pickaxe', 4587: 'Dragon scimitar', 4151: 'Abyssal whip' };
+  const NAMES = require('./core/itemnames');
   character.init({
     realSkills: slugs, womGains: weekGains, realAccount: () => account.get(),
     onChange: () => charChanged(),
