@@ -1,6 +1,6 @@
 // What the phone gets: an explicit, trimmed copy of what the panel shows. Only names, numbers and words go out.
 // No keys, tokens, webhook URLs, file paths, IP addresses or the ntfy topic are ever copied in here.
-const needs = require('./needs');
+const needs = require('./needs'), W = require('./burrowwords'), C = require('./clanwords');
 
 const s = (v, n = 200) => (v == null ? null : String(v).slice(0, n));
 const n = (v) => (typeof v === 'number' && isFinite(v) ? v : null);
@@ -21,7 +21,7 @@ function phoneActions(i) {
 }
 function needsView(latest) {
   const r = needs.list(latest);
-  return { known: r.known, owner: r.owner, snoozed: r.snoozed, items: r.items.map(i => ({ key: s(i.key, 300), sev: i.sev, kind: i.kind, icon: s(i.icon, 80), title: s(i.title, 160), sub: s(i.sub, 300), since: ts(i.since), snooze: n(i.snooze), actions: phoneActions(i) })) };
+  return { known: r.known, say: r.say, owner: r.owner, snoozed: r.snoozed, items: r.items.map(i => ({ key: s(i.key, 300), sev: i.sev, kind: i.kind, icon: s(i.icon, 80), title: s(i.title, 160), sub: s(i.sub, 300), since: ts(i.since), snooze: n(i.snooze), actions: phoneActions(i) })) };
 }
 
 function fe(a) {
@@ -46,17 +46,18 @@ function iron(v) {
 }
 function discord(d, w) {
   const now = Date.now();
-  const comps = (w?.competitions || []).filter(c => !c.ended).map(c => ({ kind: s(c.kind, 10), title: s(c.title, 80), live: !!c.ongoing, start: ts(c.startsAt), end: ts(c.endsAt), leader: c.top?.[0] ? { name: s(c.top[0].name, 30), gained: n(c.top[0].gained) } : null }));
+  const comps = (w?.competitions || []).filter(C.coming).map(c => ({ kind: s(c.kind, 10), title: s(c.title, 80), live: C.live(c), start: ts(c.startsAt), end: ts(c.endsAt), leader: c.top?.[0] ? { name: s(c.top[0].name, 30), gained: n(c.top[0].gained) } : null }));
   const events = (d?.events || []).filter(e => (e.end || e.start) > now).slice(0, 5).map(e => ({ name: s(e.name, 80), start: n(e.start), end: n(e.end), live: e.start <= now, interested: n(e.interested) }));
   return {
-    connected: !!d?.connected, note: d?.connected ? null : s(d?.error, 160), online: n(d?.online), members: n(d?.memberCount), joins: (d?.joinsWeek || []).length,
-    mod: (d?.modQueue || []).length, botsOff: (d?.botsOffline || []).map(x => s(x, 30)), comps, events,
+    connected: !!d?.connected, state: C.facts(d).discord, bots: C.bots(d), note: d?.connected ? null : s(d?.error, 160), online: n(d?.online), members: n(d?.memberCount), joins: C.count(d, 'joinsWeek'),
+    mod: C.count(d, 'modQueue'), botsOff: (d?.botsOffline || []).map(x => s(x, 30)), comps, noComps: C.noComps(w), events,
     achievements: (w?.achievements || []).slice(0, 4).map(a => ({ who: s(a.who, 30), name: s(a.name, 80), at: ts(a.at) }))
   };
 }
 function jellyfin(m, services) {
   const e = (services || []).find(x => /ersatz/i.test(x.id));
   return {
+    known: { watching: W.isKnown(m, 'jellyfin-sessions'), requests: W.isKnown(m, 'jellyseerr'), recent: W.isKnown(m, 'jellyfin-new') }, // without it an empty list means nothing
     watching: (m?.nowPlaying || []).slice(0, 4).map(p => ({ user: s(p.user, 30), title: s(p.title, 100), client: s(p.client, 40), paused: !!p.paused, pct: n(p.pct), transcoding: !!p.transcoding })),
     requests: (m?.pending || []).slice(0, 8).map(r => ({ id: s(r.id, 30), title: s(r.title, 100), type: r.type === 'tv' ? 'tv' : 'movie', who: s(r.who, 30), seasons: (r.seasons || []).slice(0, 20).map(n), poster: img(r.poster), year: s(r.year, 4), at: ts(r.at) })),
     recent: (m?.recent || []).slice(0, 6).map(r => ({ title: s(r.series || r.name, 100), sub: r.type === 'Movie' ? `Movie${r.year ? ` · ${r.year}` : ''}` : s(`${r.se || ''} ${r.name || ''}`.trim(), 100), movie: r.type === 'Movie', at: ts(r.at), poster: img(r.poster) })),
@@ -66,9 +67,9 @@ function jellyfin(m, services) {
 }
 function burrow(latest, cfg) {
   const svc = (latest.services || []).map(x => ({ id: s(x.id, 40), name: s(x.name, 60), state: x.state, detail: s(x.detail, 120), restartable: !!x.restartable, checkedAt: n(x.checkedAt) }));
-  const sys = latest.system || {}, net = latest.network || {};
+  const sys = latest.system || {}, net = latest.network || {}, d = { services: latest.services || [], problems: latest.problems || [], cert: sys.cert, network: latest.network };
   return {
-    services: svc,
+    services: svc, friends: W.friends(d), fine: W.fine(d), say: s(W.sentence(d), 200),
     disks: (sys.disks || []).map(d => ({ name: s(d.name, 4), freeGB: n(d.freeGB), pct: d.usedGB != null && d.freeGB != null ? Math.round((100 * d.usedGB) / (d.usedGB + d.freeGB)) : null })),
     backup: sys.backup ? { at: n(sys.backup.at), error: sys.backup.error ? 'Can\'t read the backup folder' : null } : null,
     cert: sys.cert ? { ok: !!sys.cert.ok, days: n(sys.cert.days) } : null,
@@ -82,7 +83,7 @@ function clan(latest, post) {
   const comps = w.competitions || [];
   return {
     members: (w.members || []).filter(m => m.suggested && m.suggested !== 'opal').slice(0, 12).map(m => ({ name: s(m.name, 30), suggested: s(m.suggested, 20), days: n(m.days) })),
-    weekSet: !w.competitions || comps.some(c => !c.ended && !c.ongoing),
+    weekSet: !w.competitions || comps.some(c => C.coming(c) && !C.live(c)),
     post: { channels: (post?.channels || []).map(c => ({ hook: s(c.hook, 30), name: s(c.name, 30), ready: !!c.ready })), posted: (post?.posted || []).slice(0, 6).map(p => ({ at: n(p.at), kind: s(p.kind, 10), title: s(p.title, 80), channel: s(p.channel, 30) })) }
   };
 }

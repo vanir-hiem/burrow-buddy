@@ -1,68 +1,67 @@
 <!doctype html>
 <html><head><meta charset="utf-8"><title>Burrow Buddy</title>
+<link rel="stylesheet" href="../../node_modules/burrow-ui/burrow-ui.css">
 <style>
-  :root{--bb-bg:#fff7e6;--bb-ink:#4a3320;--bb-line:#4a3320;--bb-btn:#4a3320;--bb-btxt:#fff7e6} /* 0.10.0: set from the skin */
-  html,body{margin:0;height:100%;background:transparent;overflow:hidden;user-select:none;-webkit-user-select:none}
+  :root{color-scheme:normal;--bb-bg:#fff7e6;--bb-ink:#4a3320;--bb-line:#4a3320;--bb-btn:#4a3320;--bb-btxt:#fff7e6} /* 0.10.0: set from the skin */
+  html,body{margin:0;height:100%;min-height:0;background:transparent;overflow:hidden;user-select:none;-webkit-user-select:none}
   #stage{position:absolute;inset:0}
   /* 0.9.1: the bubble sits just above his head (bottom is set from buddy.js) and only its buttons catch clicks */
   #bubble{position:absolute;z-index:2;left:50%;bottom:120px;width:max-content;max-width:206px;padding:9px 12px;background:var(--bb-bg);color:var(--bb-ink);
-    border:3px solid var(--bb-line);border-radius:10px;font:600 13px/1.35 "Segoe UI",system-ui,sans-serif;text-align:center;
-    opacity:0;transform:translate(-50%,6px);transition:opacity .2s,transform .2s,bottom .15s;pointer-events:none;box-shadow:3px 3px 0 rgba(0,0,0,.25)}
+    border:1px solid var(--bb-line);border-radius:var(--bu-r);font:14px/1.35 var(--bu-font);text-align:center;
+    opacity:0;transform:translate(-50%,6px);transition:opacity .2s,transform .2s,bottom .15s;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.3)}
   #bubble.show{opacity:1;transform:translate(-50%,0)}
   #bubble.show button{pointer-events:auto}
-  #bubble::after{content:"";position:absolute;left:50%;bottom:-11px;margin-left:-8px;border:8px solid transparent;border-top-color:var(--bb-line);border-bottom:0}
+  #bubble::after{content:"";position:absolute;left:50%;bottom:-6px;width:10px;height:10px;margin-left:-5px;background:var(--bb-bg);border:solid var(--bb-line);border-width:0 1px 1px 0;transform:rotate(45deg);clip-path:polygon(100% 0,100% 100%,0 100%)}
   #wrap{position:absolute;z-index:1;left:50%;bottom:6px;transform:translateX(-50%);cursor:pointer}
   /* 0.13.0: pets, visitors and the light beam stand beside (or behind) him */
   .layer{position:absolute;z-index:1;left:50%;bottom:6px;pointer-events:none}.layer canvas{display:block}
-  #bubble-x{position:absolute;top:-10px;right:-10px;width:20px;height:20px;padding:0;border-radius:50%;border:2px solid var(--bb-line);background:var(--bb-bg);color:var(--bb-ink);font:700 11px/16px "Segoe UI",sans-serif;text-align:center;cursor:pointer;opacity:0;transition:opacity .15s}
+  #bubble-x{position:absolute;top:-10px;right:-10px;width:20px;height:20px;padding:0;border-radius:4px;border:1px solid var(--bb-line);background:var(--bb-bg);color:var(--bb-ink);font:700 11px/18px var(--bu-font);text-align:center;cursor:pointer;opacity:0;transition:opacity .15s}
   #bubble.hov #bubble-x{opacity:1}
   #bubble-x:hover{background:var(--bb-btn);color:var(--bb-btxt)}
   canvas{display:block;image-rendering:pixelated}
   canvas.mascot3d{display:block} /* 0.11.0 OSRS mascot; Pixel look sets pixelated itself */
-  #zzz{position:absolute;right:4px;bottom:78px;font:700 16px "Segoe UI",sans-serif;color:#7a8cff;opacity:0;pointer-events:none}
+  #zzz{position:absolute;right:4px;bottom:78px;font:700 16px var(--bu-font);color:#7a8cff;opacity:0;pointer-events:none}
   #zzz.on{animation:z 2.4s infinite}
   #bubble.show ~ #wrap #zzz{display:none} /* 0.10.0: the lower bubble sits where the z Z floats */
   @keyframes z{0%{opacity:0;transform:translate(0,8px)}30%{opacity:1}100%{opacity:0;transform:translate(10px,-18px)}}
-  #dot{position:absolute;right:-2px;bottom:6px;width:12px;height:12px;border-radius:50%;border:2px solid #4a3320;background:#6fcf6f}
-  #dot.alert{background:#ffd34d}#dot.hurt{background:#ff6b6b}
+  /* how he is, told by the shape as well as the colour, like burrow-ui's marks */
+  #dot{position:absolute;right:-2px;bottom:6px;width:11px;height:11px;border-radius:50%;background:#7fca8a;filter:drop-shadow(0 0 1px #000)}
+  #dot.alert{background:#e6b85c;border-radius:0;clip-path:polygon(50% 0,100% 100%,0 100%)}#dot.hurt{background:#ef8a7f;border-radius:1px;transform:rotate(45deg) scale(.86)}
   #bubble-actions{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
   #bubble-actions:not(:empty){margin-top:7px}
-  #bubble-actions button{font:700 12px "Segoe UI",sans-serif;color:var(--bb-btxt);background:var(--bb-btn);border:0;border-radius:6px;padding:4px 9px;cursor:pointer}
+  #bubble-actions button{font:700 13px var(--bu-font);color:var(--bb-btxt);background:var(--bb-btn);border:0;border-radius:var(--bu-r-button);padding:4px 9px;cursor:pointer}
   #bubble-actions button:hover{filter:brightness(1.25)}
   #fx{position:absolute;inset:0;pointer-events:none;overflow:visible}
   .heart{position:absolute;bottom:40%;color:#ff5c8a;font:700 18px sans-serif;opacity:0;animation:heart 2s ease-out forwards;text-shadow:1px 1px 0 #4a3320}
   @keyframes heart{0%{opacity:0;transform:translateY(0) scale(.6)}20%{opacity:1}100%{opacity:0;transform:translateY(-70px) scale(1.1)}}
   #bubble-text{white-space:pre-line}
-  /* 0.29.0 Glass skin: the bubble is a frosted pill with a lit rim. (The window is see-through, so there is no desktop blur: a tinted fill and the rim do the work.) */
-  body.glass #bubble{border:1px solid var(--bb-line);border-radius:18px;padding:10px 14px;-webkit-backdrop-filter:blur(14px) saturate(170%);backdrop-filter:blur(14px) saturate(170%);
+  /* 0.27.0 Glass skin: the bubble is frosted, with a lit rim. (The window is see-through, so there is no desktop blur: a tinted fill and the rim do the work.) */
+  body.glass #bubble{border:1px solid var(--bb-line);
     background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(255,255,255,0) 45%),var(--bb-bg);box-shadow:inset 0 1px 0 rgba(255,240,220,.45),inset 0 -1px 0 rgba(255,255,255,.08),0 8px 22px rgba(0,0,0,.35)}
-  body.glass #bubble::after{bottom:-9px;margin-left:-7px;border-width:7px;border-top-color:var(--bb-bg)}
-  body.glass #bubble-x{border:1px solid var(--bb-line);background:var(--bb-bg);width:20px;height:20px;font-size:10px;line-height:18px}
-  body.glass #bubble-actions button{border-radius:999px;padding:4px 11px;box-shadow:inset 0 1px 0 rgba(255,255,255,.55)}
   .loot{position:absolute;z-index:0;left:50%;bottom:0;pointer-events:none;width:72px;margin-left:-36px;animation:loot 4s ease-out forwards;image-rendering:pixelated}
   @keyframes loot{0%{opacity:0;transform:translateY(10px) scale(.6)}15%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0;transform:translateY(-30px)}}
   /* 0.12.0 clue scrolls: the scroll lies next to him; clicking opens a small OSRS-style casket window */
-  @font-face{font-family:RSFont;src:url(../assets/fonts/runescape-uf-fixed.ttf)}
+  @font-face{font-family:"RuneScape UF";src:url(../assets/fonts/runescape-uf-fixed.ttf)}
   #clue{position:absolute;z-index:3;left:12px;bottom:10px;width:36px;height:32px;cursor:pointer;display:none;animation:cb 1.6s ease-in-out infinite;filter:drop-shadow(0 0 4px #ffd34d)}
   #clue.on{display:block}#clue img{width:36px;height:32px;image-rendering:pixelated}
-  #clue b{position:absolute;right:-6px;top:-6px;min-width:14px;height:14px;border-radius:7px;background:#ffd34d;color:#2a1c10;font:700 10px/14px "Segoe UI",sans-serif;text-align:center}
+  #clue b{position:absolute;right:-6px;top:-6px;min-width:14px;height:14px;border-radius:7px;background:#ffd34d;color:#2a1c10;font:700 10px/14px var(--bu-font);text-align:center}
   @keyframes cb{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
   #rw{position:absolute;z-index:3;left:104px;bottom:200px;width:236px;padding:8px 8px 6px;background:#3e3529;border:2px solid #1a140e;outline:1px solid #5d4f3b;
-    box-shadow:3px 3px 0 rgba(0,0,0,.35);font:16px RSFont,"Segoe UI",sans-serif;color:#ff981f;text-align:center;display:none}
+    box-shadow:3px 3px 0 rgba(0,0,0,.35);font:16px "RuneScape UF",var(--bu-font);color:#ff981f;text-align:center;display:none}
   #rw.on{display:block}
-  #rw h4{margin:0 0 6px;font:16px RSFont,sans-serif;color:#ff981f;text-shadow:1px 1px 0 #000}#rw h4 img{width:28px;height:24px;vertical-align:-6px;image-rendering:pixelated}
+  #rw h4{margin:0 0 6px;font:16px "RuneScape UF",sans-serif;color:#ff981f;text-shadow:1px 1px 0 #000}#rw h4 img{width:28px;height:24px;vertical-align:-6px;image-rendering:pixelated}
   #rw .g{display:grid;grid-template-columns:repeat(5,40px);gap:2px;justify-content:center;background:#2e271f;padding:4px;border:1px solid #1a140e}
   #rw .c{position:relative;width:40px;height:34px}#rw .c img{position:absolute;left:2px;top:2px;width:36px;height:32px;image-rendering:pixelated}
   /* 0.15.0: sharp stack numbers like the game's: its font at its own size, whole pixels, no smoothing. Yellow, white from 100K, green from 10M */
-  #rw .c b{position:absolute;z-index:2;left:1px;top:0;font:16px/16px RSFont,monospace;font-weight:400;-webkit-font-smoothing:none;text-rendering:optimizeSpeed;text-shadow:1px 1px 0 #000;color:#ff0;pointer-events:none}
+  #rw .c b{position:absolute;z-index:2;left:1px;top:0;font:16px/16px "RuneScape UF",monospace;font-weight:400;-webkit-font-smoothing:none;text-rendering:optimizeSpeed;text-shadow:1px 1px 0 #000;color:#ff0;pointer-events:none}
   #rw .c b.w{color:#fff}#rw .c b.g{color:#00ff80}
   #rw::after{content:"";position:absolute;left:var(--tip,50%);bottom:-9px;margin-left:-8px;border:8px solid transparent;border-top-color:#1a140e;border-bottom:0}
   #rw .c.rare{background:radial-gradient(#8a6af0 0,transparent 70%)}
-  #rw p{margin:5px 0 0;font:16px/1.05 RSFont,sans-serif;-webkit-font-smoothing:none;color:#ff981f;text-shadow:1px 1px 0 #000}#rw p span{color:#fff}
+  #rw p{margin:5px 0 0;font:16px/1.05 "RuneScape UF",sans-serif;-webkit-font-smoothing:none;color:#ff981f;text-shadow:1px 1px 0 #000}#rw p span{color:#fff}
   #rw .x{position:absolute;right:4px;top:3px;width:18px;height:18px;border:1px solid #1a140e;background:#5d4f3b;color:#ff981f;font:700 11px/14px sans-serif;cursor:pointer;padding:0}
 </style></head>
 <body><div id="stage">
-  <div id="bubble"><button id="bubble-x" title="Close">✕</button><div id="bubble-text"></div><div id="bubble-actions"></div></div>
+  <div id="bubble" role="dialog" aria-label="What he says"><button id="bubble-x" title="Close">✕</button><div id="bubble-text"></div><div id="bubble-actions"></div></div>
   <div id="clue" title="Click to open"><img alt="Clue scroll"><b></b></div>
   <div id="rw"><button class="x" title="Close">X</button><h4></h4><div class="g"></div><p class="n"></p><p class="v"></p></div>
   <div id="wrap"><canvas id="cv" style="display:none"></canvas><div id="zzz">z Z</div><div id="dot"></div><div id="fx"></div></div>

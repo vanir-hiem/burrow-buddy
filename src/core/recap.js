@@ -1,4 +1,4 @@
-// Weekly recap (Sunday 6 PM), monthly maintenance checklist (first Saturday), new-friend helper.
+// Weekly recap (Sunday 6 PM), new-friend helper.
 const config = require('./config');
 const notify = require('./notify');
 const store = require('./store');
@@ -65,21 +65,6 @@ function recapLine(r) {
   const a = r.adoption; if (a) bits.push(`${a.active} clanmate${a.active === 1 ? '' : 's'} active, ${require('./adoption').hm(a.savedMin)} saved`);
   return bits.length ? bits.join(' · ') : 'A quiet week. Cozy.';
 }
-const MONTHLY = [
-  'From your phone on cellular: both the watch and request addresses load with a padlock',
-  'Windows updates, then restart. Click Go Live in Discord PTB afterwards',
-  'Windows Security full scan',
-  'Copy branding.xml to a new branding.xml.bak* before any theme change',
-  'Sonarr, Radarr and Prowlarr: System > Status has no red warnings',
-  'Clan: promotion check (jade 2 months, red topaz 3 months, if active)',
-  'Free space on D: well above 100 GB',
-  'Delete old game repacks / installers you no longer need',
-  'C:\\Users\\you\\Burrow Backups\\Streams has every recording from D:\\Media\\Streams (Burrow Buddy checks this too)',
-  'Task Scheduler → Burrow: all six boot tasks Running'
-];
-function monthKey() { return new Date().toLocaleDateString('en-CA').slice(0, 7); }
-function monthly() { return { month: monthKey(), items: MONTHLY.map((label, i) => ({ i, label, done: !!store.get(`monthly.${monthKey()}`, {})[i] })) }; }
-function tickMonthly(i, done) { const k = `monthly.${monthKey()}`; const m = store.get(k, {}); m[i] = done; store.set(k, m); return monthly(); }
 
 function schedule() {
   setInterval(() => {
@@ -87,10 +72,6 @@ function schedule() {
     if (d.getDay() === 0 && d.getHours() === 18 && store.get('recap.sent') !== k) {
       store.set('recap.sent', k); const r = weekly();
       notify.say('cheer', 'Weekly Burrow recap', recapLine(r), { category: 'recap', toast: true, actions: [{ label: 'See recap', id: 'open-panel:recap' }] });
-    }
-    if (d.getDay() === 6 && d.getDate() <= 7 && d.getHours() === 12 && store.get('monthly.sent') !== monthKey()) {
-      store.set('monthly.sent', monthKey());
-      notify.say('nudge', 'Monthly Burrow checklist', '8 quick checks to keep The Burrow healthy. Ticks are in the panel.', { category: 'maintenance', actions: [{ label: 'Open checklist', id: 'open-panel:burrow' }] });
     }
     if (d.getDate() === 1 && d.getHours() === 10) store.trimLog(60);
   }, 60e3);
@@ -112,4 +93,4 @@ async function addFriend({ username, password }) {
 `Welcome to The Burrow! 🐾\n\nWatch: ${url}\nRequest: ${req}\nUsername: ${username}\nPassword: ${password}\n\nPlease change your password after you log in (profile icon → Profile → Password).\nOn a phone or TV, install the Jellyfin app and enter ${url} as the server.\nWant something added? Request it at ${req} with the same login (2 movies + 1 season a week).\nYou can watch on up to 2 screens at once.` };
   } catch (e) { return { ok: false, msg: `Jellyfin said no: ${e.message}` }; }
 }
-module.exports = { weekly, recapLine, monthly, tickMonthly, schedule, addFriend };
+module.exports = { weekly, recapLine, schedule, addFriend };

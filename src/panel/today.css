@@ -1,0 +1,132 @@
+/* Today: the top line, and what is in the panels. Their places are today-grid.css's. No boxes: headings, rows and lines. */
+/* ---------- the top line: the greeting, what needs you (gone when nothing does), what you put off, the page's buttons ---------- */
+.td-top{display:grid;grid-template-columns:auto auto auto minmax(0,1fr);align-items:baseline;gap:0 18px;grid-template-rows:minmax(39px,auto);margin:0}
+.td-top h1{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px;margin:0;font:400 15px/1.45 var(--bu-font);color:var(--bu-muted)}
+.td-top h1 b{font:500 24px/1.3 var(--bu-read);color:var(--bu-ink)}
+.td-top p{margin:0}
+.td-top>.bu-acts{grid-area:1/4;justify-self:end;display:flex;align-items:baseline;gap:8px}
+.td-top .checked{margin:0;font-size:13px;color:var(--bu-muted)}
+.td-top>#snoozed{grid-area:1/3;justify-self:start;width:auto;padding:4px 0;border:0;font:inherit;color:var(--bu-muted)}
+.td-top>.bu-rows,.td-top>.bu-body{grid-column:1/-1}
+.td-top>#needs{grid-row:2;margin-bottom:12px}
+.td-top>.bu-body{grid-row:3}.td-top>.bu-body>div{padding:0}
+#asleep{border-top:0}
+/* the side bar has Check now and how long ago; here only where it is not */
+body:not(.friend,.popover) .td-top :is(#refresh,.checked){display:none}
+.td-rows>.bu-row{padding:7px 6px}
+.td-rows img{width:18px;margin:0 9px 0 -3px}
+.td-rows>.bu-row b,.td-list>.bu-row b{display:inline}
+.td-rows small,.td-list small{display:inline;margin-left:8px;color:var(--bu-muted);font-size:13px;overflow-wrap:anywhere}
+@media (max-width:1100px){.td-top{grid-template-columns:auto auto minmax(0,1fr)}.td-top>.bu-acts{grid-area:1/3}.td-top h1{grid-area:1/1/2/3}.td-top>p{grid-area:2/1}.td-top>#snoozed{grid-area:2/2}.td-top>#needs{grid-row:3}.td-top>.bu-body{grid-row:4}}
+
+/* ---------- every panel ---------- */
+.td-head{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;min-height:30px;margin-bottom:6px}
+.td-head h2{display:flex;align-items:center;gap:8px;min-width:0;margin:0;font:700 15px/1.3 var(--bu-font);color:var(--bu-ink)}
+.td-head h2 img{width:16px;height:16px;object-fit:contain}
+.td-head>.bu-btn3{margin-left:auto}
+.td-head>.bu-state{font-size:13px}
+.td-link{min-width:0;padding:2px 0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-decoration:underline 2px var(--bu-main);text-underline-offset:5px}
+.td-go{cursor:pointer}
+.mod h4{margin:14px 0 6px;font:400 13px/1.45 var(--bu-font);color:var(--bu-muted)}
+.mod :is(section,.td-trio) p{margin:0 0 8px}
+.mod .bu-quiet{font-size:13px}
+.mod img.px{image-rendering:pixelated}
+.td-list>.bu-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:7px 6px}
+.td-list>.bu-row>img{flex:none;width:22px;height:22px;margin:0;object-fit:contain}
+.td-list>.bu-row>div:not(.bu-acts){flex:1 1 110px;min-width:0;overflow-wrap:anywhere}
+.td-list>.bu-row>.bu-check{flex:1 1 110px;min-width:0}
+.td-list .bu-meter{display:block;margin-top:5px}
+.td-list>.bu-row>.bu-acts{margin-left:auto}
+.td-list small.bu-state{display:inline}.td-list small.bu-state::before{display:inline-block;margin-right:7px;vertical-align:1px}
+@container (max-width:350px){.td-list>.bu-row small,.td-list>.bu-row small.bu-state{display:block;margin-left:0;overflow:hidden;text-overflow:ellipsis}}
+
+/* ---------- what comes from the game is in the game's font, 16 or 32px (Settings, The game's font) ---------- */
+body{--osrs-g:light-dark(#0b7a0b,#00ff00)}
+.td-game{font-size:16px;line-height:18px}
+body.osrs .td-game{font-family:var(--gf-p)}
+/* .td-game twice: with movement off <html> itself has a class that starts with bu- */
+.td-game :is(b,button,p,small,span,dt,dd):where(:not([class*=bu-],.td-game [class*=bu-] *)){font-family:inherit;font-size:16px;line-height:18px;font-weight:400;letter-spacing:0}
+.td-game :is(.td-goal,.td-wk) b,.td-glance.td-game b{font-weight:700}
+.td-game :is(.td-figs b,.td-big b,.td-name.td-name),.td-figs.td-game b{font-size:32px;line-height:32px}
+body:not(.osrs) :is(.td-game .td-figs b,.td-figs.td-game b,.td-game .td-big b,.td-game .td-name.td-name){font-size:28px;font-variant-numeric:tabular-nums}
+.td-game h3{margin:0;font:700 16px/18px var(--bu-font);color:var(--osrs-o)}
+body.osrs .td-game h3{font-family:var(--gf-b)}
+:is(.td-figs,.td-wk,.td-glance,.td-big) b,.td-kv dd{color:var(--osrs-o)}
+:is(.td-wk,.td-glance,.td-kv) :is(b,dd).g{color:var(--osrs-g)}
+.td-game p,.td-game small,.td-kv dt,.td-big span{color:var(--bu-muted)}
+.td-game .bu-btn3{height:22px;padding:0 6px}
+:is(.td-figs,.td-wk,.td-glance) :is(b,small){display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.td-figs{display:flex;flex-wrap:wrap;gap:12px 30px;padding:2px 6px 0}
+.td-figs>div{min-width:0;max-width:100%}.td-figs small{margin-top:4px}
+.td-wk{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:10px 12px;margin-top:8px}
+.td-wk>div{min-width:0}
+.td-wk small{white-space:normal;overflow-wrap:break-word}.td-game .td-wk div small{line-height:16px}
+
+/* ---------- the Space ---------- */
+#sp-pair{height:100%}
+.td-tabs.td-head{gap:4px 18px;margin-bottom:8px}.td-tabs .bu-btn3{margin-left:0}.td-tabs select{margin-left:auto;max-width:160px}
+.td-page{container-type:inline-size;cursor:pointer}
+.td-page[hidden]{display:none}
+.td-band{display:grid;grid-template-columns:minmax(0,1080fr) minmax(260px,500fr);gap:0 30px;align-items:end;border-bottom:1px solid var(--bu-line)}
+.td-band:has(.no-space){grid-template-columns:200px minmax(0,1fr)} /* no Space: only he stands there. Until that is known its place is kept */
+.td-scene{position:relative;height:181px;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,#000 78%,transparent);mask-image:linear-gradient(90deg,#000 78%,transparent)}
+.td-scene>.sp-pv{top:8px;bottom:auto} /* not over his feet */
+.td-scene:not(.has-space){-webkit-mask-image:none;mask-image:none}
+.td-scene>:is(.fe-stage,.np-stage){position:absolute;inset:0 auto 0 0;z-index:1;width:200px;min-height:0;border:0;background:none!important;cursor:grab}
+.td-scene.has-space>.fe-stage:not(.has-custom)>.char3d,.td-scene.has-space .fe-fallback,.td-scene.has-space>.np-stage>img{display:none!important}
+.td-scene .char3d canvas{max-width:100%;max-height:100%}
+.td-scene .np-stage{display:flex;align-items:flex-end;justify-content:center}.np-stage img{width:112px;height:112px;margin-bottom:14px;border-radius:6px;object-fit:cover}
+.td-plate{min-width:0;padding-bottom:14px}
+.td-name{display:flex;align-items:center;gap:10px;max-width:100%;padding:0;border:0;background:none;color:var(--osrs-y);text-align:left;cursor:pointer}
+.td-name>img{flex:none;width:20px;height:30px;object-fit:contain}
+.td-game .td-name>span{min-width:0;font-size:inherit;line-height:inherit;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:inherit}
+.td-plate .td-kind{display:flex;align-items:center;gap:7px;margin:4px 0 0}
+.td-kind img{width:10px;height:13px;object-fit:contain}.td-kind>span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.td-plate .td-figs{padding:16px 0 0;gap:12px 26px}
+.td-trio{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr)}
+#np-body{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.2fr)}
+.td-trio>div{min-width:0;padding:12px 28px 0;border-left:1px solid var(--bu-line)}
+.td-trio>div:first-child{padding-left:6px;border:0}
+.td-trio .td-wk{grid-template-columns:repeat(4,minmax(min-content,1fr))}
+.td-trio>div:only-child{grid-column:1/-1}
+.td-trio p{margin:6px 0 0!important}
+.td-h{display:flex;align-items:center;justify-content:space-between;gap:12px;height:22px}
+.td-h h3{white-space:nowrap}.td-h .bu-btn3{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.td-goals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 30px;margin-top:8px}
+.td-goal{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:4px 10px;align-items:center;width:100%;min-width:0;padding:4px 0;border:0;background:none;color:inherit;font:inherit;text-align:left}
+button.td-goal{cursor:pointer}button.td-goal:hover b{text-decoration:underline}
+.td-goal>img{max-width:20px;max-height:20px;justify-self:center}
+.td-goal b{color:var(--osrs-y);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.td-goal span{color:var(--bu-muted);white-space:nowrap}
+.td-goal>b:first-child{grid-column:1/3}.td-goal>b:first-child~.bu-meter{grid-column:1/4}
+.td-goal .bu-meter{grid-column:2/4;display:block}
+.td-pet{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:center;margin-top:8px}
+.td-pet img{display:block;max-width:64px;max-height:64px;margin:auto}.td-pet img.shot{width:64px;height:64px;object-fit:cover;border-radius:4px}
+.td-pet b{display:block;color:var(--osrs-y);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.td-pet p{margin:2px 0 0!important}
+#pet-form{display:flex;flex-wrap:wrap;gap:6px}#pet-form input{flex:1 1 90px;min-width:0}
+.td-strip{display:flex;gap:6px;height:24px;margin-top:8px;overflow:hidden}.td-strip img{max-width:24px;max-height:24px}
+.td-new{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:8px;align-items:center;min-height:26px;margin-top:4px}
+.td-new :is(img,.i){max-width:22px;max-height:22px;margin:auto}.td-new>span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.td-new .bu-btn2{height:24px}
+@container (max-width:1250px){.td-band:not(:has(.no-space)){grid-template-columns:minmax(0,1fr) minmax(300px,max-content)}.td-trio{grid-template-columns:minmax(0,52fr) minmax(0,33fr) minmax(0,20fr)}#np-body{grid-template-columns:minmax(0,30fr) minmax(0,33fr) minmax(0,42fr)}.td-trio>div{padding-inline:18px}.td-trio>div:last-child{padding-right:0}.td-goals{gap:4px 22px}.td-goal{column-gap:8px}.td-plate .td-figs{gap:12px 14px}}
+@container (max-width:900px){.td-band,.td-trio,#np-body,.td-band:has(.no-space){grid-template-columns:minmax(0,1fr)}.td-plate{padding-top:12px}.td-trio>div{padding:14px 6px 0;border:0}.td-trio>div+div{margin-top:14px;border-top:1px solid var(--bu-line)}}
+@container (max-width:460px){.td-trio .td-wk{grid-template-columns:repeat(2,minmax(0,1fr))}.td-goals{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- Discord, timers, chores and your own parts of the account ---------- */
+.td-post{display:flex;flex-wrap:wrap;gap:6px}.td-post button{display:inline-flex;align-items:center;gap:7px;padding:0 10px}.td-post img{width:16px;height:16px;object-fit:contain}
+.td-glance{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 14px;padding:0 6px}.td-glance>div{min-width:0}.td-glance img{display:block;height:16px;margin-bottom:4px}
+#ttabs{margin-bottom:8px}#ttabs .over{box-shadow:-2px 0 var(--bu-here)}
+#timercard .bu-check{display:flex;align-items:baseline;padding:4px 0}#timercard .bu-check input{align-self:center}#timercard .bu-check>span{min-width:0;overflow-wrap:anywhere}#timercard .bu-check small{margin-left:8px;color:var(--bu-muted);font-size:13px}
+#timers select{flex:0 1 170px;min-width:0}
+.td-edit>div{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--bu-line)}.td-edit input:not([type=number]){flex:1 1 130px;min-width:0}.td-edit input[type=number]{width:62px}
+#timercard .td-edit+.bu-acts{flex-wrap:wrap;margin-top:8px}
+.td-big{display:flex;align-items:baseline;gap:8px;margin:2px 0 8px}
+.td-kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px 20px;margin:10px 0 0}.td-kv>div{display:flex;justify-content:space-between;gap:8px;min-width:0}.td-kv dd{margin:0}
+.pbody>.bu-meter{display:block;margin:4px 0 8px}
+.td-dia{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr));gap:6px 16px;margin-top:8px}.td-dia>div{display:flex;align-items:center;gap:8px}.td-dia span:first-child{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--bu-muted)}
+.td-dia i{display:inline-block;width:9px;height:9px;margin-left:3px;box-shadow:inset 0 -2px var(--bu-muted)}.td-dia i.part{box-shadow:none;background:linear-gradient(0deg,var(--bu-warn) 50%,transparent 50%)}.td-dia i.ok{box-shadow:none;background:var(--bu-ok)}
+
+/* ---------- the small window at the tray: both sides of the Space under each other, without their scenes ---------- */
+body.popover .td-tabs :is(nav,#sp-edit),body.popover #td-ig{display:none}
+body.popover .td-tabs:not(:has(select:not(.hidden))){display:none}
+body.popover #td-bd{height:112px}body.popover #sp-pair{height:auto}body.popover .td-page+.td-page{margin-top:16px;border-top:1px solid var(--bu-line);padding-top:12px}
+body.popover .td-top{grid-template-columns:minmax(0,1fr)}body.popover .td-top>*{grid-area:auto!important}body.popover .td-top>.bu-acts{justify-self:start}

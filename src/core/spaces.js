@@ -8,6 +8,7 @@ const path = require('path');
 const zlib = require('zlib');
 const mascot = require('./mascot');
 const store = require('./store');
+const { bossKey } = require('./account-rows');
 
 const half = (n) => Math.max(1, Math.ceil(n / 2));
 // goal builders. Each item has ig (your account) and bd (the buddy) goals: [kind, ...]
@@ -126,7 +127,7 @@ const DEFAULT = { ig: { floor: 'lumbridge', sky: 'day', decor: ['hanger'], pets:
 
 // ---- the numbers the goals read. ig = your account (WOM + WikiSync + TempleOSRS); bd = the buddy's own progress
 function numbers({ acct = {}, char = {}, charState = {}, clogCount = 0 } = {}) {
-  const kc = {}; for (const b of acct.bosses || []) kc[b.name] = Math.max(kc[b.name] || 0, b.kills || 0);
+  const kc = {}; for (const b of acct.bosses || []) { const k = bossKey(b.name); kc[k] = Math.max(kc[k] || 0, b.kills || 0); }
   const lv = Object.fromEntries((acct.skills || []).map(x => [x.skill, x.level]));
   const q = acct.quests || {}, quests = Array.isArray(q.done) ? q.done.length : (q.done || 0);
   const ig = { kc, lv, total: acct.total || 0, xp: acct.totalXp || 0, c99: acct.count99 || 0, quests, qtotal: q.total || 0, diaries: acct.diaryDone || 0, dof: acct.diaryOf || 0,
@@ -142,7 +143,7 @@ function goal(g, N) {
   const [k, a, b, c] = g;
   if (k === 'start') return { t: 'Starter', have: 1, need: 1, ok: true };
   if (k === 'never') return { t: a, have: 0, need: 1, ok: false };
-  if (k === 'kc') return { t: `${c.toLocaleString('en-US')} ${a} kc`, have: N.ig.kc[b] || 0, need: c };
+  if (k === 'kc') return { t: `${c.toLocaleString('en-US')} ${a} kc`, have: N.ig.kc[bossKey(b)] || 0, need: c };
   if (k === 'bkc') return { t: `${c.toLocaleString('en-US')} ${a} kc`, have: N.bd.kc[b] || 0, need: c };
   if (k === 'lv') return { t: `${a[0].toUpperCase() + a.slice(1)} ${b}`, have: N.ig.lv[a] || 1, need: b };
   if (k === 'blv') return { t: `${a[0].toUpperCase() + a.slice(1)} ${b}`, have: N.bd.lv[a] || 1, need: b };

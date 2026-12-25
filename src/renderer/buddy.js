@@ -199,6 +199,7 @@ document.getElementById('bubble-x').addEventListener('click', e => { e.stopPropa
 let told = false;
 async function setMascot(m) {
   const prev = mascotCfg; mascotCfg = m || { kind: 'none' };
+  bubble.setAttribute('aria-label', mascotCfg.she ? 'What she says' : 'What he says');
   const want = (mascotCfg.kind === 'osrs' || mascotCfg.kind === 'char') && window.Mascot3D;
   if (want && M3 && prev && prev.ver === mascotCfg.ver && !restModel) M3.set({ look: mascotCfg.look, size: mascotCfg.size, face: mascotCfg.face });
   else if (want) {

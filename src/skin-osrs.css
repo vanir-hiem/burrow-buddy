@@ -1,9 +1,9 @@
 /* Old School is for the game apps, so burrow-ui doesn't have it: stone, brown and orange, with the game's lettering. The
    panel tiles and borders come from the player's own game cache (panel/buddy.js), so nothing from the game ships. */
-@font-face{font-family:RS;src:url(assets/fonts/runescape-uf-fixed.ttf)}
+@font-face{font-family:"RuneScape UF";src:url(assets/fonts/runescape-uf-fixed.ttf)}
 :root[data-bu-skin=osrs]{
   --bu-page:#3e3529;--bu-side:#3e3529;--bu-card:#4a3f31;--bu-well:#352d22;--bu-sel:#5a4c39;--bu-float:#4a3f31;
-  --bu-line:#5a4c39;--bu-edge:#6b5b45;--bu-ink:#f2ead9;--bu-muted:#d0c2a8;
-  --bu-accent:#ff981f;--bu-main:#ff981f;--bu-main-line:#ff981f;--bu-on:#1a1208;
+  --bu-line:#5a4c39;--bu-edge:#93805f;--bu-ink:#f2ead9;--bu-muted:#d0c2a8;--bu-faint:#c9bba1;--bu-hover:rgba(242,234,217,.05);--bu-breath:.88;
+  --bu-accent:#ff981f;--bu-main:#ff981f;--bu-main-line:#ff981f;--bu-on:#1a1208;--bu-here-own:#ffff00;--bu-here:var(--bu-here-fit,var(--bu-here-set,var(--bu-here-own)));
 }
-:root[data-bu-skin=osrs] :is(.bu-title,h1,h2,h3,.ttl){font-family:RS,"Segoe UI",sans-serif;font-weight:400;color:#ff981f;text-shadow:1px 1px 0 #000}
+:root[data-bu-skin=osrs] :is(.bu-title,h1,h2,h3){font-family:"RuneScape UF",var(--bu-font);font-weight:400;color:#ff981f;text-shadow:1px 1px 0 #000}

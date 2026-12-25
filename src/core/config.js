@@ -101,10 +101,11 @@ let c = null;
 const beforeInit = core.merge(DEFAULTS, {});
 const need = () => { if (!c) throw new Error("Settings aren't loaded yet."); return c; };
 function init() {
-  const fresh = !fs.existsSync(path.join(app.getPath('userData'), 'settings.json'));
-  c = core.createConfig({ dir: app.getPath('userData'), defaults: DEFAULTS, cipher: core.electronCipher(safeStorage) });
+  const dir = app.getPath('userData'), fresh = !fs.existsSync(path.join(dir, 'settings.json'));
+  const ran = ['state.json', 'state.json.bak', 'events.jsonl', 'secrets.bin', 'backups'].some(f => fs.existsSync(path.join(dir, f)));
+  c = core.createConfig({ dir, defaults: DEFAULTS, cipher: core.electronCipher(safeStorage) });
   let cfg = c.init();
-  if (fresh) cfg = c.save({ ui: { skin: 'glass' } }); // anyone who already has settings keeps their look
+  if (fresh) cfg = c.save({ ui: ran ? { skin: 'glass' } : { skin: 'burrow', magnetic: false } }); // a new install opens in Burrow; one that ran before without a settings file was drawn in Glass, and stays so
   // Services merge by id, so new health checks reach people who already saved their settings. (A saved list
   // replaces the default array in the merge, so a different array here means the person saved their own.)
   if (Array.isArray(cfg.services) && cfg.services !== DEFAULTS.services) {

@@ -283,9 +283,11 @@ function setLook(p) {
   if (!p?.female && kits.jaw === -1) kits.jaw = 14; // 0.13.0: clean-shaven chin, not a hole
   s.look = { female: !!p?.female, kits, colors }; s.made = true; save(s); return s.look;
 }
+// what he has on stays allowed: a quest cape is not among his unlocks until your account has been read. So after a change of account
+// an item the old one gave stays on until it is taken off, and then it cannot be put on again.
 function setIdle(eq) {
   const s = S(), mine = new Map(unlocks(s).map(([id, slot]) => [id, slot])), out = Array(14).fill(-1);
-  for (let i = 0; i < 14; i++) { const id = eq?.[i]; if (id > 0 && mine.get(id) === i) out[i] = id; }
+  for (let i = 0; i < 14; i++) { const id = eq?.[i]; if (id > 0 && (mine.get(id) === i || s.idle?.[i] === id)) out[i] = id; }
   s.idle = out; save(s); return out;
 }
 const look = (s = S()) => s.look || (() => { const b = mascot.body(); return { female: b.female, kits: b.kits, colors: b.colors || {} }; })();
@@ -415,4 +417,4 @@ function init(o = {}) {
   if (o.realSkills) realSkills = o.realSkills; if (o.womGains) wom = o.womGains; if (o.realAccount) realAccount = o.realAccount;
 }
 module.exports = { openKey, pullCracker, init, presence, tick, openClue, giveClue, reward, sprites, fonts, SPRITES, addMins, eventItems, giveEventItem, setLook, setIdle, unlocks, bestFor, actAnim, appLevels, levelOf, minsFor, view, model, modelKey, jobFor,
-  icons, clogIcons, allIcons, poseJob, kits, current: () => ({ ...now }), REST, SKILLS, REAL, GEAR, OUTFITS, TF, _state: S, _save: save };
+  icons, clogIcons, allIcons, poseJob, kits, current: () => ({ ...now }), REST, SKILLS, REAL, GEAR, OUTFITS, ALL_IDS, TF, _state: S, _save: save };

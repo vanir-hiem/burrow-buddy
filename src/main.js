@@ -56,6 +56,8 @@ const accounts = require('./core/accounts');
 const character = require('./core/character');
 const clog = require('./core/clog');
 const spaces = require('./core/spaces');
+const look = require('./core/look');
+const todaygrid = require('./core/todaygrid');
 const clanlink = require('./core/clanlink');
 const intake = require('./core/intake');
 const mcp = require('./core/mcp');
@@ -112,6 +114,8 @@ function openPanel(tab) {
     webPreferences: { preload: path.join(__dirname, 'panel', 'preload.js'), contextIsolation: true, nodeIntegration: false }
   });
   glassWindow(panel);
+  panel.webContents.setWindowOpenHandler(({ url }) => { openLink(url); return { action: 'deny' }; });
+  panel.webContents.on('will-navigate', (e, url) => { if (url === panel.webContents.getURL()) return; e.preventDefault(); openLink(url); }); // whatever a dropped file tries, the panel stays; a reload is fine
   browser.attach(panel, (topic, v) => { if (panel && !panel.isDestroyed()) panel.webContents.send('panel:data', topic, v); },
     () => (config.get().links?.persist ? 'persist:burrow-browser' : 'burrow-browser'),
     { scheme: browserScheme, session: { get: () => store.get('browser.session', null), set: (v) => store.set('browser.session', v) } });
@@ -216,20 +220,19 @@ function currentWear() {
   return w;
 }
 // 0.10.0 skins: the panel, popover, bubble and phone all get the same state and work out the skin from it.
-const SKIN_IDS = ['classic', 'osrs', 'dark', 'sunrise', 'lilac', 'dusk', 'midnight', 'glass']; // 0.16.0 osrs = Old School, 0.28.0 glass
-const WAVE_COLORS = ['#3ef0ff', '#ff4fd8', '#ffb347', '#7dff6a', '#000000']; // cyan, pink, amber, lime, black (names in panel/look.js)
+const SKIN_IDS = ['burrow', 'daylight', 'classic', 'osrs', 'dark', 'sunrise', 'lilac', 'dusk', 'midnight', 'glass']; // 0.16.0 osrs = Old School, 0.28.0 glass
 function skinState() {
   const ui = config.get().ui || {}, ok = id => SKIN_IDS.includes(id);
   return { skin: ok(ui.skin) ? ui.skin : 'classic', follow: !!ui.skinFollow, lt: ok(ui.skinLight) ? ui.skinLight : 'sunrise', dk: ok(ui.skinDark) ? ui.skinDark : 'dark',
     bubble: true, // 0.17.0: his bubble always follows the skin (the switch is gone)
     glassClear: !!ui.glassClear, glassFx: ui.glassFx !== false, solid: transparencyOff || !acrylicOk, // Glass: Clear option; solid = the desktop can't show through
-    wave: ui.wave !== false, ripple: ui.ripple !== false, magnetic: ui.magnetic !== false, waveColor: WAVE_COLORS.includes(ui.waveColor) ? ui.waveColor : WAVE_COLORS[0], // Settings → Look
+    ...look.movement(), colours: look.COLOURS, // Settings › Appearance › The thread
     dark: nativeTheme.shouldUseDarkColors };
 }
 // 0.29.0: the phone and his bubble draw Glass only while its effect is on; off means the flat Classic look
 function lookSkin(st = skinState()) { const e = effectiveSkin(st); return e === 'glass' && st.glassFx === false ? 'classic' : e; }
 function effectiveSkin(st = skinState()) { return st.follow ? (st.dark ? st.dk : st.lt) : st.skin; }
-const SKIN_BG = { classic: '#1c1512', osrs: '#3e3529', dark: '#151617', sunrise: '#fff7ec', lilac: '#fcfaff', dusk: '#3a1d3c', midnight: '#1c2a4a', glass: '#1c1512' }; // window colour before the page paints
+const SKIN_BG = { burrow: '#1c1512', daylight: '#f7f4ee', classic: '#1c1512', osrs: '#3e3529', dark: '#151617', sunrise: '#fff7ec', lilac: '#fcfaff', dusk: '#3a1d3c', midnight: '#1c2a4a', glass: '#1c1512' }; // window colour before the page paints
 function sendSkin() { const st = skinState(); toBuddy('skin', st); toPanel('skin', st); try { browser.applyScheme(); } catch {} glassWindow(panel); glassWindow(popover); }
 // Glass on Windows 11 22H2 or later: Windows draws frosted acrylic behind the page. It only works if the window has it from
 // the start, so every window is made with it (acrylic) and glassWindow turns it off for the solid skins.
@@ -242,7 +245,7 @@ function glassWindow(w) {
   if (w.isResizable()) w.setMaximizable(true); // acrylic from the start turns maximize off
 }
 // 0.15.0: the built-in browser's page colours. Match my skin: dark skins give dark pages, Classic follows Windows.
-const DARK_SKINS = new Set(['dark', 'dusk', 'midnight', 'osrs', 'glass']);
+const DARK_SKINS = new Set(['burrow', 'dark', 'dusk', 'midnight', 'osrs', 'glass']);
 function browserScheme() {
   const c = config.get().links?.colors; if (c === 'light' || c === 'dark') return c;
   const sk = effectiveSkin(); return sk === 'classic' ? (nativeTheme.shouldUseDarkColors ? 'dark' : 'light') : DARK_SKINS.has(sk) ? 'dark' : 'light';
@@ -258,7 +261,7 @@ function readTransparency() {
 nativeTheme.on('updated', () => { readTransparency(); if (skinState().follow) sendSkin(); else try { browser.applyScheme(); } catch {} });
 // 0.11.0 mascot: the desktop window gets the settings plus a version (the build time), so it reloads after a rebuild
 function mascotState() {
-  const m = config.get().mascot || {}, built = mascot.view().built;
+  const m = { ...config.get().mascot, she: himHer() === 'her' }, built = mascot.view().built;
   if (m.kind !== 'osrs') { // 0.12.0: your own character; the model follows what Discord says you're doing (0.13.0: the only other choice is your real look)
     if (!charModel.file) return { ...m, kind: built ? 'osrs' : 'none', ver: built?.at || 0 };
     const cur = character.current();
@@ -295,7 +298,7 @@ function setWear(patch) { config.save({ wear: patch }); sendWear(); }
 function startCharacter() {
   const slugs = () => Object.fromEntries((account.get().skills || []).map(x => [x.skill, x.level]));
   const weekGains = () => Object.fromEntries((account.get().gains?.week?.skills || []).map(x => [x.skill, x.xp]));
-  const NAMES = { 1359: 'Rune axe', 6739: 'Dragon axe', 23673: 'Crystal axe', 1275: 'Rune pickaxe', 11920: 'Dragon pickaxe', 4587: 'Dragon scimitar', 4151: 'Abyssal whip' };
+  const NAMES = require('./core/itemnames');
   character.init({
     realSkills: slugs, womGains: weekGains, realAccount: () => account.get(),
     onChange: () => charChanged(),
@@ -391,7 +394,7 @@ function peek() {
   const probs = notify.getProblems(); if (probs.length) lines.push(`⚠ ${probs.length} problem${probs.length > 1 ? 's' : ''}: ${probs[0].title}`);
   const ready = iron.view().timers.filter(t => t.endAt && t.endAt <= Date.now()); if (ready.length) lines.push(`🌱 Ready: ${ready.map(t => t.name).join(', ')}`);
   const nextGoal = account.get().goals?.next; if (nextGoal) lines.push(`⛏ ${nextGoal.text}`);
-  const live = (wom.view().competitions || []).filter(c => c.ongoing && c.top[0]); if (live.length) lines.push(...live.map(c => `🏆 ${c.kind}: ${c.top[0].name} leads`));
+  const live = (wom.view().competitions || []).filter(c => require('./core/clanwords').live(c) && c.top[0]); if (live.length) lines.push(...live.map(c => `🏆 ${c.kind}: ${c.top[0].name} leads`));
   if (!lines.length) lines.push('All quiet in The Burrow.');
   toBuddy('peek', lines.join('\n'));
 }
@@ -494,7 +497,7 @@ function switchedAccount(a, why) {
   toPanel('accounts', accounts.view());
   if (why === 'runelite') notify.say('info', 'Playing now', `Switched to ${a.rsn}, the account RuneLite logged in last.`, { category: 'iron' });
   later(() => account.tick()); later(() => wom.tick()); later(() => temple.tick()); later(() => runelite.tick());
-  toPanel('iron', iron.view()); charChanged(); later(refreshPets);
+  toPanel('iron', iron.view()); charChanged(); toPanel('clog', clog.view(character._state())); later(refreshPets);
   if (config.get().mascot?.kind === 'osrs') later(() => buildMascot());
 }
 const acctMenu = () => { const v = accounts.view(); return v.list.length > 1 ? [{ label: 'Playing now', submenu: v.list.map(a => ({ label: a.rsn || 'No RSN yet', type: 'radio', checked: a.id === v.active, click: () => accounts.switchTo(a.id) })) }] : []; };
@@ -506,7 +509,7 @@ function trayMenu() {
     { label: 'Check for updates', click: () => { openPanel('update'); updater.check({ quiet: true }); } },
     { label: win?.isVisible() ? `Hide ${himHer()}` : `Show ${himHer()}`, click: () => (win.isVisible() ? win.hide() : win.show()) },
     ...(!isFriend() && c.home?.enabled ? [{ label: hubWin ? 'Hide the Hub' : 'Show the Hub', click: () => { store.set('hub.hidden', !!hubWin); syncHub(); } }] : []),
-    ...(isFriend() ? [] : [{ label: 'Going live? Pre-flight check', click: () => openPanel('stream') }, { label: 'Log it (mod log)…', click: () => openPanel('modlog') }]),
+    ...(isFriend() ? [] : [{ label: 'Log it (mod log)…', click: () => openPanel('modlog') }]),
     { type: 'separator' },
     { label: 'Mute friendly alerts (outages still show)', type: 'checkbox', checked: c.muted, click: (i) => { config.save({ muted: i.checked }); } },
     { label: 'Windows notifications', type: 'checkbox', checked: c.toasts, click: (i) => config.save({ toasts: i.checked }) },
@@ -681,7 +684,9 @@ async function intakeOp(a) {
     default: sendIntake(intake.view()); return { ok: true };
   }
 }
+const LEADERS_ONLY = ['clanPost', 'week', 'modlog', 'promote', 'hub']; // they post, make competitions or write in Notion
 async function invoke(_e, ch, arg) {
+  if (isFriend() && LEADERS_ONLY.includes(ch)) return { ok: false, msg: 'This is part of the owner edition.' };
   switch (ch) {
     case 'config': { const wr = wardrobe(); return { config: config.get(), secretsSet: config.secretNames(), secretFields: SECRET_FIELDS, hats: wr.hats, locked: wr.locked, glasses: [], mode: config.get().mode }; }
     case 'saveConfig': config.save(arg); sendWear(); sendSkin(); if (arg?.links?.browser === false) browser.closeAll(); return { ok: true };
@@ -749,7 +754,14 @@ async function invoke(_e, ch, arg) {
       return r?.ok ? mascot.data(r.file) : null; }
     case 'spacePet': { const r = await extras.npcModel(+arg); return r.ok ? mascot.data(r.file) : null; }
     case 'charModelData': { const r = await character.model('idle'); return r.ok ? mascot.data(r.file) : null; }
-    case 'todayLayout': if (Array.isArray(arg)) store.set('today.layout', arg.filter(x => x && typeof x.id === 'string').slice(0, 60).map(x => ({ id: x.id.slice(0, 48), w: x.w === 2 ? 2 : 1, hidden: !!x.hidden }))); else if (arg === 'reset') store.set('today.layout', null); return store.get('today.layout', null);
+    // Where Today's panels sit (core/todaygrid.js). The list from before 0.34 (today.layout) is read once and left alone, so an older version still finds it.
+    case 'todayGrid': { const edition = isFriend() ? 'buddy' : 'owner';
+      if (arg === 'reset') store.set('today.grid', { wide: null, medium: null });
+      else if (arg) { const g = todaygrid.clean(arg); if (!g) return { ok: false }; store.set('today.grid', g); }
+      else if (!todaygrid.load(store.get('today.grid'), edition)) { // never arranged, but a leader whose bot is connected had Discord on Today: it stays
+        const old = store.get('today.layout') || (edition === 'owner' && config.secretNames().includes('discord') ? [{ id: 'discord' }] : null);
+        if (old) store.set('today.grid', todaygrid.convert(old, edition)); }
+      return { ok: true, edition, grid: todaygrid.load(store.get('today.grid'), edition) }; }
     case 'charLook': { const look = character.setLook(arg); charChanged(); return { ok: true, look, view: character.view() }; }
     case 'charIdle': { character.setIdle(arg); charChanged(); return { ok: true, view: character.view() }; }
     case 'charOpenKey': { const r = character.openKey(); if (r.ok) { toPanel('char', character.view()); toPanel('clog', clog.view(character._state())); if (r.wearable && r.fresh) charChanged();
@@ -759,8 +771,8 @@ async function invoke(_e, ch, arg) {
     case 'mascotPlay': if (arg === 'cape' || Object.prototype.hasOwnProperty.call(mascot.ANIMS, arg)) toBuddy('mascot-play', arg); return { ok: true };
     case 'setSkin': { const p = arg || {}, ui = {};
       for (const k of ['skin', 'skinLight', 'skinDark']) if (SKIN_IDS.includes(p[k])) ui[k] = p[k];
-      for (const k of ['skinFollow', 'bubbleSkin', 'glassClear', 'glassFx', 'wave', 'ripple', 'magnetic']) if (typeof p[k] === 'boolean') ui[k] = p[k];
-      if (WAVE_COLORS.includes(p.waveColor)) ui.waveColor = p.waveColor;
+      for (const k of ['skinFollow', 'bubbleSkin', 'glassClear', 'glassFx']) if (typeof p[k] === 'boolean') ui[k] = p[k];
+      Object.assign(ui, look.pick(p));
       config.save({ ui }); sendSkin(); return skinState(); }
     case 'saveSecrets': config.setSecrets(arg); return { ok: true, secretsSet: config.secretNames(), note: 'Saved. Restart Burrow Buddy (tray → Quit, then start it again) so the Discord bot picks up a new token.' };
     case 'action': return doAction(arg);
@@ -838,6 +850,7 @@ async function invoke(_e, ch, arg) {
     case 'needs': {
       if (arg?.adopt) needs.adopt(arg.adopt);
       if (arg?.snooze) needs.snooze(arg.snooze, arg.mins);
+      if (arg?.wake) needs.wake(arg.wake);
       return needs.list(latest);
     }
     case 'phone': return arg?.op ? phone.op(arg) : phone.view();
@@ -846,7 +859,7 @@ async function invoke(_e, ch, arg) {
     case 'do': toBuddy('do', arg); if (arg === 'feed' || arg === 'pet') { careCount(); wellness.care(arg); } return { ok: true };
     case 'week': {
       if (arg?.op === 'run') return week.run(arg);
-      if (arg?.op === 'winners') { const r = await week.postWinners(arg.id); if (r.crown) clipboard.writeText(r.crown); return r; }
+      if (arg?.op === 'winners') { const r = await week.postWinners(arg.id, arg.lost); if (r.crown) clipboard.writeText(r.crown); return r; }
       if (arg?.op === 'preview') return week.preview(arg);
       return week.view();
     }
@@ -884,6 +897,7 @@ async function invoke(_e, ch, arg) {
     case 'account': {
       if (arg?.goals) return account.editGoals(arg.goals);
       if (arg?.updateWom) return account.updateWom();
+      if (arg?.sync) return account.sync();
       if (arg?.refresh) return account.tick();
       if (arg?.who) { config.save({ owner: { rsn: String(arg.who.rsn || '').trim().slice(0, 12), accountType: ['regular', 'ironman', 'hardcore', 'ultimate'].includes(arg.who.type) ? arg.who.type : 'ironman' } }); accounts.edit({ id: accounts.activeId(), rsn: config.get().owner.rsn, type: config.get().owner.accountType }); toPanel('accounts', accounts.view()); return account.tick(); }
       return account.get();
@@ -894,24 +908,7 @@ async function invoke(_e, ch, arg) {
       if (arg.birthdays) return clan.setBirthdays(arg.birthdays);
       return clan.view();
     }
-    case 'wardrobe': return wardrobe();
     case 'home': return home.op(arg || {}, 'Panel');
-    // 0.25.0 Settings › Hub: Proof, Who can do what, Activity. Copy summary has numbers only; CSVs go to Downloads.
-    case 'hubGov': {
-      if (isFriend()) return { ok: false };
-      const a = arg || {};
-      if (a.op === 'copy') { const t = home.govView().proof.summary; clipboard.writeText(t); return { ok: true, msg: 'Copied. Numbers only, no names or addresses.' }; }
-      if (a.op === 'proofCsv' || a.op === 'activityCsv') {
-        try { const f = path.join(app.getPath('downloads'), `burrow-hub-${a.op === 'proofCsv' ? 'proof' : 'activity'}-${new Date().toLocaleDateString('en-CA')}.csv`);
-          fs.writeFileSync(f, a.op === 'proofCsv' ? home.proof.csv(config.get().home.proofMinutes) : home.audit.csv()); shell.showItemInFolder(f); return { ok: true, msg: `Saved ${path.basename(f)} to Downloads.` }; }
-        catch (e) { require('./core/errlog').record('hub csv', e); return { ok: false, msg: `Couldn't save it: ${e.message}` }; }
-      }
-      return home.setup({ ...a, op: ['perm', 'proofMinutes', 'proofReset', 'proofCheck'].includes(a.op) ? a.op : 'gov' });
-    }
-    case 'homeSetup': { if (arg?.op === 'displays') return { ok: true, list: screen.getAllDisplays().map((d, i) => ({ id: String(d.id), name: `Screen ${i + 1}${d.id === screen.getPrimaryDisplay().id ? ' (main)' : ''}`, size: `${d.size.width} × ${d.size.height}` })), current: String(hubDisplay().id), shown: !!hubWin };
-      if (arg?.op === 'show') { store.set('hub.hidden', !arg.on); syncHub(); return { ok: true, shown: !!hubWin }; }
-      const r = await home.setup(arg || {}); if (arg?.op === 'save') placeHub(); return r; }
-    case 'ntfyTest': return notify.ntfyTest();
     case 'popover': if (arg === 'open-panel') { popover?.hide(); openPanel(); } else if (arg?.startsWith?.('tab:')) { popover?.hide(); openPanel(arg.slice(4)); } else popover?.hide(); return { ok: true };
     case 'connTest': return require('./core/conntest').test(arg);
     case 'connTestAll': return require('./core/conntest').testAll(arg);
@@ -936,7 +933,6 @@ async function invoke(_e, ch, arg) {
     }
     case 'draft': return wom.draft(arg);
     case 'addFriend': return recap.addFriend(arg);
-    case 'monthly': return arg ? recap.tickMonthly(arg.i, arg.done) : recap.monthly();
     case 'recap': { const r = recap.weekly(); toPanel('recap', r); return { ...r, line: recap.recapLine(r) }; }
     case 'refresh': refreshAll(); return { ok: true };
     case 'copy': clipboard.writeText(String(arg)); return { ok: true };
@@ -1019,16 +1015,7 @@ else {
         system.start((s) => toPanel('system', s));
         media.start((s) => toPanel('media', s));
         discord.start((s) => toPanel('discord', s));
-        let obsWas = null;
-        stream.start((s) => {
-          toPanel('stream', s);
-          const obs = !!(s.preflight || []).find(x => x.id === 'obs')?.ok;
-          if (obsWas === false && obs) {
-            if (panel && !panel.isDestroyed() && panel.isVisible()) openPanel('stream');
-            else notify.say('info', 'OBS is open', 'Going live? Your pre-flight check is ready.', { category: 'stream', actions: [{ label: 'Pre-flight', id: 'open-panel:stream' }] });
-          }
-          obsWas = obs;
-        });
+        stream.start((s) => toPanel('stream', s));
         recap.schedule();
         serverdoc.start((s) => toPanel('serverdoc', s));
         hub.start((h) => toPanel('hub', h));
@@ -1054,7 +1041,6 @@ else {
       startCharacter(); refreshSpaces();
       clan.start((s) => toPanel('clan', s));
       if (process.argv.includes('--panel')) openPanel(process.argv.includes('--tab') ? process.argv[process.argv.indexOf('--tab') + 1] : undefined);
-      toPanel('monthly', recap.monthly());
       if (store.get('recap.last')) toPanel('recap', store.get('recap.last'));
       if (!store.get('welcomed')) { store.set('welcomed', true); setTimeout(() => notify.say('cheer', 'Hi, I\'m Burrow Buddy!', isFriend() ? 'Click me for pep talks, right-click me for emotes, pets and farm timers. Add your RSN in Settings so I can cheer your gains.' : 'Click me for pep talks, right-click me for emotes, pets and farm timers. Open the control panel to plug in your servers.', { actions: [{ label: 'Open panel', id: 'open-panel:settings' }] }), 4000); }
     } catch (e) { logErr('startup', e); }

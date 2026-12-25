@@ -5,7 +5,7 @@ const store = require('../core/store');
 const { http } = require('../core/util');
 const API = 'https://api.wiseoldman.net/v2';
 
-const view = { player: null, tips: [], members: [], promotions: [], competitions: [], achievements: [], error: null };
+const view = { player: null, tips: [], members: [], promotions: [], competitions: [], achievements: [], error: null, errors: {}, got: {} };
 let onView = () => {}, onTips = () => {};
 
 const IRON_SKILL_TIPS = {
@@ -92,7 +92,7 @@ async function competitions() {
   const relevant = (list || []).filter(c => Date.parse(c.endsAt) > now - 3 * 864e5).slice(0, 4);
   const out = [];
   for (const c of relevant) {
-    let top = [], me = null;
+    let top = [], me = null, failed = false;
     try {
       const d = await http(`${API}/competitions/${c.id}`, { timeout: 15000 });
       const all = (d?.participations || []).sort((a, b) => (b.progress?.gained || 0) - (a.progress?.gained || 0));
@@ -100,9 +100,9 @@ async function competitions() {
       // 0.16.0: how you did (a clue for your buddy when it's over and you took part)
       const rsn = String(config.get().owner?.rsn || '').toLowerCase().replace(/[_-]/g, ' '), i = all.findIndex(p => String(p.player?.username || p.player?.displayName || '').toLowerCase().replace(/[_-]/g, ' ') === rsn);
       if (i >= 0) me = { rank: i + 1, gained: all[i].progress?.gained || 0, of: all.length };
-    } catch {}
+    } catch { failed = true; }
     const isSkill = !!IRON_SKILL_TIPS[c.metric];
-    out.push({ id: c.id, title: c.title, metric: c.metric, kind: isSkill ? 'SOTW' : 'BOTW', startsAt: c.startsAt, endsAt: c.endsAt, top, me,
+    out.push({ id: c.id, title: c.title, metric: c.metric, kind: isSkill ? 'SOTW' : 'BOTW', startsAt: c.startsAt, endsAt: c.endsAt, top, me, failed,
       ongoing: Date.parse(c.startsAt) <= now && now <= Date.parse(c.endsAt), ended: now > Date.parse(c.endsAt) });
   }
   view.competitions = out;
@@ -124,8 +124,9 @@ async function achievements() {
   for (const a of fresh.slice(0, 3)) notify.say('cheer', 'Clan milestone!', `${a.who}: ${a.name}. GZ!`, { category: 'clan', anim: 'hop' });
   if (newest > last) store.set('wom.lastAch', newest);
 }
-async function safe(fn) { try { await fn(); view.error = null; } catch (e) { view.error = `Wise Old Man: ${e.message}`; } }
-async function tick() { await safe(player); await safe(group); await safe(competitions); await safe(achievements); onView(view); }
+// each source by itself: one that works does not hide one that failed
+async function safe(fn) { const k = fn.name; try { await fn(); delete view.errors[k]; view.got[k] = Date.now(); } catch (e) { view.errors[k] = `Wise Old Man: ${e.message}`; } view.error = Object.values(view.errors)[0] || null; }
+async function tick() { view.grouped = !!config.get().wom.groupId; await safe(player); await safe(group); await safe(competitions); await safe(achievements); onView(view); }
 function start(cb, tipsCb) { onView = cb; onTips = tipsCb; tick(); return setInterval(tick, 30 * 60e3); }
 
 // Discohook JSON for next week's announcement, from the template in the Notion hub.

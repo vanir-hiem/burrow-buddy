@@ -155,7 +155,7 @@
       <h1>${esc(title)}</h1><div class="sum">${summary}</div>
       ${button ? `<div class="chk"><span>Checked ${esc(ago(last))}</span><button class="g sm" data-op="${button[1]}">${esc(button[0])}</button></div>` : ''}</div>${offline ? `<div class="offline">${ic('wifioff')}Can't reach Burrow Buddy right now. Showing what it last said.</div>` : ''}`;
   }
-  const needSummary = (n) => (!S.needs.known && S.owner ? 'Checking everything…' : n ? `<b>${n} thing${n > 1 ? 's' : ''} need${n > 1 ? '' : 's'} you.</b> Everything else is fine.` : 'Nothing needs you. Rare. Enjoy it.');
+  const needSummary = (n) => (n ? `<b>${n} thing${n > 1 ? 's' : ''} need${n > 1 ? '' : 's'} you.</b>${S.health.total && S.health.known === S.health.total ? ' Everything else is fine.' : ''}` : esc(S.needs.say) || 'Nothing needs you. Rare. Enjoy it.');
   const NEED_ICON = { down: ic('alert', 'ni bad'), problem: ic('alert', 'ni'), rank: img('today/need-rank.png'), rules: img('clan/icons/flag.png'), request: ic('film', 'ni acc'), promo: img('today/need-rank.png'), week: img('today/ev-botw.png') };
   function needIcon(i) { if (i.kind === 'timers') return img(i.icon ? `clan/${i.icon}` : 'today/need-herb.png'); return NEED_ICON[i.kind] || ic('alert', 'ni'); }
   function needBtn(a, i) {
@@ -181,16 +181,17 @@
   }
   function eventsRows(d, limit = 4) {
     const now = Date.now();
-    const comps = (d.comps || []).map(c => `<div class="row">${img(c.kind === 'SOTW' ? 'today/ev-sotw.png' : 'today/ev-botw.png', 'px ri')}<div class="tx"><b>${c.live ? '<span class="pill live">LIVE</span> ' : ''}${esc(c.kind)}: ${esc(c.title)}</b>${c.leader ? `<small>${esc(c.leader.name)} leads, ${num(c.leader.gained)}</small>` : ''}${c.live && c.end > c.start ? `<div class="evbar"><i style="width:${pct(now - c.start, c.end - c.start).toFixed(0)}%"></i></div>` : ''}</div><span class="w">${c.live ? `ends ${until(c.end)}` : `starts ${until(c.start)}`}</span></div>`);
-    const evs = (d.events || []).map(e => `<div class="row">${img('today/ev-bingo.png', 'px ri')}<div class="tx"><b>${e.live ? '<span class="pill live">LIVE</span> ' : ''}${esc(e.name)}</b>${e.interested ? `<small>${e.interested} interested</small>` : ''}</div><span class="w">${e.live ? `ends ${until(e.end)}` : when(e.start)}</span></div>`);
+    const comps = (d.comps || []).map(c => `<div class="row">${img(c.kind === 'SOTW' ? 'today/ev-sotw.png' : 'today/ev-botw.png', 'px ri')}<div class="tx"><b>${c.live ? '<span class="bu-state" data-s="run">LIVE</span> ' : ''}${esc(c.kind)}: ${esc(c.title)}</b>${c.leader ? `<small>${esc(c.leader.name)} leads, ${num(c.leader.gained)}</small>` : ''}${c.live && c.end > c.start ? `<div class="evbar"><i style="width:${pct(now - c.start, c.end - c.start).toFixed(0)}%"></i></div>` : ''}</div><span class="w">${c.live ? `ends ${until(c.end)}` : `starts ${until(c.start)}`}</span></div>`);
+    const evs = (d.events || []).map(e => `<div class="row">${img('today/ev-bingo.png', 'px ri')}<div class="tx"><b>${e.live ? '<span class="bu-state" data-s="run">LIVE</span> ' : ''}${esc(e.name)}</b>${e.interested ? `<small>${e.interested} interested</small>` : ''}</div><span class="w">${e.live ? `ends ${until(e.end)}` : when(e.start)}</span></div>`);
     const all = [...comps, ...evs].slice(0, limit);
-    return all.join('') || '<div class="empty">No events scheduled. BOTW and SOTW next?</div>';
+    return all.join('') || `<div class="empty">${d.noComps || 'No events scheduled. BOTW and SOTW next?'}</div>`;
   }
+  const dcState = (d) => `<span class="bu-state" data-s="${d.state === 'Connected' ? 'ok' : d.connected ? 'warn' : 'off'}">${d.state}</span>`;
   function discordCard() {
     const d = S.discord;
-    if (!d.connected && d.note) return `<section class="card"><div class="ch">${img('today/dc-logo.png', 'hico px')}<h3>Discord</h3><span class="pill">offline</span></div><div class="empty">${esc(d.note)}</div></section>`;
-    return `<section class="card" data-go="clan"><div class="ch">${img('today/dc-logo.png', 'hico px')}<h3>Discord</h3><span class="pill ${d.connected ? 'on' : ''}">${d.connected ? 'connected' : 'offline'}</span>${ic('chev', 'chev')}</div>
-      <div class="stat3 rs"><div><b>${d.online ?? '?'}</b><span>online</span></div><div><b>${d.members ?? '?'}</b><span>members</span></div><div><b>+${d.joins}</b><span>this week</span></div></div>
+    if (!d.connected && d.note) return `<section class="card"><div class="ch">${img('today/dc-logo.png', 'hico px')}<h3>Discord</h3>${dcState(d)}</div><div class="empty">${esc(d.note)}</div></section>`;
+    return `<section class="card" data-go="clan"><div class="ch">${img('today/dc-logo.png', 'hico px')}<h3>Discord</h3>${dcState(d)}${ic('chev', 'chev')}</div>
+      <div class="stat3 rs"><div><b>${d.online ?? '?'}</b><span>online</span></div><div><b>${d.members ?? '?'}</b><span>members</span></div><div><b>${d.joins === '?' ? '' : '+'}${d.joins}</b><span>this week</span></div></div>
       <div class="label">Events</div>${eventsRows(d, 3)}
       ${d.achievements.length ? `<div class="label">Latest from the clan</div>${d.achievements.slice(0, 2).map(a => `<div class="row">${img('today/lt-1.png', 'px ri')}<div class="tx"><b>${esc(a.who)} ${esc(a.name)}</b></div><span class="w">${agoS(a.at)}</span></div>`).join('')}` : ''}</section>`;
   }
@@ -198,18 +199,21 @@
     return list.map(r => `<div class="row">${posters && r.poster ? `<img class="pst" src="${esc(r.poster)}" alt="">` : `<span class="pst">${esc((r.title || '?')[0])}</span>`}<div class="tx"><b>${esc(r.title)}${r.year ? ` <span class="muted">${esc(r.year)}</span>` : ''}</b><small>${r.type === 'tv' ? `series${r.seasons?.length ? ` · S${r.seasons.join(', S')}` : ''}` : 'movie'} · ${esc(r.who || 'someone')}</small></div>
       <span class="acts"><button class="sm" data-req="approve|${esc(r.id)}">Approve</button><button class="sm g" data-req="decline|${esc(r.id)}">Deny</button></span></div>`).join('');
   }
-  function watchRows(list) {
-    return list.map(p => `<div class="row">${ic('tv', 'li')}<div class="tx"><b>${esc(p.user)}</b><small>${esc(p.title)}${p.client ? ` · ${esc(p.client)}` : ''}${p.paused ? ' · paused' : ''}${p.transcoding ? ' · transcoding' : ''}</small>${p.pct != null ? `<div class="evbar"><i style="width:${p.pct}%;background:var(--bu-accent)"></i></div>` : ''}</div></div>`).join('') || '<div class="empty">Nobody is watching right now.</div>';
+  function watchRows(list, known) {
+    return list.map(p => `<div class="row">${ic('tv', 'li')}<div class="tx"><b>${esc(p.user)}</b><small>${esc(p.title)}${p.client ? ` · ${esc(p.client)}` : ''}${p.paused ? ' · paused' : ''}${p.transcoding ? ' · transcoding' : ''}</small>${p.pct != null ? `<div class="evbar"><i style="width:${p.pct}%;background:var(--bu-accent)"></i></div>` : ''}</div></div>`).join('') || `<div class="empty">${known ? 'Nobody is watching right now.' : 'Not known yet.'}</div>`;
   }
   function liveLine(j) {
     const l = j.live; if (!l) return '';
-    return `<div class="row">${ic('radio', 'li')}<div class="tx"><b>Live TV · ${esc(l.name)}</b></div>${l.state === 'up' ? '<span class="pill on">on air</span>' : l.state === 'down' ? `<span class="acts"><span class="pill bad">off air</span>${l.id ? `<button class="sm" data-restart="${esc(l.id)}" data-label="Fix the channel">Fix the channel</button>` : ''}</span>` : '<span class="pill">checking</span>'}</div>`;
+    return `<div class="row">${ic('radio', 'li')}<div class="tx"><b>Live TV · ${esc(l.name)}</b></div>${l.state === 'up' ? '<span class="bu-state" data-s="ok">on air</span>' : l.state === 'down' ? `<span class="acts"><span class="bu-state" data-s="bad">off air</span>${l.id ? `<button class="sm" data-restart="${esc(l.id)}" data-label="Fix the channel">Fix the channel</button>` : ''}</span>` : '<span class="bu-state">checking</span>'}</div>`;
   }
+  // a list that was not read is not known, never empty
+  const noRequests = (j) => `<div class="empty">${j.known?.requests ? 'No requests waiting.' : 'Not known yet.'}</div>`;
+  const streams = (j) => (j.known?.watching ? `<span class="bu-state" data-s="${j.watching.length ? 'ok' : 'off'}">${j.watching.length} of 2 streams</span>` : '<span class="bu-state" data-s="off">not known yet</span>');
   function jellyfinCard() {
     const j = S.jellyfin;
-    return `<section class="card" data-go="burrow:jellyfin"><div class="ch">${JF}<h3>Jellyfin</h3><span class="pill ${j.watching.length ? 'on' : ''}">${j.watching.length} of 2 streams</span>${ic('chev', 'chev')}</div>
-      <div class="label">Watching now</div>${watchRows(j.watching.slice(0, 3))}
-      <div class="label">Requests ${j.requests.length ? `<span class="pill">${j.requests.length} waiting</span>` : ''}</div>${reqRows(j.requests.slice(0, 3)) || '<div class="empty">No requests waiting.</div>'}
+    return `<section class="card" data-go="burrow:jellyfin"><div class="ch">${JF}<h3>Jellyfin</h3>${streams(j)}${ic('chev', 'chev')}</div>
+      <div class="label">Watching now</div>${watchRows(j.watching.slice(0, 3), j.known?.watching)}
+      <div class="label">Requests ${j.requests.length ? `<b>${j.requests.length} waiting</b>` : ''}</div>${reqRows(j.requests.slice(0, 3)) || noRequests(j)}
       ${liveLine(j)}
       ${j.recent.length ? `<div class="label">New on The Burrow</div>${j.recent.slice(0, 3).map(r => `<div class="row">${ic(r.movie ? 'film' : 'tv', 'li')}<div class="tx"><b>${esc(r.title)}</b><small>${esc(r.sub)}</small></div><span class="w">${agoS(r.at)}</span></div>`).join('')}` : ''}</section>`;
   }
@@ -230,7 +234,7 @@
     const d = new Date(), h = d.getHours();
     const hello = h < 5 ? 'Up late' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
     return header(esc(d.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })), hello, needSummary(needsN()))
-      + needsCard(S.needs.items)
+      + needsCard(S.needs.items, 'Needs you', S.needs.known ? undefined : 'Not known yet.')
       + feStrip()
       + (S.owner ? discordCard() + jellyfinCard() : '')
       + `<section class="card" id="today-farm"><div class="ch">${img('today/t-farm.png', 'hico px')}<h3>Farm runs</h3><small>he taps his foot when they're ready</small></div>${timerRows()}</section>`
@@ -241,29 +245,30 @@
   function subnav(tab, list) { const on = subs[tab]; return `<div class="subnav">${list.map(([k, l]) => `<a class="${on === k ? 'on' : ''}" data-sub="${tab}|${k}">${esc(l)}</a>`).join('')}</div>`; }
   function burrow() {
     const b = S.burrow, h = S.health, items = S.needs.items.filter(i => ['down', 'problem', 'request'].includes(i.kind));
-    const n = items.length, friends = b.cert ? b.cert.ok : null;
-    const sum = `${n ? `<b>${n} thing${n > 1 ? 's' : ''} need${n > 1 ? '' : 's'} you.</b>` : '<b>Everything is fine.</b>'} ${friends === false ? 'Friends may not be able to connect.' : 'Friends can connect.'}`;
+    const n = items.length, friends = b.friends;
+    const none = !h.total, things = `<b>${n} thing${n > 1 ? 's' : ''} need${n > 1 ? '' : 's'} you.</b>`; // none: no service is watched here, so nothing is said about them
+    const sum = none ? (n ? things : '') : !n && !b.fine ? esc(b.say || 'Checking every service.') : `${n ? things : '<b>Everything is fine.</b>'} ${friends == null ? 'Nobody knows yet whether friends can connect.' : friends ? 'Friends can connect.' : 'Friends may not be able to connect.'}`;
     let body = '';
     const sub = subs.burrow;
     if (sub === 'health') {
       const svc = [...b.services].sort((x, y) => (x.state === 'down' ? 0 : x.state === 'unknown' ? 1 : 2) - (y.state === 'down' ? 0 : y.state === 'unknown' ? 1 : 2));
-      body = needsCard(items, n ? `${n} thing${n > 1 ? 's' : ''} need${n > 1 ? '' : 's'} you` : 'Needs you', 'Nothing here needs you.')
-        + `<section class="card"><div class="ch"><h3>Every service</h3><small>${h.up} up${h.down.length ? ` · ${h.down.length} need a look` : ''}</small></div><div class="svgrid">${svc.map(s => `<div class="sv"><i class="dot ${s.state === 'up' ? 'up' : s.state === 'down' ? 'down' : ''}"></i><b>${esc(s.name.replace(/\s*\(.*\)$/, ''))}</b><small>${esc(s.detail || s.state)}</small>${s.state === 'down' && s.restartable ? `<button class="sm" data-restart="${esc(s.id)}">Restart</button>` : ''}</div>`).join('')}</div></section>`
-        + `<section class="card"><div class="ch">${ic('globe', 'hico2')}<h3>Internet</h3><span class="pill ${b.net.state === 'online' ? 'on' : b.net.state === 'unknown' ? '' : 'bad'}">${b.net.state === 'online' ? 'up' : b.net.state === 'router' ? 'router down' : b.net.state === 'isp' ? 'ISP down' : 'checking'}</span></div>
-          <div class="kv"><span>Friends watch</span><b>${esc((b.urls.friends || '').replace(/^https:\/\//, ''))}</b></div><div class="kv"><span>Requests</span><b>${esc((b.urls.requests || '').replace(/^https:\/\//, ''))}</b></div>
+      body = needsCard(items, n ? `${n} thing${n > 1 ? 's' : ''} need${n > 1 ? '' : 's'} you` : 'Needs you', none ? 'Nothing found so far.' : h.known === h.total ? 'Nothing here needs you.' : 'Nothing found so far. Not every service is known yet.')
+        + (none ? '' : `<section class="card"><div class="ch"><h3>Every service</h3><small>${h.known ? `${h.up} up` : 'not known yet'}${h.down.length ? ` · ${h.down.length} need a look` : ''}</small></div><div class="svgrid">${svc.map(s => `<div class="sv"><i class="dot ${s.state === 'up' ? 'up' : s.state === 'down' ? 'down' : ''}"></i><b>${esc(s.name.replace(/\s*\(.*\)$/, ''))}</b><small>${esc(s.detail || s.state)}</small>${s.state === 'down' && s.restartable ? `<button class="sm" data-restart="${esc(s.id)}">Restart</button>` : ''}</div>`).join('')}</div></section>`)
+        + (none && !b.net.state ? '' : `<section class="card"><div class="ch">${ic('globe', 'hico2')}<h3>Internet</h3><span class="bu-state" data-s="${b.net.state === 'online' ? 'ok' : ['router', 'isp'].includes(b.net.state) ? 'bad' : ''}">${b.net.state === 'online' ? 'up' : b.net.state === 'router' ? 'router down' : b.net.state === 'isp' ? 'ISP down' : 'checking'}</span></div>
+          ${none ? '' : `<div class="kv"><span>Friends watch</span><b>${esc((b.urls.friends || '').replace(/^https:\/\//, ''))}</b></div><div class="kv"><span>Requests</span><b>${esc((b.urls.requests || '').replace(/^https:\/\//, ''))}</b></div>`}
           ${b.cert ? `<div class="kv"><span>HTTPS certificate</span><b>${b.cert.ok ? `fine, ${b.cert.days} days left` : 'has a problem'}</b></div>` : ''}
-          ${b.net.outages.length ? `<div class="kv"><span>Last outage</span><b>${esc(b.net.outages[0].start ? new Date(b.net.outages[0].start).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : '?')}${b.net.outages[0].end && b.net.outages[0].start ? ` · ${hm(b.net.outages[0].end - b.net.outages[0].start)}` : ''}${b.net.outages[0].kind ? ` · ${esc(b.net.outages[0].kind === 'isp' ? 'ISP' : b.net.outages[0].kind)}` : ''}</b></div>` : ''}</section>`
-        + `<section class="card"><div class="ch">${ic('drive', 'hico2')}<h3>Disks and backups</h3></div>${b.disks.map(d => `<div class="disk"><span>${esc(d.name)}: ${num(d.freeGB)} GB free</span><div class="pb"><i style="width:${d.pct ?? 0}%"></i></div><b class="rs">${d.pct ?? '?'}%</b></div>`).join('') || '<div class="empty">Checking disks…</div>'}
-          <div class="kv"><span>Last backup</span><b>${b.backup ? (b.backup.error ? esc(b.backup.error) : esc(ago(b.backup.at))) : 'checking…'}</b></div></section>`;
+          ${b.net.outages.length ? `<div class="kv"><span>Last outage</span><b>${esc(b.net.outages[0].start ? new Date(b.net.outages[0].start).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : '?')}${b.net.outages[0].end && b.net.outages[0].start ? ` · ${hm(b.net.outages[0].end - b.net.outages[0].start)}` : ''}${b.net.outages[0].kind ? ` · ${esc(b.net.outages[0].kind === 'isp' ? 'ISP' : b.net.outages[0].kind)}` : ''}</b></div>` : ''}</section>`)
+        + (none && !b.disks.length && !b.backup ? '' : `<section class="card"><div class="ch">${ic('drive', 'hico2')}<h3>Disks and backups</h3></div>${b.disks.map(d => `<div class="disk"><span>${esc(d.name)}: ${num(d.freeGB)} GB free</span><div class="pb"><i style="width:${d.pct ?? 0}%"></i></div><b class="rs">${d.pct ?? '?'}%</b></div>`).join('') || (none ? '' : '<div class="empty">Checking disks…</div>')}
+          ${none && !b.backup ? '' : `<div class="kv"><span>Last backup</span><b>${b.backup ? (b.backup.error ? esc(b.backup.error) : esc(ago(b.backup.at))) : 'checking…'}</b></div>`}</section>`);
     } else if (sub === 'jellyfin') {
       const j = S.jellyfin;
-      body = `<section class="card"><div class="ch">${JF}<h3>Watching right now</h3><span class="pill ${j.watching.length ? 'on' : ''}">${j.watching.length} of 2 streams</span></div>${watchRows(j.watching)}</section>
-        <section class="card"><div class="ch"><h3>Requests waiting for you</h3><small>from Jellyseerr</small></div>${reqRows(j.requests, true) || '<div class="empty">No requests waiting.</div>'}</section>
-        <section class="card"><div class="ch"><h3>New on The Burrow</h3><small>newest first</small></div>${j.recent.map(r => `<div class="row">${r.poster ? `<img class="pst" src="${esc(r.poster)}" alt="">` : `<span class="pst">${esc((r.title || '?')[0])}</span>`}<div class="tx"><b>${esc(r.title)}</b><small>${esc(r.sub)}</small></div><span class="w">${agoS(r.at)}</span></div>`).join('') || '<div class="empty">Nothing new yet.</div>'}</section>
+      body = `<section class="card"><div class="ch">${JF}<h3>Watching right now</h3>${streams(j)}</div>${watchRows(j.watching, j.known?.watching)}</section>
+        <section class="card"><div class="ch"><h3>Requests waiting for you</h3><small>from Jellyseerr</small></div>${reqRows(j.requests, true) || noRequests(j)}</section>
+        <section class="card"><div class="ch"><h3>New on The Burrow</h3><small>newest first</small></div>${j.recent.map(r => `<div class="row">${r.poster ? `<img class="pst" src="${esc(r.poster)}" alt="">` : `<span class="pst">${esc((r.title || '?')[0])}</span>`}<div class="tx"><b>${esc(r.title)}</b><small>${esc(r.sub)}</small></div><span class="w">${agoS(r.at)}</span></div>`).join('') || `<div class="empty">${j.known?.recent ? 'Nothing new yet.' : 'Not known yet.'}</div>`}</section>
         ${j.note ? `<div class="note">${ic('alert', 'ni')}<span>${esc(j.note)}</span></div>` : ''}`;
     } else {
       const vlc = b.services.find(s => s.id === 'vlcstream'), ers = b.services.find(s => /ersatz/i.test(s.id));
-      const line = (s, label, fix) => s ? `<div class="row">${ic(s.id === 'vlcstream' ? 'monitor' : 'radio', 'li')}<div class="tx"><b>${esc(label)}</b><small>${esc(s.detail || '')}</small></div>${s.state === 'up' ? '<span class="pill on">on air</span>' : s.state === 'down' ? `<span class="acts"><span class="pill bad">off air</span>${s.restartable ? `<button class="sm" data-restart="${esc(s.id)}" data-label="${esc(fix)}">${esc(fix)}</button>` : ''}</span>` : '<span class="pill">checking</span>'}</div>` : '';
+      const line = (s, label, fix) => s ? `<div class="row">${ic(s.id === 'vlcstream' ? 'monitor' : 'radio', 'li')}<div class="tx"><b>${esc(label)}</b><small>${esc(s.detail || '')}</small></div>${s.state === 'up' ? '<span class="bu-state" data-s="ok">on air</span>' : s.state === 'down' ? `<span class="acts"><span class="bu-state" data-s="bad">off air</span>${s.restartable ? `<button class="sm" data-restart="${esc(s.id)}" data-label="${esc(fix)}">${esc(fix)}</button>` : ''}</span>` : '<span class="bu-state">checking</span>'}</div>` : '';
       body = `<section class="card"><div class="ch">${ic('radio', 'hico2')}<h3>Live TV and stream</h3></div>${line(ers, '24/7 Throwbacks', 'Fix the channel')}${line(vlc, 'Discord stream (VLC)', 'Restart the stream')}</section>
         <div class="note">${ic('monitor', 'ni')}<span>After a restart the Discord stream still needs "Go Live" pressed by hand on the PC.</span></div>`;
     }
@@ -289,9 +294,9 @@
     let body = '';
     if (sub === 'overview') {
       body = needsCard(items, 'Needs you', 'Nothing in the clan needs you. Go get some kills.')
-        + `<section class="card"><div class="ch">${img('today/dc-logo.png', 'hico px')}<h3>Discord</h3><span class="pill ${d.connected ? 'on' : ''}">${d.connected ? 'connected' : 'offline'}</span></div>
-          <div class="stat3 rs"><div><b>${d.online ?? '?'}</b><span>online</span></div><div><b>${d.members ?? '?'}</b><span>members</span></div><div><b>+${d.joins}</b><span>this week</span></div></div>
-          <div class="label">At a glance</div><div class="stat3 rs"><div><b>${d.mod}</b><span>mod reports</span></div><div><b>${d.joins}</b><span>joined this week</span></div><div><b class="${d.botsOff.length ? '' : 'gn'}">${d.botsOff.length ? `${d.botsOff.length} off` : 'all'}</b><span>bots online</span></div></div></section>`
+        + `<section class="card"><div class="ch">${img('today/dc-logo.png', 'hico px')}<h3>Discord</h3>${dcState(d)}</div>
+          <div class="stat3 rs"><div><b>${d.online ?? '?'}</b><span>online</span></div><div><b>${d.members ?? '?'}</b><span>members</span></div><div><b>${d.joins === '?' ? '' : '+'}${d.joins}</b><span>this week</span></div></div>
+          <div class="label">At a glance</div><div class="stat3 rs"><div><b>${d.mod}</b><span>mod reports</span></div><div><b>${d.joins}</b><span>joined this week</span></div><div><b class="${d.bots[2] ? 'gn' : ''}">${d.bots[0]}</b><span>${d.bots[1]}</span></div></div></section>`
         + `<section class="card"><div class="ch"><h3>Events</h3></div>${eventsRows(d, 6)}</section>`
         + (d.achievements.length ? `<section class="card"><div class="ch"><h3>Latest from the clan</h3></div>${d.achievements.map(a => `<div class="row">${img('today/lt-1.png', 'px ri')}<div class="tx"><b>${esc(a.who)} ${esc(a.name)}</b><small>#achievements</small></div><span class="w">${agoS(a.at)}</span></div>`).join('')}</section>` : '');
     } else if (sub === 'post') {
@@ -366,7 +371,7 @@
     const scenes = `<section class="card hubsc">${SCN.map(([id, n]) => `<button class="${h.scene?.id === id && Date.now() - h.scene.at < 6 * 3600e3 ? '' : 'g'}" data-hub='${esc(JSON.stringify({ op: 'scene', id }))}'>${esc(n)}</button>`).join('')}</section>`;
     const rooms = h.rooms.map(r => `<section class="card"><div class="ch"><h3>${esc(r.name)}</h3></div>
       ${r.lights.map(l => `<div class="row"><div class="tx"><b>${esc(l.name)}</b><small>${l.on ? `${l.bri}%` : 'Off'}</small></div><span class="acts">${l.on ? [15, 40, 100].map(b => `<button class="sm g" data-hub='${esc(JSON.stringify({ op: 'light', id: l.id, on: true, bri: b }))}'>${b}%</button>`).join('') : ''}<button class="sm ${l.on ? '' : 'g'}" data-hub='${esc(JSON.stringify({ op: 'light', id: l.id, on: !l.on }))}'>${l.on ? 'Off' : 'On'}</button></span></div>`).join('')}
-      ${r.chips.length ? `<div class="hubchips">${r.chips.map(([k, t]) => `<span class="pill ${k === 'ok' ? 'on' : k === 'bad' ? 'bad' : ''}">${esc(t)}</span>`).join('')}</div>` : ''}</section>`).join('');
+      ${r.chips.length ? `<div class="hubchips">${r.chips.map(([k, t]) => `<span class="bu-state" data-s="${k === 'ok' ? 'ok' : k === 'bad' ? 'bad' : ''}">${esc(t)}</span>`).join('')}</div>` : ''}</section>`).join('');
     const tvs = h.tvs.length ? `<section class="card"><div class="ch"><h3>TVs</h3></div>${h.tvs.map(t => `<div class="row"><div class="tx"><b>${esc(t.name)}</b><small>${t.on ? (t.playing ? `${t.playing.paused ? 'Paused' : 'Playing'} ${esc(t.playing.title)}` : 'On') : 'Standby'}</small></div><span class="acts">${t.playing ? `<button class="sm g" data-hub='${esc(JSON.stringify({ op: 'tvMedia', id: t.id, cmd: 'pause' }))}'>${t.playing.paused ? 'Play' : 'Pause'}</button>` : ''}<button class="sm ${t.on ? '' : 'g'}" data-hub='${esc(JSON.stringify({ op: 'tv', id: t.id, power: !t.on }))}'>${t.on ? 'Turn off' : 'Turn on'}</button></span></div>`).join('')}</section>` : '';
     const c = h.cameras, cams = c.signedIn ? `<section class="card"><div class="ch"><h3>Cameras</h3><small>${c.armed ? 'armed' : 'disarmed'}</small><div class="r"><button class="sm ${c.armed ? 'g' : ''}" data-hub='${esc(JSON.stringify({ op: 'arm', on: !c.armed }))}'>${c.armed ? 'Disarm' : 'Arm'}</button></div></div>
       ${c.list[0]?.img ? `<img class="hubshot" src="${esc(c.list[0].img)}" alt="">` : ''}

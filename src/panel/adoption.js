@@ -1,62 +1,59 @@
-// 0.24.0 Recap > Adoption (approved adoption mock-up v1, 2026-12-07): active clanmates, weekly use, time saved per task.
-// Owner edition only. Counts come from the app; the minutes per task are X's estimates and can be changed here.
+// Recap: the week in review, and Adoption under it (owner edition only): active clanmates, weekly use, time saved per task.
+// The words are in core/burrowwords.js. Counts come from the app; the minutes per task are the owner's estimates and can be changed here.
 (() => {
-  const box = $('#adoption'); if (!box) return;
-  const I = '../assets/clan/icons/';
+  const W = window.BurrowWords, quiet = (t) => `<p class="bu-quiet">${esc(t)}</p>`, fig = (n, words) => `<div><b>${esc(n)}</b><small>${words}</small></div>`;
+  const many = (n, one, rest = '') => fig(n, `${one}${n === 1 ? '' : 's'}${rest}`), owner = () => !document.body.classList.contains('friend'), day = (t) => new Date(t).toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+
+  // ---------- the week ----------
+  R.recap = (r) => {
+    $('#rc-say').textContent = W.recap(r, owner()); if (!r) return;
+    $('#rc-when').textContent = `${day(r.from)} to ${day(r.to)}.`;
+    const f = r.fe;
+    const some = (l, none) => (l.length ? esc(l.slice(0, 6).join(', ')) + (l.length > 6 ? ` and ${l.length - 6} more` : '') : none);
+    const dl = (list) => `<dl class="bw-dl">${list.filter(Boolean).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
+    $('#recap').innerHTML = `<div class="bw-cols">
+      <div><h3>${esc(f?.rsn || 'Your account')}</h3>${f ? dl([['Played', f.sessions ? `${esc(W.time(f.playMin))} over ${f.sessions} session${f.sessions === 1 ? '' : 's'}` : 'No RuneLite sessions logged'], ['Levels', some(f.levels, 'None this week')], ['Collection log', some(f.clogs, 'No new slots')],
+        f.pets.length && ['Pets', esc(f.pets.join(', '))], f.slayer && ['Slayer', `${f.slayer} task${f.slayer === 1 ? '' : 's'} finished`]]) : quiet('Not counted in this recap.')}
+        ${f?.best ? `<div class="bw-new"><span id="rc-shot"></span><div><small>Moment of the week</small><b>${esc(f.best.title)}</b></div></div>` : ''}</div>
+      <div data-owner><h3>Discord</h3>${quiet(W.around(r))}</div></div>`;
+    if (f?.best?.file) api.invoke('moments', { thumb: f.best.file }).then((u) => { if (u && $('#rc-shot')) $('#rc-shot').innerHTML = `<img src="${esc(u)}" alt="">`; }).catch(() => {});
+  };
+  $('#recap-now').addEventListener('click', (e) => working(e.currentTarget, () => api.invoke('recap').then(R.recap).catch(() => toast("Couldn't build the recap.")), 'Building…'));
+
+  // ---------- Adoption ----------
+  const box = $('#adoption'), short = (k) => new Date(k + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   const hm = (m) => { m = Math.round(m || 0); return m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`; };
-  const short = (k) => new Date(k + 'T12:00').toLocaleDateString([], { month: 'short', day: 'numeric' });
-  const ago = (t) => { const s = (Date.now() - t) / 1e3; if (s < 120) return 'now'; if (s < 3600) return `${Math.round(s / 60)} min ago`; const d = new Date(t), n = new Date();
-    if (d.toDateString() === n.toDateString()) return `${Math.round(s / 3600)} h ago`; if (s < 2 * 864e2 * 1e3 && new Date(n - 864e5).toDateString() === d.toDateString()) return 'yesterday';
-    return s < 6 * 864e2 ? d.toLocaleDateString([], { weekday: 'short' }) : `${Math.round(s / 864e2)} days ago`; };
-  const delta = (a, b, f = String) => a === b ? '<span class="down">same as last week</span>' : `<span class="${a > b ? 'up' : 'down'}">${a > b ? '+' : '−'}${f(Math.abs(a - b))} vs last week</span>`;
-  // one series per chart, one hue; this week solid, earlier weeks lighter; hover shows the week
-  function bars(weeks, val, fmt, unit) {
-    const W = 520, H = 150, pad = 8, bw = 38, mx = Math.max(1, ...weeks.map(val)) * 1.15, step = (W - pad) / weeks.length;
-    let g = [0.5, 1].map(f => `<line x1="${pad}" x2="${W}" y1="${H - 20 - (H - 30) * f}" y2="${H - 20 - (H - 30) * f}" class="gl"/>`).join('');
-    weeks.forEach((w, i) => {
-      const v = val(w), h = Math.max(v ? 4 : 0, (H - 30) * v / mx), x = pad + i * step + (step - bw) / 2, y = H - 20 - h, last = i === weeks.length - 1;
-      g += `<g class="b" data-t="Week of ${short(w.start)}: ${fmt(v)} ${unit}"><rect class="hit" x="${x - 6}" y="0" width="${bw + 12}" height="${H - 20}"/>`
-        + (h ? `<path class="bar${last ? ' now' : ''}" d="M${x},${H - 20} V${y + 4} q0,-4 4,-4 h${bw - 8} q4,0 4,4 V${H - 20} Z"/>` : '')
-        + (last || i === 0 ? `<text x="${x + bw / 2}" y="${y - 5}" class="vl">${fmt(v)}</text>` : '')
-        + `<text x="${x + bw / 2}" y="${H - 5}" class="xl">${short(w.start)}</text></g>`;
-    });
-    return `<svg class="adch" viewBox="0 0 ${W} ${H}" role="img" aria-label="${unit} per week">${g}<line x1="${pad}" x2="${W}" y1="${H - 20}" y2="${H - 20}" class="ax"/></svg>`;
-  }
-  let all = false;
+  const against = (a, b, f = String) => (a === b ? 'same as last week' : `${f(Math.abs(a - b))} ${a > b ? 'more' : 'less'} than last week`);
+  const bars = (weeks, val, unit) => { const top = Math.max(1, ...weeks.map(val));
+    return `<div class="bw-bars" role="img" aria-label="${unit}: ${weeks.map((w) => `week of ${short(w.start)} ${val(w)}`).join(', ')}">${weeks.map((w, i) => `<div title="Week of ${short(w.start)}: ${val(w)}"><b>${val(w)}</b><i style="height:${Math.round(70 * val(w) / top)}px"></i><small>${i % 7 ? '' : short(w.start)}</small></div>`).join('')}</div>`; };
+  let all = false, last = null;
   function paint(v) {
     if (!v || v.ok === false) { box.innerHTML = ''; return; }
-    $('#ad-copy')?.classList.remove('hidden'); $('#ad-csv')?.classList.remove('hidden');
+    last = v; $('#ad-copy').hidden = $('#ad-csv').hidden = false;
     const w8 = v.weeks.slice(-8), mates = all ? v.mates : v.mates.slice(0, 8);
-    const none = !v.linked ? `<p class="adempty">${v.serving ? 'No clanmate has checked in yet. They show up here once their app is linked (Settings › OSRS › Clan link, Copy invite).' : 'Turn on the clan link (Settings › OSRS › Clan link) to count clanmates using the app.'}</p>` : '';
-    box.innerHTML = `<div class="kpis">
-      <div class="kpi hot adk"><span>Active clanmates</span><b>${v.active}</b><small>of ${v.linked} linked · ${delta(v.active, v.activePrev)}</small></div>
-      <div class="kpi adk"><span>Weekly use</span><b>${v.avgDays} days</b><small>average days active out of 7</small></div>
-      <div class="kpi hot adk"><span>Time saved</span><b>${esc(hm(v.savedMin))}</b><small>this week · ${delta(v.savedMin, v.savedPrev, hm)}</small></div>
-      <div class="kpi adk"><span>Tasks done for you</span><b>${v.done}</b><small>counted by the app</small></div></div>
-    <div class="ad2">
-      <section class="card"><h3><img class="hico" src="${I}member.png" alt=""> Active clanmates <small>per week, last 8 weeks</small></h3>${bars(w8, w => w.active, String, 'active clanmates')}</section>
-      <section class="card"><h3><img class="hico" src="${I}hiscores.png" alt=""> Hours saved <small>per week, last 8 weeks</small></h3>${bars(w8, w => Math.round(w.savedMin / 6) / 10, x => x.toFixed(1), 'hours saved')}</section>
-    </div>
-    <div class="ad2">
-      <section class="card"><h3><img class="hico" src="${I}poll.png" alt=""> Time saved per task <small>this week</small></h3>
-        <table class="adt"><thead><tr><th>Task</th><th class="num">Done</th><th class="num">Saves each</th><th class="num">Saved</th></tr></thead>
-        <tbody>${v.tasks.map(t => `<tr><td>${esc(t.label)}<small class="adsrc">${esc(t.src)}</small></td><td class="num">${t.n}</td><td class="num"><input type="number" min="0" max="240" value="${t.min}" data-admin="${esc(t.key)}" aria-label="Minutes saved each: ${esc(t.label)}"> min</td><td class="num">${esc(hm(t.n * t.min))}</td></tr>`).join('')}</tbody>
-        <tfoot><tr><td>Total</td><td class="num">${v.done}</td><td></td><td class="num">${esc(hm(v.savedMin))}</td></tr></tfoot></table>
-        <p class="adest">The app counts each task. The minutes are your estimate of how long it took by hand; change any of them and every week is recounted.</p></section>
-      <section class="card"><h3><img class="hico" src="${I}clan-hub.png" alt=""> Clanmates using the app <small>this week, from the clan link</small></h3>
-        ${none || `<table class="adt"><thead><tr><th>Clanmate</th><th>Days active</th><th>Last seen</th><th>Version</th></tr></thead><tbody>
-        ${mates.map(m => `<tr><td><b>${esc(m.name)}</b></td><td><span class="addts">${m.days.map((on, i) => `<i class="${on ? 'on' : ''}" title="${'MTWTFSS'[i]}"></i>`).join('')}</span><small class="muted">${m.n} of 7</small></td><td class="muted">${esc(ago(m.at))}</td><td>${m.v ? `<code>${esc(m.v)}</code>${m.old ? '<span class="adold">old</span>' : ''}` : '<span class="muted">before 0.24</span>'}</td></tr>`).join('')}
-        ${v.mates.length > 8 ? `<tr><td colspan="4" class="muted">${all ? '' : `+ ${v.mates.length - 8} more · `}<a class="lnk" data-adall>${all ? 'show fewer' : `show all ${v.mates.length}`}</a></td></tr>` : ''}</tbody></table>`}
-        <p class="adest">Active means their app checked in through the clan link that day. Only you see this list.</p></section>
-    </div>`;
+    repaint(box, `<h2>Adoption <small>only you see this</small></h2><div class="bw-cols">
+      <div><div class="bu-figs">${fig(v.active, `active clanmates, of ${v.linked} linked<br>${against(v.active, v.activePrev)}`)}${fig(hm(v.savedMin), `saved this week<br>${against(v.savedMin, v.savedPrev, hm)}`)}${many(v.done, 'task', ' done for you')}${fig(v.active ? v.avgDays : 'none yet', 'days active a week, on average')}</div>
+        <h4>Hours saved <small>last 8 weeks</small></h4>${bars(w8, (w) => Math.round(w.savedMin / 6) / 10, 'Hours saved')}
+        <h4>Active clanmates <small>last 8 weeks</small></h4>${bars(w8, (w) => w.active, 'Active clanmates')}</div>
+      <div><h3>Time saved per task <small>your estimate, in minutes</small></h3>
+        <table class="bu-table"><thead><tr><th>Task</th><th data-num>Done</th><th data-num>Minutes</th><th data-num>Saved</th></tr></thead>
+          <tbody>${v.tasks.map((t) => `<tr><td>${esc(t.label)}<small>${esc(t.src)}</small></td><td data-num>${t.n}</td><td data-num><input class="bu-field" type="number" min="0" max="240" required value="${t.min}" data-admin="${esc(t.key)}" aria-label="Minutes saved each: ${esc(t.label)}"></td><td data-num>${esc(hm(t.n * t.min))}</td></tr>`).join('')}
+          <tr><td><b>Total</b></td><td data-num>${v.done}</td><td></td><td data-num>${esc(hm(v.savedMin))}</td></tr></tbody></table>
+        ${quiet('The app counts each task. Change a number and every week is recounted.')}</div>
+      <div><h3>Clanmates using the app <small>this week</small></h3>
+        ${!v.linked ? `${quiet(v.serving ? 'No clanmate has checked in yet. They show up here once their app is linked.' : 'Turn on the clan link to count clanmates using the app.')}<p><button type="button" class="bu-btn3" data-setgo="clanlink">Open the clan link in Settings</button></p>`
+          : `<ul class="bu-rows">${mates.map((m) => `<li class="bu-row"><div><b>${esc(m.name)}</b><small>${m.n} of 7 days, seen ${esc(ago(m.at))}</small></div><div class="bw-mate"><span class="bw-days" aria-hidden="true">${m.days.map((on, i) => `<i${on ? ' data-on' : ''} title="${'MTWTFSS'[i]}"></i>`).join('')}</span><small>${m.v ? `${esc(m.v)}${m.old ? ', old' : ''}` : 'before 0.24'}</small></div></li>`).join('')}</ul>
+            ${v.mates.length > 8 ? `<p><button type="button" class="bu-btn3" data-adall>${all ? 'Show fewer' : `Show all ${v.mates.length}`}</button></p>` : ''}`}
+        ${quiet('Active means their app checked in through the clan link that day. Only you see this list.')}</div></div>`);
   }
-  const old = R.adoption; R.adoption = (v) => { old?.(v); paint(v); };
-  const tip = document.createElement('div'); tip.className = 'adtip'; document.body.appendChild(tip);
-  box.addEventListener('mousemove', (e) => { const b = e.target.closest('g.b'); if (!b) { tip.style.opacity = 0; return; } tip.textContent = b.dataset.t; tip.style.left = e.clientX + 12 + 'px'; tip.style.top = e.clientY - 28 + 'px'; tip.style.opacity = 1; });
-  box.addEventListener('mouseleave', () => { tip.style.opacity = 0; });
-  box.addEventListener('change', (e) => { const k = e.target.dataset.admin; if (k) api.invoke('adoption', { op: 'minutes', key: k, min: +e.target.value }).then(paint); });
-  box.addEventListener('click', (e) => { if (e.target.closest('[data-adall]')) { all = !all; api.invoke('adoption', {}).then(paint); } });
-  $('#ad-copy')?.addEventListener('click', async () => { const r = await api.invoke('adoption', { op: 'copy' }); toast(r?.msg || 'Copied.'); });
-  $('#ad-csv')?.addEventListener('click', async () => { const r = await api.invoke('adoption', { op: 'csv' }); toast(r?.msg || 'Saved.'); });
-  api.invoke('adoption', {}).then(paint);
+  R.adoption = paint;
+  box.addEventListener('change', (e) => {
+    const t = e.target, key = t.dataset.admin; if (!key) return;
+    if (!t.validity.valid) { t.value = t.defaultValue; toast('That needs to be a number from 0 to 240.'); return; }
+    api.invoke('adoption', { op: 'minutes', key, min: +t.value }).then(paint).catch(() => toast("That didn't save. Try again."));
+  });
+  box.addEventListener('click', (e) => { if (e.target.closest('[data-adall]')) { all = !all; paint(last); } });
+  for (const [id, op, bad] of [['#ad-copy', 'copy', "Couldn't copy it."], ['#ad-csv', 'csv', "Couldn't save it."]]) $(id).addEventListener('click', (e) => working(e.currentTarget, async () => { const r = await api.invoke('adoption', { op }).catch(() => null); toast(r?.msg || bad); }));
+  forLeaders(() => api.invoke('adoption', {}).then(paint).catch(() => {}));
+  if (data.recap) R.recap(data.recap);
 })();

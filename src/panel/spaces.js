@@ -1,6 +1,5 @@
 // 0.18.0 Spaces: the character boxes open up into a little 3D scene (floor, sky, decorations, pets walking about).
-// Today: your account card (to the divider in a full window, over the top row in a half window) and the buddy's Now playing card.
-// Buddy page: the top card. One Space per character, the same wherever it shows. Everything is drawn from this PC's game files.
+// Today: your account's and the buddy's scene in the Space panel. Account and Buddy pages: the top of the Overview. One Space per character, the same wherever it shows. Everything is drawn from this PC's game files.
 (() => {
   if (new URLSearchParams(location.search).get('popover') || !window.Space3D) return;
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -34,52 +33,51 @@
   // pets that fly keep a little gap over the floor so their wings don't clip (everything else stands on its lowest point)
   const HOVER = { Heron: 16 };
   const ROAM = { full: [0.22, 0.70, 0.98, 0.97], half: [0.28, 0.72, 0.98, 0.97], bud: [0.26, 0.72, 0.98, 0.97] };
-  // 0.19.1: the Today card's Space is a 230px band across the top; he stands 130px in, the plate takes the right.
-  // 0.20.0: the Account page's top card and both buddy cards use the same band (bandcard.css)
-  const PLATE = '.fe-a, .sc-plate';
-  const band = (o) => ({ band: 230, cx: 130,
-    region(h) { if (!h.querySelector(PLATE)) return null; const W = h.getBoundingClientRect().width; return { l: 0, t: 0, w: W, h: this.band, kind: W >= 1100 ? 'full' : W >= 720 ? 'half' : 'narrow' }; },
-    // the open floor between him and the plate: decorations, pets and animals keep to it, so nothing walks behind a number
-    zone(h) { const W = Math.max(1, h.getBoundingClientRect().width), pw = h.querySelector(PLATE)?.offsetWidth || W * 0.45;
-      return [Math.min(0.6, (this.cx + 70) / W), Math.max(0.3, (W - pw + 10) / W)]; },
-    fit: { full: [5, 6], half: [3, 3], narrow: [2, 2] }, after: h => h.closest('.scard') || h, ...o });
+  // The scene is an element of its own, 181px high, and fades out on its right (today.css). He stands 130px in; the pets and decorations keep to
+  // the open floor beside him, so nothing walks into the fading part
+  const scene = (o) => ({ band: 181, cx: 130, today: true, region(h) { const W = h.clientWidth; return W ? { l: 0, t: 0, w: W, h: this.band, kind: W >= 900 ? 'full' : W >= 560 ? 'half' : 'narrow' } : null; },
+    zone(h) { const W = Math.max(1, h.clientWidth); return [Math.min(0.6, (this.cx + 70) / W), 0.86]; }, fit: { full: [5, 6], half: [3, 3], narrow: [2, 2] }, after: null, ...o });
   const DEF = [
-    band({ id: 'today-ig', w: 'ig', main: 'realModelData', find: () => $('#tab-today #q-iron') || $('#q-iron'), stage: h => h.querySelector(':scope > #fe-stage'), after: h => h }),
-    band({ id: 'acct-ig', w: 'ig', main: 'realModelData', find: () => $('#fe2-band'), stage: h => h.querySelector('#fe-stage') }),
-    band({ id: 'now-bd', w: 'bd', main: 'charModelData', find: () => $('#np-band'), stage: h => h.querySelector('.np-stage') }),
-    band({ id: 'page-bd', w: 'bd', main: 'charModelData', find: () => $('#bd-band'), stage: h => h.querySelector('.bd-stage') })
+    scene({ id: 'today-ig', w: 'ig', main: 'realModelData', find: () => $('#td-ig'), stage: h => h.querySelector('#fe-stage') }),
+    scene({ id: 'now-bd', w: 'bd', main: 'charModelData', find: () => $('#td-bd'), stage: h => h.querySelector('.np-stage') }),
+    scene({ id: 'acct-ig', w: 'ig', main: 'realModelData', find: () => $('#fe2-band'), stage: h => h.querySelector('#fe-stage'), today: false, after: h => h.closest('.td-band') }),
+    scene({ id: 'page-bd', w: 'bd', main: 'charModelData', find: () => $('#tab-buddy.on .bsub.on #bd-band'), stage: h => h.querySelector('.np-stage'), today: false, after: h => h.closest('.td-band') })
   ];
   const CARDS = new Map();
   // 0.28.0: a still of the first Space on the page, for the Glass skin's backdrop (glass.js)
   const picks = w => { const p = V?.picks?.[w] || {}; const prev = PREV[w]; if (!prev) return p;
     return prev.kind === 'decor' ? { ...p, decor: [prev.id, ...(p.decor || []).filter(d => d !== prev.id)].slice(0, V.max.decor) } : { ...p, [prev.kind]: prev.id }; };
-  const isOn = w => V && V.picks?.[w]?.on !== false;
+  let known = false, flat = false; // this PC cannot draw 3D: the still picture stays
+  const isOn = w => V && !flat && V.picks?.[w]?.on !== false;
 
   function attach(d, host) {
     const layer = document.createElement('div'); layer.className = 'space-l'; layer.innerHTML = '<div class="sky"></div>';
     host.prepend(layer); host.classList.add('has-space');
-    const btn = document.createElement('button'); btn.className = 'sp-edit small'; btn.type = 'button'; btn.textContent = 'Edit Space'; btn.title = 'Floors, skies, decorations and pets';
-    host.append(btn); btn.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); toggleEditor(c); });
+    let sp; try { sp = Space3D.create(layer, { fog: '#b9d6ff', pitch: 4, height: 0.6, calm }); } catch { flat = true; layer.remove(); host.classList.replace('has-space', 'no-space'); return; }
+    sp.setFloor(null); // a new scene's floor is cream until it is told otherwise
+    const off = new AbortController(), btn = d.today ? $('#sp-edit') : document.createElement('button'); // Today has its own, beside the tabs
+    if (!d.today) { btn.className = 'sp-edit bu-btn2'; btn.type = 'button'; btn.textContent = 'Edit Space'; btn.title = 'Floors, skies, decorations and pets'; btn.setAttribute('aria-expanded', 'false');
+      host.append(btn); btn.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); toggleEditor(c); }); }
     const pv = document.createElement('div'); pv.className = 'sp-pv'; host.append(pv);
-    const sp = Space3D.create(layer, { fog: '#b9d6ff', pitch: 4, height: 0.6, calm });
-    const c = { d, w: d.w, host, layer, sp, btn, pv, me: null, meKey: null, decor: [], pets: [], life: [], dkey: '', pkey: '', kind: 'full', face: 20 };
+    const c = { d, w: d.w, host, off, layer, sp, btn, pv, me: null, meKey: null, decor: [], pets: [], life: [], dkey: '', pkey: '', kind: 'full', face: 20 };
     const ro = new ResizeObserver(() => place(c)); ro.observe(host); c.ro = ro;
-    host.addEventListener('contextmenu', (e) => { if (e.target.closest('input,textarea,select')) return; e.preventDefault(); menu(e, c); });
+    (host.closest('.td-page') || host).addEventListener('contextmenu', (e) => { if (e.target.closest('input,textarea,select')) return; e.preventDefault(); menu(e, c); }, { signal: off.signal });
     turnable(c); CARDS.set(d.id, c); place(c); paint(c); mountMain(c);
     return c;
   }
-  function detach(c) { c.ro?.disconnect(); try { c.sp.dispose(); } catch {} c.layer.remove(); c.btn.remove(); c.pv.remove(); c.host.classList.remove('has-space'); clearInterval(c.emote); CARDS.delete(c.d.id); }
-  // keep each card's Space in step with the page (cards get redrawn, the Adventurer stage moves to the Adventurer tab and back)
+  function detach(c) { c.off.abort(); c.ro?.disconnect(); try { c.sp.dispose(); } catch {} c.layer.remove(); if (!c.d.today) c.btn.remove(); c.pv.remove(); c.host.classList.remove('has-space'); clearInterval(c.emote); CARDS.delete(c.d.id); }
+  // keep each card's Space in step with the page (cards get redrawn, the character moves to the account page and back)
   function sync() {
     for (const d of DEF) {
-      const host = V && isOn(d.w) ? d.find() : null, c = CARDS.get(d.id);
+      const at = d.find(), host = isOn(d.w) ? at : null, c = CARDS.get(d.id); if (known) at?.classList.toggle('no-space', !host);
       if (c && (c.host !== host || !host?.isConnected)) detach(c);
       if (host && !CARDS.has(d.id) && d.region(host)) attach(d, host);
     }
+    window.SpacePair?.paint();
   }
   // size and place the scene: where the region is, where he stands, how tall he is
   function place(c) {
-    const R = c.d.region(c.host); if (!R) return; const L = c.layer.style;
+    const R = c.d.region(c.host); if (!R) return; const L = c.layer.style; under(document.getElementById('sp-ed-' + c.d.id), c);
     L.left = R.l + 'px'; L.top = R.t + 'px'; L.width = Math.max(50, R.w) + 'px'; L.height = Math.max(50, R.h) + 'px';
     const kind = R.kind, changed = kind !== c.kind; c.kind = kind; c.host.dataset.space = kind;
     const st = c.d.stage(c.host), lr = c.layer.getBoundingClientRect();
@@ -110,10 +108,10 @@
   // drag him left and right to turn him, like the old box
   function turnable(c) {
     let x0 = null, f0 = 0, moved = false;
-    c.host.addEventListener('pointerdown', (e) => { const st = c.d.stage(c.host); if (!c.me || e.button !== 0 || !st || !st.contains(e.target) || e.target.closest('button,a,input,select')) return; x0 = e.clientX; f0 = c.face; moved = false; });
+    c.host.addEventListener('pointerdown', (e) => { const st = c.d.stage(c.host); if (!c.me || e.button !== 0 || !st || !st.contains(e.target) || e.target.closest('button,a,input,select')) return; x0 = e.clientX; f0 = c.face; moved = false; }, { signal: c.off.signal });
     window.addEventListener('pointermove', (e) => { if (x0 == null) return; const dx = e.clientX - x0; if (!moved && Math.abs(dx) < 4) return; moved = true;
-      c.face = ((f0 + dx * 1.2 + 540) % 360 + 360) % 360 - 180; c.sp.face(c.me, c.face); });
-    window.addEventListener('pointerup', () => { if (x0 == null) return; x0 = null; if (moved) { c.host.addEventListener('click', (e) => { e.stopImmediatePropagation(); e.preventDefault(); }, { capture: true, once: true }); } });
+      c.face = ((f0 + dx * 1.2 + 540) % 360 + 360) % 360 - 180; c.sp.face(c.me, c.face); }, { signal: c.off.signal });
+    window.addEventListener('pointerup', () => { if (x0 == null) return; x0 = null; if (moved) { c.host.addEventListener('click', (e) => { e.stopImmediatePropagation(); e.preventDefault(); }, { capture: true, once: true }); } }, { signal: c.off.signal });
   }
 
   // ---- draw a Space from its picks
@@ -153,19 +151,26 @@
     return PL[id]; }
   function clearPlace(c) { c.sp.setMap(null); c.sp.clearLife(); c.sp.glint(null); c.sp.setLight({}); c.sp.setParticles(null); c.life.forEach(a => c.sp.remove(a)); c.life = [];
     if (c.boss) { c.sp.remove(c.boss); c.boss = null; } c.layer.querySelector('.fxg')?.remove(); c.mapId = null; c.lk = ''; c.isMap = false; c.sitting = false; c.sp.set({ pitchDeg: undefined }); }
+  // what is being built, until it stands there or will not come
+  const building = (c, f) => { c.pv.innerHTML = `<span>Building ${esc(f.name)} from your game files…</span>`; c.pv.classList.add('on'); c.building = true; };
+  const built = (c) => { if (c.building) { c.building = false; c.pv.classList.remove('on'); } };
+  const floorOf = (c) => byId(picks(c.w).floor) || byId('lumbridge') || byId('grass');
   async function paintPlace(c, f, night) {
     const id = f.place, fx = FX[id] || {}, tok = c.tok;
     if (c.mapId !== id) {
-      if (!PLD[id]) { c.pv.innerHTML = `Building <b>${esc(f.name)}</b> from your game files…`; c.pv.classList.add('on'); c.building = true; }
-      const m = await placeData(id); c.building = false; if (tok !== c.tok || !CARDS.has(c.d.id)) return;
-      if (!m?.grid) { c.pv.classList.remove('on'); c.sp.setFloor(tex(129)); toast(`Couldn't build ${f.name}${m?.error ? ': ' + m.error : ''}. Showing grass for now.`); return; }
+      if (!PLD[id]) building(c, f);
+      const m = await placeData(id); if (tok !== c.tok || !CARDS.has(c.d.id)) return;
+      if (!m?.grid) { built(c); c.sp.setFloor(tex(129)); toast(`Couldn't build ${f.name}${m?.error ? ': ' + m.error.replace(/\.$/, '') : ''}. Showing grass for now.`); return; }
       // a campfire beside you where it's cold (the game's own animated Fire)
       const sg = m.turn === 2 ? -1 : 1, sc = fx.fire && m.fireBuf ? [...m.scenery, { m: m.fire, buf: m.fireBuf, x: 190 * sg, y: 0, z: -40 * sg, ry: 0, fl: 1 }] : m.scenery;
       c.life.forEach(a => c.sp.remove(a)); c.life = []; if (c.boss) { c.sp.remove(c.boss); c.boss = null; }
-      c.sp.setMap({ ...m, scenery: sc }); c.mapId = id; c.isMap = true; c.lk = ''; c.pv.classList.remove('on'); place(c);
+      c.sp.setMap({ ...m, scenery: sc }); c.mapId = id; c.isMap = true; c.lk = ''; built(c); place(c);
       setTimeout(() => { if (c.mapId === id && CARDS.has(c.d.id)) try { THUMB['pl:' + id] = c.sp.snap(200, 80); saveThumbs(); } catch {} }, 2500);
     }
     c.sp.set({ pitchDeg: fx.pitch || 14 });
+    // its light at once: the animals can take seconds, and a night place would stand in daylight until then
+    c.sp.setLight(night ? NIGHT : fx.L || {}); c.sp.setParticles(night && fx.p === 'leaves' ? 'fireflies' : fx.p || null);
+    let g = c.layer.querySelector('.fxg'); if (fx.glow) { if (!g) { g = document.createElement('div'); g.className = 'fxg'; c.layer.append(g); } g.style.background = `radial-gradient(120% 70% at 45% 115%, ${fx.glow}, transparent 70%)`; } else g?.remove();
     const z = c.d.zone(c.host), W = c.layer.getBoundingClientRect().width || 1000, lk = [id, night, c.kind, Math.round(W / 60)].join(':');
     if (c.lk !== lk) { c.lk = lk; const m = PLD[id];
       c.sp.clearLife(); c.life.forEach(a => c.sp.remove(a)); c.life = []; if (c.boss) { c.sp.remove(c.boss); c.boss = null; }
@@ -184,20 +189,19 @@
       // a dropped item right by his feet that glints now and then
       const lb = fx.loot ? await lifeBuf(fx.loot) : null; if (c.lk !== lk) return; try { c.sp.glint(lb, { sx: (c.d.cx + 46) / W, sy: 0.93, face: 30 }); } catch {}
     }
-    c.sp.setLight(night ? NIGHT : fx.L || {}); c.sp.setParticles(night && fx.p === 'leaves' ? 'fireflies' : fx.p || null);
-    let g = c.layer.querySelector('.fxg'); if (fx.glow) { if (!g) { g = document.createElement('div'); g.className = 'fxg'; c.layer.append(g); } g.style.background = `radial-gradient(120% 70% at 45% 115%, ${fx.glow}, transparent 70%)`; } else g?.remove();
     // what he does here: sits on the bench or the grass in a park or garden
     const m0 = c.me; if (m0) { if (fx.sit && m0.has('sit')) { if (!c.sitting) { c.sitting = true; m0.has('sitDown') ? m0.play('sitDown', { repeat: false, done: () => m0.play('sit') }) : m0.play('sit'); } }
       else if (c.sitting) { c.sitting = false; m0.play('idle'); } }
   }
   async function paint(c) {
-    if (!V) return; await art(); if (!CARDS.has(c.d.id)) return;
+    if (!V) return; if (!ART) building(c, floorOf(c)); await art(); if (!CARDS.has(c.d.id)) return;
     const tok = c.tok = (c.tok || 0) + 1;
-    const p = picks(c.w), f = byId(p.floor) || byId('lumbridge') || byId('grass'), isPlace = !!f.place, night = isPlace && OUTDOOR.has(f.place) && isNight();
+    const p = picks(c.w), f = floorOf(c), isPlace = !!f.place, night = isPlace && OUTDOOR.has(f.place) && isNight();
     // a real place brings its own sky (and night after 7 PM outside); the Skies list is for the texture floors
     const s = isPlace ? byId(night ? 'night' : f.sky) || byId('day') : byId(p.sky) || byId('day');
     sky(c, s); c.sp.setFog(s.fog); c.night = night;
-    if (isPlace) await paintPlace(c, f, night); else { if (c.mapId || c.isMap) { clearPlace(c); place(c); } c.sp.setFloor(tex(f.tex)); }
+    try { if (isPlace) await paintPlace(c, f, night); else { if (c.mapId || c.isMap) { clearPlace(c); place(c); } c.sp.setFloor(tex(f.tex)); } }
+    finally { if (tok === c.tok) built(c); } // a newer one has its own words
     if (tok !== c.tok || !CARDS.has(c.d.id)) return;
     const fit = c.d.fit?.[c.kind], z = c.d.zone?.(c.host), nd = isPlace ? 0 : fit ? Math.min(fit[0], V.max.decor) : V.max.decor;   // decorations: texture floors only (on hold for places)
     const ids = (p.decor || []).slice(0, nd).filter(id => byId(id));
@@ -214,7 +218,8 @@
         try { c.pets.push(c.sp.roam(b, box, { hover: HOVER[x.name] || 0 })); } catch {} } }
     const P = PREV[c.w];
     if (P) { const it = byId(P.id), r = V.unlock[c.w][P.id];
-      c.pv.innerHTML = `Preview: <b>${esc(it.name)}</b> · unlocks at ${esc(r.t)} (${c.w === 'ig' ? 'you' : 'buddy'}: ${fmt(Math.min(r.have, r.need))})<button type="button" class="small">End preview</button>`; c.pv.classList.add('on');
+      const words = `Preview of ${it.name}. It unlocks at ${r.t}, ${c.w === 'ig' ? 'you have' : 'your buddy has'} ${fmt(Math.min(r.have, r.need))}`;
+      c.pv.innerHTML = `<span title="${esc(words)}">${esc(words)}</span><button type="button" class="bu-btn2">End preview</button>`; c.pv.classList.add('on');
       c.pv.querySelector('button').onclick = (e) => { e.stopPropagation(); PREV[c.w] = null; repaint(c.w); }; }
     else if (!c.building) c.pv.classList.remove('on');
   }
@@ -222,62 +227,54 @@
   setInterval(() => { for (const c of CARDS.values()) if (c.mapId && OUTDOOR.has(c.mapId) && c.night !== isNight()) paint(c); }, 60e3);
   function repaint(w) { for (const c of CARDS.values()) if (!w || c.w === w) paint(c); for (const ed of $$('.sp-ed')) if (!w || ed.dataset.for === w) editor(ed); }
 
-  // ---- right-click menu on a Space card
-  function menu(e, c) {
-    $('.sp-menu')?.remove(); const m = document.createElement('div'); m.className = 'sp-menu';
-    m.innerHTML = `<button type="button" data-a="edit">Edit Space</button><button type="button" data-a="off">Hide this Space</button>`;
-    m.style.left = Math.min(e.clientX, innerWidth - 170) + 'px'; m.style.top = Math.min(e.clientY, innerHeight - 80) + 'px'; document.body.append(m);
-    m.addEventListener('click', async (ev) => { ev.stopPropagation(); const a = ev.target.closest('[data-a]')?.dataset.a; m.remove();
-      if (a === 'edit') toggleEditor(c, true); if (a === 'off') { await save(c.w, { on: false }); toast(`${who(c.w)}'s Space is hidden. Turn it back on in Settings › Appearance.`); } });
-    setTimeout(() => document.addEventListener('click', () => m.remove(), { once: true }), 0);
-  }
+  // ---- right-click menu on a Space
+  async function hide(w) { closeAll(); await save(w, { on: false }); toast(`${who(w)}'s Space is hidden. Turn it back on in Settings, under Today and Clan pages.`); }
+  const menu = (e, c) => { const at = e.target.getBoundingClientRect(); floatMenu([['Edit Space', () => toggleEditor(c, true)], ['Hide this Space', () => hide(c.w)]], e.clientX || at.left, e.clientY || at.bottom); };
 
-  // ---- the Edit Space panel (opens under the card)
+  // ---- Edit Space. On Today it floats under the scene, so the panels stay where they are; elsewhere it opens under the card
+  const TABS = { floor: 'Floors', sky: 'Skies', decor: 'Decorations', pets: 'Pets' };
   function toggleEditor(c, force) {
     const id = 'sp-ed-' + c.d.id; let ed = document.getElementById(id);
-    if (ed && !force) { closeEditor(ed); return; }
-    $$('.sp-ed').forEach(closeEditor);
-    ed = document.createElement('div'); ed.className = 'sp-ed card'; ed.id = id; ed.dataset.for = c.w; ed.dataset.tab = 'floor'; ed.dataset.card = c.d.id;
-    (c.d.after?.(c.host) || c.host).after(ed); c.btn.classList.add('on'); editor(ed); ed.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    if (ed && !force) return closeEditor(ed);
+    closeAll(); ed = document.createElement('section'); ed.className = 'sp-ed'; ed.id = id; ed.dataset.for = c.w; ed.dataset.tab = 'floor'; ed.dataset.card = c.d.id; ed.setAttribute('aria-label', `${who(c.w)}'s Space`);
+    ed.innerHTML = `<header><b title="${esc(who(c.w))}'s Space">${esc(who(c.w))}'s Space</b><nav class="bu-tabs bu-in" data-bu-nav aria-label="What to change">${Object.keys(TABS).map(k => `<button type="button" class="bu-tab" data-tab="${k}"></button>`).join('')}</nav><div class="bu-acts"><button type="button" class="bu-btn3" data-off>Hide Space</button><button type="button" class="bu-btn2" data-x>Done</button></div></header><p class="sp-hint"></p><div class="sp-list"></div>`;
+    ed.addEventListener('click', (e) => { const b = e.target.closest('button'), t = b?.dataset; if (!t) return;
+      if (t.tab) { ed.dataset.tab = t.tab; editor(ed); ed.querySelector('.sp-list').scrollTop = 0; }
+      if (t.x != null) closeEditor(ed); if (t.off != null) hide(c.w);
+      if (t.id) pick(c.w, ed.dataset.tab, t.id);
+      if (t.pet) { const all = (V.pets?.[c.w] || []).map(p => p.name), cur = V.picks[c.w].pets ?? all; save(c.w, { pets: cur.includes(t.pet) ? cur.filter(x => x !== t.pet) : [...cur, t.pet].slice(-V.max.pets) }); } });
+    ed.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); closeEditor(ed); } });
+    if (c.d.after) c.d.after(c.host).after(ed); else { ed.classList.add('sp-float'); ed.setAttribute('role', 'dialog'); $('#mods').append(ed); under(ed, c); }
+    c.btn.setAttribute('aria-expanded', 'true'); editor(ed); ed.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }); ed.querySelector('.bu-tab').focus({ preventScroll: true });
   }
-  function closeEditor(ed) { const w = ed.dataset.for; ed.remove(); for (const c of CARDS.values()) c.btn.classList.remove('on'); if (PREV[w]) { PREV[w] = null; repaint(w); } }
-  const req = (r, w) => { if (r.ok) return ''; const pc = Math.min(100, 100 * r.have / Math.max(1, r.need));
-    return `<div class="sp-r">${esc(r.t)}<br>${w === 'ig' ? 'You' : 'Buddy'}: ${fmt(Math.min(r.have, r.need))} / ${fmt(r.need)}</div><div class="sp-pb"><i style="width:${pc}%"></i></div>`; };
+  function under(ed, c) { if (!ed || !c.d.today) return; const m = $('#mods').getBoundingClientRect(), h = c.host.getBoundingClientRect(), p = c.host.closest('.td-page').getBoundingClientRect(); Object.assign(ed.style, { top: `${h.bottom - m.top + 8}px`, left: `${p.left - m.left}px`, width: `${p.width}px` }); }
+  function closeEditor(ed) { const w = ed.dataset.for, c = CARDS.get(ed.dataset.card), back = ed.contains(document.activeElement); ed.remove(); c?.btn.setAttribute('aria-expanded', 'false'); if (back) c?.btn.focus({ preventScroll: true }); if (PREV[w]) { PREV[w] = null; repaint(w); } }
+  const closeAll = () => $$('.sp-ed').forEach(closeEditor);
   function editor(ed) {
     if (!V) return; const w = ed.dataset.for, tab = ed.dataset.tab, s = V.picks[w], U = V.unlock[w];
-    const list = k => V.catalogue.filter(x => x.kind === k), n = l => l.filter(x => U[x.id]?.ok).length;
-    const F = list('floor'), S = list('sky'), D = list('decor'), pets = V.pets?.[w] || [];
-    const tile = (x, on, pic, num) => `<div class="sp-it${on ? ' on' : ''}${U[x.id].ok ? '' : ' lock'}" data-id="${x.id}" tabindex="0">${on ? `<span class="sp-tick">${num || '✓'}</span>` : ''}${U[x.id].ok ? '' : '<span class="sp-lk">locked</span>'}${pic}<div class="sp-n">${esc(x.name)}</div>${req(U[x.id], w)}</div>`;
+    const all = k => V.catalogue.filter(x => x.kind === k), n = l => l.filter(x => U[x.id]?.ok).length, pets = V.pets?.[w] || [];
+    const tile = (attr, name, on, pic, r, spot) => `<button type="button" class="sp-it" ${attr} aria-pressed="${on}">${pic}<b>${esc(name)}</b>${on ? `<small>${spot ? `Spot ${spot}` : 'Chosen'}</small>` : ''}${r && !r.ok ? `<small>${esc(r.t)}. ${w === 'ig' ? 'You have' : 'He has'} ${fmt(Math.min(r.have, r.need))} of ${fmt(r.need)}</small><span class="bu-meter"><i style="width:${Math.min(100, 100 * r.have / Math.max(1, r.need))}%"></i></span>` : ''}</button>`;
+    const item = (x, on, pic, spot) => tile(`data-id="${esc(x.id)}"${U[x.id].ok ? '' : ' data-locked'}`, x.name, on, pic, U[x.id], spot);
+    const group = (words, l, tiles, wide = '') => `<h3>${words} <small>${n(l)} of ${l.length}</small></h3><div class="sp-grid${wide}">${tiles.join('')}</div>`;
+    const swatch = (bg) => `<span class="sp-sw" style="${bg}"></span>`, still = (k) => `<span class="sp-pic" data-thumb="${k}">${THUMB[k] ? `<img src="${THUMB[k]}" alt="">` : ''}</span>`;
     let body = '';
-    if (tab === 'floor') { const pl = F.filter(x => x.place), tx = F.filter(x => !x.place);
-      // 0.20.0: real places first. Their picture is taken from the card the first time each one shows
-      const ppic = x => `<div class="sp-pic sp-place">${THUMB['pl:' + x.id] ? `<img src="${THUMB['pl:' + x.id]}" alt="">` : '<span class="muted small">picture after first look</span>'}</div>`;
-      body = `<div class="sp-gh">Real places <small>${n(pl)} / ${pl.length}</small></div><div class="sp-grid sp-wide">${pl.map(x => tile(x, s.floor === x.id, ppic(x))).join('')}</div>
-        <div class="sp-gh">Textures <small>${n(tx)} / ${tx.length}</small></div><div class="sp-grid">${tx.map(x => tile(x, s.floor === x.id, `<div class="sp-sw" style="background-image:url(${texUrl(x.tex)})"></div>`)).join('')}</div>`; }
-    else if (tab === 'sky') body = `<div class="sp-grid">${S.map(x => tile(x, s.sky === x.id, `<div class="sp-sw" style="background:${x.over === 'title' && titleUrl() ? `center/cover url(${titleUrl()})` : `${x.over && x.over !== 'title' && texUrl(x.over) ? `url(${texUrl(x.over)}) 0 0/40px 40px, ` : ''}linear-gradient(${x.top},${x.bot})`};background-blend-mode:screen"></div>`)).join('')}</div>`;
-    else if (tab === 'decor') {
-      const grp = (t, l) => `<div class="sp-gh">${t} <small>${n(l)} / ${l.length}</small></div><div class="sp-grid">${l.map(x => tile(x, (s.decor || []).includes(x.id), `<div class="sp-pic" data-thumb="o:${x.id}">${THUMB['o:' + x.id] ? `<img src="${THUMB['o:' + x.id]}" alt="">` : '<span class="sp-ld"></span>'}</div>`, (s.decor || []).indexOf(x.id) + 1)).join('')}</div>`;
-      body = grp('Trophies and capes', D.filter(x => x.group === 'trophy')) + grp('House garden', D.filter(x => x.group === 'garden'));
-    } else body = pets.length ? `<div class="sp-grid">${pets.map(p => { const on = s.pets == null || s.pets.includes(p.name);
-      return `<div class="sp-it${on ? ' on' : ''}" data-pet="${esc(p.name)}" tabindex="0">${on ? '<span class="sp-tick">✓</span>' : ''}<div class="sp-pic" data-thumb="p:${p.id}">${THUMB['p:' + p.id] ? `<img src="${THUMB['p:' + p.id]}" alt="">` : '<span class="sp-ld"></span>'}</div><div class="sp-n">${esc(p.name)}</div></div>`; }).join('')}</div>`
-      : `<p class="sp-hint">${w === 'bd' ? "Your buddy hasn't got a pet on his log yet. Any pet he rolls walks here right away." : 'No pets on your collection log yet (from TempleOSRS). Any pet you get walks here.'}</p>`;
-    const hint = { floor: 'Pick a floor. Real places come from your own game files: the first time you pick one it takes a few seconds to build. Click a locked one to preview it on the card.',
-      sky: 'Pick a sky for the texture floors. Real places bring their own sky (and night after 7 PM outside). Locked ones preview too.',
-      decor: `Decorations show on the texture floors (real places have their own scenery). Up to ${V.max.decor}, along the back of the floor. The number is its spot (1 to 3 in the middle, 4 on the left, 5 on the right). Click again to take one away.`,
-      pets: `Pets from ${w === 'ig' ? 'your' : "his"} collection log. Up to ${V.max.pets} walk about.` }[tab];
-    const all = F.length + S.length + D.length;
-    ed.innerHTML = `<div class="sp-eh"><b>${esc(who(w))}'s Space</b><span class="muted small">${n(F) + n(S) + n(D)} of ${all} unlocked${w === 'bd' ? ' · his kill-count goals are half of yours' : ''}</span>
-      <div class="sp-tabs">${[['floor', `Floors ${n(F)}/${F.length}`], ['sky', `Skies ${n(S)}/${S.length}`], ['decor', `Decorations ${n(D)}/${D.length}`], ['pets', `Pets ${pets.length}`]].map(([k, t]) => `<button type="button" data-tab="${k}" class="${k === tab ? 'on' : ''}">${t}</button>`).join('')}</div>
-      <button type="button" class="small ghost" data-off>Hide Space</button><button type="button" class="small" data-x>Done</button></div><p class="sp-hint">${hint}</p>${body}`;
-    ed.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { ed.dataset.tab = b.dataset.tab; editor(ed); });
-    ed.querySelector('[data-x]').onclick = () => closeEditor(ed);
-    ed.querySelector('[data-off]').onclick = async () => { closeEditor(ed); await save(w, { on: false }); toast(`${who(w)}'s Space is hidden. Turn it back on in Settings › Appearance.`); };
-    ed.querySelectorAll('.sp-it[data-id]').forEach(el => el.onclick = () => pick(w, tab, el.dataset.id));
-    ed.querySelectorAll('.sp-it[data-pet]').forEach(el => el.onclick = () => { const name = el.dataset.pet, cur = s.pets == null ? pets.map(p => p.name) : s.pets;
-      save(w, { pets: cur.includes(name) ? cur.filter(x => x !== name) : [...cur, name].slice(-V.max.pets) }); });
+    if (tab === 'floor') { const pl = all('floor').filter(x => x.place), tx = all('floor').filter(x => !x.place);
+      // a place's picture is taken from its Space the first time it shows
+      body = group('Real places', pl, pl.map(x => item(x, s.floor === x.id, `<span class="sp-pic sp-place">${THUMB['pl:' + x.id] ? `<img src="${THUMB['pl:' + x.id]}" alt="">` : 'Picture after the first look'}</span>`)), ' sp-wide')
+        + group('Textures', tx, tx.map(x => item(x, s.floor === x.id, swatch(`background-image:url(${texUrl(x.tex)})`)))); }
+    if (tab === 'sky') body = `<div class="sp-grid">${all('sky').map(x => item(x, s.sky === x.id, swatch(`background:${x.over === 'title' && titleUrl() ? `center/cover url(${titleUrl()})` : `${x.over && x.over !== 'title' && texUrl(x.over) ? `url(${texUrl(x.over)}) 0 0/40px 40px, ` : ''}linear-gradient(${x.top},${x.bot})`};background-blend-mode:screen`))).join('')}</div>`;
+    if (tab === 'decor') { const D = all('decor'), on = s.decor || [], grp = (words, l) => group(words, l, l.map(x => item(x, on.includes(x.id), still('o:' + x.id), on.indexOf(x.id) + 1))); body = grp('Trophies and capes', D.filter(x => x.group === 'trophy')) + grp('House garden', D.filter(x => x.group === 'garden')); }
+    if (tab === 'pets') body = pets.length ? `<div class="sp-grid">${pets.map(p => tile(`data-pet="${esc(p.name)}"`, p.name, s.pets == null || s.pets.includes(p.name), still('p:' + p.id))).join('')}</div>`
+      : `<p>${w === 'bd' ? "Your buddy hasn't got a pet on his log yet. Any pet he rolls walks here right away." : 'No pets on your collection log yet (from TempleOSRS). Any pet you get walks here.'}</p>`;
+    ed.querySelector('.sp-hint').textContent = { floor: 'Real places come from your own game files: the first time you pick one it takes a few seconds to build. Press a locked one to preview it.',
+      sky: 'The skies are for the texture floors. Real places bring their own sky, and night after 7 PM outside. Locked ones preview too.',
+      decor: `Decorations show on the texture floors, along the back. Up to ${V.max.decor}: spots 1 to 3 in the middle, 4 on the left, 5 on the right. Press again to take one away.`,
+      pets: `Pets from ${w === 'ig' ? 'your' : 'his'} collection log. Up to ${V.max.pets} walk about.` }[tab] + (w === 'bd' && tab !== 'pets' ? ' His kill-count goals are half of yours.' : '');
+    for (const b of ed.querySelectorAll('[data-tab]')) { const k = b.dataset.tab, l = all(k), words = `${TABS[k]} ${k === 'pets' ? pets.length : `${n(l)} of ${l.length}`}`; if (b.textContent !== words) b.textContent = words; b.setAttribute('aria-current', k === tab); }
+    const list = ed.querySelector('.sp-list'), at = list.scrollTop; window.repaint(list, body); list.scrollTop = at;
     // fill the pictures that aren't made yet, one at a time
-    ed.querySelectorAll('[data-thumb] .sp-ld').forEach(sp => { const box = sp.parentElement, k = box.dataset.thumb, [t, id] = [k[0], k.slice(2)];
-      thumb(k, () => (t === 'o' ? objBuf(id) : petBuf(+id))).then(u => { if (u && box.isConnected) box.innerHTML = `<img src="${u}" alt="">`; else if (box.isConnected) box.innerHTML = '<span class="muted small">no picture</span>'; }); });
+    list.querySelectorAll('[data-thumb]:not(:has(img))').forEach(box => { const k = box.dataset.thumb, id = k.slice(2);
+      thumb(k, () => (k[0] === 'o' ? objBuf(id) : petBuf(+id))).then(u => { if (!box.isConnected) return; if (u) box.innerHTML = `<img src="${u}" alt="">`; else box.textContent = 'No picture'; }); });
   }
   async function pick(w, tab, id) {
     const x = byId(id); if (!x) return;
@@ -290,9 +287,9 @@
 
   // ---- "Space unlocked!" like the game's collection log popup
   function popup(f) {
-    const box = document.createElement('div'); box.className = 'sp-pop';
-    box.innerHTML = `<div class="t">Space unlocked!</div><div class="b">${esc(f.name)}</div><div class="s">${f.who === 'bd' ? "For your buddy's Space" : 'For your Space'} · ${esc(f.t)}</div>`;
-    box.onclick = () => { box.remove(); const c = [...CARDS.values()].find(x => x.w === f.who); if (c) { showTab(c.d.id === 'page-bd' ? 'buddy' : 'today'); toggleEditor(c, true); } };
+    const box = document.createElement('button'); box.type = 'button'; box.className = 'sp-pop';
+    box.innerHTML = `<b>Space unlocked!</b><span>${esc(f.name)}</span><small>${f.who === 'bd' ? "For your buddy's Space" : 'For your Space'}, ${esc(f.t)}</small>`;
+    box.onclick = () => { box.remove(); showTab('home'); window.SpacePair?.show(f.who); setTimeout(() => { sync(); const c = CARDS.get(f.who === 'ig' ? 'today-ig' : 'now-bd'); if (c) toggleEditor(c, true); }); };
     const n = $$('.sp-pop').length; box.style.top = (16 + n * 74) + 'px'; document.body.append(box); setTimeout(() => box.classList.add('go'), 6500); setTimeout(() => box.remove(), 7200);
   }
 
@@ -310,6 +307,6 @@
   for (const w of ['ig', 'bd']) { const box = document.getElementById('sp-on-' + w); if (box) box.addEventListener('change', () => save(w, { on: box.checked })); }
   const ticks = () => { for (const w of ['ig', 'bd']) { const box = document.getElementById('sp-on-' + w); if (box && V) box.checked = isOn(w); } };
   api.onData((t) => { if (t === 'spaces') ticks(); });
-  window.Spaces = { show: async (w, on = true) => save(w, { on }), view: () => V, cards: CARDS, repaint, popup };
-  api.invoke('spaces').then(v => { if (v) { V = v; sync(); repaint(); ticks(); } });
+  window.Spaces = { show: async (w, on = true) => save(w, { on }), view: () => V, cards: CARDS, on: isOn, sync, repaint, popup, edit: (id) => { const c = CARDS.get(id); if (c) toggleEditor(c); }, close: closeAll };
+  api.invoke('spaces').catch(() => null).then(v => { known = true; V = v || V; sync(); if (v) { repaint(); ticks(); } });
 })();

@@ -25,7 +25,7 @@ window.CLAN = {
     { id: 'opal', name: 'Opal', what: 'Burrow member', how: 'Everyone starts here.' },
     { id: 'jade', name: 'Jade', what: '2 month membership', how: 'At least 2 months in and still around.' },
     { id: 'red-topaz', name: 'Red Topaz', what: '3 month membership', how: 'At least 3 months in and still around.' },
-    { id: 'sapphire', name: 'Sapphire', what: 'CC Moderator', how: 'Keeps the clan chat friendly. Your pick.' },
+    { id: 'sapphire', name: 'Sapphire', what: 'CC Moderator', how: 'Keeps the clan chat friendly.' },
     { id: 'emerald', name: 'Emerald', what: 'Recruiter', how: 'Brings new people in and makes them feel welcome.' },
     { id: 'ruby', name: 'Ruby', what: 'Coordinator', how: 'Helps organise group trips and events.' },
     { id: 'diamond', name: 'Diamond', what: 'Helping Hand', how: 'Always answering questions and helping newer players.' },
@@ -91,19 +91,19 @@ window.CLAN = {
     'Don\'t share anyone\'s personal info without their consent.'
   ],
   chain: [
-    ['administrator', 'Burrow Master', 'Clan owner. That\'s you.'],
-    ['deputy-owner', 'Moderator', 'Recruits and manages the clan and Discord. Nobody yet, good spot for someone trusted.'],
-    ['zenyte', 'Community Mod', 'Moderates the Discord. Pick someone you trust.'],
+    ['administrator', 'Burrow Master', 'Clan owner.'],
+    ['deputy-owner', 'Moderator', 'Recruits and manages the clan and Discord.'],
+    ['zenyte', 'Community Mod', 'Moderates the Discord.'],
     ['icons/robot', 'Burrow Bots', 'Helpful little robots.']
   ],
   // What to do when something happens. Same "pick what you see" style as The Burrow tab.
   modHelp: [
-    { icon: '🚫', title: 'Someone posted a scam or bad link', steps: ['Delete the message (right-click → Delete Message).', 'Time them out for a day (right-click their name → Timeout).', 'If it was a hacked account, kick them and DM them to rejoin once they\'ve secured it.'], tip: 'Carl-bot already blocks Discord invites to other servers. Turning on the link filter below stops most of these before you see them.' },
-    { icon: '😤', title: 'Two members are arguing', steps: ['Post a calm "let\'s take a breather" in the channel.', 'If it keeps going, give both a short timeout (10 minutes is plenty).', 'Talk to each one in DMs later. Usually it\'s a misunderstanding.'] },
-    { icon: '📣', title: 'Someone is spamming or mass-pinging', steps: ['Timeout first, ask questions later.', 'Use Carl-bot to clean up: type /purge user @name 50 in that channel.', 'Turn on the mention-spam rule below so it can\'t happen again.'] },
-    { icon: '🚪', title: 'A new person can\'t see any channels', steps: ['They need to react with the clan emoji under the rules in #rules-and-access. That gives the homies role.', 'If they did, check they got the role (right-click them → Roles).', 'Still stuck? Give the role by hand.'] },
-    { icon: '🔕', title: 'Stream alerts didn\'t post', steps: ['Open Pingcord\'s dashboard and check the Twitch alert is still on #stream-alerts.', 'Make sure Pingcord still has permission to post there.', 'The Stream tab shows whether Burrow Buddy saw you go live.'] },
-    { icon: '👑', title: 'BOTW/SOTW winner needs their crown', steps: ['Go to the Events tab. When a competition ends there is a "Copy crown command" button.', 'Paste it in any channel. Carl-bot removes the role after 7 days on its own.'], tip: 'Never give champion roles by hand. They won\'t come off.' }
+    { icon: 'icons/flag.png', title: 'Someone posted a scam or bad link', steps: ['Delete the message (right-click → Delete Message).', 'Time them out for a day (right-click their name → Timeout).', 'If it was a hacked account, kick them and DM them to rejoin once they\'ve secured it.'], tip: 'Carl-bot already blocks Discord invites to other servers. Turning on the link filter below stops most of these before you see them.' },
+    { icon: 'icons/slayer-master.png', title: 'Two members are arguing', steps: ['Post a calm "let\'s take a breather" in the channel.', 'If it keeps going, give both a short timeout (10 minutes is plenty).', 'Talk to each one in DMs later. Usually it\'s a misunderstanding.'] },
+    { icon: 'icons/chat.png', title: 'Someone is spamming or mass-pinging', steps: ['Timeout first, ask questions later.', 'Use Carl-bot to clean up: type /purge user @name 50 in that channel.', 'Turn on the mention-spam rule below so it can\'t happen again.'] },
+    { icon: 'icons/member.png', title: 'A new person can\'t see any channels', steps: ['They need to react with the clan emoji under the rules in #rules-and-access. That gives the homies role.', 'If they did, check they got the role (right-click them → Roles).', 'Still stuck? Give the role by hand.'] },
+    { icon: 'icons/event.png', title: 'Stream alerts didn\'t post', steps: ['Open Pingcord\'s dashboard and check the Twitch alert is still on #stream-alerts.', 'Make sure Pingcord still has permission to post there.', 'The Stream tab shows whether Burrow Buddy saw you go live.'] },
+    { icon: 'icons/fire-cape.gif', title: 'BOTW/SOTW winner needs their crown', steps: ['Go to the Events tab. When a competition ends there is a "Copy crown command" button.', 'Paste it in any channel. Carl-bot removes the role after 7 days on its own.'], tip: 'Never give champion roles by hand. They won\'t come off.' }
   ],
   automod: [
     ['Bad invites', 'any', 'Delete message', 'on', 'Already working. Keep it.'],

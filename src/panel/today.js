@@ -1,67 +1,63 @@
-// Today page (approved mock-up v7): Adventurer strip, Discord and Jellyfin cards, editable farm timers and chores.
-// Loads after panel.js and uses its helpers ($, esc, ago, num, short, hrs, data, R, api, showTab, toast).
+// Today: your account's side of the Space, Discord, and the timers, tasks and chores. The look is in today.css.
+// Loads after panel.js and uses its helpers ($, esc, ago, num, short, hrs, data, R, api, showTab, toast, repaint).
 (() => {
-  const T = '../assets/today/';
+  const T = '../assets/today/', long = TodayWords.long, SEE = 'title="Open your account"';
   const img = (f, cls = 'px', alt = '') => `<img class="${cls}" src="${T}${f}" alt="${esc(alt)}">`;
   const pct = (a, b) => (b ? Math.max(0, Math.min(100, (100 * a) / b)) : 0);
-  const pb = (p) => `<div class="pb"><i style="width:${p.toFixed(1)}%"></i></div>`;
+  const meter = (p) => `<span class="bu-meter"><i style="width:${Math.max(0, Math.min(100, p)).toFixed(1)}%"></i></span>`;
   const plus = (n, d = 0) => (n == null ? '?' : `+${(+n).toFixed(d)}`);
+  const NOW = new WeakMap(); // the same words again draw nothing: a selection, a hover and a picture stay as they are
+  function draw(box, html) {
+    if (!box || NOW.get(box) === html) return; NOW.set(box, html); repaint(box, html);
+  }
+  const act = (cls, attr, words) => `<button type="button" class="${cls}" ${attr}>${words}</button>`;
+  // one figure over what it is, and one goal with how far it is
+  const fig = (n, what, cls = '') => `<div><b${cls && ` class="${cls}"`} title="${esc(n)}">${esc(n)}</b><small title="${esc(what)}">${esc(what)}</small></div>`;
+  const goal = (icon, name, right, p, attr = '') => `<${attr ? 'button type="button"' : 'div'} class="td-goal" ${attr}>${icon}<b title="${esc(name)}">${esc(name)}</b><span title="${esc(right)}">${esc(right)}</span>${p != null ? meter(p) : ''}</${attr ? 'button' : 'div'}>`;
   // 0.17.0: 'progress:quests' opens Progress and scrolls to that section (Quests, Achievement diaries)
   const goFe = (sub) => { const [t, at] = String(sub).split(':'); showTab('iron'); window.showIronSub?.(t);
-    if (at) setTimeout(() => { const el = document.getElementById(at === 'quests' ? 'fe-quests' : at === 'diaries' ? 'fe-diary' : at === 'ca' ? 'fe-ca' : 'gains')?.closest('.card'); el?.scrollIntoView({ behavior: 'smooth', block: 'start' }); el?.classList.add('flash'); setTimeout(() => el?.classList.remove('flash'), 1400); }, 80); };
+    if (at) setTimeout(() => { const el = document.getElementById(at === 'quests' ? 'fe-quests' : at === 'diaries' ? 'fe-diary' : at === 'ca' ? 'fe-ca' : 'gains')?.closest('section'); el?.scrollIntoView({ behavior: 'smooth', block: 'start' }); el?.classList.add('flash'); setTimeout(() => el?.classList.remove('flash'), 1400); }, 80); };
   window.goFe = goFe;
 
-  // ---------- Adventurer strip ----------
-  let pet = null;
+  // ---------- your account ----------
+  let pet = null, naming = false;
   function fe(v) {
-    if (!v?.ready) return;
-    const wk = v.gains?.week || null, q = v.quests, sk = wk?.skills || [];
-    const goal = (icon, name, right, p, sub) => `<div class="fe-goal${sub ? ' link' : ''}"${sub ? ` data-fego="${sub}" title="Open your account"` : ''}>${img(icon)}<div><div class="t"><b>${name}</b><span>${right}</span></div>${p != null ? pb(p) : ''}</div></div>`;
-    const levels = sk.reduce((a, s) => a + (s.levels || 0), 0);
-    const topBoss = (wk?.bosses || [])[0];
-    const tiles = [
-      [wk ? `+${short(wk.xp)}` : '?', 'xp gained', 'g'],
-      [plus(wk?.ehp, 1), 'EHP'], [plus(wk?.ehb, 1), 'EHB'], [plus(levels), 'levels'],
-      [plus(wk?.clogs), 'clog slots'], topBoss ? [num(topBoss.kills), `${topBoss.name} kc`] : ['0', 'boss kills'],
-      [num(v.count99), '99s'], [sk[0] ? sk[0].name : '-', 'top skill']
-    ];
-    $('#q-iron-body').innerHTML = `
-      <div class="fe-a"><div class="fe-name">${img('fe-helm.png', 'px helm', 'Ironman')}<b>${esc(v.rsn)}</b></div>
-        <span class="fe-tag">${img('fe-badge.png')}${esc(v.type === 'ironman' ? 'Ironman' : v.type)} · Combat ${v.combat ?? '?'}</span>
-        <div class="fe-stats"><div><b>${num(v.total)}</b><span>total</span></div><div><b>${num(v.ehp)}</b><span>EHP</span></div><div><b>${num(v.ehb)}</b><span>EHB</span></div><div><b>${v.ttm == null ? '?' : Math.round(v.ttm).toLocaleString() + 'h'}</b><span>to max</span></div></div></div>
-      <div class="fe-b"><div class="sec-h">Goals</div><div class="fe-goals">
-        ${goal('g-maxcape.png', 'Max cape', `${v.maxPct.toFixed(1)}%`, v.maxPct, 'skills')}
-        ${q ? goal('g-quests.png', 'Quests', `${q.done} / ${q.total}`, pct(q.done, q.total), 'progress:quests') : goal('g-quests.png', 'Quests', 'sync WikiSync', null, 'progress:quests')}
-        ${v.diaryOf ? goal('g-diaries.png', 'Achievement diaries', `${v.diaryDone} / ${v.diaryOf} tiers`, pct(v.diaryDone, v.diaryOf), 'progress:diaries') : goal('g-diaries.png', 'Achievement diaries', 'sync WikiSync', null, 'progress:diaries')}
-        ${clogGoal(v)}
-      </div></div>
-      <div class="fe-a2"><div class="fe-wk"><div class="wkh">This week <span>since Wed reset</span></div><div class="wkg">
-        ${wk ? tiles.map(([b, s, c]) => `<div><b class="${c || ''}">${esc(String(b))}</b><span>${esc(s)}</span></div>`).join('') : '<p class="muted" style="grid-column:1/-1;margin:0">No gains yet. Hit Update WOM after a session.</p>'}</div></div></div>
-      <div class="fe-b2" id="fe-pet">${petHtml()}</div>`;
+    if (!v) return; const kind = v.type || 'ironman', helm = kind === 'regular' ? '<img class="px" src="../assets/clan/icons/hiscores.png" alt="">' : img('fe-helm.png', 'px', kind === 'ironman' ? 'Ironman' : '');
+    if (!v.ready) {
+      const why = Object.entries(v.errors || {}).map(([k, e]) => (k === 'setup' ? '' : `${k}: ${e}`)).filter(Boolean).join('. ');
+      draw($('#q-iron-plate'), v.rsn ? `<button type="button" class="td-name" data-fego="overview" ${SEE}>${helm}<span title="${esc(v.rsn)}">${esc(v.rsn)}</span></button><p class="td-kind"><span>${why ? 'Not here yet' : 'Loading your account…'}</span></p>` : `<p class="td-kind"><span>No account yet.</span></p><div class="bu-acts">${act('bu-btn2', 'data-setacct', 'Add your account')}</div>`);
+      draw($('#q-iron-body'), `<div>${why ? `<p>${esc(why)}</p>` : v.rsn ? '' : `<p>Your levels, goals and gains show here once Burrow Buddy knows your name in the game.</p>`}</div>`);
+      return;
+    }
+    const wk = v.gains?.week || null, q = v.quests, sk = wk?.skills || [], boss = (wk?.bosses || [])[0], n = v.clog?.count ?? data.temple?.got ?? null, of = data.temple?.of || null, go = (sub) => `data-fego="${sub}" ${SEE}`;
+    draw($('#q-iron-plate'), `<button type="button" class="td-name" data-fego="overview" ${SEE}>${helm}<span title="${esc(v.rsn)}">${esc(v.rsn)}</span></button>
+      <p class="td-kind">${kind === 'ironman' ? img('fe-badge.png') : ''}<span title="${esc(TodayWords.account({ ...v, type: kind }))}">${esc(TodayWords.account({ ...v, type: kind }))}</span></p>
+      <div class="td-figs">${fig(num(v.total), 'total level')}${fig(num(v.ehp), 'EHP')}${fig(num(v.ehb), 'EHB')}${fig(hrs(v.ttm), 'to max')}</div>`);
+    draw($('#q-iron-body'), `<div><h3>Goals</h3><div class="td-goals">
+        ${goal(img('g-maxcape.png'), 'Max cape', `${v.maxPct.toFixed(1)}%`, v.maxPct, go('skills'))}
+        ${goal(img('g-quests.png'), 'Quests', q ? `${q.done} of ${q.total}` : 'Sync WikiSync', q ? pct(q.done, q.total) : null, go('progress:quests'))}
+        ${goal(img('g-diaries.png'), 'Achievement diaries', v.diaryOf ? `${v.diaryDone} of ${v.diaryOf}` : 'Sync WikiSync', v.diaryOf ? pct(v.diaryDone, v.diaryOf) : null, go('progress:diaries'))}
+        ${goal(img('g-clog.png'), 'Collection log', n == null ? 'Not known yet' : of ? `${num(n)} of ${num(of)}` : `${num(n)} slots`, n != null && of ? pct(n, of) : null, go('clog'))}</div></div>
+      <div><div class="td-h"><h3>This week</h3>${act('bu-btn3', 'data-womup title="Ask Wise Old Man to check your account now"', 'Update Wise Old Man')}</div>${wk ? `<div class="td-wk">${fig(`+${short(wk.xp)}`, 'xp gained', 'g')}${fig(plus(wk.ehp, 1), 'EHP')}${fig(plus(wk.ehb, 1), 'EHB')}${fig(plus(sk.reduce((a, s) => a + (s.levels || 0), 0)), 'levels')}
+        ${fig(plus(wk.clogs), 'clog slots')}${boss ? fig(`${num(boss.kills)} kc`, boss.name.replace(/^The /, '')) : fig('0', 'boss kills')}${fig(num(v.count99), '99s')}${fig(sk[0]?.name || '-', 'top skill')}</div>` : '<p>No gains yet. Press Update Wise Old Man after a session.</p>'}</div>
+      <div>${petHtml()}</div>`);
   }
-  // 0.19.1: the collection log gets a bar too, out of the log's total from TempleOSRS (no total known: slots only, like before)
-  function clogGoal(v) {
-    const goal = (icon, name, right, p, sub) => `<div class="fe-goal${sub ? ' link' : ''}"${sub ? ` data-fego="${sub}" title="Open your account"` : ''}>${img(icon)}<div><div class="t"><b>${name}</b><span>${right}</span></div>${p != null ? pb(p) : ''}</div></div>`;
-    const n = v.clog?.count ?? data.temple?.got ?? null, of = data.temple?.of || null;
-    return goal('g-clog.png', 'Collection log', n == null ? '? slots' : of ? `${num(n)} / ${num(of)} slots` : `${num(n)} slots`, n != null && of ? pct(n, of) : null, 'clog');
-  }
-  function petHtml() {
-    return '<div class="sec-h">Latest pet</div>' + petBox();
-  }
-  function petBox() {
-    if (!pet) return '<div class="pet"><div class="petinfo"><div class="pt"><b>Latest pet</b></div><div class="psub">No pet screenshots yet. RuneLite saves one in its Pets folder when you get one. Burrow Buddy is manifesting.</div></div></div>';
+  function petHtml(name = true) { // name: where it can be named. The account page only shows it
+    if (!pet) return '<h3>Latest pet</h3><p>No pet screenshots yet. RuneLite saves one in its Pets folder when you get one.</p>';
     const p = pet.pet, wiki = p.name ? `https://oldschool.runescape.wiki/images/${encodeURIComponent(p.name.replace(/ /g, '_'))}_(follower).png` : null;
     const art = wiki ? `<img src="${wiki}" alt="${esc(p.name)}" data-fallback="${p.shot ? 'shot' : 'pet'}">` : p.shot ? `<img class="shot" src="${p.shot}" alt="Pet screenshot">` : img('pet-fallback.png');
-    return `<div class="pet"><div class="petstage">${art}</div><div class="petinfo"><div class="pt"><b>Latest pet</b><span>${pet.count} pet${pet.count === 1 ? '' : 's'} logged</span></div>
-      <div class="pname">${p.name ? esc(p.name) : '<button class="small ghost" data-petname>Name it</button>'}</div>
-      <div class="psub">Got it ${ago(p.at)}</div>
-      <div class="psrc">${p.name ? 'Art: OSRS Wiki · ' : ''}from your RuneLite pet screenshot${p.name ? ' · <a class="lnk" data-petname>rename</a>' : ''}</div></div></div>`;
+    return `<div class="td-h"><h3>Latest pet</h3>${!name || naming ? '' : act('bu-btn3', 'data-petname', p.name ? 'Rename' : 'Name it')}</div><div class="td-pet"><span title="${p.name ? 'Art from the OSRS Wiki, for your RuneLite pet screenshot' : 'Your RuneLite pet screenshot'}">${art}</span><div>
+      ${name && naming ? `<form id="pet-form"><input class="bu-field" id="pet-in" maxlength="40" placeholder="For example Beaver" aria-label="The pet's name" value="${esc(p.name || '')}"><button type="submit" class="bu-btn2">Save</button></form>` : `${p.name ? `<b title="${esc(p.name)}">${esc(p.name)}</b>` : ''}<p>Got it ${ago(p.at)}</p><p>${pet.count} pet${pet.count === 1 ? '' : 's'} logged</p>`}</div></div>`;
   }
-  function loadPet(arg) { api.invoke('pet', arg).then(r => { pet = r?.pet ? r : null; const el = $('#fe-pet'); if (el) el.innerHTML = petHtml(); }); }
+  const again = () => { if (data.account) fe(data.account); };
+  function loadPet(arg) { return api.invoke('pet', arg).then(r => { pet = r?.pet ? r : null; again(); window.Fe?.render(); }); }
+  function name(on) { naming = on; if (!on) $('#pet-in')?.blur(); again(); (on ? $('#pet-in') : $('[data-petname]'))?.focus(); if (on) $('#pet-in')?.select(); }
+  document.addEventListener('submit', async (e) => { if (e.target.id !== 'pet-form') return; e.preventDefault(); const r = await api.invoke('pet', { name: $('#pet-in').value }).catch(() => null); if (!r) return toast("Couldn't save that."); pet = r.pet ? r : null; name(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && e.target.id === 'pet-in') { e.stopPropagation(); name(false); } });
   document.addEventListener('error', (e) => {
     const t = e.target; if (t.tagName !== 'IMG' || !t.dataset.fallback) return;
     const fb = t.dataset.fallback; delete t.dataset.fallback;
-    t.src = fb === 'shot' && pet?.pet?.shot ? pet.pet.shot : T + 'pet-fallback.png'; if (fb === 'shot') t.classList.add('shot'); else t.classList.add('px');
+    t.src = fb === 'shot' && pet?.pet?.shot ? pet.pet.shot : T + 'pet-fallback.png'; t.classList.add(fb === 'shot' ? 'shot' : 'px');
   }, true);
 
   // ---------- Today avatar (own picture, GIF, video or .glb) ----------
@@ -91,181 +87,153 @@
   api.invoke('avatar').then(avatar);
   window.TodayAvatar = { pick: () => $('#av-pick').click(), reset: () => $('#av-reset').click(), remount: remountModel };
 
-  // ---------- Discord card ----------
+  // ---------- Discord ----------
   const QA = [['announce', 'qa-announce.png', 'Announcement'], ['botw', 'qa-botw.png', 'Start BOTW'], ['sotw', 'qa-sotw.png', 'Start SOTW'], ['event', 'qa-event.png', 'Event'], ['shout', 'qa-shout.png', 'Shoutout'], ['give', 'qa-give.png', 'Giveaway']];
+  const line = (pic, what, more, end, under = '') => `<div class="bu-row">${pic}<div title="${esc(what)}${more ? `, ${esc(more)}` : ''}"><span>${esc(what)}</span>${more ? ` <small>${esc(more)}</small>` : ''}${under}</div>${end ? `<span class="bu-quiet">${esc(end)}</span>` : ''}</div>`;
+  const list = (rows) => `<div class="bu-rows td-list">${rows.join('')}</div>`, label = (words) => `<h4>${words}</h4>`;
   function dc(d) {
-    d = d || data.discord; if (!d) return;
-    $('#q-dc-sub').innerHTML = d.error && !d.connected ? '' : `<span class="pill ${d.connected ? 'on' : ''}">${d.connected ? 'connected' : 'offline'}</span>`;
-    if (d.error && !d.connected) { $('#q-dc').innerHTML = `<p class="muted" style="margin:0">Not connected yet. <a class="lnk" data-tab-go="settings">Connect</a></p>`; return; }
+    d = d || data.discord; if (!d) return; const state = ClanWords.facts(d).discord, off = $('#q-dc-off'), open = $('#q-dc-open'), words = `Discord: ${state}. Open Clan`;
+    off.hidden = state === 'Connected'; off.textContent = state; off.dataset.s = d.connected ? 'warn' : 'off'; open.title = state; if (open.getAttribute('aria-label') !== words) open.setAttribute('aria-label', words); // connected is only said when you point at it
+    if (d.error && !d.connected) return draw($('#q-dc'), `<p class="bu-quiet">Not connected yet.</p><div class="bu-acts">${act('bu-btn2', 'data-tab-go="settings"', 'Connect')}</div>`);
     const w = data.wom || {}, now = Date.now();
-    const comps = (w.competitions || []).filter(c => !c.ended).map(c => {
-      const start = Date.parse(c.startsAt) || 0, end = Date.parse(c.endsAt) || 0, live = c.ongoing;
-      return `<div class="li"><span class="ic">${img(c.kind === 'SOTW' ? 'ev-sotw.png' : 'ev-botw.png')}</span><div class="tx">${live ? '<span class="live">LIVE</span> ' : ''}${esc(c.kind)}: ${esc(c.title)}${c.top?.[0] ? `<small>${esc(c.top[0].name)} leads, ${num(c.top[0].gained)}</small>` : ''}${live && end > start ? `<div class="evbar"><i style="width:${pct(now - start, end - start).toFixed(0)}%"></i></div>` : ''}</div><span class="w">${live ? `ends ${until(end)}` : `starts ${until(start)}`}</span></div>`;
+    const comps = (w.competitions || []).filter(ClanWords.coming).map(c => {
+      const start = Date.parse(c.startsAt) || 0, end = Date.parse(c.endsAt) || 0, live = ClanWords.live(c), top = c.top?.[0];
+      return line(img(c.kind === 'SOTW' ? 'ev-sotw.png' : 'ev-botw.png'), `${c.kind}: ${c.title}`, [live && 'on now', top && `${top.name} leads with ${num(top.gained)}`].filter(Boolean).join(', '), live ? `ends ${until(end)}` : `starts ${until(start)}`, live && end > start ? meter(pct(now - start, end - start)) : '');
     });
-    const evs = (d.events || []).filter(e => (e.end || e.start) > now).slice(0, 4).map(e => `<div class="li"><span class="ic">${img('ev-bingo.png')}</span><div class="tx">${e.start <= now ? '<span class="live">LIVE</span> ' : ''}${esc(e.name)}${e.interested ? `<small>${e.interested} interested</small>` : ''}</div><span class="w">${e.start > now ? when(e.start) : `ends ${until(e.end)}`}</span></div>`);
-    const ach = (w.achievements || []).slice(0, 2).map(a => `<div class="li"><span class="ic">${img('lt-1.png')}</span><div class="tx">${esc(a.who)} ${esc(a.name)}</div><span class="w">${ago(a.at)}</span></div>`);
-    const bots = d.botsOffline || [], mods = (d.modQueue || []).length;
-    $('#q-dc').innerHTML = `<div class="stat3"><div><b>${d.online ?? '?'}</b><span>online</span></div><div><b>${d.memberCount ?? '?'}</b><span>members</span></div><div><b>+${(d.joinsWeek || []).length}</b><span>this week</span></div></div>
-      <div class="label">Post to the clan</div><div class="qa">${QA.map(([k, i, l]) => `<button data-compose="${k}">${img(i)}${l}</button>`).join('')}</div>
-      <div class="label">Events</div>${[...comps, ...evs].join('') || '<div class="li muted">No events scheduled. BOTW and SOTW next?</div>'}
-      <div class="label">At a glance</div><div class="glance"><div><span>${img('gl-mod.png')}</span><b>${mods}</b><small>mod reports</small></div><div><span>${img('gl-new.png')}</span><b>${(d.joinsWeek || []).length}</b><small>joined this week</small></div><div><span>${img('gl-bots.png')}</span><b class="${bots.length ? 'bad' : 'ok'}">${bots.length ? bots.length + ' off' : 'all'}</b><small>bots online</small></div></div>
-      ${ach.length ? `<div class="label">Latest from the clan</div>${ach.join('')}` : ''}
-      <div class="more">Open Clan page ›</div>`;
+    const evs = (d.events || []).filter(e => (e.end || e.start) > now).slice(0, 4).map(e => line(img('ev-bingo.png'), e.name, [e.start <= now && 'on now', e.interested && `${e.interested} interested`].filter(Boolean).join(', '), e.start > now ? when(e.start) : `ends ${until(e.end)}`));
+    const ach = (w.achievements || []).slice(0, 2).map(a => line(img('lt-1.png'), a.who, a.name, ago(a.at)));
+    const [bots, botWords, well] = ClanWords.bots(d), away = d.botsOffline || [], joined = ClanWords.count(d, 'joinsWeek'), look = (pic, n, what, cls = '', all = '') => `<div${all && ` title="${esc(all)}"`}>${img(pic)}${`<b${cls && ` class="${cls}"`}>${n}</b><small title="${esc(all || what)}">${what}</small>`}</div>`;
+    draw($('#q-dc'), `<div class="td-figs td-game">${fig(d.online ?? '?', 'online')}${fig(d.memberCount ?? '?', 'members')}${fig(joined === '?' ? joined : `+${joined}`, 'this week')}</div>
+      ${label('Post to the clan')}<div class="td-post">${QA.map(([k, i, l]) => act('bu-btn2', `data-compose="${k}"`, img(i) + l)).join('')}</div>
+      ${label('Events')}${comps.length + evs.length ? list([...comps, ...evs]) : `<p class="bu-quiet">${ClanWords.noComps(w) || 'None scheduled. Boss and Skill of the Week next?'}</p>`}
+      ${label('At a glance')}<div class="td-glance td-game">${look('gl-mod.png', ClanWords.count(d, 'modQueue'), 'mod reports')}${look('gl-new.png', joined, 'joined this week')}${look('gl-bots.png', bots, botWords, well ? 'g' : '', away.length ? `Offline: ${away.join(', ')}` : '')}</div>
+      ${ach.length ? label('Latest from the clan') + list(ach) : ''}`);
   }
-  const until = (t) => { const m = Math.round((t - Date.now()) / 60e3); if (m < 60) return `in ${Math.max(1, m)} min`; const h = Math.round(m / 60); return h < 48 ? `in ${h} h` : `in ${Math.round(h / 24)} days`; };
   const when = (t) => new Date(t).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
 
-  // ---------- Jellyfin card ----------
-  function jf(m) {
-    m = m || data.media; if (!m) return;
-    const np = m.nowPlaying || [], pend = m.pending || [], rec = m.recent || [];
-    $('#q-jf-sub').innerHTML = `<span class="pill ${np.length ? 'on' : ''}">${np.length} of 2 streams</span>`;
-    const sess = np.slice(0, 3).map(p => `<div class="sess"><div class="li"><span class="ic">📺</span><div class="tx">${esc(p.user)} <small>${esc(p.title)}${p.client ? ` · ${esc(p.client)}` : ''}${p.paused ? ' · paused' : ''}</small>${p.pct != null ? `<div class="evbar"><i style="width:${p.pct}%;background:var(--bu-accent)"></i></div>` : ''}</div>
-      ${p.id ? `<span class="acts"><button class="small ghost" data-tmsg="${esc(p.id)}">Message</button></span>` : ''}</div>
-      <div class="msgbox" id="tm-${esc(p.id)}" hidden><input data-jftext="${esc(p.id)}" maxlength="300" placeholder="Pops up on ${esc(p.user)}'s screen…"><button class="small" data-jfsend="${esc(p.id)}">Send</button><span class="muted" data-jfnote="${esc(p.id)}"></span></div></div>`).join('');
-    const reqs = pend.slice(0, 3).map(r => `<div class="li req"><span class="ic"><span class="mini">${esc((r.title || '?')[0])}</span></span><div class="tx">${esc(r.title)} <small>${r.type === 'tv' ? 'series' : 'movie'} · ${esc(r.who || 'someone')}</small></div><span class="acts"><button class="small" data-approve="${r.id}">Approve</button><button class="small ghost" data-decline="${r.id}">Deny</button></span></div>`).join('');
-    const top = rec[0];
-    const hero = top ? `<div class="jhero">${top.poster ? `<img class="jposter" src="${top.poster}" alt="">` : `<div class="jposter none">${top.type === 'Movie' ? '🎬' : '📺'}</div>`}
-      <div><b>${esc(top.series || top.name)}</b><div class="muted" style="font-size:12px">${top.type === 'Movie' ? 'Movie' : `${esc(top.se || '')} ${esc(top.name)}`}${top.year ? ` · ${top.year}` : ''}${top.mins ? ` · ${Math.floor(top.mins / 60)}h ${top.mins % 60}m` : ''}<br>Added ${ago(top.at)}</div></div></div>` : '';
-    $('#q-jf').innerHTML = `<div class="label" style="margin-top:0">Watching now</div>${sess || '<div class="li muted">Nobody is watching right now.</div>'}
-      <div class="label">Requests ${pend.length ? `<span class="pill">${pend.length} waiting</span>` : ''}</div>${reqs || '<div class="li muted">No requests waiting.</div>'}${pend.length > 3 ? `<div class="li muted">${pend.length - 3} more on The Burrow</div>` : ''}
-      <div class="tvline">${liveTvLine()}</div>
-      ${top ? `<div class="label">New on The Burrow</div>${hero}${rec.slice(1, 4).map(r => `<div class="li"><span class="ic">${r.type === 'Movie' ? '🎬' : '📺'}</span><div class="tx">${esc(r.series || r.name)} <small>${r.series ? esc(r.se || '') : 'movie'}</small></div><span class="w">${ago(r.at)}</span></div>`).join('')}` : ''}
-      <div class="more">Open The Burrow ›</div>`;
-  }
+  const Up = (s) => s.replace(/^./, c => c.toUpperCase());
 
-  // card clicks: whole card opens its page, buttons inside do their own thing
+  // a press on a panel opens its page, the buttons in it do their own thing
   document.addEventListener('click', (e) => {
-    const t = e.target;
-    if (t.closest('[data-tmsg]')) { const b = $(`#tm-${CSS.escape(t.closest('[data-tmsg]').dataset.tmsg)}`); b.hidden = !b.hidden; if (!b.hidden) b.querySelector('input').focus(); return; }
-    if (t.closest('[data-compose]')) { const k = t.closest('[data-compose]').dataset.compose; showTab('clan'); window.showClanSub?.('events'); window.openComposer?.(k); return; }
-    if (t.closest('[data-fego]')) { e.stopPropagation(); goFe(t.closest('[data-fego]').dataset.fego); return; }
-    if (t.closest('[data-petname]')) { e.stopPropagation(); petPrompt(); return; }
-    if (t.closest('button,a,input,select,textarea,.msgbox')) return;
+    const t = e.target, b = t.closest('[data-compose],[data-fego],[data-petname],[data-womup],[data-setacct],#q-dc-open');
+    if (b?.dataset.compose) { showTab('clan'); window.showClanSub?.('events'); window.openComposer?.(b.dataset.compose); return; }
+    if (b?.dataset.fego) return goFe(b.dataset.fego);
+    if (b?.dataset.petname != null) return name(true);
+    if (b?.dataset.setacct != null) { showTab('settings'); showSet('osrs'); return; }
+    if (b?.dataset.womup != null) { working(b, async () => { const r = await api.invoke('account', { updateWom: true }).catch(() => null); toast(r?.msg || (r?.ok ? 'Wise Old Man is up to date.' : "Couldn't reach Wise Old Man. Try again later.")); }, 'Updating…'); return; }
+    if (!b && t.closest('button,a,input,select,textarea')) return;
     if (t.closest('#q-dc-card')) { showTab('clan'); window.showClanSub?.('overview'); }
-    if (t.closest('#q-jf-card')) { showTab('burrow'); window.showSub?.('overview'); }
   });
-  function petPrompt() {
-    const el = $('#fe-pet .pname'); if (!el) return;
-    el.innerHTML = `<input id="pet-in" maxlength="40" placeholder="e.g. Beaver" value="${esc(pet?.pet?.name || '')}"> <button class="small" id="pet-ok">Save</button>`;
-    const go = () => loadPet({ name: $('#pet-in').value });
-    $('#pet-ok').onclick = (e) => { e.stopPropagation(); go(); }; $('#pet-in').onkeydown = (e) => { if (e.key === 'Enter') go(); }; $('#pet-in').onclick = (e) => e.stopPropagation(); $('#pet-in').focus();
-  }
 
-  // ---------- farm timers and chores, with Edit mode ----------
+  // ---------- timers, tasks and chores ----------
   const ICON_OPTS = [['skills/farming.png', 'Farming'], ['skills/hunter.png', 'Hunter'], ['skills/herblore.png', 'Herblore'], ['skills/woodcutting.png', 'Woodcutting'], ['skills/crafting.png', 'Crafting'], ['icons/diary.png', 'Diary'], ['icons/event.png', 'Calendar']];
-  const editing = (id) => $(`#${id}`)?.classList.contains('editing');
-  const hm = (ms) => { const mm = Math.max(0, Math.round(ms / 60e3)); return mm >= 60 ? `${Math.floor(mm / 60)}h ${mm % 60}m` : `${mm}m`; };
-  // 0.13.0: condensed rows for the patches you switched on, each with its crop's picture from the game files.
-  // Manage lists every patch type: switch it on for Today and pick what's planted there.
-  let cropPics = null;
-  const pic = (t) => { const id = t.item, g = cropPics?.[id]; return id && g && window.ItemIcon ? `<img class="crop" src="${ItemIcon.draw(g, id)}" alt="">` : `<img src="../assets/clan/${t.icon}" alt="">`; };
+  let cropPics = null, mine = null, lists = null; // mine: your own timers while Manage is open. lists: the chores while Edit is
+  const pic = (t) => { const id = t.item, g = cropPics?.[id]; return id && g && window.ItemIcon ? `<img src="${ItemIcon.draw(g, id)}" alt="">` : `<img src="../assets/clan/${esc(t.icon)}" alt="">`; };
   if (window.api) api.invoke('charIcons').then(g => { cropPics = g || {}; if (data.iron) timers(data.iron); }).catch(() => {});
-  const dur = (mm) => mm >= 1440 ? `${Math.floor(mm / 1440)}d ${Math.round((mm % 1440) / 60)}h` : mm >= 60 ? `${Math.floor(mm / 60)}h${mm % 60 ? ` ${mm % 60}m` : ''}` : `${mm}m`;
+  const ready = (t) => t.endAt && t.endAt <= Date.now(), field = (attr, rest) => `<input class="bu-field" ${attr} ${rest}>`;
   function timers(v) {
-    const art = '../assets/clan/';
-    if (editing('timercard')) {
-      const P = v.patches || v.timers;
-      $('#timers').innerHTML = `<div class="tmgrid">${P.filter(t => !t.custom).map(t => `<label class="tmg ${t.on ? 'on' : ''}" data-pid="${esc(t.id)}"><input type="checkbox" data-pon ${t.on ? 'checked' : ''}><span class="art">${pic(t)}</span><span class="nm"><b>${esc(t.name)}</b>
-          ${t.crops?.length > 1 ? `<select data-pcrop aria-label="What's planted">${t.crops.map(([n, mm]) => `<option value="${esc(n)}" ${n === t.crop ? 'selected' : ''}>${esc(n)} (${dur(mm)})</option>`).join('')}</select>` : `<small>${dur(t.mins)}</small>`}</span></label>`).join('')}</div>
-        <div class="label" style="margin-top:12px">Your own timers</div>`
-        + v.timers.filter(t => t.custom).concat(P.filter(t => t.custom && !v.timers.some(x => x.id === t.id))).map(t => `<div class="tm edit" data-tid="${esc(t.id)}"><div class="top"><div class="art"><img src="${art}${t.icon}" alt=""></div><div class="ed"><input data-tf="name" value="${esc(t.name)}" maxlength="60" aria-label="Name"></div></div>
-        <div class="ed two"><input data-tf="h" type="number" min="0" max="168" value="${Math.floor(t.mins / 60)}" aria-label="Hours"> h <input data-tf="m" type="number" min="0" max="59" value="${t.mins % 60}" aria-label="Minutes"> m</div>
-        <div class="ed two"><select data-tf="icon" aria-label="Picture">${ICON_OPTS.map(([f, l]) => `<option value="${f}" ${f === t.icon ? 'selected' : ''}>${l}</option>`).join('')}</select><button class="small ghost del" data-tdel title="Remove">Remove</button></div></div>`).join('')
-        + `<div class="tm addbox"><button class="small" data-tsave>Save your timers</button><button class="small ghost" data-reset="timers">Back to the defaults</button></div>`;
-      return;
+    if (mine) {
+      for (const s of document.querySelectorAll('#timers [data-tf=icon]')) { const i = s.closest('[data-i]').dataset.i; mine[i] = { ...mine[i], icon: s.value }; } // repaint keeps typed words, not a picked picture
+      const all = (v.patches || v.timers).filter(t => !t.custom);
+      return draw($('#timers'), `<div class="bu-rows td-list">${all.map(t => `<div class="bu-row" data-id="${esc(t.id)}">${pic(t)}<label class="bu-check"><input type="checkbox" data-pon ${t.on ? 'checked' : ''}><span title="${esc(t.name)}">${esc(t.name)}</span></label>
+          ${t.crops?.length > 1 ? `<select class="bu-field" data-pcrop aria-label="What is planted, ${esc(t.name)}">${t.crops.map(([n, mm]) => `<option value="${esc(n)}" ${n === t.crop ? 'selected' : ''}>${esc(n)}, ${long(mm)}</option>`).join('')}</select>` : `<span class="bu-quiet">${long(t.mins)}</span>`}</div>`).join('')}</div>
+        ${label('Your own timers')}<div class="td-edit">${mine.map((t, i) => `<div data-i="${i}">${field('data-tf="name"', `value="${esc(t.name)}" maxlength="60" aria-label="Name"`)}<span>${field('data-tf="h" type="number"', `min="0" max="168" value="${Math.floor(t.mins / 60)}" aria-label="Hours"`)} h ${field('data-tf="m" type="number"', `min="0" max="59" value="${t.mins % 60}" aria-label="Minutes"`)} min</span>
+          <select class="bu-field" data-tf="icon" aria-label="Picture">${ICON_OPTS.map(([f, l]) => `<option value="${f}" ${f === t.icon ? 'selected' : ''}>${l}</option>`).join('')}</select>${act('bu-btn3', 'data-tdel', 'Remove')}</div>`).join('')}</div>
+        <div class="bu-acts">${act('bu-btn2', 'data-tsave', 'Save your timers')}${act('bu-btn3', 'data-addtimer', 'Add your own')}${act('bu-btn3', 'data-reset="timers"', 'Back to the defaults')}</div>`);
     }
-    const list = v.timers;
-    $('#timers').innerHTML = list.length ? list.map(t => {
-      const left = t.endAt ? t.endAt - Date.now() : null, ready = left != null && left <= 0;
-      const full = ((t.variant && t.variants ? t.variants[t.variant] : t.mins) || t.mins) * 60e3, p = t.endAt ? Math.min(100, 100 - (left / full) * 100) : 0;
-      const crop = t.variant || t.crop;
-      return `<div class="tmr ${ready ? 'ready' : t.endAt ? 'run' : ''}"><span class="art">${pic(t)}</span><span class="nm"><b>${esc(t.name)}</b><small>${crop && crop !== t.name ? esc(crop) + ' · ' : ''}${ready ? 'Ready! Go go go' : t.endAt ? `${hm(left)} left · ${new Date(t.endAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : dur(t.mins)}</small></span>
-        <span class="pbw">${t.endAt ? pb(p) : ''}</span>${t.source ? `<span class="src" title="Read from RuneLite's Time Tracking">${esc(t.source)}</span>` : ''}
-        <span class="bt">${ready ? `<button class="small" data-tstop="${t.id}">Done</button>` : `<button class="small" data-tstart="${t.id}">${t.endAt ? 'Restart' : 'Start'}</button>`}${t.endAt ? `<button class="small ghost" data-tstop="${t.id}" title="Clear">✕</button>` : ''}</span></div>`;
-    }).join('') : '<p class="muted">No timers on Today. Press Manage to pick some.</p>';
+    draw($('#timers'), v.timers.length ? list(v.timers.map(t => {
+      const left = t.endAt ? t.endAt - Date.now() : null, done = ready(t), full = ((t.variant && t.variants ? t.variants[t.variant] : t.mins) || t.mins) * 60e3, crop = t.variant || t.crop;
+      const words = [crop && crop !== t.name && crop, done ? 'ready' : t.endAt ? `${long(left / 60e3)} left, at ${new Date(t.endAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : long(t.mins), t.source && t.endAt && `from ${t.source}`].filter(Boolean).join(', ');
+      return `<div class="bu-row" data-id="${esc(t.id)}">${pic(t)}<div title="${esc(`${t.name}, ${words}`)}"><b>${esc(t.name)}</b> <small${done ? ' class="bu-state" data-s="ok"' : ''}>${esc(Up(words))}</small>${t.endAt && !done ? meter(100 - (left / full) * 100) : ''}</div>
+        <div class="bu-acts">${done ? act('bu-btn2', `data-tstop="${esc(t.id)}"`, 'Done') : `${t.endAt ? act('bu-btn3', `data-tstop="${esc(t.id)}"`, 'Clear') : ''}${act('bu-btn2', `data-tstart="${esc(t.id)}"`, t.endAt ? 'Restart' : 'Start')}`}</div></div>`;
+    })) : '<p class="bu-quiet">No timers on Today. Press Manage to pick some.</p>');
   }
-  function chores(v, kind) {
-    const list = v[kind], box = $(kind === 'daily' ? '#daily' : '#weekly-iron'), card = kind === 'daily' ? 'dailycard' : 'weeklycard';
-    const done = list.filter(c => c.done).length, p = list.length ? Math.round((100 * done) / list.length) : 0;
-    $(`#prog-${kind}`).innerHTML = editing(card) ? '' : `<span class="ring" style="--p:${p}"></span>${done}/${list.length}`;
-    if (editing(card)) {
-      box.innerHTML = list.map(c => `<div class="chore edit" data-cid="${esc(c.id)}"><span class="grip">⋮⋮</span><input data-cf="name" value="${esc(c.name)}" maxlength="60" aria-label="Chore"><input data-cf="why" value="${esc(c.why)}" maxlength="120" placeholder="Why (optional)" aria-label="Note"><button class="small ghost del" data-cdel title="Remove">Remove</button></div>`).join('')
-        + `<div class="row" style="margin-top:8px"><button class="small" data-csave="${kind}">Save list</button><button class="small ghost" data-reset="${kind}">Back to the defaults</button></div>`;
-      return;
+  const KINDS = [['daily', 'Daily', 'resets at 6 PM Central'], ['weekly', 'Weekly', 'resets Tuesday at 6 PM Central']], left = (v) => (v.daily || []).filter(c => !c.done).length;
+  function chores(v) {
+    const box = $('#chores'); if (!box.children.length) box.innerHTML = KINDS.map(() => '<div></div>').join(''); // a box for each list. An open editor is only drawn when its box is empty: new data has nothing for it
+    KINDS.forEach(([k, name, resets], at) => { const part = box.children[at]; if (!lists || !part.children.length) draw(part, chore(v, k, name, resets)); });
+  }
+  function chore(v, k, name, resets) {
+    if (lists) return `${label(name)}<div class="td-edit">${lists[k].map((c, i) => `<div data-i="${k}${i}">${field('data-cf="name"', `value="${esc(c.name)}" maxlength="60" aria-label="Chore"`)}${field('data-cf="why"', `value="${esc(c.why || '')}" maxlength="120" placeholder="Why (optional)" aria-label="Note"`)}${act('bu-btn3', 'data-cdel', 'Remove')}</div>`).join('')}</div>
+      <div class="bu-acts">${act('bu-btn2', `data-csave="${k}"`, 'Save list')}${act('bu-btn3', `data-addchore="${k}"`, 'Add a chore')}${act('bu-btn3', `data-reset="${k}"`, 'Back to the defaults')}</div>`;
+    const all = v[k] || [], done = all.filter(c => c.done).length;
+    return `${label(`${name}, ${all.length ? `${done} of ${all.length} done, ` : ''}${resets}`)}${all.map(c => `<label class="bu-check"><input type="checkbox" data-chore="${esc(c.id)}" data-kind="${k}" ${c.done ? 'checked' : ''}><span>${esc(c.name)}${c.why ? ` <small>${esc(c.why)}</small>` : ''}</span></label>`).join('') || '<p class="bu-quiet">Nothing here. Press Edit to add some.</p>'}`;
+  }
+  document.addEventListener('change', async (e) => { const id = e.target.closest('#timers [data-id]')?.dataset.id; if (!id) return;
+    const patch = e.target.matches('[data-pon]') ? { id, on: e.target.checked } : e.target.matches('[data-pcrop]') ? { id, crop: e.target.value } : null; if (patch) R.iron(data.iron = await api.invoke('iron', { patch })); });
+  // Whichever tab is first opens by default
+  const TT = { timers: 'Timers', tasks: 'Tasks', chores: 'Chores' }, box = $('#ttabs'), hand = $('#tt-edit');
+  let order = Object.keys(TT), cur = null, drag = null;
+  try { const o = JSON.parse(localStorage.getItem('bb.ttOrder') || 'null'); if (Array.isArray(o) && o.length === 3 && o.every(k => TT[k])) order = o; } catch {}
+  function tabs() {
+    cur ||= order[0]; const v = data.iron, n = (v?.timers || []).filter(ready).length, c = { timers: n ? `${n} ready` : '', tasks: data.runelite?.slayer?.task ? '1' : '', chores: !v?.daily ? '' : left(v) ? `${left(v)} left` : 'done' };
+    for (const [i, k] of order.entries()) {
+      const b = box.querySelector(`[data-tt="${k}"]`) || Object.assign(document.createElement('button'), { type: 'button', className: 'bu-tab', draggable: true }); b.dataset.tt = k;
+      const words = TT[k] + (c[k] ? ` ${c[k]}` : ''); if (b.textContent !== words) b.textContent = words; b.setAttribute('aria-current', k === cur); b.title = i ? 'Drag to reorder. The first tab opens by default.' : 'Opens first. Drag to reorder.';
+      if (box.querySelectorAll('[data-tt]')[i] !== b) box.insertBefore(b, box.querySelectorAll('[data-tt]')[i] || null); // kept: the thread and the focus stay on it
     }
-    box.innerHTML = list.map(c => `<label class="chore ${c.done ? 'done' : ''}"><input type="checkbox" data-chore="${c.id}" data-kind="${kind}" ${c.done ? 'checked' : ''}><span class="bx">${c.done ? '✓' : ''}</span><span><span class="nm">${esc(c.name)}</span>${c.why ? `<span class="why">${esc(c.why)}</span>` : ''}</span></label>`).join('') || '<p class="muted">Nothing here. Press Edit to add some.</p>';
+    document.querySelectorAll('[data-tpane]').forEach(p => { p.hidden = p.dataset.tpane !== cur; });
+    const on = !!(mine || lists); hand.hidden = cur === 'tasks'; hand.textContent = on ? 'Done' : cur === 'timers' ? 'Manage' : 'Edit'; hand.setAttribute('aria-pressed', on);
   }
-  const paintIron = (v) => { if (!v) return; timers(v); chores(v, 'daily'); chores(v, 'weekly'); };
-  document.addEventListener('change', async (e) => { const row = e.target.closest('[data-pid]'); if (!row) return;
-    const id = row.dataset.pid, arg = e.target.matches('[data-pon]') ? { id, on: e.target.checked } : e.target.matches('[data-pcrop]') ? { id, crop: e.target.value } : null; if (!arg) return;
-    row.classList.toggle('on', row.querySelector('[data-pon]').checked); const v = await api.invoke('iron', { patch: arg }); data.iron = v; R.iron(v); });
-  const _iron = R.iron; R.iron = (v) => { _iron(v); paintIron(v); };
-  // 0.15.0: Timers, Tasks and Chores share one section with a tab each. Drag a tab to reorder; whichever is first opens by default.
-  const TT = { timers: ['Timers', 't-farm'], tasks: ['Tasks', 't-weekly'], chores: ['Chores', 't-daily'] };
-  let ttOrder = ['timers', 'tasks', 'chores'], ttCur = null, ttDrag = null;
-  try { const o = JSON.parse(localStorage.getItem('bb.ttOrder') || 'null'); if (Array.isArray(o) && o.length === 3 && o.every(k => TT[k])) ttOrder = o; } catch {}
-  function ttCounts() {
-    const ready = document.querySelectorAll('#timers .tmr.ready').length, tasks = [...document.querySelectorAll('#t-slayer .tk')].filter(x => !x.querySelector(':scope > p.muted')).length;
-    const left = (k) => { const t = $(`#prog-${k}`)?.textContent || '', m = /(\d+)\s*\/\s*(\d+)/.exec(t); return m ? +m[2] - +m[1] : null; };
-    const d = left('daily');
-    return { timers: ready ? `${ready} ready` : '', tasks: tasks ? String(tasks) : '', chores: d != null ? (d ? `${d} left` : 'done') : '' };
-  }
-  function ttPaint() {
-    const box = $('#ttabs'); if (!box) return;
-    if (!ttCur) ttCur = ttOrder[0];
-    const c = ttCounts();
-    box.innerHTML = ttOrder.map((k, i) => `<div class="mtab ${k === ttCur ? 'on' : ''}" draggable="true" role="tab" data-tt="${k}" title="Drag to reorder. The first tab opens by default."><span class="gr">⋮⋮</span><img src="../assets/today/${TT[k][1]}.png" alt="">${TT[k][0]}${c[k] ? ` <span class="small muted">${c[k]}</span>` : ''}${i === 0 ? '<span class="df" title="Opens first">default</span>' : ''}</div>`).join('');
-    document.querySelectorAll('[data-tpane]').forEach(p => { p.hidden = p.dataset.tpane !== ttCur; });
-    if (ttCur !== 'timers' && editing('timercard')) { $('#timercard').classList.remove('editing'); const b = $('[data-edit=timercard]'); if (b) b.textContent = 'Manage'; paintIron(data.iron); }
-    $('#tt-ico').src = `../assets/today/${TT[ttCur][1]}.png`;
-  }
-  if ($('#ttabs')) {
-    const box = $('#ttabs');
-    box.addEventListener('click', (e) => { const t = e.target.closest('[data-tt]'); if (t) { e.stopPropagation(); ttCur = t.dataset.tt; ttPaint(); } });
-    box.addEventListener('dragstart', (e) => { const t = e.target.closest('[data-tt]'); ttDrag = t?.dataset.tt; t?.classList.add('drag'); e.stopPropagation(); });
-    box.addEventListener('dragover', (e) => { e.preventDefault(); e.stopPropagation(); box.querySelectorAll('.mtab').forEach(x => x.classList.toggle('over', x === e.target.closest('[data-tt]'))); });
-    box.addEventListener('drop', (e) => { e.preventDefault(); e.stopPropagation(); const t = e.target.closest('[data-tt]'); if (!t || !ttDrag || t.dataset.tt === ttDrag) { ttDrag = null; return ttPaint(); }
-      const first = ttOrder[0]; ttOrder = ttOrder.filter(k => k !== ttDrag); ttOrder.splice(ttOrder.indexOf(t.dataset.tt) + (e.offsetX > t.clientWidth / 2 ? 1 : 0), 0, ttDrag); ttDrag = null;
-      try { localStorage.setItem('bb.ttOrder', JSON.stringify(ttOrder)); } catch {}
-      if (ttOrder[0] !== first) toast(`${TT[ttOrder[0]][0]} opens first now.`); ttPaint(); });
-    box.addEventListener('dragend', () => { ttDrag = null; ttPaint(); });
-    const _ir = R.iron; R.iron = (v) => { _ir(v); ttPaint(); };
-    ttPaint(); setInterval(() => { if (!document.hidden) ttPaint(); }, 60e3);
-  }
-  setInterval(() => { if (data.iron && $('#tab-home').classList.contains('on') && !document.querySelector('#tab-home .editing')) timers(data.iron); }, 30e3);
+  const paint = (v) => { if (!v?.timers) return; timers(v); chores(v); tabs(); };
+  const own = () => data.iron.timers.filter(t => t.custom).concat((data.iron.patches || []).filter(t => t.custom && !data.iron.timers.some(x => x.id === t.id))), saved = () => ({ daily: [...data.iron.daily], weekly: [...data.iron.weekly] });
+  const edit = (on) => {
+    mine = on && cur === 'timers' ? own() : null; lists = on && cur === 'chores' ? saved() : null;
+    document.activeElement?.closest('#timers,#chores') && hand.focus(); $('#timers').innerHTML = $('#chores').innerHTML = ''; NOW.delete($('#timers')); NOW.delete($('#chores')); paint(data.iron);
+  };
+  // Out of Manage or Edit: words that are not saved are asked about first
+  const words = (m, l) => JSON.stringify(m ? m.map((t) => [t.name, t.mins, t.icon]) : KINDS.map(([k]) => l[k].filter((c) => c.name.trim()).map((c) => [c.name, c.why || ''])));
+  const unsaved = () => { if (mine) readTimers(); else if (lists) readChores(); else return false; return words(mine, lists) !== words(mine && own(), saved()); }, sureToLeave = () => sure('Leave without saving? What you changed here is lost.', 'Leave');
+  const tab = async (k) => { if (k === cur || (unsaved() && !await sureToLeave())) return; cur = k; if (mine || lists) edit(false); tabs(); };
+  function put(k, before) { const first = order[0]; order = order.filter(x => x !== k); order.splice(before, 0, k); try { localStorage.setItem('bb.ttOrder', JSON.stringify(order)); } catch {} if (order[0] !== first) toast(`${TT[order[0]]} opens first now.`); tabs(); }
+  box.addEventListener('click', (e) => { const t = e.target.closest('[data-tt]'); if (t) tab(t.dataset.tt); });
+  box.addEventListener('contextmenu', (e) => { const k = e.target.closest('[data-tt]')?.dataset.tt; if (!k || k === order[0]) return; e.preventDefault(); const r = e.target.getBoundingClientRect(); floatMenu([[`Open ${TT[k]} first`, () => put(k, 0)]], e.clientX || r.left, e.clientY || r.bottom); });
+  box.addEventListener('dragstart', (e) => { drag = e.target.closest?.('[data-tt]')?.dataset.tt; e.stopPropagation(); });
+  box.addEventListener('dragover', (e) => { if (!drag) return; e.preventDefault(); e.stopPropagation(); const t = e.target.closest('[data-tt]'); box.querySelectorAll('[data-tt]').forEach(x => x.classList.toggle('over', x === t && x.dataset.tt !== drag)); });
+  const clear = () => { drag = null; box.querySelectorAll('.over').forEach(x => x.classList.remove('over')); };
+  box.addEventListener('drop', (e) => { e.preventDefault(); e.stopPropagation(); const t = e.target.closest('[data-tt]'), k = drag; clear(); if (!t || !k || t.dataset.tt === k) return; put(k, order.filter(x => x !== k).indexOf(t.dataset.tt) + (e.offsetX > t.clientWidth / 2 ? 1 : 0)); });
+  box.addEventListener('dragend', clear);
+  { const o = R.iron; R.iron = (v) => { o(v); paint(v); }; }
+  { const o = R.runelite; R.runelite = (v) => { o?.(v); tabs(); }; }
+  tabs(); setInterval(() => { if (data.iron && $('#tab-home').classList.contains('on') && !document.hidden) { if (!mine) timers(data.iron); tabs(); } }, 30e3);
 
-  const readTimers = () => [...document.querySelectorAll('#timers [data-tid]')].map(el => ({ id: el.dataset.tid, name: el.querySelector('[data-tf=name]').value, mins: (+el.querySelector('[data-tf=h]').value || 0) * 60 + (+el.querySelector('[data-tf=m]').value || 0), icon: el.querySelector('[data-tf=icon]').value }));
-  const readChores = (kind) => [...document.querySelectorAll(`${kind === 'daily' ? '#daily' : '#weekly-iron'} [data-cid]`)].map(el => ({ id: el.dataset.cid, name: el.querySelector('[data-cf=name]').value, why: el.querySelector('[data-cf=why]').value }));
-  document.addEventListener('click', async (e) => {
-    const t = e.target.closest('[data-edit],[data-addtimer],[data-tdel],[data-tsave],[data-reset],[data-addchore],[data-cdel],[data-csave]'); if (!t) return;
-    if (t.dataset.edit) { const c = $(`#${t.dataset.edit}`), on = c.classList.toggle('editing'); t.textContent = on ? 'Done' : t.dataset.edit === 'timercard' ? 'Manage' : 'Edit'; paintIron(data.iron); return; }
-    if (t.dataset.addtimer != null) { data.iron.timers = [...readTimers().map(x => ({ ...data.iron.timers.find(y => y.id === x.id), ...x })), { id: '', name: 'New timer', mins: 60, icon: 'skills/farming.png' }]; timers(data.iron); return; }
-    if (t.dataset.tdel != null) { t.closest('[data-tid]').remove(); return; }
-    if (t.dataset.tsave != null) { const v = await api.invoke('iron', { edit: { timers: readTimers() } }); $('#timercard').classList.remove('editing'); $('[data-edit=timercard]').textContent = 'Manage'; R.iron(v); toast('Timers saved'); return; }
-    if (t.dataset.reset) { const k = t.dataset.reset, card = k === 'timers' ? 'timercard' : `${k}card`; const v = await api.invoke('iron', { edit: { reset: k } }); $(`#${card}`).classList.remove('editing'); $(`[data-edit=${card}]`).textContent = 'Edit'; R.iron(v); toast('Back to the defaults'); return; }
-    if (t.dataset.addchore) { const k = t.dataset.addchore; data.iron[k] = [...readChores(k), { id: '', name: '', why: '' }]; chores(data.iron, k); document.querySelector(`${k === 'daily' ? '#daily' : '#weekly-iron'} [data-cid=""] input`)?.focus(); return; }
-    if (t.dataset.cdel != null) { t.closest('[data-cid]').remove(); return; }
-    if (t.dataset.csave) { const k = t.dataset.csave; const v = await api.invoke('iron', { edit: { [k]: readChores(k).filter(c => c.name.trim()) } }); const card = k === 'daily' ? 'dailycard' : 'weeklycard'; $(`#${card}`).classList.remove('editing'); $(`[data-edit=${card}]`).textContent = 'Edit'; R.iron(v); toast('Saved'); }
+  const typed = (row, f) => row.querySelector(`[data-${f}]`).value;
+  const readTimers = () => { mine = [...document.querySelectorAll('#timers [data-i]')].map(r => ({ ...mine[r.dataset.i], name: typed(r, 'tf=name'), mins: (+typed(r, 'tf=h') || 0) * 60 + (+typed(r, 'tf=m') || 0), icon: typed(r, 'tf=icon') })); };
+  const readChores = () => { for (const [k] of KINDS) lists[k] = [...document.querySelectorAll(`#chores [data-i^="${k}"]`)].map(r => ({ ...lists[k][r.dataset.i.slice(k.length)], name: typed(r, 'cf=name'), why: typed(r, 'cf=why') })); };
+  const redo = (box, fn) => { NOW.delete(box); box.innerHTML = ''; fn(data.iron); }; // from what was just read: nothing typed is lost
+  // k: the chore list that was saved or put back. Only that one is drawn anew, and the editor stays open
+  async function send(b, what, said, k) {
+    const sent = k && JSON.stringify(lists[k]), v = await working(b, () => api.invoke('iron', { edit: what }).catch(() => null)); if (!v?.timers) return toast("Couldn't save that.");
+    data.iron = v;
+    if (!k) { if (mine) edit(false); } else if (lists) {
+      readChores(); // you may have typed on while it saved: those words stay
+      if (what.reset || JSON.stringify(lists[k]) === sent) {
+        lists[k] = [...v[k]]; const part = $('#chores').children[KINDS.findIndex(([x]) => x === k)], at = document.activeElement, was = part.contains(at) && markOf(at);
+        redo(part, chores); was && [...part.querySelectorAll('input,button')].find((x) => markOf(x) === was)?.focus({ preventScroll: true });
+      }
+    }
+    R.iron(v); toast(said);
+  }
+  hand.addEventListener('click', async () => { if (data.iron && !(unsaved() && !await sureToLeave())) edit(!(mine || lists)); });
+  $('#timercard').addEventListener('click', async (e) => {
+    const t = e.target.closest('[data-addtimer],[data-tdel],[data-tsave],[data-reset],[data-addchore],[data-cdel],[data-csave]'); if (!t || t.getAttribute('aria-disabled') === 'true') return; const d = t.dataset, row = t.closest('[data-i]'); if (mine) readTimers(); if (lists) readChores();
+    if (d.addtimer != null) { mine.push({ id: '', name: 'New timer', mins: 60, icon: 'skills/farming.png' }); redo($('#timers'), timers); const f = [...document.querySelectorAll('#timers [data-tf=name]')].at(-1); f.focus(); f.select(); }
+    if (d.tdel != null) { mine.splice(row.dataset.i, 1); redo($('#timers'), timers); $('[data-addtimer]').focus(); }
+    if (d.tsave != null) send(t, { timers: mine.map(({ id, name, mins, icon }) => ({ id, name, mins, icon })) }, 'Timers saved');
+    if (d.reset) { if (!await sure(`Back to the default ${d.reset === 'timers' ? 'timers' : `${d.reset} chores`}? Your own ones are taken off the list.`, 'Back to the defaults')) return; send(t, { reset: d.reset }, 'Back to the defaults', lists && d.reset); }
+    if (d.addchore) { lists[d.addchore].push({ id: '', name: '', why: '' }); redo($('#chores'), chores); [...document.querySelectorAll(`#chores [data-i^="${d.addchore}"] [data-cf=name]`)].at(-1).focus(); }
+    if (d.cdel != null) { const k = row.dataset.i.replace(/\d+$/, ''); lists[k].splice(row.dataset.i.slice(k.length), 1); redo($('#chores'), chores); $(`[data-addchore=${k}]`).focus(); }
+    if (d.csave) send(t, { [d.csave]: lists[d.csave].filter(c => c.name.trim()).map(({ id, name, why }) => ({ id, name, why })) }, 'Saved', d.csave);
   });
+  // "Open timers" in the list of what needs you
+  async function openTimers() { if (!TodayGrid.has('timers')) return toast('Timers are not on Today. "Add a panel" brings them back.'); await tab('timers'); if (cur !== 'timers') return; TodayGrid.see('timers'); $('#timers button')?.focus({ preventScroll: true }); }
 
-  // 0.12.1: Daily and Weekly chores share one card, with a tab each (the tab you used last is remembered)
-  function choreTab(k) {
-    k = k === 'weekly' ? 'weekly' : 'daily';
-    document.querySelectorAll('[data-ctab]').forEach(b => b.classList.toggle('on', b.dataset.ctab === k));
-    document.querySelectorAll('[data-cpane]').forEach(p => { p.hidden = p.dataset.cpane !== k; if (p.hidden && p.classList.contains('editing')) { p.classList.remove('editing'); paintIron(data.iron); } });
-    const ed = $('#ch-edit'); if (ed) { ed.dataset.edit = `${k}card`; ed.textContent = editing(`${k}card`) ? 'Done' : 'Edit'; }
-    if ($('#ch-reset')) $('#ch-reset').textContent = k === 'weekly' ? 'resets Tue 6 PM Central' : 'resets 6 PM Central';
-    if ($('#ch-ico')) $('#ch-ico').src = `../assets/today/t-${k}.png`;
-    try { localStorage.setItem('bb.choreTab', k); } catch {}
-  }
-  document.addEventListener('click', (e) => { const b = e.target.closest('[data-ctab]'); if (b) { e.stopPropagation(); choreTab(b.dataset.ctab); } });
-  try { choreTab(localStorage.getItem('bb.choreTab')); } catch { choreTab('daily'); }
-  window.Today = { fe, dc, jf };
+  window.Today = { fe, dc, draw, meter, fig, goal, long, openTimers, pet: () => petHtml(false) };
   // the collection log total arrives with TempleOSRS, after the account
-  { const o = R.temple; R.temple = (v) => { o?.(v); if (data.account) fe(data.account); }; }
+  { const o = R.temple; R.temple = (v) => { o?.(v); again(); }; }
   api.onData((topic) => { if (topic === 'wom') dc(); if (topic === 'moments') loadPet(); });
   loadPet();
+  setInterval(() => { if ($('#tab-home').classList.contains('on') && !document.hidden) dc(); }, 60e3); // "in 3 h" and "20 h ago" move along
   // panel.js may have rendered before this file loaded
-  if (data.iron) paintIron(data.iron); if (data.account) fe(data.account); dc(); jf();
+  paint(data.iron); again(); dc();
 })();

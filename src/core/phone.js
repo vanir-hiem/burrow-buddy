@@ -17,7 +17,7 @@ const PIN_DAY = 24 * 3600e3, LOCK_MS = 15 * 60e3, PAIR_MS = 5 * 60e3, HANDOFF_MS
 const COOKIE = 'bb';
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // typed codes: no 0/O or 1/I
 const ASSET_DIRS = ['today', 'clan', 'fe', 'fonts', 'tray'];
-const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json',
+const TYPES = { '.woff2': 'font/woff2', '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json',
   '.png': 'image/png', '.gif': 'image/gif', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.ttf': 'font/ttf', '.webp': 'image/webp' };
 
 let ctx = null, server = null, status = { running: false, error: null, port: null };
@@ -136,7 +136,7 @@ function serveFile(res, rel, root) {
   fs.readFile(file, (err, buf) => {
     if (err) return send(res, 404, { ok: false });
     const type = TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream';
-    send(res, 200, buf, { 'Content-Type': type, 'Cache-Control': /\.(png|gif|jpg|ttf|webp)$/i.test(file) ? 'public, max-age=86400' : 'no-cache' });
+    send(res, 200, buf, { 'Content-Type': type, 'Cache-Control': /\.(png|gif|jpg|ttf|woff2|webp)$/i.test(file) ? 'public, max-age=86400' : 'no-cache' });
   });
 }
 function manifest(req, res) {
@@ -232,6 +232,7 @@ async function handle(req, res) {
     if (p === '/skins.js') return serveFile(res, 'skins.js', path.join(ctx.phoneDir, '..', 'panel')); // 0.10.0 skins, shared with the panel
     if (p === '/skin-osrs.css') return serveFile(res, 'skin-osrs.css', path.join(ctx.phoneDir, '..'));
     if (p === '/burrow-ui.css') return serveFile(res, 'burrow-ui.css', path.dirname(require.resolve('burrow-ui/burrow-ui.css')));
+    if (/^\/fonts\/[\w-]+\.woff2$/.test(p)) return serveFile(res, p.slice(1), path.dirname(require.resolve('burrow-ui/burrow-ui.css'))); // burrow-ui.css asks for them
     const m = p.match(/^\/assets\/([a-z]+)\/(.+)$/);
     if (m && ASSET_DIRS.includes(m[1]) && !m[2].includes('..')) return serveFile(res, decodeURIComponent(m[2]), path.join(ctx.assetsDir, m[1]));
     if (p === '/api/me') {

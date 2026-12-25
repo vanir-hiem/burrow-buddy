@@ -1,108 +1,22 @@
 /* 0.17.0 readability pass (see v17.js). Game-font text at the font's true size, never fake-bold, with the game's 1px shadow. */
-:root{--gf-b:"RS Bold 12","RuneScape UF","Segoe UI",sans-serif;--gf-p:"RS Plain 12","RuneScape UF","Segoe UI",sans-serif;--gf-s:"RS Plain 11","RuneScape UF","Segoe UI",sans-serif}
+:root{--gf-b:"RuneScape Bold 12","RuneScape UF",var(--bu-font);--gf-p:"RuneScape Plain 12","RuneScape UF",var(--bu-font)}
 body{font-synthesis:none}
 [data-gf]{font-weight:400!important;letter-spacing:0!important;-webkit-font-smoothing:none;font-kerning:none}
 [data-gf=b32]{font-family:var(--gf-b)!important;font-size:32px!important;line-height:32px!important;text-shadow:2px 2px 0 #000!important}
 [data-gf=b16]{font-family:var(--gf-b)!important;font-size:16px!important;line-height:18px!important;text-shadow:1px 1px 0 #000!important}
 [data-gf=p16]{font-family:var(--gf-p)!important;font-size:16px!important;line-height:18px!important;text-shadow:1px 1px 0 #000!important}
-[data-gf=s12]{font-family:var(--gf-s)!important;font-size:12px!important;line-height:14px!important;text-shadow:1px 1px 0 #000!important}
-[data-gf=sans]{font-family:"Segoe UI",system-ui,sans-serif!important;font-weight:700!important;text-shadow:none!important}
+[data-gf=sans]{font-family:var(--bu-font)!important;font-weight:700!important;text-shadow:none!important}
 /* the old fallback font (before the game fonts are read) is drawn 1px lower; keep its true size too */
-body:not(.gfb) [data-gf=b16],body:not(.gfb) [data-gf=b32]{font-family:"RuneScape UF","Segoe UI",sans-serif!important}
+body:not(.gfb) [data-gf=b16],body:not(.gfb) [data-gf=b32]{font-family:"RuneScape UF",var(--bu-font)!important}
 /* dark text on light buttons doesn't take a black shadow */
-button:not(.ghost)[data-gf],.btn[data-gf],.ncount[data-gf],.pill[data-gf]{text-shadow:none!important}
-button[data-gf]{padding-top:3px;padding-bottom:3px}
-/* labels under numbers wrap instead of being cut off (xp gai…, Craft…) */
-.fe-wk .wkg span,.fe-wk .wkg b,.tiles .tile span,.bd-tiles span{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
-.fe-wk .wkg>div{min-width:0;padding-left:4px;padding-right:4px}
+button:not(.bu-btn2,.bu-btn3,.bu-tab,.bu-head,.bu-menu *,#pal-list *)[data-gf],.ncount[data-gf]{text-shadow:none!important}
+button[data-gf]:not([class*=bu-],.bu-menu *,#pal-list *){padding-top:3px;padding-bottom:3px}
+
 /* contrast: quiet text and chips read at 4.5:1 or better on the brown cards */
-body.osrs .muted,body.osrs small,body.osrs .eyebrow{color:var(--bu-muted)}
-.chip,.pill{color:var(--bu-ink)}
-.pill.ok,.status.ok,.conn-st.ok{color:light-dark(#238a1c,#b9f0b5)}
-
-/* ---------- big numbers get room; the This week tiles fit their words ---------- */
-.fe-stats{gap:10px 14px!important;grid-template-columns:repeat(auto-fit,minmax(78px,1fr))!important}
-.wkg{grid-template-columns:repeat(4,minmax(0,1fr))!important}
-.wkg b,.wkg span{word-break:keep-all;overflow-wrap:normal}
-
-/* ---------- half window: the character box only as tall as the top half, the rest of the card below it ---------- */
-@media (max-width:1100px){
-  #q-iron.fe{grid-template-columns:200px minmax(0,1fr)!important;grid-template-rows:auto auto auto auto}
-  #q-iron.fe>.fe-stage{grid-row:1!important;grid-column:1!important;min-height:0!important;height:auto!important;border-bottom:1px solid var(--bu-line)}
-  #q-iron.fe>.fe-info{display:contents!important}
-  #q-iron .fe-a{grid-row:1;grid-column:2;padding:16px 20px 14px;border-bottom:1px solid var(--bu-line)}
-  #q-iron .fe-b{grid-row:2;grid-column:1/-1;padding:14px 20px!important;border-left:0!important}
-  #q-iron .fe-a2{grid-row:3;grid-column:1/-1;padding:0 20px 12px}
-  #q-iron .fe-b2{grid-row:4;grid-column:1/-1;padding:0 20px 16px!important;border-left:0!important}
-  #q-iron .fe-b2:empty{display:none}
-}
-#tab-iron .wkg b,#tab-iron .wkg span,#tab-buddy .wkg b,#tab-buddy .wkg span{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;word-break:keep-all}
-.tile b{overflow-wrap:anywhere}
-
-/* ---------- sidebar: his head bigger, centred, sharp; the menu can shrink to icons ---------- */
-.brand img{width:44px!important;height:44px!important;border-radius:10px!important;image-rendering:auto!important;object-fit:cover;background:radial-gradient(circle at 50% 60%,#5a3f28 0%,#2a1f19 75%)!important;box-shadow:inset 0 0 0 1px light-dark(rgba(0,0,0,0.14),rgba(0,0,0,.4))}
-aside{position:relative}
-body.navmini aside{width:64px!important;padding-left:8px!important;padding-right:8px!important}
-body.navmini .brand>div,body.navmini .nlabel,body.navmini .foot,body.navmini #nav-health-text,body.navmini .healthpill small{display:none!important}
-body.navmini .brand{justify-content:center;padding:4px 0}body.navmini nav button{justify-content:center;padding-left:0!important;padding-right:0!important;position:relative}
-body.navmini .healthpill{justify-content:center;padding:8px 0}
-
-/* ---------- Today: the buddy card (his head, his level, what he's doing); the whole card opens Buddy ---------- */
-#nowcard{cursor:pointer}#nowcard:hover{filter:brightness(1.06)}
-.np2{display:grid;grid-template-columns:auto minmax(0,1.2fr) minmax(0,1fr);gap:18px;align-items:center}
-.np-head{position:relative;width:88px;height:88px;border-radius:10px;background:radial-gradient(circle at 50% 62%,#6a4a2c 0%,#2f231b 72%);box-shadow:inset 0 0 0 2px #000,inset 0 0 0 3px var(--bu-line);overflow:hidden}
-.np-head img{width:100%;height:100%;object-fit:cover}.np-head.nohead img{width:44px;height:44px;margin:22px;object-fit:contain;image-rendering:pixelated}
-.np-lv{position:absolute;right:3px;bottom:2px;font:16px var(--gf-b);color:light-dark(#7a7a00,#ff0);text-shadow:1px 1px 0 #000}
-.np-who{display:flex;align-items:baseline;gap:10px;margin-bottom:8px}.np-who b{font-size:18px;color:var(--osrs-y,light-dark(#7a7a00,#ff0))}
-.np-st{font-size:12px;color:var(--bu-muted)}.np-st.live{color:light-dark(#098809,#0dc10d)}
-.np-sk{display:flex;gap:10px;align-items:center}.np-sk img{width:26px;height:26px}.np-sk>div{flex:1;min-width:0}
-.np-skt{display:flex;justify-content:space-between;gap:8px;margin-bottom:3px}.np-skt span:last-child{color:var(--bu-muted)}
-.np-farm{margin-top:8px;color:var(--bu-muted)}.np-farm .ok{color:light-dark(#098809,#0dc10d)}
-.np-b .np-clue{margin-top:8px}
-@media (max-width:860px){.np2{grid-template-columns:auto minmax(0,1fr)}.np2 .np-b{grid-column:1/-1}}
-
-/* ---------- Needs you: one quiet line when everything is fine ---------- */
-.card.needs.calm{padding-top:10px!important;padding-bottom:10px!important}
-.card.needs.calm .needs-head{margin:0;border:0;padding:0}
-.card.needs.calm #needs{display:none}
-.card.needs.calm .needs-head::after{content:attr(data-calm);flex:1;order:2;color:light-dark(#098809,#0dc10d);margin-left:12px}
-.card.needs.calm #needs-sub{display:none}
-.card.needs .needs-tog{all:unset;cursor:pointer;color:var(--bu-muted);padding:0 6px;order:4}
+body.osrs small{color:var(--bu-muted)}
 
 /* a section you were sent to blinks once */
-.card.flash{animation:bbflash 1.2s ease-out}@keyframes bbflash{0%{box-shadow:0 0 0 3px light-dark(#b4530a,#ff981f)}100%{box-shadow:0 0 0 0 transparent}}
+.flash{animation:bbflash 1.2s ease-out}@keyframes bbflash{0%{box-shadow:0 0 0 3px light-dark(#b4530a,#ff981f)}100%{box-shadow:0 0 0 0 transparent}}
 
-/* ---------- panels you add to Today ---------- */
-.pcard{cursor:pointer}.pcard:hover{filter:brightness(1.06)}
-.pp-big{display:flex;align-items:baseline;gap:8px;margin:2px 0 8px}.pp-big b{font:32px/32px var(--gf-b);color:light-dark(#b4530a,#ff981f);text-shadow:2px 2px 0 #000}.pp-big span{color:var(--bu-muted)}
-.pp-kv{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:4px 10px;margin-top:8px}.pp-kv span{color:var(--bu-muted)}.pp-kv b{text-align:right}.pp-kv b.g,.pp-tiers b.g{color:light-dark(#098809,#0dc10d)}
-.pp-row{display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:center;padding:4px 0;border-top:1px solid light-dark(rgba(0,0,0,0.087),rgba(0,0,0,.25))}.pp-row img{max-width:22px;max-height:22px;margin:auto}
-.pp-tiers{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:6px;margin-bottom:6px}.pp-tiers>div{background:light-dark(rgba(0,0,0,0.077),rgba(0,0,0,.22));border-radius:6px;padding:4px 6px;text-align:center}.pp-tiers b{display:block;color:light-dark(#b4530a,#ff981f)}.pp-tiers span{color:var(--bu-muted)}
-.pp-tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px 12px;margin-top:8px}.pp-tabs>div{display:grid;grid-template-columns:1fr auto;gap:2px 6px}.pp-tabs .pb{grid-column:1/-1}
-.pp-pets{display:flex;flex-wrap:wrap;gap:4px}.pp-pets span{background:light-dark(rgba(0,0,0,0.077),rgba(0,0,0,.22));border-radius:6px;padding:2px 6px}
-.pp-sub{margin-top:8px;color:var(--bu-muted)}
-.pp-dia{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 12px;margin-top:8px}.pp-dia>div{display:flex;align-items:center;gap:3px}.pp-dia span{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.pp-dia i{width:10px;height:10px;border:1px solid #000;background:light-dark(#faebeb,#3a0000)}.pp-dia i.part{background:light-dark(#e1d986,#a3970d)}.pp-dia i.ok{background:light-dark(#098809,#0dc10d)}
-.pp-sheet{position:fixed;inset:0;z-index:80;background:light-dark(rgba(0,0,0,0.193),rgba(0,0,0,.55));display:flex;align-items:flex-start;justify-content:center;padding-top:60px}
-.pp-box{width:min(760px,92vw);max-height:78vh;display:flex;flex-direction:column;background:var(--bu-line);border:2px solid #000;outline:2px solid var(--bu-line);border-radius:6px;box-shadow:0 20px 60px light-dark(rgba(0,0,0,0.21),rgba(0,0,0,.6))}
-.pp-hd{display:flex;gap:10px;align-items:center;padding:12px 14px;border-bottom:1px solid light-dark(rgba(0,0,0,0.14),rgba(0,0,0,.4))}.pp-hd b{color:light-dark(#b4530a,#ff981f);white-space:nowrap}.pp-hd input{flex:1}
-.pp-list{overflow:auto;padding:6px 14px 14px}.pp-gh{color:light-dark(#b4530a,#ff981f);margin:12px 0 6px}
-.pp-items{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px}
-.pp-it{all:unset;cursor:pointer;display:grid;grid-template-columns:24px 1fr;grid-template-rows:auto auto;column-gap:8px;align-items:center;background:light-dark(rgba(0,0,0,0.087),rgba(0,0,0,.25));border:1px solid light-dark(rgba(0,0,0,0.158),rgba(0,0,0,.45));border-radius:6px;padding:6px 8px;color:light-dark(#b4530a,#ff981f)}
-.pp-it img{grid-row:1/3;max-width:24px;max-height:24px;margin:auto}.pp-it small{color:var(--bu-muted)}.pp-it:hover{background:rgba(255,255,255,.06)}.pp-it.on{opacity:.55;cursor:default}
-.pinr{margin-left:auto}.bo{position:relative}.bopin{position:absolute;right:6px;bottom:6px;display:none}.bo:hover .bopin{display:block}
-
-/* ---------- Settings › Appearance: the skin dropdown ---------- */
-.skrow{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
-.skdd{position:relative;width:min(380px,100%)}
-.skdd .mini{width:54px;height:34px;border-radius:5px;position:relative;flex:none;box-shadow:inset 0 0 0 1px light-dark(rgba(0,0,0,0.175),rgba(0,0,0,.5))}
-.skdd .mini i{position:absolute;left:6px;right:6px;top:6px;height:9px;border-radius:2px}.skdd .mini u{position:absolute;left:6px;width:18px;bottom:6px;height:6px;border-radius:2px}
-.skdd .skt{display:flex;flex-direction:column;min-width:0;text-align:left}.skdd .skt small{color:var(--bu-muted)}
-.skcur{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:flex;gap:12px;align-items:center;padding:6px 12px 6px 6px;background:light-dark(rgba(0,0,0,0.098),rgba(0,0,0,.28));border:1px solid light-dark(rgba(0,0,0,0.193),rgba(0,0,0,.55));border-radius:8px}
-.skcur:hover{background:light-dark(rgba(0,0,0,0.133),rgba(0,0,0,.38))}.skcur .caret{margin-left:auto;color:var(--bu-muted)}
-.sklist{display:none;position:absolute;z-index:30;left:0;right:0;top:calc(100% + 4px);background:var(--bu-float);border:1px solid #000;outline:1px solid var(--bu-line);border-radius:8px;padding:4px;box-shadow:0 14px 40px light-dark(rgba(0,0,0,0.193),rgba(0,0,0,.55));max-height:420px;overflow:auto}
-.skdd.open .sklist{display:block}
-.sklist button{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:flex;gap:12px;align-items:center;padding:5px 8px 5px 5px;border-radius:6px}
-.sklist button:hover,.sklist button.on{background:light-dark(rgba(184, 99, 0, 0.14),rgba(255,152,31,.14))}.sklist button.on .skt b{color:light-dark(#b4530a,#ff981f)}.sklist .soon{opacity:.5;cursor:default}.sklist .soon .mini{display:flex;align-items:center;justify-content:center;color:var(--bu-muted);background:transparent;border:1px dashed var(--bu-line)}
 /* the character keeps his shape in any size of box: a short half-window box shows all of him, smaller */
 .fe-stage .char3d canvas{object-fit:contain!important}

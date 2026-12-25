@@ -252,7 +252,7 @@ window.Space3D = { TILE, parse, thumb, create(host, opts = {}) {
     // scale the view so the main character stands st.height of the card tall, whatever size the card is
     const tall = actors.find(a => a.o.main)?.tall || 200, vfov = MathUtils.degToRad(cam.fov);
     const dist = (tall / st.height) / (2 * Math.tan(vfov / 2)), pitch = MathUtils.degToRad(st.pitchDeg ?? opts.pitch ?? 14);
-    cam.position.set(0, tall * 0.55 + Math.sin(pitch) * dist, Math.cos(pitch) * dist); cam.lookAt(0, tall * 0.55, 0); cam.updateProjectionMatrix();
+    cam.position.set(0, tall * 0.55 + Math.sin(pitch) * dist, Math.cos(pitch) * dist); cam.lookAt(0, tall * 0.55, 0); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); // at() below looks through the camera as it is now, not as it was last drawn
     for (const a of actors) if (a.o.sx != null) { const p = at(a.o.sx, a.o.sy); a.group.position.set(p.x, 0, p.z); }
     // a map floor sits with its stand tile under the main character, and everything stands on its hills
     if (map) { const m = actors.find(a => a.o.main); if (m) map.g.position.set(m.group.position.x, 0, m.group.position.z); turnMap(); for (const a of actors) if (!a.o.prop) a.group.position.y = floorY(a.group.position); }

@@ -59,7 +59,7 @@ async function run(name, a = {}) {
     case 'review_queue': return store.get('intake.queue', []).map(r => ({ ...recordOut(r), message: r.source.text || '', fields: r.fields.map(f => ({ field: f.k, value: f.val, confidence: f.p, note: f.why || '', options: f.opts?.slice(0, 6) })) }));
     case 'clan_events': {
       const until = Date.now() + days(a.days, 30) * 864e5;
-      return { competitions: (L.wom?.competitions || []).filter(c => !c.ended).map(c => ({ title: c.title, metric: c.metric, starts: c.startsAt, ends: c.endsAt, ongoing: !!c.ongoing })),
+      return { competitions: (L.wom?.competitions || []).filter(require('./clanwords').coming).map(c => ({ title: c.title, metric: c.metric, starts: c.startsAt, ends: c.endsAt, ongoing: require('./clanwords').live(c) })),
         discord_events: (L.discord?.events || []).filter(e => !e.start || e.start <= until).map(e => ({ name: e.name, start: e.start ? new Date(e.start).toISOString() : null })),
         anniversaries_and_birthdays: (L.clan?.upcoming || []).filter(e => e.inDays <= days(a.days, 30)).map(e => ({ who: e.name, what: e.kind === 'anniversary' ? `${e.years} year${e.years > 1 ? 's' : ''} in the clan` : e.kind, date: e.date ? e.date.slice(0, 10) : null })).slice(0, 30) };
     }

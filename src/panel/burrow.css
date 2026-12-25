@@ -1,0 +1,60 @@
+/* Recap (adoption.js), the Browser's bar and the welcome steps. No boxes: headings, rows and thin lines between columns. */
+:is(#recap,#adoption){container-type:inline-size}
+#rc-say{max-width:none}
+#tab-recap :is(h3,h4){margin:0;font:700 15px/1.3 var(--bu-font)}
+#tab-recap :is(h3,h4)>small{margin-left:8px;color:var(--bu-muted);font-size:13px;font-weight:400}
+#adoption h4{margin-top:18px}
+.bw-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 48px;padding:0 6px}
+.bw-cols>div{position:relative;min-width:0;padding-top:14px;border-top:1px solid var(--bu-line)}
+.bw-cols>div+div::before{content:"";position:absolute;top:0;bottom:0;left:-24px;width:1px;background:var(--bu-line)}
+body.friend .bw-cols>div::before{content:none}
+@container (min-width:681px){#recap .bw-cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.bw-cols section+section{margin-top:26px}
+.bw-cols :is(p,ol,ul,dl,h4,.bu-table,.bu-figs,.bu-acts,.bw-new){margin:8px 0 0}
+.bw-cols :is(p,li,dd){overflow-wrap:anywhere}
+.bw-cols .bu-figs{padding:0}
+.bw-cols :is(ol,ul):not(.bu-rows){padding-left:20px}.bw-cols :is(ol,ul):not(.bu-rows)>li{margin:3px 0}
+.bw-cols .bu-rows{margin-top:8px}.bw-cols .bu-rows p{margin:4px 0}
+.bw-cols .bu-check{display:flex;align-items:flex-start;margin:0}.bw-cols .bu-check>input{margin-top:2px}
+.bw-cols .bu-check small{display:block;margin-left:0;color:var(--bu-muted);font-size:13px}
+#tab-recap .bu-figs>div{max-width:180px}#rc-say+.bw-line{margin:8px 0 26px}
+.bw-line{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}.bw-line p{margin:0}.bw-line>.bu-acts{margin-left:auto}#rc-say+.bw-line>.bu-acts{margin-left:0}
+.bw-new{display:flex;gap:14px;align-items:flex-start}.bw-new img{flex:none;width:75px;height:110px;object-fit:cover}#rc-shot img{width:120px;height:68px}#rc-shot:empty{display:none}
+.bw-new :is(b,small){display:block}.bw-new small{color:var(--bu-muted);font-size:13px;margin-top:3px}
+.bw-dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px}.bw-dl dt{max-width:150px;color:var(--bu-muted)}.bw-dl dd{margin:0}
+.bw-bars{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;align-items:end;margin-top:8px}
+.bw-bars>div{display:grid;justify-items:center;min-width:0}.bw-bars b{font:400 13px/1.3 var(--bu-font);color:var(--bu-muted)}.bw-bars i{display:block;box-sizing:border-box;width:100%;background:var(--bu-edge)}
+.bw-bars>div:last-child i{background:var(--bu-accent)}.bw-bars>div:last-child b{color:var(--bu-ink)}.bw-bars small{height:20px;border-top:1px solid var(--bu-line);width:calc(100% + 6px);color:var(--bu-muted);font-size:13px;text-align:center;white-space:nowrap}
+#adoption input{width:64px;text-align:right}#adoption .bu-table td:last-child{white-space:nowrap}#adoption .bu-table td{padding:6px;vertical-align:middle}
+.bw-mate{display:grid;justify-items:end;gap:3px}.bw-mate small{color:var(--bu-muted);font-size:13px}.bw-days{display:flex;gap:3px}.bw-days i{width:9px;height:9px;background:color-mix(in srgb,var(--bu-ink) 16%,transparent)}.bw-days i[data-on]{background:var(--bu-ok)}
+@container (max-width:1000px){.bw-cols{gap:0 32px}.bw-cols>div+div::before{left:-16px}}
+@container (max-width:820px){.bw-cols{grid-template-columns:repeat(2,minmax(0,1fr))}.bw-cols>div:nth-child(3){grid-column:1/-1;margin-top:22px}.bw-cols>div:nth-child(3)::before{content:none}}
+@container (max-width:680px){.bw-cols{grid-template-columns:minmax(0,1fr)}.bw-cols>div+div{margin-top:22px}.bw-cols>div+div::before{content:none}}
+
+/* the Browser's bar; its page reaches the edges of the window */
+main:has(#tab-browser.on){padding:0}
+#br-form,#br-quick,#br-tabs{display:flex;padding:6px 22px;border-bottom:1px solid var(--bu-line);flex-wrap:wrap;align-items:center;gap:4px}
+#br-form>.bu-field{flex:1;min-width:160px}
+#br-form>button[aria-disabled=true]{opacity:.45;cursor:default}
+#br-quick>span{display:inline-flex;align-items:center}#br-quick>span>.bu-btn3{padding:0 6px}#br-quick>.bu-quiet{margin-left:auto;font-size:13px}#br-quick input{width:150px}
+#tab-browser .bu-sq{padding:0;width:30px}.bw-x{opacity:.7}.bw-x:is(:hover,:focus-visible){opacity:1}
+#br-tabs{flex-wrap:nowrap;padding-bottom:0}
+#br-tabs>.bu-tabs{flex:0 1 auto;flex-wrap:nowrap;align-self:flex-end;min-width:0;margin:0;border:0;gap:0 18px;overflow:hidden}
+#br-tabs .bu-tab{flex:0 1 auto;max-width:220px;min-width:40px;text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;outline-offset:-2px}#br-tabs .bu-tab[aria-current=true],.wsteps span[aria-current=step]{box-shadow:none;background:linear-gradient(var(--bu-here),var(--bu-here)) 0 100%/100% 2px no-repeat}
+#br-shut{margin-left:auto;white-space:nowrap}#br-new{white-space:nowrap}
+.brview{flex:1;min-height:200px;position:relative;background:var(--bu-well)}
+
+/* what is said while no page is open in the Browser */
+.bw-off{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;padding:24px;background:var(--bu-well);color:var(--bu-muted);text-align:center}
+.bw-off>:is(p,h2){max-width:46ch;margin:0}.bw-off>:is(h2,.bw-lead){color:var(--bu-ink);font:500 20px/1.35 var(--bu-read)}.bw-off[hidden]{display:none}
+
+/* the welcome steps (first run) */
+#tab-welcome{max-width:660px}#tab-welcome .bu-say+.bu-quiet{margin-bottom:20px}
+.wsteps{display:flex;flex-wrap:wrap;gap:0 24px;margin-bottom:22px;border-bottom:1px solid var(--bu-line)}
+.wsteps span{padding:6px 0 8px;color:var(--bu-muted)}.wsteps span[aria-current=step]{color:var(--bu-ink)}
+.wcard h3{font:600 21px/1.2 var(--bu-read)}.wcard h3 small{font:13px var(--bu-font)}.wcard p{margin:0 0 12px}
+.wrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0}.wcard .bu-field{width:320px;max-width:100%}.wcard select.bu-field{width:auto}
+.wform{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;align-items:center;margin-bottom:12px}.wform label{color:var(--bu-muted)}
+.wpick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.wopt.wopt{display:grid;align-content:start;gap:4px;padding:12px;border:1px solid var(--bu-edge);border-radius:var(--bu-r-button);background:none;color:var(--bu-ink);font:inherit;text-align:left}.wopt.wopt:hover{background:var(--bu-hover);filter:none}.wopt small{color:var(--bu-muted);font-size:13px}
+@media (max-width:600px){.wpick{grid-template-columns:1fr}}

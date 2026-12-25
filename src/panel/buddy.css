@@ -1,0 +1,60 @@
+/* The Buddy page: what account.css and today.css do not have. The same rule: what is his is in the game's font, 16 or 32px, in the game's colours; no boxes but real objects. */
+#bd-none[hidden],#bdl[hidden],#bdl-none[hidden]{display:none}
+#bd-bar .bu-end{gap:14px}#tab-buddy h3 span{font:inherit;color:inherit}#tab-buddy h3:not([data-gf=p16]) span{font-weight:700}:is([data-bu-skin=osrs],.osrs-all) #bd-bar .bu-quiet{font-family:"RuneScape UF",var(--bu-font)}#bsub-make>.ir-cols{border:0}
+#bd-stage{cursor:default}.td-scene .np-stage p{align-self:center;margin:0 6px;color:var(--bu-muted);font-size:16px;text-align:center}
+#bsub-overview .ir-cols .td-figs{padding:8px 0 4px;gap:8px 26px}#bsub-overview .bu-acts{margin-top:14px}
+#bd-top .td-goal{padding:6px 4px;border:0}#bd-top .td-goal:hover{background:var(--bu-hover)}
+.bd-two{grid-template-columns:repeat(2,minmax(0,1fr))!important;padding:8px 0}
+.bd-sec{padding:16px 6px 8px;border-top:1px solid var(--bu-line)}.bd-sec p,.bd-in{margin:8px 6px;color:var(--bu-muted)}.bd-sec p{margin-inline:0}
+#outfits>.bd-sec:first-child{border:0;padding-top:0}
+#tab-buddy section p{color:var(--bu-muted)}#tab-buddy section p :is(.y,.g){color:var(--osrs-y)}
+.ir-row.no>:is(img,.ir-art):first-child{opacity:.45}
+#tab-buddy .ir-row>span>small:only-child,#tab-buddy .ir-row>span>small{display:block;margin:2px 0 0}#tab-buddy .ir-row>span:last-child{text-align:right}
+
+/* items with a number */
+.bd-it{position:relative}.bd-it>small{position:absolute;left:2px;bottom:-1px;color:var(--osrs-y)}.bd-it.no>small{color:var(--bu-muted)}.bd-it.has>small{color:var(--osrs-g)}
+#bdl-page .bd-it>small{top:-3px;bottom:auto}.bd-it:has(small){height:46px;place-items:start center}#bdl-page .bd-it:has(small){place-items:end center}
+.bd-pics{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;min-width:0}.bd-pics>span{position:relative;display:grid;place-items:center;min-width:32px;min-height:32px}
+.bd-pics img{max-width:36px;max-height:32px}.bd-pics>.no{opacity:.35}.bd-pics>.rare{filter:drop-shadow(0 0 5px #b44cff)}.bd-pics small{position:absolute;left:0;top:-6px;color:var(--osrs-y)}
+.bd-pics small{white-space:nowrap}.bd-pics>span:has(small){padding-top:8px}
+
+/* Skills */
+#bd-skmain .ir-skg>button{grid-template-columns:32px auto minmax(0,1fr)}#bd-skmain .ir-skg .bu-meter{grid-column:1/4}#bd-skmain .ir-skg small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:right}
+#bd-skmain>p{margin:12px 12px 4px}#bd-skdet>h3{margin-top:18px}#bd-skdet .td-goal{padding:2px 0}
+
+/* Equipment */
+.bd-gear{grid-template-columns:minmax(0,5fr) minmax(0,8fr);border-top:0}.bd-flip{grid-template-columns:minmax(0,8fr) minmax(0,5fr)}
+.bd-worn{display:flex;flex-wrap:wrap;align-items:center;gap:10px 24px;margin:8px 0}
+.bd-pic{display:flex;align-items:flex-end;justify-content:center;overflow:hidden;width:200px;height:320px}.bd-pic canvas{flex:none}.bd-pic img{width:112px;height:112px;border-radius:6px}.bd-pic p{align-self:center;text-align:center}
+.bd-worn .bd-pic{flex:1 1 160px}#cre-pv{width:100%;height:420px}
+#eq-worn{display:grid;grid-template-columns:repeat(3,56px);gap:8px}
+.bd-sl{display:grid;place-items:center;width:56px;height:56px;padding:0;border:0;background:url(../assets/osrs/slots/tile.png) center/100% 100% no-repeat;image-rendering:pixelated;cursor:pointer;overflow:hidden}
+.bd-sl:hover{filter:brightness(1.15)}.bd-sl[aria-current=true]{box-shadow:inset 0 -3px var(--bu-here)}.bd-sl .ir-art{color:#ffff00}
+.bd-sl img{max-width:44px;max-height:44px}
+#eq-kinds{flex-wrap:wrap;margin:6px 0 10px}#eq-q{flex:0 1 220px;margin-left:auto}#eq-every[hidden]{display:none}#bsub-gear .ir-h>.bu-btn3{margin:0}
+#eq-list{align-content:start;grid-auto-rows:minmax(50px,max-content);height:500px;overflow-y:auto;padding-right:8px;outline-offset:-2px}
+
+/* Outfits */
+.bd-out{align-content:start}.bd-out>:is(:first-child,.bd-when){grid-row:1/3}.bd-out>.bd-pics{grid-area:2/2}.bd-out>.bd-when{grid-column:3;color:var(--bu-muted);text-align:right;white-space:nowrap}.bd-out.done>.bd-when{color:var(--osrs-g)}
+.bd-how{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 24px;max-width:110ch;margin:8px 0}.bd-how dt{color:var(--osrs-o)}.bd-how dd{margin:0;color:var(--bu-muted)}
+
+/* Unlocks */
+.bd-capes{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:10px 6px;margin:8px 0}.bd-cape{display:grid;justify-items:center;gap:2px;min-width:0}.bd-cape img{height:32px}.bd-cape.no>:is(img,.ir-art){opacity:.4}
+#un-hol{border-bottom:1px solid var(--bu-line)}#un-hol:empty{display:none}.bd-three{grid-template-columns:repeat(3,minmax(0,1fr))}#un-mega h4{margin:14px 0 6px;font:inherit;color:var(--osrs-o)}#un-acc{border:0}#un-all[hidden]{display:none}
+
+/* Loot, Make, Desktop */
+.bd-cask>.bd-pics{grid-column:2/4}#bd-petnow[hidden]{display:none}
+.bd-form .bu-opt{flex-wrap:nowrap;min-height:40px;padding:2px 0;font-size:16px}.bd-form .bu-opt>:first-child{min-width:0}.bd-form small{margin:2px 0 0}.bd-form select{flex:0 1 auto;min-width:0;max-width:60%}#cre-opts select{width:150px}#mz-face{width:250px;min-width:0;accent-color:var(--bu-main)}
+#cre-cols .bu-opt{display:block;margin-bottom:12px}#cre-cols .bu-opt>span{display:flex;justify-content:space-between;margin-bottom:6px}#cre-cols small{margin:0}#cre-cols .bu-swatches{flex-wrap:wrap}
+.bd-emotes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px}.bd-emotes>div{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+#mz-rest{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px}#tab-buddy .mz-osrs .bu-acts{flex-wrap:nowrap}#mz-setup{max-width:200px}
+
+/* the casket window and the share card */
+.bd-casket>.bd-said{color:var(--osrs-g)}.bd-casket>.bd-said:empty{margin:0}.bd-share>.bd-said{min-height:1.5em}
+.bd-share .sheet-img{margin-top:14px}.bd-share.bd-share{width:min(600px,calc(100vw - 40px));max-width:none}.bd-casket .bu-acts{justify-content:center}.bd-casket{max-width:520px;text-align:center}.bd-casket p{margin:0 0 12px;font-size:16px}.bd-casket .r{color:var(--osrs-y)}
+.bd-loot{margin:0 0 14px;padding:14px;border:2px solid #5a5245;background:#3e3529}.bd-loot .bd-pics{justify-content:center}.bd-loot small{color:#ffff00}.bd-loot .ir-art{color:#ff981f}
+
+@container (max-width:1100px){.bd-gear,.bd-flip{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}.bd-flip{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}.bd-three{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container (max-width:1000px){#eq-list{grid-template-columns:minmax(0,1fr)}}
+@container (max-width:900px){.ir-cols.bd-gear.bd-gear{grid-template-columns:minmax(0,1fr)}.ir-cols.bd-gear.bd-gear>div{padding-inline:6px;border:0}.ir-two:has(.bd-out){grid-template-columns:minmax(0,1fr)}.bd-worn .bd-pic{flex:0 0 200px}}
+@container (max-width:620px){.bd-three,.bd-emotes,#mz-rest{grid-template-columns:minmax(0,1fr)}}
