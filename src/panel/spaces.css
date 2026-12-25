@@ -28,7 +28,7 @@ body.calm .space-l .sky .ov{animation:none}
 .sp-it{display:flex;flex-direction:column;align-items:stretch;gap:2px;min-width:0;padding:6px;border:1px solid transparent;border-radius:6px;background:none;color:var(--bu-ink);font:inherit;text-align:left;cursor:pointer}
 .sp-it:hover{background:var(--bu-hover)}.sp-it[aria-pressed=true]{border-color:var(--bu-here);background:var(--bu-sel)}
 .sp-it b{font-weight:600;overflow-wrap:anywhere}.sp-it .bu-meter{display:block;margin-top:4px}
-:is(.sp-pic,.sp-sw){display:flex;align-items:center;justify-content:center;height:68px;margin-bottom:4px;border-radius:4px;overflow:hidden;color:var(--bu-muted);font-size:13px;text-align:center;padding-inline:4px}
+:is(.sp-pic,.sp-sw){display:flex;align-items:center;justify-content:center;height:68px;margin-bottom:4px;border-radius:4px;overflow:hidden;color:var(--bu-muted);text-align:center;padding-inline:4px}
 .sp-pic img{max-width:100%;max-height:68px}.sp-place{background:var(--bu-well)}.sp-place img{width:100%;height:100%;object-fit:cover}
 .sp-sw{image-rendering:pixelated;background-size:32px 32px}
 .sp-it[data-locked] :is(.sp-pic img,.sp-sw){filter:grayscale(.85) brightness(.6)}
