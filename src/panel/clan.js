@@ -68,7 +68,7 @@
     const d = data.discord, off = d?.botsOffline || [];
     if (!d) return draw($('#dcinfo'), '<p>Nothing is known yet.</p>');
     const rows = [['Members', d.memberCount != null && `${num(d.memberCount)}${d.connected && d.online != null ? `, ${num(d.online)} online` : ''}`], ['Last in #general', d.lastGeneral && ago(d.lastGeneral)], ['Bots', off.length && d.connected ? `Offline: ${off.join(', ')}` : W.facts(d).bots]].map(([k, v]) => [k, esc(v || 'Not known')]);
-    draw($('#dcinfo'), `<p>${state(d.connected && !d.error ? 'ok' : d.error ? 'warn' : 'off', W.facts(d).discord)}</p>${d.error ? `<p>${esc(d.error)}</p>${/settings/i.test(d.error) ? act('btn3', 'data-tab-go="settings"', 'Open Settings') : ''}` : ''}${!d.connected && d.memberCount != null ? '<p>This is from before the connection was lost.</p>' : ''}${kv(rows)}
+    draw($('#dcinfo'), `${d.connected && !d.error ? '' : `<p>${state(d.error ? 'warn' : 'off', W.facts(d).discord)}</p>`}${d.error ? `<p>${esc(d.error)}</p>${/settings/i.test(d.error) ? act('btn3', 'data-tab-go="settings"', 'Open Settings') : ''}` : ''}${!d.connected && d.memberCount != null ? '<p>This is from before the connection was lost.</p>' : ''}${kv(rows)}
       ${d.events?.length ? `<h4>Scheduled events</h4>${kv(d.events.map((e) => [esc(e.name), `${when(e.start)}${e.end ? ` to ${when(e.end)}` : ''}`]))}` : ''}`);
   }
 
@@ -343,12 +343,13 @@
 
   // ---------- run next week ----------
   const toLocal = (t) => { const d = new Date(t); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
-  let weekPick = null, weekSeq = 0;
+  let weekPick = null, weekSeq = 0; const OWN = {}; // what this page filled in by itself
   function weekArg() { const p = weekPick || data.clan?.picks || {}, v = (id) => $(id).value; return { boss: p.boss, skill: p.skill, start: Date.parse(v('#wk-start')) || null, end: Date.parse(v('#wk-end')) || null, botwN: v('#wk-bn'), sotwN: v('#wk-sn') }; }
   async function paintWeek() {
+    if (Date.parse($('#wk-start').value) <= Date.now()) for (const id in OWN) if ($(id).value === OWN[id] && document.activeElement !== $(id)) $(id).value = ''; // that week has begun: what you did not change moves to the next one
     const p = weekPick || data.clan?.picks, seq = ++weekSeq; if (!p) { draw($('#wk-what'), '<p>Reading the picks…</p>'); return null; }
     const pv = await api.invoke('week', { op: 'preview', ...weekArg() }).catch(() => null); if (seq !== weekSeq) return pv; if (!pv?.plan) { draw($('#wk-body'), '<p>The plan could not be read. Try again.</p>'); return null; }
-    const put = (id, v) => { if (!$(id).value && v && document.activeElement !== $(id)) $(id).value = v; };
+    const put = (id, v) => { if (!$(id).value && v && document.activeElement !== $(id)) { $(id).value = v; OWN[id] = $(id).value; } };
     put('#wk-start', toLocal(pv.plan.start)); put('#wk-end', toLocal(pv.plan.end)); put('#wk-bn', pv.plan.botw.n); put('#wk-sn', pv.plan.sotw.n);
     draw($('#wk-what'), `<p>Boss: <b>${esc(p.boss?.name || 'none yet')}</b>. Skill: <b>${esc(p.skill?.name || 'none yet')}</b>. Press Use above for another.</p>`);
     draw($('#wk-body'), pv.steps.map((s) => { const d = pv.done[s.id]; return `<p>${state(d?.ok ? 'ok' : d ? 'bad' : s.ready ? 'off' : 'warn', `${d?.ok ? 'Done: ' : ''}${s.label}`)}${!s.ready ? `. It needs ${esc(s.need)}, in ${act('btn3', 'data-tab-go="settings"', 'Settings')}` : ''}${d && !d.ok ? `<br>Last try: ${esc(d.err)}` : ''}</p>`; }).join(''));
@@ -357,7 +358,7 @@
   $('#wk-card').addEventListener('change', paintWeek);
   $('#wk-go').addEventListener('click', async (e) => {
     const b = e.currentTarget, pv = await working(b, paintWeek); if (waits(b)) return; if (!pv?.ok) return toast('Pick a boss and a skill first.');
-    const arg = weekArg(), left = ['botw', 'sotw'].filter((k) => !pv.done.post?.[k]), ping = left.some((k) => W.pings(pv.messages[k])), from = `${when(pv.plan.start)} to ${when(pv.plan.end)}`; if (!(pv.plan.end > pv.plan.start)) return toast('The end is before the start.');
+    const { start, end, botw, sotw } = pv.plan, arg = { ...weekArg(), start, end, botwN: botw.n, sotwN: sotw.n }, left = ['botw', 'sotw'].filter((k) => !pv.done.post?.[k]), ping = left.some((k) => W.pings(pv.messages[k])), from = `${when(pv.plan.start)} to ${when(pv.plan.end)}`; if (!(pv.plan.end > pv.plan.start)) return toast('The end is before the start.');
     if (!await confirmSheet({ where: 'Wise Old Man, Discord #pvm and #skilling, Discord events, Notion', title: `Run next week${ping ? ' and ping @everyone' : ''}?`, button: 'Go', safe: true, body: `<p><b>${esc(from)}</b></p>${left.map((k) => `<p>In ${pv.plan[k].channel}, with the banner picture:</p>${message(pv.messages[k])}`).join('')}<ul>${pv.steps.map((s) => `<li>${pv.done[s.id]?.ok ? 'Done already: ' : ''}${esc(s.label)}</li>`).join('')}</ul>`,
       note: `${left.length ? 'The leaderboard link is filled in once the competition exists. ' : ''}Steps that already worked are skipped, so pressing Go again only tries what failed.` })) return;
     await working(b, async () => { const r = await call('week', { op: 'run', ...arg }); $('#wk-out').innerHTML = (r.steps || []).map((s) => `<p>${state(s.ok ? 'ok' : 'bad', s.msg)}${s.help ? `<br>${esc(s.help)}` : ''}</p>`).join('') || `<p>${esc(r.msg)}</p>`; await paintWeek(); readWeek(); }, 'Running…');
