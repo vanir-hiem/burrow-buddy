@@ -54,6 +54,6 @@
   });
   box.addEventListener('click', (e) => { if (e.target.closest('[data-adall]')) { all = !all; paint(last); } });
   for (const [id, op, bad] of [['#ad-copy', 'copy', "Couldn't copy it."], ['#ad-csv', 'csv', "Couldn't save it."]]) $(id).addEventListener('click', (e) => working(e.currentTarget, async () => { const r = await api.invoke('adoption', { op }).catch(() => null); toast(r?.msg || bad); }));
-  api.invoke('adoption', {}).then(paint).catch(() => {});
+  forLeaders(() => api.invoke('adoption', {}).then(paint).catch(() => {}));
   if (data.recap) R.recap(data.recap);
 })();

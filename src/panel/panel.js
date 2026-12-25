@@ -141,7 +141,9 @@ $('#tab-settings').addEventListener('change', async (e) => {
 api.invoke('config').then(r => { applyUi(r.config.ui); HATS = r.hats; GLASSES = r.glasses; data.cfgSecrets = r.secretsSet; renderLocked(r.locked); setMode(r.mode); renderWear(); });
 
 // ---------- mode (owner vs clanmate edition) ----------
-function setMode(m) { document.body.classList.toggle('friend', m === 'friend'); }
+// forLeaders: what main only answers a leader, asked once it is known that this copy is one (and again when it becomes one)
+let edition = null; const LEADERS = [], isLeader = () => edition === 'owner', forLeaders = (fn) => { LEADERS.push(fn); if (isLeader()) fn(); };
+function setMode(m) { const was = edition; edition = m === 'friend' ? 'friend' : 'owner'; document.body.classList.toggle('friend', edition === 'friend'); if (isLeader() && was !== edition) for (const fn of LEADERS) fn(); }
 R.mode = setMode;
 R.wardrobe = (w) => { HATS = w.hats; renderLocked(w.locked); renderWear(); };
 function renderLocked(list) {

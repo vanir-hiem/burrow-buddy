@@ -8,7 +8,7 @@
   const pic = (p) => (p ? `<img class="px" src="${/^(\.\.|data:)/.test(p) ? esc(p) : A + p}" alt="">` : '<i></i>');
   const dimg = (key, p) => discordEmoji(G.emoji?.[key], A + p, 'px'); // the server's own picture of it, or ours
   const act = (cls, attr, words) => `<button type="button" class="bu-${cls}" ${attr}>${words}</button>`;
-  const kv = (rows) => `<dl class="cl-kv">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
+  const kv = (rows) => `<dl class="cl-kv">${rows.map(([k, v, more = '']) => `<dt${more}>${k}</dt><dd${more}>${v}</dd>`).join('')}</dl>`;
   const ol = (list) => `<ol>${list.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>`;
   const row = (p, name, what, end = '') => `<div class="ir-row">${p}<span><b>${name}</b>${what ? `<small>${what}</small>` : ''}</span>${end || '<span></span>'}</div>`;
   const fold = (head, body) => `<div class="bu-fold"><button type="button" class="bu-head" aria-expanded="false">${head}</button><div class="bu-body"><div><div class="cl-in">${body}</div></div></div></div>`;
@@ -71,11 +71,6 @@
     draw($('#dcinfo'), `<p>${state(d.connected && !d.error ? 'ok' : d.error ? 'warn' : 'off', W.facts(d).discord)}</p>${d.error ? `<p>${esc(d.error)}</p>${/settings/i.test(d.error) ? act('btn3', 'data-tab-go="settings"', 'Open Settings') : ''}` : ''}${!d.connected && d.memberCount != null ? '<p>This is from before the connection was lost.</p>' : ''}${kv(rows)}
       ${d.events?.length ? `<h4>Scheduled events</h4>${kv(d.events.map((e) => [esc(e.name), `${when(e.start)}${e.end ? ` to ${when(e.end)}` : ''}`]))}` : ''}`);
   }
-  // the clan edition has no list of what needs you, so it says here who is due
-  function ready() {
-    const w = data.wom, due = (w?.members || []).filter((m) => m.suggested && m.suggested !== 'opal');
-    draw($('#cl-ready'), `<div class="ir-h"><h3>${pic('ranks/jade.png')}Ready for a rank-up</h3></div><p>${esc(due.length ? `${due.length} ${due.length === 1 ? 'person' : 'people'}: ${due.slice(0, 4).map((m) => m.name).join(', ')}${due.length > 4 ? ` and ${due.length - 4} more` : ''}` : w?.got?.group ? 'Nobody yet. Checked against the join dates on Wise Old Man.' : w?.errors?.group || 'Not known yet.')}</p>`);
-  }
 
   // ---------- what needs you: the clan's part of the shared list, and next week's competitions ----------
   const KEYS = /^(rank|rules|promo|intake):/, ART = { promo: 'ranks/jade.png', rank: 'icons/flag.png', rules: 'icons/flag.png', intake: 'icons/clog.png', week: 'icons/event.png' };
@@ -114,12 +109,12 @@
   function paint() {
     window.CLAN = G; plate();
     $('#c-invite').textContent = G.invite.replace('https://', '');
-    draw($('#c-facts'), kv(G.facts.map((f) => f.map(esc))));
-    draw($('#c-links'), G.links.map(([l, u, i]) => act('btn3', `data-url="${esc(u)}"`, pic(i) + esc(l))).join(''));
+    draw($('#c-facts'), kv(G.facts.map(([k, v]) => [esc(k), esc(v), /^(owner|community mod)$/i.test(k) || /^(set it in|not set)/i.test(v) ? ' data-owner' : ''])));
+    draw($('#c-links'), G.links.map(([l, u, i]) => act('btn3', `data-url="${esc(u)}"${/wise old man/i.test(l) ? '' : ' data-owner'}`, pic(i) + esc(l))).join(''));
     $('#c-onboard').textContent = G.onboarding; $('#c-greeting').textContent = G.greeting;
     draw($('#c-ranks'), `<table class="bu-table"><tbody>${G.ranks.map((r) => `<tr><td>${dimg(r.id, `ranks/${r.id}.png`)}<b>${esc(r.name)}</b></td><td>${esc(r.what)}</td><td>${esc(r.how)}</td></tr>`).join('')}</tbody></table>`);
     draw($('#c-promo'), (G.promoRule ? `<p>${esc(G.promoRule)}</p>` : '') + ol(G.promoRules));
-    draw($('#c-specialty'), `${kv(G.specialty.map((s) => [dimg(s.name, s.icon) + esc(s.name), esc(s.how)]))}<p>Champion roles are timed. Use <code>${esc(G.crown)}</code> (or SOTW Champion) so Carl-bot takes them off after a week.</p>`);
+    draw($('#c-specialty'), `${kv(G.specialty.map((s) => [dimg(s.name, s.icon) + esc(s.name), esc(s.how)]))}<p data-owner>Champion roles are timed. Use <code>${esc(G.crown)}</code> (or SOTW Champion) so Carl-bot takes them off after a week.</p>`);
     draw($('#c-chain'), kv(G.chain.map(([i, n, d]) => [dimg(n, i.includes('/') ? `${i}.png` : `ranks/${i}.png`) + esc(n), esc(d)])));
     draw($('#c-self'), kv(G.selfRoles.map(([group, roles]) => [esc(group), roles.map(([n, i]) => `<span class="cl-role">${dimg(n, i)}${esc(n)}</span>`).join(' ')])));
     draw($('#c-event-steps'), G.eventSteps.map((s) => `<li>${esc(s)}</li>`).join('')); $('#c-crown').textContent = G.crown;
@@ -288,11 +283,11 @@
     const list = data.wom?.competitions || [];
     draw($('#competitions'), list.length ? `${old('competitions')}<div class="ir-two">${list.map((c) => `<div class="cl-comp"><div class="ir-h"><h3>${pic(W.art(c.metric) || W.art(c.title) || (c.kind === 'SOTW' ? 'icons/hiscores.png' : 'icons/slayer-master.png'))}${esc(c.title)}</h3><small>${c.kind}, ${W.live(c) ? `live now, ends ${when(c.endsAt)}` : c.ended || c.ongoing ? `ended ${when(c.endsAt)}` : `starts ${when(c.startsAt)}`}</small>${act('btn3', `data-url="https://wiseoldman.net/competitions/${esc(c.id)}" aria-label="Leaderboard: ${esc(c.title)}"`, 'Leaderboard')}</div>
         ${c.top?.length ? c.top.map((p, i) => `<div class="ir-row"><i>${i + 1}</i><span>${esc(p.name)}</span><span>${num(p.gained)} ${c.kind === 'BOTW' ? 'kills' : 'XP'}</span></div>`).join('') : `<p>${c.failed ? 'The standings could not be read.' : c.ongoing || c.ended ? 'No gains yet.' : 'It has not started yet.'}</p>`}
-        ${c.ended && c.top?.[0] ? `<div class="bu-acts">${(data.week?.winners || {})[c.id] ? '<span data-owner>Winners posted</span>' : act('btn2', `data-winners="${esc(c.id)}" data-owner`, 'Post winners')}${act('btn3', `data-copy="${esc(`/temprole add @${c.top[0].name} 7d ${c.kind} Champion`)}"`, 'Copy crown command')}</div>` : ''}</div>`).join('')}</div>` : none('competitions', 'No current competitions.'));
+        ${c.ended && c.top?.[0] ? `<div class="bu-acts">${(data.week?.winners || {})[c.id] ? '<span data-owner>Winners posted</span>' : act('btn2', `data-winners="${esc(c.id)}" data-owner`, 'Post winners')}${act('btn3', `data-owner data-copy="${esc(`/temprole add @${c.top[0].name} 7d ${c.kind} Champion`)}"`, 'Copy crown command')}</div>` : ''}</div>`).join('')}</div>` : none('competitions', 'No current competitions.'));
   }
   function members() {
     const list = data.wom?.members || [], ranked = (r) => (r ? `${pic(r.pic)}${esc(r.name)}` : 'Not known');
-    draw($('#members'), list.length ? `${old('group')}<table class="bu-table"><thead><tr><th>Member</th><th>Rank now</th><th data-num>In clan</th><th>Eligible for</th><th></th></tr></thead><tbody>${list.map((m) => `<tr data-id="${esc(m.name)}"><td><b>${esc(m.name)}</b><small>${esc(m.type || '')}</small></td><td>${ranked(W.rank(m.role))}</td><td data-num>${num(m.days)} days</td><td>${m.suggested === 'opal' ? (m.promotedTo ? `${esc(W.rank(m.promotedTo).name)}<small>promoted</small>` : '<span class="cl-q">Opal</span>') : esc(W.rank(m.suggested)?.name || 'Not known')}</td><td>${m.suggested && m.suggested !== 'opal' ? act('btn3', `data-owner data-promote="${esc(m.name)}|${esc(m.suggested)}" aria-label="Promoted: ${esc(m.name)} to ${esc(W.rank(m.suggested).name)}"`, 'Promoted') : ''}</td></tr>`).join('')}</tbody></table><p id="cl-nobody" hidden>Nobody by that name.</p>` : none('group', 'Wise Old Man lists nobody in the group.'));
+    draw($('#members'), list.length ? `${old('group')}<table class="bu-table"><thead><tr><th>Member</th><th>Rank now</th><th data-num>In clan</th><th data-owner>Eligible for</th><th data-owner></th></tr></thead><tbody>${list.map((m) => `<tr data-id="${esc(m.name)}"><td><b>${esc(m.name)}</b><small>${esc(m.type || '')}</small></td><td>${ranked(W.rank(m.role))}</td><td data-num>${num(m.days)} days</td><td data-owner>${m.suggested === 'opal' ? (m.promotedTo ? `${esc(W.rank(m.promotedTo).name)}<small>promoted</small>` : '<span class="cl-q">Opal</span>') : esc(W.rank(m.suggested)?.name || 'Not known')}</td><td data-owner>${m.suggested && m.suggested !== 'opal' ? act('btn3', `data-promote="${esc(m.name)}|${esc(m.suggested)}" aria-label="Promoted: ${esc(m.name)} to ${esc(W.rank(m.suggested).name)}"`, 'Promoted') : ''}</td></tr>`).join('')}</tbody></table><p id="cl-nobody" hidden>Nobody by that name.</p>` : none('group', 'Wise Old Man lists nobody in the group.'));
     find();
     const a = data.wom?.achievements || [];
     draw($('#achievements'), a.length ? old('achievements') + a.map((x) => row(pic(W.milestone(x.name)), esc(x.who), esc(x.name), `<small>${ago(x.at)}</small>`)).join('') : none('achievements', 'None yet.'));
@@ -313,14 +308,14 @@
     const pick = (x) => { if (x.target.id === 'pr-rank') to = x.target.value; }; document.addEventListener('change', pick);
     const ok = await confirmSheet({ where: 'Notion, Mod Log', title: `Promote ${name}?`, body: `<label class="sheet-field">New rank<select class="bu-field" id="pr-rank">${['jade', 'red topaz'].map((r) => `<option value="${r}" ${r === rank ? 'selected' : ''}>${W.rank(r).name}</option>`).join('')}</select></label>`, note: 'Burrow Buddy logs it and takes them off the list until their next rank. You change the rank in game and in Discord.', button: 'Log the promotion' });
     document.removeEventListener('change', pick); if (!ok) return;
-    await working(t, async () => { const r = await call('promote', { name, rank: to }); toast(r.msg); if (!r.ok || !t.isConnected) return; const m = data.wom?.members?.find((x) => x.name === name); if (m) { m.promotedTo = to; if (to === m.suggested || to === 'red topaz') m.suggested = 'opal'; members(); ready(); } }, 'Logging…');
+    await working(t, async () => { const r = await call('promote', { name, rank: to }); toast(r.msg); if (!r.ok || !t.isConnected) return; const m = data.wom?.members?.find((x) => x.name === name); if (m) { m.promotedTo = to; if (to === m.suggested || to === 'red topaz') m.suggested = 'opal'; members(); } }, 'Logging…');
   });
 
   // ---------- picks, what is coming up, birthdays ----------
   function extras() {
     const v = data.clan, p = v?.picks, up = v?.upcoming || [], bds = window.__cfg?.clan?.birthdays || [];
     draw($('#c-picks'), p ? [['BOTW', 'Boss of the Week', p.boss], ['SOTW', 'Skill of the Week', p.skill]].map(([k, name, x]) => row(pic(x.icon), name, esc(x.name), act('btn2', `data-usepick="${k}|${esc(x.name)}|${esc(x.metric)}" aria-label="Use ${esc(x.name)}"`, 'Use'))).join('') + act('btn3', 'id="c-reroll"', 'Something else') : '<p>Burrow Buddy is still thinking.</p>');
-    draw($('#c-upcoming'), up.length ? up.map((e) => row(pic(e.kind === 'birthday' ? `${T}qa-give.png` : `${T}gl-anniv.png`), esc(e.name), `${e.kind === 'birthday' ? 'Birthday' : `${e.years}-year anniversary`}, ${e.inDays === 0 ? 'today' : e.inDays === 1 ? 'tomorrow' : `in ${e.inDays} days`}`, act('btn3', `data-copy="${esc(e.text)}" aria-label="Copy a shoutout for ${esc(e.name)}"`, 'Copy shoutout'))).join('') : `<p>${v ? 'Nothing in the next 30 days.' : 'Reading the join dates…'}</p>`);
+    draw($('#c-upcoming'), up.length ? up.map((e) => row(pic(e.kind === 'birthday' ? `${T}qa-give.png` : `${T}gl-anniv.png`), esc(e.name), `${e.kind === 'birthday' ? 'Birthday' : `${e.years}-year anniversary`}, ${e.inDays === 0 ? 'today' : e.inDays === 1 ? 'tomorrow' : `in ${e.inDays} days`}`, act('btn3', `data-owner data-copy="${esc(e.text)}" aria-label="Copy a shoutout for ${esc(e.name)}"`, 'Copy shoutout'))).join('') : `<p>${v ? 'Nothing in the next 30 days.' : 'Reading the join dates…'}</p>`);
     $('#bd-saved').closest('.bu-fold').hidden = !bds.length;
     draw($('#bd-list'), bds.map((b, i) => `<p class="cl-line" data-i="${i}"><b>${esc(b.name)}</b><span>${esc(b.date)}</span>${act('btn3', `data-bddel="${i}" aria-label="Remove the birthday of ${esc(b.name)}"`, 'Remove')}</p>`).join(''));
   }
@@ -465,11 +460,12 @@
   // ---------- what arrives ----------
   const on = (k, fn) => { const was = R[k]; R[k] = (v) => { was?.(v); data[k] = v; fn(v); }; if (data[k]) fn(data[k]); };
   on('discord', () => { plate(); discord(); });
-  on('wom', () => { plate(); standings(); members(); ready(); needs(); });
-  on('clan', () => { extras(); paintWeek(); });
+  on('wom', () => { plate(); standings(); members(); needs(); });
+  on('clan', () => { extras(); if (isLeader()) paintWeek(); });
   on('hub', (v) => { hub = v; window.__hub = v; setTimeout(renderNeeds); G = compose(v); paint(); });
   on('clanDraft', claude);
-  paint(); hero(); discord(); standings(); members(); ready(); needs(); extras(); compose2(); banners(); load(); readWeek();
+  paint(); hero(); discord(); standings(); members(); needs(); extras(); compose2(); banners();
+  forLeaders(() => { load(); readWeek(); paintWeek(); });
   api.invoke('config').then((r) => { window.__cfg = r.config; return api.invoke('clan', {}); }).then((v) => R.clan(v), () => {});
   if (typeof renderNeeds === 'function') renderNeeds();
 })();

@@ -43,7 +43,7 @@
   // 0.25.0: which of the Hub's people a phone belongs to (Who can do what, and the Activity log)
   box.addEventListener('change', (e) => { const t = e.target.closest('[data-phperson]'); if (t) load({ op: 'person', id: t.dataset.phperson, person: t.value }); if (e.target.dataset.phon != null) load({ op: 'enable', on: e.target.checked }); });
   // other pages and the phone itself change the device list (pairing, last seen)
-  setInterval(() => { if ($('#tab-settings')?.classList.contains('on') && !pinOpen && !v?.pairing?.active) load(); }, 20e3);
-  api.onData((topic) => { if (topic === 'phone') load(); });
-  load();
+  setInterval(() => { if (isLeader() && $('#tab-settings')?.classList.contains('on') && !pinOpen && !v?.pairing?.active) load(); }, 20e3);
+  api.onData((topic) => { if (topic === 'phone' && isLeader()) load(); });
+  forLeaders(() => load());
 })();

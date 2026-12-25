@@ -11,7 +11,7 @@
   function paint(v) {
     if (!v || v.ok === false) return;
     const writes = Object.values(v.write || {}).some(Boolean);
-    foldStat('claude', !v.enabled ? 'Off' : !v.running ? 'Not running' : v.inDesktop ? 'Connected' : 'Ready', !v.enabled ? '' : v.running ? 'ok' : 'bad');
+    const words = [!v.enabled ? 'Off' : !v.running ? 'Not running' : v.inDesktop ? 'Connected' : 'Ready', !v.enabled ? '' : v.running ? 'ok' : 'bad'];
     const st = !v.enabled ? "Off. Claude can't ask Burrow Buddy anything." : v.running ? `On this PC only. ${v.inDesktop ? 'Ready in Claude Desktop' : 'Ready'}, ${writes ? 'and can make changes you allow' : 'read-only'}.` : 'Not running';
     const shown = box.querySelector('#mcp-json')?.hidden === false;
     repaint(box, `${setUI.opt('Answer questions from Claude', st, setUI.onoff('data-mcp="enabled"', v.enabled))}
@@ -26,9 +26,11 @@
         <h4>Recent questions${v.log?.length ? '<span class="bu-end"><button type="button" class="bu-btn3" data-mcpop="clearLog">Clear</button></span>' : ''}</h4>
         ${v.log?.length ? `<div class="bu-rows">${v.log.map(l => `<div class="bu-row"><small>${esc(when(l.t))}</small><div><b>${esc(l.sum)}</b><small>${esc([l.name, l.arg].filter(Boolean).join(' '))}</small></div></div>`).join('')}</div>` : '<p class="bu-quiet">Nothing yet.</p>'}
       </div>`);
+    foldStat('claude', ...words);
   }
   const old = R.mcp; R.mcp = (v) => { old?.(v); paint(v); };
-  if (data.mcp) paint(data.mcp); else api.invoke('mcp', {}).then(paint).catch(() => {});
+  const load = () => api.invoke('mcp', {}).then(paint).catch(() => {});
+  forLeaders(() => (data.mcp ? paint(data.mcp) : load()));
   box.addEventListener('change', (e) => {
     const t = e.target; let a = null;
     if (t.dataset.mcp === 'enabled') a = { enabled: t.checked };

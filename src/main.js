@@ -684,7 +684,9 @@ async function intakeOp(a) {
     default: sendIntake(intake.view()); return { ok: true };
   }
 }
+const LEADERS_ONLY = ['clanPost', 'week', 'modlog', 'promote', 'hub']; // they post, make competitions or write in Notion
 async function invoke(_e, ch, arg) {
+  if (isFriend() && LEADERS_ONLY.includes(ch)) return { ok: false, msg: 'This is part of the owner edition.' };
   switch (ch) {
     case 'config': { const wr = wardrobe(); return { config: config.get(), secretsSet: config.secretNames(), secretFields: SECRET_FIELDS, hats: wr.hats, locked: wr.locked, glasses: [], mode: config.get().mode }; }
     case 'saveConfig': config.save(arg); sendWear(); sendSkin(); if (arg?.links?.browser === false) browser.closeAll(); return { ok: true };

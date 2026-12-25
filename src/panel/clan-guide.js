@@ -25,7 +25,7 @@ window.CLAN = {
     { id: 'opal', name: 'Opal', what: 'Burrow member', how: 'Everyone starts here.' },
     { id: 'jade', name: 'Jade', what: '2 month membership', how: 'At least 2 months in and still around.' },
     { id: 'red-topaz', name: 'Red Topaz', what: '3 month membership', how: 'At least 3 months in and still around.' },
-    { id: 'sapphire', name: 'Sapphire', what: 'CC Moderator', how: 'Keeps the clan chat friendly. Your pick.' },
+    { id: 'sapphire', name: 'Sapphire', what: 'CC Moderator', how: 'Keeps the clan chat friendly.' },
     { id: 'emerald', name: 'Emerald', what: 'Recruiter', how: 'Brings new people in and makes them feel welcome.' },
     { id: 'ruby', name: 'Ruby', what: 'Coordinator', how: 'Helps organise group trips and events.' },
     { id: 'diamond', name: 'Diamond', what: 'Helping Hand', how: 'Always answering questions and helping newer players.' },
@@ -91,9 +91,9 @@ window.CLAN = {
     'Don\'t share anyone\'s personal info without their consent.'
   ],
   chain: [
-    ['administrator', 'Burrow Master', 'Clan owner. That\'s you.'],
-    ['deputy-owner', 'Moderator', 'Recruits and manages the clan and Discord. Nobody yet, good spot for someone trusted.'],
-    ['zenyte', 'Community Mod', 'Moderates the Discord. Pick someone you trust.'],
+    ['administrator', 'Burrow Master', 'Clan owner.'],
+    ['deputy-owner', 'Moderator', 'Recruits and manages the clan and Discord.'],
+    ['zenyte', 'Community Mod', 'Moderates the Discord.'],
     ['icons/robot', 'Burrow Bots', 'Helpful little robots.']
   ],
   // What to do when something happens. Same "pick what you see" style as The Burrow tab.

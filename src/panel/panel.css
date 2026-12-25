@@ -33,7 +33,7 @@ code{background:var(--bu-well);padding:1px 5px;border-radius:4px;font-size:12px;
 .sub{display:none}.sub.on{display:block}
 
 /* ---------- new: friend mode, internet, ironman, bingo ---------- */
-body.friend [data-owner]{display:none!important}
+body.friend :is([data-owner],.bu-opt:has([data-cfg="discord.quietDays"])),body:not(.friend) [data-mate]{display:none!important}
 
 .isub{display:none}.isub.on{display:block}
 

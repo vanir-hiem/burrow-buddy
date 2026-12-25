@@ -4,6 +4,9 @@ const assert = require('node:assert/strict'), { start, wait } = require('../ui-c
 const TABS = ['overview', 'ranks', 'events', 'members', 'intake', 'server'];
 const DIFF = { ok: true, title: 'Sample post', source: 'discord', changed: [{ before: 'An <b>old</b> line', after: 'A new line' }], missing: [] };
 
+// words that are for whoever runs the clan
+const LEADS = /recruit post|rank-up|Owner\s*You\b|Not set yet|Set it in|Discohook|Carl-bot|Notion|\{user\}|promotion|eligible|temprole|crown|someone you|Your pick|shoutout|months are a minimum/i;
+
 async function clan(check, skin) {
   const a = await start({ skin }), p = await a.panel(), h = hands(a, p), { js } = p, all = check;
   const asked = (ch) => a.said('answered').map((l) => JSON.parse(l)).filter(([c]) => c === ch).map(([, x]) => x || {}), sent = (ch, op) => asked(ch).filter((x) => x.op === op).length;
@@ -116,7 +119,16 @@ async function clan(check, skin) {
       assert.deepEqual(await js(`(()=>{const o=new MutationObserver(()=>{}),x=${more},go=()=>{for(const k in x)R[k](JSON.parse(JSON.stringify(x[k])))};go();o.observe(document.querySelector('#tab-clan'),{subtree:true,childList:true});go();return[...new Set(o.takeRecords().filter(r=>[...r.addedNodes].some(n=>n.nodeType===1)).map(r=>r.target.id||r.target.className))]})()`), []);
     });
     await check("the clan's own edition has no Bots, no Discord, no buttons that post and no Intake or Server", async () => {
-      await go('overview'); await js("setMode('friend')"); try { const t = () => js("document.querySelector('#tab-clan').innerText"); assert.doesNotMatch(await t(), /Bots|Discord right now|Intake|Server|Edit/); assert.match(await t(), /Ready for a rank-up/); await go('events'); assert.doesNotMatch(await t(), /Post winners|Post to the clan|Run next week|Change picture/); assert.match(await t(), /standings[^]*Clan bingo board/i); await h.click('#cl-bingo'); assert.equal(await js("document.querySelectorAll('#bingo .cell').length"), 25); await go('members'); assert.doesNotMatch(await t(), /Promoted\n|MM-DD/); assert.equal(await js("document.querySelector('#bd-name').offsetParent"), null); } finally { await js("setMode('owner')"); }
+      await go('overview'); await js("setMode('friend')"); try { const t = () => js("document.querySelector('#tab-clan').innerText"); assert.doesNotMatch(await t(), /Bots|Discord right now|Intake|Server|Edit/); assert.doesNotMatch(await t(), LEADS); await go('ranks'); assert.doesNotMatch(await t(), LEADS); assert.match(await t(), /Gem ranks[^]*2 month membership/); await go('events'); assert.doesNotMatch(await t(), LEADS); assert.doesNotMatch(await t(), /Post winners|Post to the clan|Run next week|Change picture/); assert.match(await t(), /standings[^]*Clan bingo board/i); await h.click('#cl-bingo'); assert.equal(await js("document.querySelectorAll('#bingo .cell').length"), 25); await go('members'); assert.doesNotMatch(await t(), LEADS); assert.match(await t(), /Members[^]*Rank now/); assert.doesNotMatch(await t(), /Promoted\n|MM-DD/); assert.equal(await js("document.querySelector('#bd-name').offsetParent"), null); } finally { await js("setMode('owner')"); }
+    });
+    await all("clan: a clanmate's own copy asks for nothing it may not have, and says so nowhere as a problem", async () => {
+      const m = await start({ skin, mode: 'friend' }), q = await m.panel(); try {
+        await q.until("document.body.classList.contains('friend')"); await C.fill(q, C.FULL); await wait(1500);
+        for (const s of ['clan', 'settings', 'recap', 'home']) { await q.js(`showTab('${s}')`); await wait(400); }
+        assert.deepEqual((await q.js("api.invoke('errs')")).map((e) => JSON.stringify(e)).filter((e) => /Panel: |owner edition/.test(e)), []); // the copy has no game files, and says so too
+        for (const ch of ['clanPost', 'week', 'modlog', 'promote', 'hub', 'intake', 'mcp']) assert.match((await q.js(`api.invoke('${ch}',{})`)).msg, /owner edition/, ch);
+        assert.equal((await q.js("api.invoke('shareCard',{png:'data:image/png;base64,iVBORw0KGgo='})")).ok, true);
+      } finally { await m.clean(); }
     });
     await check('no errors of the page', async () => assert.deepEqual(p.errors.filter((e) => /panel\/(clan|intake|buddy|panel|today|v17|icons)\.js|clanwords/.test(e)), []));
   } finally { await a.clean(); }

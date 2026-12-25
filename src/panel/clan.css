@@ -34,7 +34,6 @@ body.nobanners #c-hero{display:none}body.nobanners .cl-band{grid-template-column
 .cl-q{color:var(--bu-muted)}
 
 /* Overview */
-body:not(.friend) #cl-ready{display:none}
 .cl-br{grid-template-columns:18px minmax(0,1fr) 20px minmax(0,1.1fr) auto}#tab-clan .cl-br .bu-meter{grid-column:auto}.cl-br>i{color:var(--bu-muted);font-style:normal}
 
 #tab-clan :is(.bu-opt,.bu-check) small{margin:0}#tab-clan .bu-head{align-items:center}

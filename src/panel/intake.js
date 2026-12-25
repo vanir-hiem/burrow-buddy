@@ -57,7 +57,7 @@
     draw($('#ci-notion-st'), !v.notion ? '' : !v.notionKey ? `<p>Add your Notion key first. ${act('btn3', 'data-tab-go="settings"', 'Open Settings')}</p>` : !v.notionDb ? act('btn2', 'id="ci-mk"', 'Make the Drops table in the clan hub') : v.notionErr ? st('bad', `Notion said: ${v.notionErr}`) : v.notionPending ? st('run', `${v.notionPending} waiting to go to Notion`) : st('ok', 'Saving to the Drops table'));
   }
   const was = R.intake; R.intake = (v) => { was?.(v); if (v?.queue) { data.intake = v; render(v); } };
-  if (data.intake?.queue) render(data.intake); else api.invoke('intake', {}).catch(() => {});
+  forLeaders(() => { if (data.intake?.queue) render(data.intake); else api.invoke('intake', {}).catch(() => {}); });
 
   async function review(b, id, a) {
     const s = cs(id); if (GOING.has(id)) return;
