@@ -2,6 +2,11 @@
 
 Each release's notes. The release workflow publishes the section that matches the version.
 
+## New in 0.35.2: A mouse that never sticks
+
+- **Fixed:** while Burrow Buddy was busy, the mouse pointer could freeze for a moment on the whole PC. It no longer does.
+- Your character on the desktop still takes a click only when you point at him; clicks beside him go to what is behind.
+
 ## New in 0.35.1: A newer engine
 
 - **Burrow Buddy runs on Electron 45**, which still gets security fixes. The old one no longer did.
