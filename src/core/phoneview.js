@@ -131,17 +131,17 @@ function hub(v) {
 }
 // 0.25.0: a phone whose person doesn't get server details sees only the Hub tab
 function hubOnly(v) {
-  return { at: v.at, version: v.version, owner: false, hubOnly: true, font: v.font, skin: v.skin, health: { known: 0, up: 0, total: 0, down: [] }, needs: { items: [] }, clan: { weekSet: true }, activity: [], hub: v.hub };
+  return { at: v.at, version: v.version, owner: false, hubOnly: true, font: v.font, skin: v.skin, glassBack: v.glassBack, glassClear: v.glassClear, health: { known: 0, up: 0, total: 0, down: [] }, needs: { items: [] }, clan: { weekSet: true }, activity: [], hub: v.hub };
 }
 
-function build(latest, { config, notify, clanpost, version, skin, home }) {
+function build(latest, { config, notify, clanpost, version, skin, glass, home }) {
   const cfg = config.get();
   const svc = latest.services || [];
   return {
     at: Date.now(), version: s(version, 20), owner: (latest.mode || cfg.mode || 'owner') !== 'friend',
     health: { known: svc.filter(x => x.state !== 'unknown').length, up: svc.filter(x => x.state === 'up').length, total: svc.length, down: svc.filter(x => x.state === 'down').map(x => s(x.name, 60)) },
     font: ['game', 'num', 'all', 'off'].includes(cfg.ui?.font) ? cfg.ui.font : 'game',
-    skin: /^[a-z]{3,12}$/.test(skin || '') ? skin : 'classic',
+    skin: /^[a-z]{3,12}$/.test(skin || '') ? skin : 'classic', glassBack: glass?.glassBack, glassClear: !!glass?.glassClear, // what lies behind Glass
     needs: needsView(latest),
     fe: fe(latest.account), iron: iron(latest.iron), buddy: buddy(latest.char, latest.account),
     discord: discord(latest.discord, latest.wom), jellyfin: jellyfin(latest.media, svc),

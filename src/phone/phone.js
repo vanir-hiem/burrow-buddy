@@ -441,6 +441,7 @@
     if (!S) return;
     const f = S.font || 'game';
     document.documentElement.dataset.buSkin = S.skin || 'classic'; // 0.10.0: same skin as the PC
+    document.documentElement.dataset.buGlass = S.glassBack || 'aurora'; document.documentElement.toggleAttribute('data-bu-clear', !!S.glassClear);
     document.body.classList.toggle('glass', S.skin === 'glass'); // 0.27.0 Glass look, when the PC uses it
     document.body.classList.toggle('osrs', f !== 'off'); document.body.classList.toggle('osrs-fe', f === 'game'); document.body.classList.toggle('osrs-all', f === 'all');
     const tabs = S.hubOnly ? ['hub'] : S.owner ? ['today', 'fe', 'buddy', 'clan', 'burrow', ...(S.hub ? ['hub'] : [])] : ['today', 'fe', 'buddy', 'clan'];

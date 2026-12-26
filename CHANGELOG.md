@@ -2,6 +2,11 @@
 
 Each release's notes. The release workflow publishes the section that matches the version.
 
+## New in 0.34.2: The same Glass everywhere
+
+- **The phone page** shows the gradient you picked for Glass.
+- **Clear glass** is a little darker than before, and small print and marks in Glass are lighter, so everything reads.
+
 ## New in 0.34.1: A clean top bar, and colour behind Glass
 
 - **The top bar is right again in a maximized window.** It was white and cut off, in every look. The look now runs up to the top edge, behind the name and the buttons.
