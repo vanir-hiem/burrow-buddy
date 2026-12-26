@@ -90,7 +90,7 @@
   async function brandHead(buf, key) {
     if (!buf || headFor === key) return; headFor = key;
     const url = await headShot(buf, 96); if (!url) return;
-    const b = $('#brand img'); if (b) b.src = url; window.BBHead = url; document.dispatchEvent(new CustomEvent('bb-head', { detail: url })); api.invoke('brandIcon', url);
+    for (const b of document.querySelectorAll('#brand img,#winbar img')) b.src = url; window.BBHead = url; document.dispatchEvent(new CustomEvent('bb-head', { detail: url })); api.invoke('brandIcon', url);
   }
   window.headShot = headShot;
   window.mountFeChar = mountFeChar; window.unmountFeChar = unmountFeChar; window.brandHead = brandHead;
