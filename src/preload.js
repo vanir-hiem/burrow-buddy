@@ -7,6 +7,7 @@ contextBridge.exposeInMainWorld('buddy', {
   ready: () => ipcRenderer.send('buddy:ready'),
   action: (id) => ipcRenderer.send('buddy:action', id),
   ignoreMouse: (v) => ipcRenderer.send('buddy:ignore-mouse', v),
+  onAt: (cb) => ipcRenderer.on('buddy:at', (_e, p) => cb(p)),
   onUnhot: (cb) => ipcRenderer.on('buddy:unhot', () => cb()),
   onSkin: (cb) => ipcRenderer.on('buddy:skin', (_e, p) => cb(p)),
   onMascot: (cb) => ipcRenderer.on('buddy:mascot', (_e, p) => cb(p)),

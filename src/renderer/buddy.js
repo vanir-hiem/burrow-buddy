@@ -160,7 +160,7 @@ window.addEventListener('mouseup', e => {
 });
 wrap.addEventListener('dblclick', e => { if (onHim(e.clientX, e.clientY)) window.buddy?.action('open-panel'); });
 wrap.addEventListener('contextmenu', e => { e.preventDefault(); if (onHim(e.clientX, e.clientY)) window.buddy?.action('context-menu'); });
-// 0.9.1 click-through: the window ignores the mouse (Electron still forwards moves to us). Only his
+// 0.9.1 click-through: the window ignores the mouse (core/buddymouse.js tells us where it is). Only his
 // own pixels, the bubble's buttons and its × catch clicks; the bubble text, padding and empty space never do.
 let hot = false, overHim = false, peekTimer = 0, pixelHits = null;
 function onHim(x, y) {
@@ -191,7 +191,7 @@ function track(x, y) {
   setHot(onBtn || onB || onL);
 }
 window.addEventListener('mousemove', e => track(e.clientX, e.clientY));
-document.addEventListener('mouseleave', () => { if (!down) { bubble.classList.remove('hov'); overHim = false; clearTimeout(peekTimer); setHot(false); } });
+window.buddy?.onAt?.(p => track(p.x, p.y)); // while clicks go through the window, main.js tells where the cursor is; it also tells when it left
 window.buddy?.onUnhot?.(() => { hot = false; bubble.classList.remove('hov'); overHim = false; clearTimeout(peekTimer); });
 document.getElementById('bubble-x').addEventListener('click', e => { e.stopPropagation(); clearTimeout(bubbleTimer); bubble.classList.remove('show', 'hov'); setHot(false); });
 
