@@ -1,12 +1,13 @@
 /* Movement for every skin. The thread, the magnetic pull and the scrollbars come from burrow-ui; look.js turns them on.
    Rule: text is never scaled or tilted (it blurs). */
 
-/* ---- page changes: the old page fades out, the new one fades in rising with a small bounce ---- */
-main>.tab.on:not(#tab-browser){animation:bb-pgin .5s cubic-bezier(.34,1.5,.64,1) .14s both}
-main>.tab.bb-out{display:block!important;position:fixed;z-index:5;overflow:hidden;pointer-events:none;margin:0!important;animation:bb-pgout .14s ease-in both}
-@keyframes bb-pgin{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
-@keyframes bb-pgout{to{opacity:0;transform:translateY(-4px)}}
-body.bb-still main>.tab.on{animation:none!important} /* the rule above is the more specific one */
+/* ---- page changes: the old page lifts away, the new one rises into its place (pageturn.js) ---- */
+main>.tab.bb-in{animation:bb-pgin var(--mv) .07s both}
+main>.tab.bb-out{display:block!important;position:fixed;z-index:4;overflow:hidden;pointer-events:none;margin:0!important;animation:bb-pgout .2s ease-in both}
+@keyframes bb-pgin{from{opacity:0;transform:translateY(16px)}}
+@keyframes bb-pgout{to{opacity:0;transform:translateY(-10px)}}
+/* the browser fades by itself; what its box says while it is empty comes only when it stays empty */
+.cview>*{animation:bb-late .2s .5s both}@keyframes bb-late{from{opacity:0}}
 
 
 /* ---- light skins: no black shadow behind text ---- */

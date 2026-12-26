@@ -1,6 +1,9 @@
 /* The sidebar (sidebar.js). Burrow Owner and Burrow Buddy have the same file: change both. Its box, its colours, the folds and the
    thread come from burrow-ui (bu-bar, bu-fold, data-bu-nav="y"). Text is never scaled (it blurs). */
-body>aside{position:relative;z-index:6;height:100%;overflow:hidden;font-size:15px}
+/* Its back is the page's own, standing still behind it: hiding the bar moves its edge (clip-path) and never its colour. One motion
+   for the bar and for a change of page (--mv, --mv-out; look.css). */
+:root{--mv:.42s cubic-bezier(.22,1,.36,1)}
+body>aside.bu-bar{position:relative;z-index:6;height:100%;overflow:hidden;font-size:15px;background:linear-gradient(var(--bu-side),var(--bu-side)),var(--bu-page);background-attachment:fixed}
 aside .brand{all:unset;position:relative;display:flex;flex:none;align-items:center;gap:11px;padding:2px 14px 16px;cursor:pointer}
 aside .brand:focus-visible{outline:2px solid var(--bu-accent);outline-offset:-2px}
 .brand img{display:block;width:40px;height:40px;border-radius:6px;object-fit:cover}
@@ -22,8 +25,8 @@ aside nav .nfh:focus-visible{outline:2px solid var(--bu-accent)}
 :is([data-bu-skin=osrs],.osrs-all) :is(aside,.nlift,.nmenu,#side-note) :is(button,div,span,small,b):not(.brand *,.ncount,.sdot){font-family:"RuneScape UF",var(--bu-font);font-size:16px;font-weight:400}
 :is([data-bu-skin=osrs],.osrs-all) aside nav .ncount{font-weight:400}:is([data-bu-skin=osrs],.osrs-all) .nfk:not(:has(button))::after{font-size:16px}
 aside nav button.hidden{display:none}
-aside nav button[data-tab].end{margin-top:auto}
-aside nav.longer .end{position:sticky;bottom:0;z-index:2;background:var(--bu-float);box-shadow:inset 0 1px 0 var(--bu-line)} /* a low window: Settings stays in reach, the rest scrolls under it */
+aside nav .nlabel{display:inline-block}
+aside nav.longer .end{position:sticky;bottom:0;z-index:2;background:linear-gradient(var(--bu-side),var(--bu-side)),var(--bu-page);background-size:100vw 100vh;background-position:left 0 bottom calc(-1*var(--foot,51px));box-shadow:inset 0 1px 0 var(--bu-line)} /* a low window: Settings stays in reach, the rest scrolls under it */
 .nfold,.nfa{flex:none}
 .nfk{display:flex;flex-direction:column}
 .nfk:not(:has(button))::after{content:'Drop tabs here';font-size:13px;color:var(--bu-muted);text-align:center;padding:7px}
@@ -38,6 +41,10 @@ aside nav .end .sdot{margin-left:7px;background:var(--bu-accent)}
 @keyframes nplay{from{transform:scaleY(.3)}to{transform:scaleY(1)}}
 .nbar{position:absolute;left:46px;right:46px;bottom:3px;height:2px;background:color-mix(in srgb,var(--bu-ink) 16%,transparent);overflow:hidden}.nbar b{display:block;height:100%;width:var(--got,0%);background:var(--bu-accent);transition:width .35s linear}
 .nfold.open>.nfh .fsum{display:none}
+.fic{display:inline-block;width:15px;height:15px;margin-right:7px;vertical-align:-2px;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+.sideedit aside .fic{cursor:pointer;outline:1px dashed var(--bu-edge);outline-offset:4px;border-radius:1px}
+.sideedit aside .fic:focus-visible{outline:2px solid var(--bu-accent)}
+.nmenu.nicons{display:grid;grid-template-columns:repeat(6,34px);gap:2px;padding:8px}.nmenu.nicons button{display:grid;place-items:center;width:34px;min-width:0;height:34px;padding:0}.nicons .fic{width:17px;height:17px;margin:0}.nicons button[aria-checked=true]{background:var(--bu-sel)}
 .num{position:absolute;left:10px;top:0;font-size:13px;line-height:34px;color:var(--bu-muted);opacity:0;pointer-events:none;transition:opacity .15s}
 body.sidekeys:not(.sideedit) .num:not(:empty){opacity:1}body.sidekeys .nfold.open>.nfh .num{opacity:0}
 
@@ -46,10 +53,13 @@ body:not(.sideedit) aside nav button.off{display:none}aside nav button.off .nlab
 :is(aside,.nlift) :is(.eye,.grip){position:absolute;top:4px;width:26px;height:26px;display:grid;place-items:center;color:var(--bu-muted);border-radius:6px;opacity:0;pointer-events:none;transition:opacity .2s}.eye{right:3px}.grip{left:3px;cursor:grab}
 .sideedit aside :is(.eye,.grip){opacity:1;pointer-events:auto}.eye:is(:hover,:focus-visible){color:var(--bu-ink);background:var(--bu-hover)}
 .sideedit aside nav :is(.ncount,.fsum,.nmark,.num,#side-total),.sideedit aside .nfh::after{display:none}
-#side-under{flex:none;padding:4px 0;text-align:center}
+/* Edit stands beside Settings; what editing needs takes a line of its own over it */
+#side-under{flex:none;margin-top:auto;padding:4px 0;text-align:center}
+#side-note:not([hidden]){margin-top:auto}#side-note:not([hidden])+#side-under{margin-top:0}
+body:not(.sideedit) #side-under{position:sticky;bottom:34px;z-index:3;height:0;padding:0}
+body:not(.sideedit) #side-under button{position:absolute;right:8px;top:2px;height:30px;padding:0 8px;line-height:30px}
 #side-under button,#side-note button,.sidefoot .go{all:unset;box-sizing:border-box;cursor:pointer;padding:5px 8px;border-radius:6px;color:var(--bu-muted);white-space:nowrap}.sidefoot .go{padding:5px}
-#side-under button{font-size:13px;opacity:0;transition:opacity .15s}
-aside:hover #side-under button,#side-under button:focus-visible,.sideedit #side-under button{opacity:1}
+#side-under button{font-size:13px}
 :is(#side-under button,#side-note button,.sidefoot .go):is(:hover,:focus-visible){color:var(--bu-ink);background:var(--bu-hover)}
 :is(#side-under button,#side-note button,.sidefoot button):focus-visible{outline:2px solid var(--bu-accent);outline-offset:-2px}
 #side-note{flex:none;margin-top:6px;padding:10px 14px;border-block:1px solid var(--bu-line);font-size:13px;color:var(--bu-muted);text-align:center}#side-note[hidden]{display:none}@media(max-height:620px){#side-note.ask{display:none}}
@@ -73,13 +83,16 @@ body.sidedrag,body.sidedrag :is(*,#side-note){cursor:grabbing} /* naming an id m
 
 /* hidden: a slim strip. Point at it, or tab into it, and the bar slides out over the page. A page drawn on top of this one
    (data-native) would cover it, so that one moves over instead */
-body>aside{transition:margin .38s var(--bu-out),box-shadow .3s}
-body.navmini>aside{margin-left:-186px;box-shadow:inset -1px 0 0 var(--bu-line)}
-body.navmini>aside>:not(#side-total){opacity:0}body>aside>*{transition:opacity .2s}
-body.float>aside{margin-right:-186px;background:var(--bu-float);box-shadow:14px 0 34px rgba(0,0,0,.35)}
-body.nativetab>aside{transition:none}body.float.nativetab>aside{margin-right:0;box-shadow:none}
-#side-total{display:none}body.navmini #side-total:not(.hidden){display:block;position:absolute;right:3px;top:24px;width:4px;height:22px;padding:0;border-radius:2px;background:var(--bu-accent);font-size:0} /* something waits on you */
-body.calm>aside,body.calm>aside :is(*,#side-note){transition:none}body.calm .nplay i{animation:none}
-@media(prefers-reduced-motion:reduce){body>aside,body>aside :is(*,#side-note){transition:none}.nplay i{animation:none}}
+body>aside.bu-bar{clip-path:inset(0);transition:clip-path var(--mv),margin var(--mv)}body>aside.bu-bar>*{transition:opacity .3s,transform var(--mv)}
+body:is(.navmini,.float)>aside{margin-right:-186px}
+body.navmini>aside.bu-bar{clip-path:inset(0 186px 0 0)}
+body.navmini>aside>:not(#side-total){opacity:0;transform:translateX(-22px)}
+body.float.nativetab>aside{margin-right:0}
+/* the shade of its edge, while it lies over the page */
+#winbar::after{content:"";position:fixed;left:196px;top:0;bottom:0;width:30px;background:linear-gradient(90deg,rgba(0,0,0,.3),transparent);opacity:0;transform:translateX(-186px);transition:opacity .3s,transform var(--mv)}
+body.float:not(.nativetab) #winbar::after{opacity:1;transform:none}
+#side-total{display:none}body.navmini #side-total:not(.hidden){display:block;position:absolute;left:3px;top:24px;width:4px;height:22px;padding:0;border-radius:2px;background:var(--bu-accent);font-size:0} /* something waits on you */
+body.calm>aside.bu-bar,body.calm>aside :is(*,#side-note),body.calm #winbar::after{transition:none}body.calm .nplay i{animation:none}
+@media(prefers-reduced-motion:reduce){body>aside.bu-bar,body>aside :is(*,#side-note),#winbar::after{transition:none!important}.nplay i{animation:none}}
 
 .nmenu{position:fixed;z-index:9100}.nmenu hr{width:100%;margin:4px 0;border:0;border-top:1px solid var(--bu-line)}.nmenu small{display:block;margin:0}

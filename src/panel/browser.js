@@ -8,13 +8,14 @@
   const br = (op, x = {}) => api.invoke('browser', { op, ...x });
 
   // ---- keep the native view on the box ----
-  function rect() { const r = view.getBoundingClientRect(); return { x: r.left, y: r.top, width: r.width, height: r.height }; }
+  let was = '';
+  const slid = () => { const now = JSON.stringify(BBTurn.rect(view)); if (onTab && now !== was) sync(); };
   function sync() {
-    const vis = onTab && !covered && document.visibilityState !== 'hidden';
-    if (vis) br('show', { rect: rect() }).then(paint); else br('hide');
+    const vis = onTab && !covered && document.visibilityState !== 'hidden'; was = vis ? JSON.stringify(BBTurn.rect(view)) : '';
+    if (vis) br('show', { rect: BBTurn.rect(view), turn: BBTurn.now() }).then(paint); else br('hide', { turn: BBTurn.now() });
   }
   new ResizeObserver(() => onTab && sync()).observe(view);
-  window.addEventListener('resize', () => onTab && sync());
+  window.addEventListener('resize', () => onTab && sync()); window.addEventListener('bb-slide', slid);
   const OVER = 'dialog[open],.floatmenu,.sheet-wrap,.modal:not(.hidden)';
   new MutationObserver(() => { const c = !!document.querySelector(OVER); if (c !== covered) { covered = c; if (onTab) sync(); } })
     .observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'open'] });

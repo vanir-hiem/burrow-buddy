@@ -1,7 +1,7 @@
 /* 0.18.0 Spaces: the 3D scene behind the character cards.  */
 .has-space{position:relative}
 .space-l{position:absolute;z-index:0;overflow:hidden;pointer-events:none;border-radius:inherit}
-.space-l .sky{position:absolute;inset:0;z-index:0;background-size:cover;background-position:center}
+.space-l .sky{position:absolute;inset:0;z-index:0;background:linear-gradient(#5b8fd0,#b9d6ff);background-size:cover;background-position:center}
 .space-l .sky .ov{position:absolute;inset:0;image-rendering:pixelated;background-repeat:repeat;opacity:.9;-webkit-mask-image:linear-gradient(#000 30%,transparent 70%);mask-image:linear-gradient(#000 30%,transparent 70%)}
 .space-l .sky .ov.a1{animation:sp-drift 30s linear infinite}.space-l .sky .ov.a2{animation:sp-rain 1.2s linear infinite}
 @keyframes sp-drift{to{background-position:0 -240px}}@keyframes sp-rain{to{background-position:-40px 244px}}

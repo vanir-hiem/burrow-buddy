@@ -3,11 +3,16 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
 body{font:14px/1.45 var(--bu-font);background:var(--bu-page) fixed}
-body{display:flex;padding-top:var(--bar)}
-/* The window's own top line, where its buttons are. No height in the popover and where Windows has no such line. */
-:root{--bar:env(titlebar-area-height,0px)}
-#winbar{position:fixed;left:0;top:0;width:env(titlebar-area-width,0px);height:var(--bar);display:flex;align-items:center;gap:8px;padding-left:14px;overflow:hidden;font-size:13px;color:var(--bu-muted);white-space:nowrap;user-select:none;-webkit-app-region:drag}
-#winbar img{width:16px;height:16px}
+body{display:flex}
+/* The window's own top line, where its buttons are: the page and the side bar run up under it. No height in the popover and where
+   Windows has no such line. --wbtns is the room its buttons take. */
+:root{--bar:env(titlebar-area-height,0px);--wbtns:min(100vw - env(titlebar-area-width,100vw),160px)}
+#winbar{position:fixed;z-index:5;left:0;top:0;width:env(titlebar-area-width,0px);height:var(--bar);pointer-events:none;-webkit-app-region:drag}
+/* what you can press keeps its clicks up there */
+:is(button,a,input,select,textarea,label,summary,dialog,[role=button],[role=menu],[contenteditable=true]){-webkit-app-region:no-drag}
+/* scrolled: the page's own back fades over what comes up, so no words run into the window's buttons */
+#winbar::before{content:"";position:fixed;inset:0 0 auto;height:calc(var(--bar) + 14px);background:var(--bu-page);background-attachment:fixed;-webkit-mask-image:linear-gradient(#000 62%,transparent);mask-image:linear-gradient(#000 62%,transparent);opacity:0;transition:opacity .2s}
+#winbar.on::before{opacity:1}
 main{flex:1;overflow:auto;padding:22px 26px}
 .tab{display:none}.tab.on{display:block}
 header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
@@ -70,7 +75,8 @@ img:is([src$="skills/hunter.png"],[src$="skills/agility.png"],[src$="skills/thie
 /* ---------- 0.7 UX shell (U1) ---------- */
 :root{--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px}
 .ncount{background:var(--bu-main);color:var(--bu-on);font-size:11px;font-weight:700;border-radius:9px;padding:0 7px;line-height:18px}
-main{padding:30px 38px var(--s6);min-width:0}@media (max-width:1100px){main{padding-inline:26px}}
+main{padding:8px 38px var(--s6);min-width:0}@media (max-width:1100px){main{padding-inline:26px}}
+main>.tab>:is(.bu-pagebar,header){padding-right:max(0px,calc(var(--wbtns) - 34px))} /* clear of the window's buttons */
 
 main .bu-pagebar{min-height:39px} /* as high as Today's top, also in Old School, whose tabs are lower */
 /* a choice in a row: its line is a background, since a shadow gets thin sides when the words start between two pixels */

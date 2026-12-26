@@ -1,4 +1,4 @@
-// A new install opens in Burrow with the magnetic pull off; an install that is already there keeps everything it had.
+// A new install opens in Burrow with the magnetic pull on; an install that is already there keeps everything it had.
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), os = require('os'), path = require('path'), Module = require('module');
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'fresh-')), load = Module._load; let dir = root, n = 0;
 Module._load = function (id, ...a) { return id === 'electron' ? { app: { getPath: () => dir }, safeStorage: { isEncryptionAvailable: () => false } } : load.call(this, id, ...a); };
@@ -7,10 +7,10 @@ test.after(() => fs.rmSync(root, { recursive: true, force: true }));
 const install = (files = {}) => { dir = path.join(root, String(n++)); fs.mkdirSync(dir); for (const [f, text] of Object.entries(files)) { fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true }); fs.writeFileSync(path.join(dir, f), text); } };
 const opens = () => { const { skin } = config.init().ui; return [skin, movement().magnetic]; };
 
-test('a new install opens in Burrow with the pull off, and stays so', () => {
-  install(); assert.deepStrictEqual(opens(), ['burrow', false]); assert.strictEqual(config.get().ui.magnetic, false);
-  assert.deepStrictEqual(opens(), ['burrow', false], 'the second start, with nothing changed');
-  config.save({ muted: true }); assert.deepStrictEqual(opens(), ['burrow', false], 'and after a change');
+test('a new install opens in Burrow with the pull on, and stays so', () => {
+  install(); assert.deepStrictEqual(opens(), ['burrow', true]);
+  assert.deepStrictEqual(opens(), ['burrow', true], 'the second start, with nothing changed');
+  config.save({ muted: true }); assert.deepStrictEqual(opens(), ['burrow', true], 'and after a change');
 });
 test('saved settings come back as they were, with the pull on', () => {
   install({ 'settings.json': '{}' }); assert.deepStrictEqual(opens(), [undefined, true], 'drawn as Classic, as before');
