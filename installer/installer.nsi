@@ -1,7 +1,7 @@
 Unicode true
 !include "MUI2.nsh"
 !define APPNAME "Burrow Buddy Clan"
-!define VERSION "0.35.2"
+!define VERSION "0.35.3"
 !define EXE "Burrow Buddy Clan.exe"
 !define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\BurrowBuddyClan"
 Name "${APPNAME}"

@@ -2,6 +2,10 @@
 
 Each release's notes. The release workflow publishes the section that matches the version.
 
+## New in 0.35.3: Your desktop stays yours
+
+- **Fixed:** updating from inside the app no longer puts a new icon on your desktop. Only a first install adds one, so an icon you moved or deleted stays that way.
+
 ## New in 0.35.2: A mouse that never sticks
 
 - **Fixed:** while Burrow Buddy was busy, the mouse pointer could freeze for a moment on the whole PC. It no longer does.
