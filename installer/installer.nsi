@@ -1,7 +1,7 @@
 Unicode true
 !include "MUI2.nsh"
 !define APPNAME "Burrow Buddy Clan"
-!define VERSION "0.35.2"
+!define VERSION "0.35.3"
 !define EXE "Burrow Buddy Clan.exe"
 !define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\BurrowBuddyClan"
 Name "${APPNAME}"
@@ -25,6 +25,10 @@ SetCompressor /SOLID lzma
 !insertmacro MUI_LANGUAGE "English"
 
 Section "Install"
+  ; An update leaves the desktop alone: only a first install adds the icon, so one that was moved or deleted stays that way.
+  StrCpy $R9 "first"
+  IfFileExists "$INSTDIR\${EXE}" 0 +2
+  StrCpy $R9 "update"
   ; close a running copy so files can be replaced
   nsExec::Exec 'taskkill /IM "${EXE}" /F'
   Sleep 800
@@ -40,6 +44,7 @@ Section "Install"
   CreateDirectory "$SMPROGRAMS\Burrow Buddy Clan"
   CreateShortcut "$SMPROGRAMS\Burrow Buddy Clan\Burrow Buddy Clan.lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\icon.ico"
   CreateShortcut "$SMPROGRAMS\Burrow Buddy Clan\Uninstall Burrow Buddy.lnk" "$INSTDIR\Uninstall Burrow Buddy Clan.exe"
+  StrCmp $R9 "update" +2
   CreateShortcut "$DESKTOP\Burrow Buddy Clan.lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\icon.ico"
   WriteRegStr HKCU "Software\BurrowBuddyClan" "InstallDir" "$INSTDIR"
   WriteRegStr HKCU "${UNINSTKEY}" "DisplayName" "${APPNAME}"
