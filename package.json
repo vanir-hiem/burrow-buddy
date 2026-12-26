@@ -1,6 +1,6 @@
 {
   "name": "burrow-buddy",
-  "version": "0.35.0",
+  "version": "0.35.1",
   "description": "Burrow Buddy: your OSRS character on the desktop, watching The Burrow and cheering the ironman grind",
   "main": "src/main.js",
   "scripts": {
@@ -8,7 +8,7 @@
     "test": "node --test tests/*.test.js"
   },
   "devDependencies": {
-    "electron": "33.4.11"
+    "electron": "45.8.2"
   },
   "dependencies": {
     "burrow-core": "github:vanir-hiem/burrow-core#v1.1.0",
@@ -31,7 +31,7 @@
       "icon": "icon.ico",
       "signAndEditExecutable": false
     },
-    "electronVersion": "33.4.11",
+    "electronVersion": "45.8.2",
     "electronDist": "windist",
     "npmRebuild": false
   }

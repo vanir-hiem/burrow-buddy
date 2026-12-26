@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Tray, Menu, ipcMain, screen, nativeImage, shell, clipboard, dialog, nativeTheme } = require('electron');
+const { app, BrowserWindow, Tray, Menu, ipcMain, screen, nativeImage, shell, clipboard, ClipboardItem, dialog, nativeTheme } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
@@ -593,6 +593,13 @@ ipcMain.handle('panel:invoke', async (e, ch, arg) => {
     return r;
   } catch (err) { logErr(`Panel: ${ch}`, err); throw err; }
 });
+const copyPicture = async (img) => { if (!img.isEmpty()) await clipboard.write([new ClipboardItem({ 'image/png': new Blob([img.toPNG()], { type: 'image/png' }) })]); };
+let lastDir; // Electron 43+ starts every file window in Downloads unless told where
+async function pickFile(title, name, extensions) {
+  const f = (await dialog.showOpenDialog(panel, { title, defaultPath: lastDir, properties: ['openFile'], filters: [{ name, extensions }] })).filePaths[0];
+  if (f) lastDir = path.dirname(f);
+  return f;
+}
 // 0.16.0 game-style share cards: the panel draws the card, this saves it as a Moment and can post it to #achievements
 async function shareCard(a) {
   if (typeof a.png !== 'string' || !a.png.startsWith('data:image/png;base64,') || a.png.length > 6e6) return { ok: false, msg: 'No picture.' };
@@ -600,7 +607,7 @@ async function shareCard(a) {
   const file = path.join(dir, `card-${Date.now()}.png`); fs.writeFileSync(file, Buffer.from(a.png.split(',')[1], 'base64'));
   for (const f of fs.readdirSync(dir).sort().slice(0, -60)) try { fs.unlinkSync(path.join(dir, f)); } catch {}
   const m = moments.add({ kind: 'buddy', title: String(a.title || 'Burrow Buddy').slice(0, 160), file, at: Date.now() }) || moments.list().find(x => x.title === a.title);
-  if (a.op === 'copy') { clipboard.writeImage(nativeImage.createFromPath(file)); return { ok: true, msg: 'Copied. Paste it anywhere with Ctrl+V.' }; }
+  if (a.op === 'copy') { await copyPicture(nativeImage.createFromPath(file)); return { ok: true, msg: 'Copied. Paste it anywhere with Ctrl+V.' }; }
   if (a.op === 'save') { const out = path.join(app.getPath('pictures'), `Burrow-Buddy-${new Date().toISOString().slice(0, 10)}-${Date.now() % 1e5}.png`); try { fs.copyFileSync(file, out); return { ok: true, msg: `Saved to ${out}`, file: out }; } catch (e) { return { ok: false, msg: e.message }; } }
   if (a.op === 'post' && m) return moments.share(m.id, String(a.note || '').slice(0, 300));
   return { ok: true };
@@ -797,14 +804,13 @@ async function invoke(_e, ch, arg) {
       // BOTW / SOTW banner art. Pick a picture, the app keeps a copy; "reset" goes back to the built-in one.
       const KINDS = ['botw', 'sotw', 'welcome', 'ranks', 'members'], kind = KINDS.includes(arg?.kind) ? arg.kind : 'botw', banners = { ...(config.get().clan.banners || {}) };
       if (arg?.op === 'pick') {
-        const r = await dialog.showOpenDialog(panel, { title: { welcome: 'Pick the Clan welcome picture', ranks: 'Pick the Ranks picture', members: 'Pick the Members picture' }[kind] || `Pick the ${kind.toUpperCase()} banner`, properties: ['openFile'], filters: [{ name: 'Pictures', extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp'] }] });
-        if (r.canceled || !r.filePaths[0]) return { ok: false };
+        const src = await pickFile({ welcome: 'Pick the Clan welcome picture', ranks: 'Pick the Ranks picture', members: 'Pick the Members picture' }[kind] || `Pick the ${kind.toUpperCase()} banner`, 'Pictures', ['png', 'jpg', 'jpeg', 'gif', 'webp']); if (!src) return { ok: false };
         const dir = path.join(app.getPath('userData'), 'banners'); fs.mkdirSync(dir, { recursive: true });
-        const dest = path.join(dir, kind + path.extname(r.filePaths[0]).toLowerCase()); fs.copyFileSync(r.filePaths[0], dest);
+        const dest = path.join(dir, kind + path.extname(src).toLowerCase()); fs.copyFileSync(src, dest);
         banners[kind] = dest; config.save({ clan: { banners } });
       }
       if (arg?.op === 'reset') { banners[kind] = null; config.save({ clan: { banners } }); }
-      if (arg?.op === 'copy') { const f = banners[kind]; if (!f) return { ok: false, msg: 'Using the built-in banner.' }; clipboard.writeImage(nativeImage.createFromPath(f)); return { ok: true }; }
+      if (arg?.op === 'copy') { const f = banners[kind]; if (!f) return { ok: false, msg: 'Using the built-in banner.' }; await copyPicture(nativeImage.createFromPath(f)); return { ok: true }; }
       if (arg?.op === 'open') { const f = banners[kind]; if (f) shell.showItemInFolder(f); return { ok: true }; }
       const out = {};
       for (const k of KINDS) { const f = (config.get().clan.banners || {})[k]; if (f) try { const ext = path.extname(f).slice(1).replace('jpg', 'jpeg'); out[k] = `data:image/${ext};base64,${fs.readFileSync(f).toString('base64')}`; } catch {} }
@@ -816,9 +822,8 @@ async function invoke(_e, ch, arg) {
       const ui = config.get().ui || {}, MAX = 40 * 1024 * 1024;
       const MIME = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.mp4': 'video/mp4', '.webm': 'video/webm' };
       if (arg?.op === 'pick') {
-        const r = await dialog.showOpenDialog(panel, { title: 'Pick a picture, GIF, video or 3D model', properties: ['openFile'], filters: [{ name: 'Pictures, video, 3D', extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'mp4', 'webm', 'glb'] }] });
-        if (r.canceled || !r.filePaths[0]) return { ok: false };
-        const src = r.filePaths[0], ext = path.extname(src).toLowerCase();
+        const src = await pickFile('Pick a picture, GIF, video or 3D model', 'Pictures, video, 3D', ['png', 'jpg', 'jpeg', 'gif', 'webp', 'mp4', 'webm', 'glb']); if (!src) return { ok: false };
+        const ext = path.extname(src).toLowerCase();
         if (fs.statSync(src).size > MAX) return { ok: false, msg: 'That file is over 40 MB. Pick a smaller one.' };
         const dir = path.join(app.getPath('userData'), 'avatar'); fs.mkdirSync(dir, { recursive: true });
         for (const f of fs.readdirSync(dir)) try { fs.unlinkSync(path.join(dir, f)); } catch {}
@@ -917,7 +922,7 @@ async function invoke(_e, ch, arg) {
     case 'bingo': {
       // Snapshot the bingo card straight from the panel (canvas can't export file:// images), save it and copy it.
       const r = arg.rect; const img = await panel.webContents.capturePage({ x: Math.floor(r.x), y: Math.floor(r.y), width: Math.ceil(r.width), height: Math.ceil(r.height) });
-      clipboard.writeImage(img);
+      await copyPicture(img);
       for (const dir of [app.getPath('desktop'), app.getPath('pictures'), app.getPath('userData')]) {
         try { fs.mkdirSync(dir, { recursive: true }); const file = path.join(dir, `Burrow-bingo-${new Date().toISOString().slice(0, 10)}.png`); fs.writeFileSync(file, img.toPNG()); return { ok: true, file }; } catch {}
       }

@@ -1,6 +1,6 @@
 // Buddy's page, with real keys and a real mouse, in the cut-off copy on an invented buddy (ui-check/buddy.js): a part of check.js, or alone
 // with node tools/today-check/buddy.js [look] [words from a check's name]. What he wears and opens is saved in the copy's own folder.
-const assert = require('node:assert/strict'), { start, wait } = require('../ui-check/start'), W = require('../ui-check/buddy');
+const assert = require('node:assert/strict'), fs = require('fs'), path = require('path'), { start, wait } = require('../ui-check/start'), W = require('../ui-check/buddy');
 const CODE = { Enter: 13, Escape: 27, Tab: 9, ' ': 32, Home: 36, End: 35, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40 };
 // a small collection log and a picture for every item but one, so a missing picture is seen too
 const NAMES = { 11: 'Sample fang', 12: 'Sample jar', 15: 'Rocky', 16: 'Beaver', 1038: 'Red partyhat' }, LOG = { ready: true, names: NAMES, items: { 11: { n: 3, at: 1 }, 15: { n: 1, at: 1 } }, rates: { 12: [['Zulrah', 0.002, 2]] }, tabs: [{ name: 'Bosses', pages: [{ name: 'Zulrah', items: [11, 12], kind: 'kc', src: 'Zulrah', kc: 37, mins: 2 }, ...Array.from({ length: 24 }, (_, i) => ({ name: `Page ${i + 1}`, items: [12], kind: 'later' }))] }, { name: 'Other', pages: [{ name: 'All Pets', items: [16, 15], kind: 'pets' }] }] };
@@ -145,6 +145,14 @@ async function buddy(check, skin) {
       assert.deepEqual(await js("[[...document.querySelectorAll('[data-mz-extra]:checked')].map(b=>b.dataset.mzExtra),[...document.querySelectorAll('[data-mz-rest]:checked')].map(b=>b.dataset.mzRest),document.querySelector('#mz-setup').value,document.querySelector('#mz-follower').value]"), [['wave', 'dance'], ['sit'], 'A third', '9999']);
     });
     await check('buddy: a redraw with the same data writes nothing', async () => { for (const s of ['overview', 'skills', 'gear', 'outfits', 'unlocks', 'clog', 'pets', 'loot', 'make', 'desktop']) { await h.go(s); await wait(400); assert.equal(await js("api.invoke('char').then(v=>{const go=()=>{R.char(v);R.mascot(window.__mz??=null)};R.char(v);const o=new MutationObserver(()=>{});o.observe(document.querySelector('#tab-buddy'),{subtree:true,childList:true,characterData:true});R.char(JSON.parse(JSON.stringify(v)));return o.takeRecords().map(r=>r.target.id||r.target.className).join()})"), '', s); } });
+    await check('buddy: a card and the bingo card are copied as pictures', async () => {
+      const png = await js("(c=>{c.width=c.height=8;c.getContext('2d').fillRect(0,0,8,8);return c.toDataURL()})(document.createElement('canvas'))"), r = await js(`api.invoke('shareCard',{op:'copy',title:'Sample card',png:${JSON.stringify(png)}})`); assert.equal(r.ok, true); assert.equal((await js("api.invoke('bingo',{rect:{x:0,y:0,width:60,height:40}})")).ok, true);
+      const got = h.a.said('copied'); assert.equal(got.length, 2); for (const g of got) assert.match(g, /^image\/png [1-9]/);
+    });
+    await check('buddy: a file window opens in the folder used last', async () => {
+      const f = path.join(h.a.dir, 'sample.png'); fs.copyFileSync(path.join(__dirname, '../../src/assets/fe/beaver.png'), f); fs.writeFileSync(path.join(h.a.dir, 'pick'), f); const pick = "api.invoke('banner',{op:'pick',kind:'botw'})", r = await js(pick); assert.match(r.banners.botw, /^data:image\/png/); fs.rmSync(path.join(h.a.dir, 'pick')); assert.equal((await js(pick)).ok, false);
+      assert.deepEqual(h.a.said('picked').map((l) => JSON.parse(l).defaultPath), [undefined, h.a.dir]); await js("api.invoke('banner',{op:'reset',kind:'botw'})");
+    });
     await check('buddy: no errors of the page', async () => assert.deepEqual(errors.filter((e) => /panel\/(buddy|character|panel|spaces|fe|v17)\.js/.test(e)), []));
   } finally { await h.a.clean(); }
   h = await open(skin, {});
