@@ -58,6 +58,7 @@ const clog = require('./core/clog');
 const spaces = require('./core/spaces');
 const look = require('./core/look');
 const todaygrid = require('./core/todaygrid');
+const { follow } = require('./core/buddymouse');
 const clanlink = require('./core/clanlink');
 const intake = require('./core/intake');
 const mcp = require('./core/mcp');
@@ -67,7 +68,7 @@ const REST_KEYS = Object.keys(character.REST); // 0.15.0: plus the Resting plugi
 const isFriend = () => config.get().mode === 'friend';
 
 const WIN_W = 440, WIN_H = 320; // 0.9.1: was 300 x 380. 0.13.0: wider, so pets and visitors fit beside him
-let win, panel, tray;
+let win, panel, tray, buddyMouse;
 const latest = {}; // last payload per topic, so a freshly opened panel gets everything
 
 // ---------- windows ----------
@@ -89,9 +90,9 @@ function createBuddy() {
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false }
   });
   win.setAlwaysOnTop(true, 'screen-saver');
-  win.setIgnoreMouseEvents(true, { forward: true });
+  buddyMouse = follow(win, screen);
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
-  win.on('closed', () => { win = null; });
+  win.on('closed', () => { buddyMouse.stop(); win = null; });
 }
 // 0.14.0 Settings › General › Where links open: which links open in More › Browser and which in the normal browser.
 const OSRS_SITES = /(^|\.)(wiseoldman\.net|templeosrs\.com|runelite\.net|runescape\.com|jagex\.com|ge-tracker\.com|osrs\.guide|collectionlog\.net|tools\.runescape\.wiki)$/i;
@@ -535,21 +536,7 @@ function updateTrayTooltip() {
 }
 
 // ---------- IPC ----------
-// 0.9.1: the buddy window only takes the mouse over him or a bubble button. Windows sometimes misses the
-// "mouse left" event on a see-through window, so while it takes the mouse we check the cursor every 100 ms
-// and hand clicks back to the desktop as soon as it is outside the window.
-let mouseWatch = null;
-function setBuddyMouse(ignore) {
-  if (!win || win.isDestroyed()) return;
-  win.setIgnoreMouseEvents(ignore, { forward: true });
-  clearInterval(mouseWatch); mouseWatch = null;
-  if (!ignore) mouseWatch = setInterval(() => {
-    if (!win || win.isDestroyed()) { clearInterval(mouseWatch); mouseWatch = null; return; }
-    const p = screen.getCursorScreenPoint(), b = win.getBounds();
-    if (p.x < b.x || p.y < b.y || p.x >= b.x + b.width || p.y >= b.y + b.height) { setBuddyMouse(true); win.webContents.send('buddy:unhot'); }
-  }, 100);
-}
-ipcMain.on('buddy:ignore-mouse', (_e, ignore) => setBuddyMouse(!!ignore));
+ipcMain.on('buddy:ignore-mouse', (_e, ignore) => { if (win && !win.isDestroyed()) buddyMouse.ignore(!!ignore); });
 ipcMain.on('buddy:drag', (_e, { dx, dy }) => { if (!win) return; const [x, y] = win.getPosition(); win.setPosition(Math.round(x + dx), Math.round(y + dy)); });
 ipcMain.on('buddy:drag-end', () => { if (win) { const [x, y] = win.getPosition(); store.set('window', { x, y: y + winGrow }); } });
 // 0.15.0: the clue reward sits above his head, so the window grows upward while it's open (his feet don't move)
