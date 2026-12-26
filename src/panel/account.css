@@ -8,6 +8,7 @@
 :is(#tab-iron,#tab-buddy,#tab-clan) img.px{image-rendering:pixelated;object-fit:contain}
 :is(.isub,.bsub,.csub){container-type:inline-size}
 body:not(.osrs-all) :is(#tab-iron,#tab-buddy,#tab-clan) .bu-field,:root:not([data-bu-skin=osrs]) body:not(.osrs-all) :is(#tab-iron,#tab-buddy,#tab-clan) :is(.bu-btn,.bu-btn2,.bu-btn3){font-family:var(--bu-font);font-size:14px;line-height:1}
+@media (max-width:1350px){#ir-bar .bu-end{margin-right:min(0px,calc(34px - var(--wbtns)))}} /* on the second row here, under the window's buttons */
 @media (max-width:1100px){#ir-bar .bu-end{gap:2px}#ir-bar .bu-end :is(.bu-btn,.bu-btn2,.bu-btn3){gap:5px;padding:0 5px}}
 :is(#tab-iron,#tab-buddy,#tab-clan) :is(.isub,.bsub,.csub) :is(.y,.bu-table .y){color:var(--osrs-y)}:is(#tab-iron,#tab-buddy,#tab-clan) :is(.isub,.bsub,.csub) .g{color:var(--osrs-g)}
 :is(#tab-iron,#tab-buddy,#tab-clan) .td-name{margin:0;color:var(--osrs-y);cursor:default}

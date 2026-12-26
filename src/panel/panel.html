@@ -3,7 +3,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://cdn.discordapp.com https://image.tmdb.org https://oldschool.runescape.wiki; media-src 'self' data:; style-src 'self' 'unsafe-inline'">
 <link rel="stylesheet" href="../../node_modules/burrow-ui/burrow-ui.css"><link rel="stylesheet" href="../skin-osrs.css"><link rel="stylesheet" href="panel.css"><link rel="stylesheet" href="v17.css"><link rel="stylesheet" href="spaces.css"><link rel="stylesheet" href="glass.css"><link rel="stylesheet" href="look.css"><link rel="stylesheet" href="sidebar.css"><link rel="stylesheet" href="today-grid.css"><link rel="stylesheet" href="today.css"><link rel="stylesheet" href="account.css"><link rel="stylesheet" href="buddy.css"><link rel="stylesheet" href="clan.css"><link rel="stylesheet" href="burrow.css"></head>
 <body>
-<div id="winbar" aria-hidden="true"><img src="../assets/tray/tray32.png" alt=""><span>Burrow Buddy</span></div>
+<div id="winbar" aria-hidden="true"></div>
 <aside class="bu-bar">
   <button class="brand" id="brand" type="button" title="Today"><img src="../assets/tray/tray32.png" alt=""><span class="bname">Burrow<b>Buddy</b></span></button>
   <button id="nav-search" type="button" title="Ctrl+K">Search or run</button>
@@ -29,7 +29,7 @@
     <!-- the top line: the greeting, what needs you (gone when nothing does), what you put off, and the page's own buttons -->
     <header class="td-top">
       <h1><b id="today-hello">Today</b><span id="today-date"></span></h1><p id="today-line" role="status">Checking everything…</p>
-      <div class="bu-acts"><button type="button" class="bu-btn2 hidden" id="pop-open">Open full panel</button><span class="checked"></span><button type="button" class="bu-btn3" id="refresh">Check now</button><button type="button" class="bu-btn3" data-tg="add">Add a panel</button><button type="button" class="bu-btn2" id="arrange" data-tg="start">Arrange</button></div>
+      <div class="bu-acts"><button type="button" class="bu-btn3" data-tg="add">Add a panel</button><button type="button" class="bu-btn2" id="arrange" data-tg="start">Arrange</button><span class="checked"></span><button type="button" class="bu-btn3" id="refresh">Check now</button><button type="button" class="bu-btn2 hidden" id="pop-open">Open full panel</button></div>
       <div class="bu-rows td-rows" id="needs" hidden></div>
       <button type="button" class="bu-head" id="snoozed" aria-expanded="false" hidden></button>
       <div class="bu-body"><div><div class="bu-rows td-rows" id="asleep"></div></div></div>
@@ -499,7 +499,7 @@
 <script src="icons.js"></script>
 <script src="settings-fold.js"></script>
 <script src="../core/todaywords.js"></script><script src="../core/account-rows.js"></script><script src="../core/buddywords.js"></script><script src="../core/clanwords.js"></script><script src="../core/burrowwords.js"></script><script src="../core/itemnames.js"></script>
-<script src="panel.js"></script>
+<script src="panel.js"></script><script src="pageturn.js"></script>
 <script src="today.js"></script>
 <script src="clan.js"></script>
 <script src="intake.js"></script>

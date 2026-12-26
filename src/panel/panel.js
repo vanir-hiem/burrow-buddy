@@ -25,7 +25,7 @@ function showTab(t) {
   if (asked === 'update') setTimeout(() => window.openFold?.('updates'));
 }
 document.querySelectorAll('nav button[data-tab]').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
-api.onTab(showTab);
+api.onTab((t) => showTab(t)); // pageturn.js wraps it later
 navigation.addEventListener('navigate', (e) => { if (e.destination.url.startsWith('about:')) e.preventDefault(); }); // an empty page would pass the window's own guard (main.js)
 document.addEventListener('click', (e) => { const t = e.target.closest('[data-tab-go]'); if (t) showTab(t.dataset.tabGo); });
 
