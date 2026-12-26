@@ -3,6 +3,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://cdn.discordapp.com https://image.tmdb.org https://oldschool.runescape.wiki; media-src 'self' data:; style-src 'self' 'unsafe-inline'">
 <link rel="stylesheet" href="../../node_modules/burrow-ui/burrow-ui.css"><link rel="stylesheet" href="../skin-osrs.css"><link rel="stylesheet" href="panel.css"><link rel="stylesheet" href="v17.css"><link rel="stylesheet" href="spaces.css"><link rel="stylesheet" href="glass.css"><link rel="stylesheet" href="look.css"><link rel="stylesheet" href="sidebar.css"><link rel="stylesheet" href="today-grid.css"><link rel="stylesheet" href="today.css"><link rel="stylesheet" href="account.css"><link rel="stylesheet" href="buddy.css"><link rel="stylesheet" href="clan.css"><link rel="stylesheet" href="burrow.css"></head>
 <body>
+<div id="winbar" aria-hidden="true"><img src="../assets/tray/tray32.png" alt=""><span>Burrow Buddy</span></div>
 <aside class="bu-bar">
   <button class="brand" id="brand" type="button" title="Today"><img src="../assets/tray/tray32.png" alt=""><span class="bname">Burrow<b>Buddy</b></span></button>
   <button id="nav-search" type="button" title="Ctrl+K">Search or run</button>
@@ -429,7 +430,7 @@
             <label class="bu-opt"><span>Follow Windows<small>One look when Windows is light, one when it is dark</small></span><input type="checkbox" role="switch" class="bu-switch" id="sk-follow"></label>
             <div class="two hidden" id="sk-pair"><label class="sbox">When Windows is light<select class="bu-field" id="sk-lt"></select></label><label class="sbox">When Windows is dark<select class="bu-field" id="sk-dk"></select></label></div>
             <div class="hidden" id="sk-glass"><label class="bu-opt"><span>Glass effect<small>Off is flat, like Classic</small></span><input type="checkbox" role="switch" class="bu-switch" id="sk-fx"></label>
-              <div id="sk-glass-opts"><label class="bu-opt"><span>Clear glass<small>A lighter tint, a little harder to read</small></span><input type="checkbox" role="switch" class="bu-switch" id="sk-clear"></label></div><p class="bu-quiet" id="sk-glass-note"></p></div>
+              <div id="sk-glass-opts"><div class="bu-opt"><span>Behind the glass<small id="sk-back-name"></small></span><span class="bu-swatches" id="sk-back" role="group" aria-label="Behind the glass"></span></div><label class="bu-opt"><span>Clear glass<small>A lighter tint, so more of the colour shows</small></span><input type="checkbox" role="switch" class="bu-switch" id="sk-clear"></label></div></div>
             <p class="bu-quiet">Every page, his speech bubble and the phone follow the look.</p></section>
           <section data-fold="look" data-name="The thread" data-about="line colour where you are"><div id="lookcard"></div></section>
           <section data-fold="move" data-name="Movement" data-about="magnetic pull reduced motion animation no movement">

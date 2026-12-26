@@ -2,6 +2,12 @@
 
 Each release's notes. The release workflow publishes the section that matches the version.
 
+## New in 0.34.1: A clean top bar, and colour behind Glass
+
+- **The top bar is right again in a maximized window.** It was white and cut off, in every look. The look now runs up to the top edge, behind the name and the buttons.
+- **Glass has colour.** It lies over a gradient you pick: Aurora, Sunset or Tide, under Settings, Appearance, Look. It no longer shows your desktop: Windows only lets it through while the window is in use, so Glass was mostly black.
+- **Clear glass** lets more of that colour through.
+
 ## New in 0.34.0: A calmer Buddy
 
 - **The new look.** Lines instead of boxes and pills, one glowing thread that shows where you are, and new typefaces that read easier. You keep your look and settings. **Burrow** and **Daylight** are two new looks under Settings, and a new install opens in Burrow.

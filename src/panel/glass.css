@@ -1,6 +1,13 @@
-/* Glass is one sheet: the window's own frost and the tint over it. What it needs on top of burrow-ui's colours is here. glass.js puts body.glass on with the skin and body.clear for the lighter tint. */
+/* Glass is one sheet over a gradient, which fills the window up to its edges, title bar and all. What it needs on top of
+   burrow-ui's colours is here. glass.js puts body.glass on with the skin and body.clear for the lighter tint.
+   Every colour below keeps the quiet text readable, also under the lighter tint: tests/glass.test.js. */
+[data-glass=aurora]{--glass:radial-gradient(65% 75% at 8% 4%,#6a35c0,transparent),radial-gradient(60% 70% at 92% 12%,#0c6680,transparent),radial-gradient(75% 65% at 68% 104%,#12705a,transparent),linear-gradient(160deg,#241f66,#103048)}
+[data-glass=sunset]{--glass:radial-gradient(65% 75% at 6% 6%,#6c2f9c,transparent),radial-gradient(65% 75% at 94% 10%,#a12d62,transparent),radial-gradient(80% 65% at 62% 106%,#944a1c,transparent),linear-gradient(160deg,#43195c,#5a1f36)}
+[data-glass=tide]{--glass:radial-gradient(65% 75% at 8% 6%,#1a5cb8,transparent),radial-gradient(60% 75% at 94% 14%,#4a44bc,transparent),radial-gradient(80% 65% at 60% 106%,#0b6a78,transparent),linear-gradient(160deg,#10336e,#0c3f58)}
+:root[data-bu-skin=glass]{--bu-page:linear-gradient(rgba(14,12,22,.36),rgba(14,12,22,.36)),var(--glass)}
+:root[data-bu-skin=glass]:has(>body.clear){--bu-page:linear-gradient(rgba(14,12,22,.1),rgba(14,12,22,.1)),var(--glass)}
+#sk-back>button{width:64px;height:40px;background:var(--glass)}
 body.glass{text-shadow:0 1px 2px rgba(0,0,0,.5)}
-body.glass.clear{--bu-page:rgba(14,12,22,.5)}
 body.glass button:hover{filter:none} /* panel.css brightens buttons with a filter, which flattens the glass */
 /* the game scenes keep their own art, tinted for reading */
 body.glass .fe-stage{background:radial-gradient(at 50% 85%,rgba(255,255,255,.08),transparent 60%)!important}

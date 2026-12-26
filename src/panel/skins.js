@@ -13,12 +13,14 @@
     midnight: { name: 'Midnight', mode: 'dark',  H: 222, S: .32, grad: 'linear-gradient(160deg,#1c2a4a 0%,#151d2e 50%,#121418 100%)', side: 'rgba(8,12,22,.45)', accent: '#6fa8ff', sw: ['#1c2a4a', '#121418', '#6fa8ff'] },
     // 0.16.0: the game's own look. Stone and brown come from the colours here; the panel tiles and borders are the
     // interface sprites read from the player's own game cache (buddy.js adds them), so nothing from the game ships.
-    // Glass: on Windows 11 the desktop shows through the window; elsewhere burrow-ui draws a backdrop (glass.js).
-    glass:    { name: 'Glass', mode: 'dark', glass: true, note: 'See-through, over your desktop', sw: ['#5f7f9a', '#3a2a22', '#e0a35a'] },
+    // Glass: the panel lays it over one of BACKS (glass.css, glass.js).
+    glass:    { name: 'Glass', mode: 'dark', glass: true, note: 'Over a gradient you pick', sw: ['#5f7f9a', '#3a2a22', '#e0a35a'] },
     osrs:     { name: 'Old School', mode: 'dark', accent: '#ff981f', osrs: true, note: 'Panels from your game cache', sw: ['#3e3529', '#5a4c39', '#ff981f'] }
     // Light (solid) is on hold at X's request, 2026-12-02. Its entry was:
     // light: { name: 'Light', mode: 'light', H: 32, S: .30, sw: ['#f4efe8', '#ffffff', '#b36d1c'] }
   };
+  const BACKS = { aurora: 'Aurora', sunset: 'Sunset', tide: 'Tide' }; // the gradients behind Glass, drawn in glass.css
+
   // Which skin to show: the chosen one, or the light/dark pick when following Windows.
   function effective(st = {}) {
     const pick = id => (SKINS[id] ? id : 'classic');
@@ -41,5 +43,5 @@
     return [id === 'dark' ? '#232425' : sk.sw[1], '#f2f2f2', id === 'dark' ? '#5a5c60' : sk.sw[2], sk.accent || '#e0a35a', '#1a1a1a'];
   }
 
-  root.BBSkin = { SKINS, effective, drawn, bubble };
+  root.BBSkin = { SKINS, BACKS, effective, drawn, bubble };
 })(typeof window !== 'undefined' ? window : globalThis);

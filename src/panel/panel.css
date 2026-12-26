@@ -3,7 +3,11 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
 body{font:14px/1.45 var(--bu-font);background:var(--bu-page) fixed}
-body{display:flex}
+body{display:flex;padding-top:var(--bar)}
+/* The window's own top line, where its buttons are. No height in the popover and where Windows has no such line. */
+:root{--bar:env(titlebar-area-height,0px)}
+#winbar{position:fixed;left:0;top:0;width:env(titlebar-area-width,0px);height:var(--bar);display:flex;align-items:center;gap:8px;padding-left:14px;overflow:hidden;font-size:13px;color:var(--bu-muted);white-space:nowrap;user-select:none;-webkit-app-region:drag}
+#winbar img{width:16px;height:16px}
 main{flex:1;overflow:auto;padding:22px 26px}
 .tab{display:none}.tab.on{display:block}
 header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
@@ -84,7 +88,7 @@ body>:is(.bu-pop,.bu-menu,.bu-msg){font-size:calc(1em + 1px)}
 @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* Activity: a list at the right edge, over any page */
-#drawer{width:min(400px,100vw);height:100vh;max-height:none;margin:0 0 0 auto;border-width:0 0 0 1px;border-radius:0}
+#drawer{width:min(400px,100vw);height:calc(100vh - var(--bar));max-height:none;margin:var(--bar) 0 0 auto;border-width:0 0 0 1px;border-radius:0}
 #drawer>.bu-sec{margin-top:0}
 #drawer .bu-tabs{margin:14px 0 6px}
 .fday{margin:18px 0 2px;color:var(--bu-faint);font-size:13px}
