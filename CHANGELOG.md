@@ -2,6 +2,12 @@
 
 Each release's notes. The release workflow publishes the section that matches the version.
 
+## New in 0.34.3: A newer engine
+
+- **Burrow Buddy runs on Electron 45**, which still gets security fixes. The old one no longer did.
+- Nothing looks different, and your settings and saved keys stay as they are.
+- **Fixed:** with a keyboard, your place on the page is kept when the button you pressed goes away.
+
 ## New in 0.34.2: The same Glass everywhere
 
 - **The phone page** shows the gradient you picked for Glass.

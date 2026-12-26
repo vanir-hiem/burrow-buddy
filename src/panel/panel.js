@@ -379,6 +379,8 @@ async function working(b, run, words) {
     for (const x of new Set([b, ...document.querySelectorAll('button[aria-disabled=true]')])) if (BUSY.has(x) && (x === b || markOf(x) === mark)) { BUSY.delete(x); x.removeAttribute('aria-disabled'); if (words) x.textContent = r.was; }
   }
 }
+// The same words set again count as a change since Electron 45's Chromium, and a screen reader would read them out loud again.
+const setText = (e, words) => { if (e.textContent !== String(words)) e.textContent = words; };
 // Draws a box anew and puts back what was typed there but not saved, and the cursor. Kept in memory only. SAVES: boxes that save as you leave them.
 // While you type in it, or the mouse is down on it, the box is left alone: a field taken away saves half a value, a button taken away loses its press.
 // The newest drawing waits in LATER until you leave the field.
@@ -399,7 +401,9 @@ function repaint(box, html, left) {
   now.focus({ preventScroll: true }); if (caret) now.setSelectionRange(...caret);
 }
 // after the leaving is done and the focus is on its new place. What was just sent stays in its field until the answer draws it
-const catchUp = () => setTimeout(() => { held = null; for (const [box, html] of [...LATER]) repaint(box, html, sent); });
+const release = () => { held = null; for (const [box, html] of [...LATER]) repaint(box, html, sent); }, catchUp = () => setTimeout(release);
+// A button's press is over once its click was handled. Not left to the timer: since Electron 45 the app's answer can be here first
+window.addEventListener('click', (e) => { if (held && e.target.closest?.('button[type=button]')) release(); });
 document.addEventListener('keydown', (e) => { if (e.target.matches?.(TYPED)) typing = e.target; }, true);
 document.addEventListener('change', (e) => { sent = e.target; }, true);
 document.addEventListener('focusout', () => { if (!held) catchUp(); });
@@ -709,7 +713,7 @@ function paintMascot(v) {
   else if (osrs) st.push('Your own body, in one of your Inventory Setups.');
   else st.push("Your own character. He trains what Discord says you're training, in his best gear for it; otherwise he wears the look you picked.");
   if (b?.log?.length) st.push(`${b.log.length} part${b.log.length > 1 ? 's' : ''} couldn't be read: ${b.log.slice(0, 2).join('; ')}`);
-  $('#mz-status').textContent = st.join(' ');
+  setText($('#mz-status'), st.join(' '));
   document.querySelectorAll('#mz-opts .mz-osrs').forEach(x => x.classList.toggle('hidden', !osrs));
   document.querySelectorAll('#mz-opts .mz-char').forEach(x => x.classList.toggle('hidden', osrs));
   const RN = { sit: 'Sit on the ground', cup: 'Tea break', doze: 'Doze off', sleep: 'Sleep', rest: 'Rest', lounge: 'Lounge', deeplounge: 'Deep Lounge', relax: 'Relax', leanback: 'Lean Back' }, rest = m.rest || ['sit'];

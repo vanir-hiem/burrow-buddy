@@ -10,7 +10,7 @@ clanmates actually use it. Your own character, built from the game files on your
 | | |
 | --- | --- |
 | **Built** | Nov 29 to Dec 8, 2026: 29 releases and 33 merged pull requests in the first 7 days of releases |
-| **Stack** | Electron 33, plain JavaScript (no build step for the app), three.js, tesseract.js, GitHub Actions |
+| **Stack** | Electron 45, plain JavaScript (no build step for the app), three.js, tesseract.js, GitHub Actions |
 | **Integrations** | Discord, Notion, Wise Old Man, TempleOSRS, RuneLite, OSRS hiscores, MCP |
 | **My role** | Product owner and release manager: requirements, every design decision, review and merge of every PR, every release. Built by directing Claude Code (see [How this was built](#how-this-was-built)). |
 

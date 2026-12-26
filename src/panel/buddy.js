@@ -88,7 +88,7 @@
   const TABS = { overview, skills, outfits, unlocks, clog, pets, loot };
   function paint(k = cur()) {
     const V = P().V; $('#bd-none').hidden = !!V; if (!V) return;
-    const held = V.clues?.held?.length || 0, nb = $('#nav-buddy-count'); if (nb) { nb.textContent = held; nb.classList.toggle('hidden', !held); }
+    const held = V.clues?.held?.length || 0, nb = $('#nav-buddy-count'); if (nb) { setText(nb, held); nb.classList.toggle('hidden', !held); }
     if (onBuddy()) TABS[k]?.(V);
   }
   window.Buddy = { paint: (k) => paint(k), onChar: () => { paint(); nowCard(); } };
@@ -162,9 +162,9 @@
       ${h.items.map(it => `<div class="ir-row${it.got ? '' : ' no'}">${art(it.ids[0], '')}<span>${esc(it.name)}<small>${esc(it.how)}</small></span><span>${it.got ? '<span class="g">Unlocked</span>' : h.live && it.need ? `${long(Math.max(0, it.need - h.mins))} to go` : 'locked'}</span></div>`).join('')}
       ${h.key === 'xmas' && V.holidays.crackers ? `<div class="ir-row">${art(962, '')}<span>Christmas cracker<small>Pull it for a partyhat, colour picked at random</small></span><button type="button" class="bu-btn2" data-pullcracker>Pull</button></div>` : ''}</section></div>`).join(''));
     const mega = (m) => `<div class="ir-row${m.got ? '' : ' no'}">${art(m.id, '')}<span>${esc(iname(m.id).replace(' (uncharged)', ''))}<small>${esc(m.page || '')}</small></span><span>${m.got ? '<span class="g">Got it</span>' : m.per ? `1 in ${n0(m.per)}${m.mins ? `<small title="Average time Discord needs to see you there for one">about ${n0(Math.round(m.per * m.mins / 60))} h there</small>` : ''}` : ''}</span></div>`;
-    const clue = (m) => /Treasure Trails/.test(m.page || ''), bosses = M.filter(m => !clue(m)), clues = M.filter(clue), b = $('#un-all'); b.hidden = M.length <= 9; b.textContent = allMega ? 'Show fewer' : `Show all ${M.length}`; b.setAttribute('aria-expanded', allMega);
+    const clue = (m) => /Treasure Trails/.test(m.page || ''), bosses = M.filter(m => !clue(m)), clues = M.filter(clue), b = $('#un-all'); b.hidden = M.length <= 9; setText(b, allMega ? 'Show fewer' : `Show all ${M.length}`); b.setAttribute('aria-expanded', allMega);
     draw($('#un-mega'), !M.length ? '<p>The list comes from the game files on this PC.</p>' : `<div class="ir-two bd-three">${(allMega ? bosses : bosses.slice(0, 9)).map(mega).join('')}</div>${allMega && clues.length ? `<h4>From clue caskets</h4><div class="ir-two bd-three">${clues.map(mega).join('')}</div>` : ''}`);
-    $('#un-src').textContent = A.synced ? 'read through WikiSync' : 'turn on the WikiSync plugin in RuneLite so the app can see your quests and diaries';
+    setText($('#un-src'), A.synced ? 'read through WikiSync' : 'turn on the WikiSync plugin in RuneLite so the app can see your quests and diaries');
     const acc = (t, l, from, more = '') => `<div><section>${h3('', t, more || `<small>${l.filter(r => r.ok).length} of ${l.length}</small>`)}${l.map(r => `<div class="ir-row${r.ok ? '' : ' no'}">${art(r.id, '')}<span>${esc(iname(r.id))}<small>${esc(from(r))}</small></span><span>${r.ok ? '<span class="g">Unlocked</span>' : 'not yet'}</span></div>`).join('') || '<p>None yet.</p>'}</section></div>`;
     draw($('#un-acc'), acc('Quests', A.quests || [], r => r.quest) + acc('Achievement diaries', A.diaries || [], r => (r.tier ? `${r.area} ${['', 'easy', 'medium', 'hard', 'elite'][r.tier]}` : r.area)) + acc('Combat achievements', A.ca || [], r => `${r.tier} (${n0(r.need)} points)`, A.caPoints != null ? `<small>${n0(A.caPoints)} points</small>` : ''));
   }
@@ -188,7 +188,7 @@
       draw($('#bdl-page'), `<h2>${esc(p.name)}</h2><p>Obtained: <span class="${tone(have(p), p.items.length)}">${have(p)}/${p.items.length}</span></p>${kc ? `<p>${esc(kc[0])}: <b class="y">${n0(kc[1])}</b></p>` : ''}
         ${items(p.name, p.items.map((id, i) => { const it = CL.items[id]; return item(id, `${iname(id)}, ${it ? `${n0(it.n)} so far, first on ${new Date(it.at).toLocaleDateString()}` : 'not in the log yet'}${rates(id)}`, i, { no: !it, n: it?.n > 1 ? it.n : null }); }))}<p>${esc(earn(p))}</p>`);
     }
-    const G = V.skills.flatMap(s => s.gear.map(g => ({ ...g, skill: s.skill }))); $('#bdl-gn').textContent = `${G.filter(g => g.ok).length} of ${G.length}`;
+    const G = V.skills.flatMap(s => s.gear.map(g => ({ ...g, skill: s.skill }))); setText($('#bdl-gn'), `${G.filter(g => g.ok).length} of ${G.length}`);
     draw($('#bdl-gear'), items('Gear', G.map((g, i) => item(g.id, `${iname(g.id)}: ${cap(g.skill)} ${g.req}, ${g.ok ? 'unlocked' : 'not yet'}`, i, { no: !g.ok }))));
   }
 
@@ -199,9 +199,9 @@
   const petItem = (name) => { const CL = P().CL, I = P().ICONS || {}, page = logPages().find(p => p.kind === 'pets')?.items || []; return page.concat(Object.keys(CL?.names || {})).find(id => (I[id]?.name || CL?.names?.[id] || '').toLowerCase() === name.toLowerCase()); };
   function pets() {
     const page = logPages().find(p => p.kind === 'pets'), list = EX?.pets || [], hangs = EX?.hang ? EX.hangPet : null;
-    $('#bd-petn').textContent = page ? `${page.items.filter(inLog).length} of ${page.items.length}` : '';
+    setText($('#bd-petn'), page ? `${page.items.filter(inLog).length} of ${page.items.length}` : '');
     draw($('#bd-pets'), page ? items('Pets', [...page.items].sort((a, b) => inLog(b) - inLog(a)).map((id, i) => item(id, `${iname(id)}, ${inLog(id) ? 'rolled in app' : 'not yet'}`, i, { no: !inLog(id) }))) : '<p>The list comes from the game files on this PC.</p>');
-    $('#bd-walkn').textContent = list.length ? `${list.length} can walk past` : 'none yet'; $('#bd-petnow').hidden = !list.length;
+    setText($('#bd-walkn'), list.length ? `${list.length} can walk past` : 'none yet'); $('#bd-petnow').hidden = !list.length;
     keep($('#bd-walk'), list.length ? list.map(p => { const id = petItem(p.name), on = hangs === p.id; return `<div class="ir-row">${id ? art(id, '') : '<i></i>'}<span>${esc(p.name)}</span><button type="button" class="${on ? 'bu-btn2' : 'bu-btn3'}" data-hang="${p.id}" aria-pressed="${on}" aria-label="${esc(p.name)} hangs out by ${P().pr('his')} side">${on ? 'Hanging out' : 'Hang out'}</button></div>`; }).join('') + (EX?.hang ? '<div class="bu-acts"><button type="button" class="bu-btn3" data-hang="0">Nobody hangs out</button></div>' : '')
       : '<p>Get a pet, in game or in app, and it walks past now and then.</p>');
   }
@@ -372,7 +372,7 @@
   }
   document.addEventListener('click', async (e) => {
     const t = e.target, go = t.closest('[data-wgo]'); if (go) { wStep(+go.dataset.wgo); return; }
-    const say = (id, words) => { $(id).textContent = words; };
+    const say = (id, words) => setText($(id), words);
     if (t.id === 'w-find') working(t, async () => { say('#w-find-note', 'Looking…'); const r = await api.invoke('detectType', { rsn: $('#w-rsn').value.trim() }).catch((err) => ({ msg: err.message }));
       say('#w-find-note', r.ok ? `Found ${r.rsn}: ${TYPE[r.type]?.[0] || r.type}. Change it below if that's wrong.` : r.msg || "Couldn't look it up."); if (r.ok) $('#w-type').value = r.type; });
     if (t.id === 'w-next1') working(t, async () => { const rsnV = $('#w-rsn').value.trim(); if (rsnV) { const type = ['regular', 'ironman', 'hardcore', 'ultimate'].includes($('#w-type').value) ? $('#w-type').value : 'ironman';

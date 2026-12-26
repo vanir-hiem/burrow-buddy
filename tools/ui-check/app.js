@@ -5,13 +5,16 @@ const Module = require('module'), path = require('path'), fs = require('fs');
 const electron = require('electron'), { app, BaseWindow, BrowserWindow } = electron;
 const dir = process.env.BURROW_CHECK_DIR, tried = (what) => fs.appendFileSync(path.join(dir, 'tried'), what + '\n');
 if (!dir || path.relative(dir, process.env.BURROW_USER_DATA || '') !== 'data') throw new Error('Start the checks with start.js');
-app.setPath('appData', dir); app.setPath('home', dir); app.setLoginItemSettings = () => {}; app.setAppUserModelId = () => {}; app.setAsDefaultProtocolClient = () => false;
+for (const k of ['appData', 'home', 'desktop', 'pictures', 'documents', 'downloads', 'music', 'videos']) app.setPath(k, dir); app.setLoginItemSettings = () => {}; app.setAppUserModelId = () => {}; app.setAsDefaultProtocolClient = () => false;
 for (const k of ['APPDATA', 'LOCALAPPDATA', 'USERPROFILE']) process.env[k] = dir; // nothing of this PC's RuneLite, game files or documents
 require('os').homedir = () => dir;
 electron.dialog.showMessageBox = async () => ({ response: 0 });
-electron.dialog.showOpenDialog = electron.dialog.showSaveDialog = async () => ({ canceled: true, filePaths: [] });
+electron.dialog.showSaveDialog = async () => ({ canceled: true, filePaths: [] });
+// a file window answers with the path in the file 'pick', or is cancelled; what it was asked is in 'picked'
+electron.dialog.showOpenDialog = async (_w, o) => { fs.appendFileSync(path.join(dir, 'picked'), JSON.stringify(o) + '\n'); let f; try { f = fs.readFileSync(path.join(dir, 'pick'), 'utf8'); } catch {} return { canceled: !f, filePaths: f ? [f] : [] }; };
 electron.shell.openExternal = electron.shell.openPath = async () => ''; electron.shell.showItemInFolder = () => {};
-for (const k of ['writeText', 'writeImage', 'write']) electron.clipboard[k] = () => {};
+electron.clipboard.writeText = async () => {}; // only functions Electron has: one stood in for that is gone would hide a break
+electron.clipboard.write = async (items) => { for (const i of items) for (const t of i.types) fs.appendFileSync(path.join(dir, 'copied'), `${t} ${(await i.getType(t)).size}\n`); };
 electron.clipboard.readText = () => '';
 // no connection to anything, this PC included
 app.commandLine.appendSwitch('host-resolver-rules', 'MAP * ~NOTFOUND');

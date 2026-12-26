@@ -1,6 +1,6 @@
 # Burrow Buddy
 
-Windows tray app (Electron 33, plain JS, no build step for `src/`): an Old School RuneScape clan companion with
+Windows tray app (Electron 45, plain JS, no build step for `src/`): an Old School RuneScape clan companion with
 confidence-based intake, a local MCP server, adoption metrics and a 3D desktop character. Public repo: never add
 personal details (names, addresses, IDs, hostnames, clan or account names). IDs and addresses come from Settings.
 
@@ -8,6 +8,9 @@ personal details (names, addresses, IDs, hostnames, clan or account names). IDs 
 - Run from source: `npm install`, then `npm start`. `BURROW_USER_DATA=<folder>` runs it against a throwaway settings folder.
 - `npm test` checks the rules and the words (`src/core/*words.js`), that the skins and the panel's files fit together, and that nothing private is in `src/`.
 - `node tools/ui-check/check.js [look] [width]` looks at every page of the real app for boxes, pills and cut-off words; `node tools/today-check/check.js [look]` uses Today, Your account, Buddy and Clan with a real mouse and keys. Both start their own copy with `tools/ui-check/start.js`: a throwaway folder, no network, invented data, windows off the screen. Never check against an installed app.
+- npm no longer downloads Electron on install: `npm start` does it the first time, or run `node node_modules/electron/install.js`. To run the checks on another version: `ELECTRON_OVERRIDE_DIST_PATH=<its dist folder>`.
+- Before Electron 46: burrow-core's `electronCipher` uses `safeStorage` calls that are removed there, and saved keys depend on it.
+- In the panel, put words that are drawn again and again on the page with `setText()` (`src/panel/panel.js`).
 - Errors land in Settings → General → Problems and help (`src/core/errlog.js`); record them with `errlog.record(label, err)`.
 - Releases: `.github/workflows/release.yml` builds the installer and takes notes from the matching `## New in <x.y.z>:` section of CHANGELOG.md.
 

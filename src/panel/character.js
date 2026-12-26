@@ -147,7 +147,7 @@
   // him / her everywhere the character is mentioned
   const female = () => !!(look || V?.look)?.female;
   const pr = (w) => (female() ? { him: 'her', his: 'her', he: 'she', himself: 'herself' }[w] : w);
-  const pronouns = () => document.querySelectorAll('[data-pr]').forEach(e => { e.textContent = pr(e.dataset.pr); });
+  const pronouns = () => document.querySelectorAll('[data-pr]').forEach(e => setText(e, pr(e.dataset.pr)));
   let K = null, look = null, saved = null, preT = 0;
   const copy = (x) => JSON.parse(JSON.stringify(x)), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const kitsFor = (part, female) => K.kits.filter(([, p]) => p === part + (female ? 7 : 0)).map(([id]) => id);
@@ -173,7 +173,7 @@
       return `<div class="bu-opt"><span>${n}<small>${esc(name(i))}</small></span><div class="bu-swatches" data-rove role="group" aria-label="${n} colour">${all.map((c, j) => `<button type="button" data-col="${k}" data-ci="${j}" aria-pressed="${j === i}" tabindex="${j === i ? 0 : -1}" style="background:${esc(c[1])}" title="${esc(name(j))}" aria-label="${esc(name(j))}"></button>`).join('')}</div></div>`; }).join(''));
     pronouns();
     for (const [id, off] of [['#cre-save', !dirty && V?.made], ['#cre-undo', !dirty]]) off ? $(id).setAttribute('aria-disabled', 'true') : $(id).removeAttribute('aria-disabled');
-    $('#cre-note').textContent = V?.made ? (dirty ? 'Not saved yet.' : 'Saved. The desktop uses this look.') : K.real?.source ? 'Starting from your real look (Fashionscape). Change anything, then save.' : 'Pick a look, then save.';
+    setText($('#cre-note'), V?.made ? (dirty ? 'Not saved yet.' : 'Saved. The desktop uses this look.') : K.real?.source ? 'Starting from your real look (Fashionscape). Change anything, then save.' : 'Pick a look, then save.');
   }
   function preview(wait = 300) {
     clearTimeout(preT); preT = setTimeout(() => { if (!buddyOn() || bsub() !== 'make') return; const want = copy(look);
@@ -210,7 +210,7 @@
     // worn first, but only as the list opens: a row does not jump away under the mouse as you press it
     const what = JSON.stringify([q, kind, only, U.length]); if (what !== firstOf) { firstOf = what; firsts = new Set(U.filter(u => on(u.slot) === u.id).map(u => u.id)); }
     const list = U.filter(u => (only == null || u.slot === only) && BuddyWords.inKind(kind, u, iname(u.id), from) && BuddyWords.matches(q, u, iname(u.id))).sort((a, b) => firsts.has(b.id) - firsts.has(a.id));
-    $('#eq-n').textContent = only != null ? `${SLOTN[only]}: ${list.length} unlocked` : q || kind !== 'All' ? `${list.length} of ${U.length} unlocked` : `${U.length} unlocked`; $('#eq-every').hidden = only == null;
+    setText($('#eq-n'), only != null ? `${SLOTN[only]}: ${list.length} unlocked` : q || kind !== 'All' ? `${list.length} of ${U.length} unlocked` : `${U.length} unlocked`); $('#eq-every').hidden = only == null;
     draw($('#eq-list'), list.map(u => { const has = on(u.slot) === u.id, n = esc(iname(u.id)); return `<div class="ir-row">${art(u.id, '')}<span>${n}<small>${esc([SLOTN[u.slot], u.why].filter(Boolean).join(', '))}</small></span><button type="button" class="${has ? 'bu-btn2' : 'bu-btn3'}" data-eqid="${u.id}" data-eqs="${u.slot}" aria-label="${has ? 'Take off' : 'Wear'} ${n}">${has ? 'Take off' : 'Wear'}</button></div>`; }).join('')
       || `<p>${only != null && !q && kind === 'All' ? 'Nothing unlocked for this slot yet. Play and it fills up.' : U.length ? 'Nothing unlocked matches.' : 'Nothing unlocked yet. Play and it fills up.'}</p>`);
     const rows = [...document.querySelectorAll('#eq-list button')], stop = rows.find(b => +b.dataset.eqid === eqAt) || rows[0]; for (const b of rows) b.tabIndex = b === stop ? 0 : -1;
