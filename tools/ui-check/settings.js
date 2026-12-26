@@ -15,7 +15,7 @@ const PAGE = `(()=>{
     for(const g of root.querySelectorAll(CHOICES))m.set((place(g)+' '+(g.id||data(g))).trim(),g);
     for(const e of root.querySelectorAll('input:not([type=password],[type=file],[type=radio]),select,textarea'))if(!e.matches(${JSON.stringify(WAITS)})&&!e.closest(CHOICES))m.set((place(e)+' '+(e.id||data(e))).trim(),e);
     return m};
-  const opts=(g)=>[...g.querySelectorAll('button[data-v],[data-c],[data-glass],[data-skin-pick],input[type=radio]')],on=(b)=>b.type==='radio'?b.checked:b.matches('.on,.cur,[aria-pressed=true],[aria-current=true],[aria-checked=true]'),name=(b)=>b.dataset.v||b.dataset.c||b.dataset.glass||b.dataset.skinPick||b.value;
+  const opts=(g)=>[...g.querySelectorAll('button[data-v],[data-c],[data-bu-glass],[data-skin-pick],input[type=radio]')],on=(b)=>b.type==='radio'?b.checked:b.matches('.on,.cur,[aria-pressed=true],[aria-current=true],[aria-checked=true]'),name=(b)=>b.dataset.v||b.dataset.c||b.dataset.buGlass||b.dataset.skinPick||b.value;
   const value=(e)=>e.matches(CHOICES)?name(opts(e).find(on)||{dataset:{},value:'none'}):e.type==='checkbox'?e.checked:e.value;
   const read=()=>Object.fromEntries([...all()].map(([k,e])=>[k,value(e)]));
   const change=(k)=>{const e=all().get(k);if(!e)return 'gone';

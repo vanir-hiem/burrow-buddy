@@ -224,7 +224,7 @@ function skinState() {
   const ui = config.get().ui || {}, ok = id => SKIN_IDS.includes(id);
   return { skin: ok(ui.skin) ? ui.skin : 'classic', follow: !!ui.skinFollow, lt: ok(ui.skinLight) ? ui.skinLight : 'sunrise', dk: ok(ui.skinDark) ? ui.skinDark : 'dark',
     bubble: true, // 0.17.0: his bubble always follows the skin (the switch is gone)
-    glassClear: !!ui.glassClear, glassFx: ui.glassFx !== false, glassBack: Object.hasOwn(BBSkin.BACKS, ui.glassBack) ? ui.glassBack : 'aurora', // Glass: Clear option and what lies behind it
+    glassClear: !!ui.glassClear, glassFx: ui.glassFx !== false, glassBack: Object.hasOwn(BurrowUI.BACKS, ui.glassBack) ? ui.glassBack : 'aurora', // Glass: Clear option and what lies behind it
     ...look.movement(), colours: look.COLOURS, // Settings › Appearance › The thread
     dark: nativeTheme.shouldUseDarkColors };
 }
@@ -763,7 +763,7 @@ async function invoke(_e, ch, arg) {
     case 'setSkin': { const p = arg || {}, ui = {};
       for (const k of ['skin', 'skinLight', 'skinDark']) if (SKIN_IDS.includes(p[k])) ui[k] = p[k];
       for (const k of ['skinFollow', 'bubbleSkin', 'glassClear', 'glassFx']) if (typeof p[k] === 'boolean') ui[k] = p[k];
-      if (Object.hasOwn(BBSkin.BACKS, p.glassBack)) ui.glassBack = p.glassBack;
+      if (Object.hasOwn(BurrowUI.BACKS, p.glassBack)) ui.glassBack = p.glassBack;
       Object.assign(ui, look.pick(p));
       config.save({ ui }); sendSkin(); return skinState(); }
     case 'saveSecrets': config.setSecrets(arg); return { ok: true, secretsSet: config.secretNames(), note: 'Saved. Restart Burrow Buddy (tray → Quit, then start it again) so the Discord bot picks up a new token.' };
@@ -965,7 +965,7 @@ function startPhone() {
     // 0.25.0: each phone sees the Hub as its person (who can do what); a phone without "Server details" gets the Hub tab only
     view: (col, hubOnly) => {
       const h = config.get().home, who = col || h?.people?.[0]?.id;
-      const v = phoneview.build(latest, { config, notify, clanpost, version: app.getVersion(), skin: lookSkin(), home: () => (h?.enabled ? { ...home.view(who), can: Object.fromEntries(home.perms.ACTIONS.map(x => [x.id, home.perms.cell(h, who, x.id)])) } : null) });
+      const v = phoneview.build(latest, { config, notify, clanpost, version: app.getVersion(), skin: lookSkin(), glass: skinState(), home: () => (h?.enabled ? { ...home.view(who), can: Object.fromEntries(home.perms.ACTIONS.map(x => [x.id, home.perms.cell(h, who, x.id)])) } : null) });
       return hubOnly ? phoneview.hubOnly(v) : v;
     },
     phoneDir: path.join(__dirname, 'phone'), assetsDir: path.join(__dirname, 'assets')
