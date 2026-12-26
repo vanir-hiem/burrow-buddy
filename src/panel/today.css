@@ -4,7 +4,7 @@
 .td-top h1{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px;margin:0;font:400 15px/1.45 var(--bu-font);color:var(--bu-muted)}
 .td-top h1 b{font:500 24px/1.3 var(--bu-read);color:var(--bu-ink)}
 .td-top p{margin:0}
-.td-top>.bu-acts{grid-area:1/4;justify-self:end;display:flex;align-items:baseline;gap:8px}
+.td-top>.bu-acts{grid-area:4/1/auto/-1;display:flex;align-items:center;gap:6px;padding:2px 0 8px}.td-top>.bu-acts>:first-child{margin-left:-9px}.td-top .checked{margin-left:auto!important}
 .td-top .checked{margin:0;font-size:13px;color:var(--bu-muted)}
 .td-top>#snoozed{grid-area:1/3;justify-self:start;width:auto;padding:4px 0;border:0;font:inherit;color:var(--bu-muted)}
 .td-top>.bu-rows,.td-top>.bu-body{grid-column:1/-1}
@@ -17,7 +17,7 @@ body:not(.friend,.popover) .td-top :is(#refresh,.checked){display:none}
 .td-rows img{width:18px;margin:0 9px 0 -3px}
 .td-rows>.bu-row b,.td-list>.bu-row b{display:inline}
 .td-rows small,.td-list small{display:inline;margin-left:8px;color:var(--bu-muted);font-size:13px;overflow-wrap:anywhere}
-@media (max-width:1100px){.td-top{grid-template-columns:auto auto minmax(0,1fr)}.td-top>.bu-acts{grid-area:1/3}.td-top h1{grid-area:1/1/2/3}.td-top>p{grid-area:2/1}.td-top>#snoozed{grid-area:2/2}.td-top>#needs{grid-row:3}.td-top>.bu-body{grid-row:4}}
+@media (max-width:1100px){.td-top{grid-template-columns:auto auto minmax(0,1fr)}.td-top>.bu-acts{grid-row:5}.td-top h1{grid-area:1/1/2/3}.td-top>p{grid-area:2/1}.td-top>#snoozed{grid-area:2/2}.td-top>#needs{grid-row:3}.td-top>.bu-body{grid-row:4}}
 
 /* ---------- every panel ---------- */
 .td-head{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;min-height:30px;margin-bottom:6px}
@@ -70,7 +70,15 @@ body.osrs .td-game h3{font-family:var(--gf-b)}
 .td-band{display:grid;grid-template-columns:minmax(0,1080fr) minmax(260px,500fr);gap:0 30px;align-items:end;border-bottom:1px solid var(--bu-line)}
 .td-band:has(.no-space){grid-template-columns:200px minmax(0,1fr)} /* no Space: only he stands there. Until that is known its place is kept */
 .td-scene{position:relative;height:181px;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,#000 78%,transparent);mask-image:linear-gradient(90deg,#000 78%,transparent)}
-.td-scene>.sp-pv{top:8px;bottom:auto} /* not over his feet */
+/* over a Space the two names and Edit Space are words in its corner, with nothing behind them. Without one they keep a line of their own */
+body:not(.popover) #sp-pair:not(:has(.td-page:not([hidden]) .no-space)){position:relative}
+body:not(.popover) #sp-pair:not(:has(.td-page:not([hidden]) .no-space))>.td-tabs{position:absolute;z-index:6;left:12px;top:6px;margin:0;min-height:0}
+body:not(.popover) #sp-pair:not(:has(.td-page:not([hidden]) .no-space)) .td-scene{height:219px;border-radius:6px 0 0}
+body:not(.popover) #sp-pair:not(:has(.td-page:not([hidden]) .no-space))>.td-tabs :is(.bu-tabs,.bu-tab,.bu-btn3,select){border-color:transparent;background-color:transparent!important;box-shadow:none}
+body:not(.popover) #sp-pair:not(:has(.td-page:not([hidden]) .no-space))>.td-tabs :is(.bu-tab,.bu-btn3,select){color:#fff!important;text-shadow:0 1px 2px rgba(0,0,0,.95),0 0 9px rgba(0,0,0,.75)!important}
+body:not(.popover) #sp-pair:not(:has(.td-page:not([hidden]) .no-space))>.td-tabs :is(.bu-tab:not([aria-current=true]),.bu-btn3):hover{text-decoration:underline 2px;text-underline-offset:6px}
+.td-tabs option{color:var(--bu-ink);background:var(--bu-float);text-shadow:none}
+.td-scene>.sp-pv{top:44px;bottom:auto} /* under the names, and not over his feet */
 .td-scene:not(.has-space){-webkit-mask-image:none;mask-image:none}
 .td-scene>:is(.fe-stage,.np-stage){position:absolute;inset:0 auto 0 0;z-index:1;width:200px;min-height:0;border:0;background:none!important;cursor:grab}
 .td-scene.has-space>.fe-stage:not(.has-custom)>.char3d,.td-scene.has-space .fe-fallback,.td-scene.has-space>.np-stage>img{display:none!important}

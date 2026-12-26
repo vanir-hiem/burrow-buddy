@@ -2,10 +2,11 @@
 // #br-view box in the panel window. Pages get no preload, no Node and no access to settings or keys.
 // Pop-ups and downloads go to the normal browser. Settings › General › Where links open decides which links come here.
 const { WebContentsView, session, shell } = require('electron');
+const pageturn = require('./pageturn');
 
 const MAX_TABS = 8;
 const HOME = 'https://oldschool.runescape.wiki/';
-let host = null, send = () => {}, tabs = [], active = null, rect = null, shown = false, nextId = 1, partitionOf = () => 'burrow-browser';
+let host = null, send = () => {}, tabs = [], active = null, rect = null, shown = false, turning = false, nextId = 1, partitionOf = () => 'burrow-browser';
 // 0.15.0: page colours follow the skin (dark skins and a dark Windows give dark pages), and the open tabs are remembered
 let schemeOf = () => 'light', session0 = { get: () => null, set: () => {} }, restored = false;
 const ready = new Set();
@@ -44,7 +45,7 @@ function layout() {
   for (const t of tabs) {
     const on = shown && t.id === active && rect;
     if (on) t.view.setBounds(rect);
-    t.view.setVisible(!!on);
+    pageturn.show(t.view, !!on, { turning, back: t.dark ? '#1b1b1b' : '#ffffff' });
   }
 }
 function attach(win, sendFn, partFn, o = {}) { if (host !== win) { quiet = true; closeAll(); quiet = false; restored = false; } host = win; send = sendFn; if (partFn) partitionOf = partFn; if (o.scheme) schemeOf = o.scheme; if (o.session) session0 = o.session; }
@@ -112,10 +113,10 @@ function go(op, arg) {
 function handle(arg = {}) {
   switch (arg.op) {
     case 'state': return state();
-    case 'show': rect = sane(arg.rect); shown = !!rect; if (shown && !tabs.length) open(restored ? HOME : null); layout(); return state();
-    case 'hide': shown = false; layout(); return { ok: true };
+    case 'show': rect = sane(arg.rect); shown = !!rect; turning = arg.turn === true; if (shown && !tabs.length) open(restored ? HOME : null); layout(); return state();
+    case 'hide': shown = false; turning = arg.turn === true; layout(); return { ok: true };
     case 'open': open(arg.url); return state();
-    case 'select': if (tabs.some(t => t.id === arg.id)) { active = arg.id; layout(); push(); } return state();
+    case 'select': if (tabs.some(t => t.id === arg.id)) { active = arg.id; turning = false; layout(); push(); } return state();
     case 'close': close(arg.id); return state();
     case 'closeAll': closeAll(); return state();
     case 'external': { const t = tabs.find(x => x.id === active); if (t && isWeb(t.url)) shell.openExternal(t.url); return { ok: true }; }

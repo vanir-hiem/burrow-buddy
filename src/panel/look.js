@@ -1,5 +1,5 @@
-/* Movement: burrow-ui draws the thread and the magnetic pull; this adds the page changes and Settings › Appearance › The thread and
-   Movement. All of it stays still with reduced motion, from Windows or Settings. Styles in look.css. */
+/* Movement: burrow-ui draws the thread and the magnetic pull; this adds Settings › Appearance › The thread and
+   Movement (the page changes are pageturn.js's). All of it stays still with reduced motion, from Windows or Settings. Styles in look.css. */
 (function () {
   const $ = (s) => document.querySelector(s), body = document.body;
   const NAMES = { '': 'Follow the look', '#ff4fd8': 'Pink', '#ffb347': 'Amber', '#7dff6a': 'Lime', '#c78bff': 'Violet', '#ff7a90': 'Rose' };
@@ -24,19 +24,9 @@
   $('#lk-mag').addEventListener('change', e => set({ magnetic: e.target.checked }));
   $('#lk-colours').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) set({ colour: b.dataset.c }).then(() => $(`#lk-colours [data-c="${b.dataset.c}"]`).focus()); });
 
-  // page changes: the old page fades out while the new one waits, then rises in. The browser is a native view laid on top, so it doesn't move.
-  const show = window.showTab;
-  window.showTab = (t) => {
-    const was = $('main>.tab.on'); show(t);
-    if (!was || was === $('main>.tab.on') || still() || was.id === 'tab-browser') return;
-    const r = was.getBoundingClientRect();
-    was.classList.add('bb-out'); Object.assign(was.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: Math.min(r.height, innerHeight - r.top) + 'px' });
-    setTimeout(() => { was.classList.remove('bb-out'); ['left', 'top', 'width', 'height'].forEach(k => was.style.removeProperty(k)); }, 150);
-  };
-
   const settle = () => { if (wasStill === still()) return; wasStill = still(); body.classList.toggle('bb-still', wasStill); paint(); move(); };
   settle(); reduce.addEventListener('change', settle);
   new MutationObserver(settle).observe(body, { attributes: true, attributeFilter: ['class'] });
-  BurrowUI.start({ card: '.card:not(.mod *),.tile', pull: ':is(aside,main>.tab.on) :is(.card:not(.mod *),.tile,.chip,.nfh,nav button[data-tab],.sidefoot button,.pagehead button)' });
+  BurrowUI.start({ card: 'textarea', pull: ':is(aside,main>.tab.on) :is(button:not(:disabled,.bu-head,aside nav *),a:is(.bu-btn,.bu-btn2,.bu-btn3),.bu-switch,select,textarea:not(:focus),input:is(:not([type]),[type=text],[type=search],[type=number],[type=password],[type=url]):not(:focus),aside nav .nlabel)' });
   move();
 })();
