@@ -2,6 +2,14 @@
 
 Each release's notes. The release workflow publishes the section that matches the version.
 
+## New in 0.35.0: One top line, and everything moves together
+
+- **The page starts at the top.** It stands level with the window buttons, and the app's name is there once.
+- **Your Space has its buttons in its own corner**, as plain words. Add a panel and Arrange took their old line.
+- **Folders in the side bar have an icon.** Change it with Edit, which now stands beside Settings.
+- **Glass has one backdrop.** The side bar has no step at the top any more, and no grey when it opens over the page.
+- **Pages, the browser and the side bar change in one smooth motion**, and the magnetic pull on buttons, switches and fields is back. If you switched it off, it stays off: Settings, Appearance. "No movement" stops all of it.
+
 ## New in 0.34.2: The same Glass everywhere
 
 - **The phone page** shows the gradient you picked for Glass.
