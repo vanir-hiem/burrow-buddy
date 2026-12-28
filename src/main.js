@@ -232,7 +232,7 @@ function skinState() {
 // 0.29.0: the phone and his bubble draw Glass only while its effect is on; off means the flat Classic look
 function lookSkin(st = skinState()) { const e = effectiveSkin(st); return e === 'glass' && st.glassFx === false ? 'classic' : e; }
 function effectiveSkin(st = skinState()) { return st.follow ? (st.dark ? st.dk : st.lt) : st.skin; }
-const SKIN_BG = { burrow: '#1c1512', daylight: '#f7f4ee', classic: '#1c1512', osrs: '#3e3529', dark: '#151617', sunrise: '#fff7ec', lilac: '#fcfaff', dusk: '#3a1d3c', midnight: '#1c2a4a', glass: '#1f1b52' }; // window colour before the page paints
+const SKIN_BG = { burrow: '#1c1512', daylight: '#f7f4ee', classic: '#1c1512', osrs: '#3e3529', dark: '#151617', sunrise: '#fffaf2', lilac: '#fcfaff', dusk: '#3a1d3c', midnight: '#1c2a4a', glass: '#1f1b52' }; // window colour before the page paints
 function sendSkin() { const st = skinState(); toBuddy('skin', st); toPanel('skin', st); try { browser.applyScheme(); } catch {} dressWindow(panel); dressWindow(popover); }
 // The panel draws its own title bar (#winbar) and Windows only the three buttons over it. A see-through window (acrylic) with
 // Windows' own title bar, as it was until 0.34.0, gets a white, cut-off bar when maximized, in every look; and Windows shows

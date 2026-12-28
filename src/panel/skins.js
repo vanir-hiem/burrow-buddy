@@ -7,7 +7,7 @@
     daylight: { name: 'Daylight', mode: 'light', H: 40, S: .2, note: 'Its light sister', accent: '#8a4f00', sw: ['#f7f4ee', '#fffdf8', '#8a4f00'] },
     classic:  { name: 'Burrow Classic', mode: 'dark', note: 'The first one, a little lighter', sw: ['#1c1512', '#2c221d', '#e0a35a'] },
     dark:     { name: 'Dark',     mode: 'dark',  H: 220, S: .04, sw: ['#151617', '#222324', '#e0a35a'] },
-    sunrise:  { name: 'Sunrise',  mode: 'light', H: 22,  S: .55, grad: 'linear-gradient(160deg,#fff7ec 0%,#ffe6d2 55%,#ffd3c0 100%)', side: 'rgba(255,240,226,.55)', sw: ['#fff7ec', '#ffd3c0', '#c0601a'] },
+    sunrise:  { name: 'Sunrise',  mode: 'light', H: 330, S: .25, grad: 'linear-gradient(160deg,#fffaf2 0%,#ffeddc 52%,#fbdcdf 100%)', side: 'rgba(255,250,244,.55)', accent: '#8a2f62', sw: ['#fffaf2', '#fbdcdf', '#8a2f62'] },
     lilac:    { name: 'Lilac',    mode: 'light', H: 262, S: .32, grad: 'linear-gradient(160deg,#fcfaff 0%,#eee6fb 55%,#e1d4f6 100%)', side: 'rgba(244,238,253,.6)', accent: '#7a4fc4', sw: ['#fcfaff', '#e1d4f6', '#7a4fc4'] },
     dusk:     { name: 'Dusk',     mode: 'dark',  H: 318, S: .20, grad: 'linear-gradient(160deg,#3a1d3c 0%,#2b1b26 50%,#2a1d17 100%)', side: 'rgba(20,10,18,.45)', accent: '#e0559f', sw: ['#3a1d3c', '#2a1d17', '#e0559f'] },
     midnight: { name: 'Midnight', mode: 'dark',  H: 222, S: .32, grad: 'linear-gradient(160deg,#1c2a4a 0%,#151d2e 50%,#121418 100%)', side: 'rgba(8,12,22,.45)', accent: '#6fa8ff', sw: ['#1c2a4a', '#121418', '#6fa8ff'] },
