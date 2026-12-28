@@ -262,6 +262,10 @@
   window.BBSidebar = {
     onsave: null, order, mark,
     load: (s) => { if (s && !touched && JSON.stringify(s) !== JSON.stringify(state())) { take(s); draw(); try { localStorage.setItem(KEY, JSON.stringify(state())); } catch {} } touched = true; }, // the copy kept elsewhere, once
+    // the dock (dock.js) shows this same list
+    items: () => items, el: (id) => by[id], name, icon, open, state, seen: (id) => !off.includes(id) && there(id),
+    move(it, before, folder) { const a = folder ? folder.kids : items; slide(() => put(it, a, before === undefined ? a.length : a.indexOf(before))); save(); },
+    set(s) { slide(() => restore({ ...s, asked })); save(); },
     offer: (text, folders) => { offer = { text, folders }; notes(); fade(); },
     hidden: () => off.filter((id) => { const c = by[id].classList; c.remove('off'); const ok = there(id); c.add('off'); return ok; }).map((id) => [id, name(id)])
   };

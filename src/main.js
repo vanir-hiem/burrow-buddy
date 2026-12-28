@@ -25,6 +25,7 @@ function optional(modPath, what) {
 const config = require('./core/config');
 const store = require('./core/store');
 const browser = require('./core/browser');
+const docktip = require('./core/docktip');
 const notify = require('./core/notify');
 const recap = require('./core/recap');
 const services = optional('./watchers/services', 'Server health');
@@ -922,6 +923,7 @@ async function invoke(_e, ch, arg) {
     case 'copy': clipboard.writeText(String(arg)); return { ok: true };
     case 'openUrl': return typeof arg === 'object' && arg ? openLink(arg.url, !!arg.shift) : openLink(arg);
     case 'browser': return browser.handle(arg);
+    case 'docktip': return docktip.handle(panel, arg);
     case 'openPath': { const err = await shell.openPath(arg); return err ? { ok: false, msg: err } : { ok: true }; }
     case 'preflight': return stream.preflight();
     case 'runScript': {

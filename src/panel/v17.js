@@ -28,7 +28,7 @@
     if (!root || root.nodeType !== 1 || !document.body.classList.contains('osrs')) return;
     const all = [root, ...root.querySelectorAll('*')];
     for (const el of all) {
-      if (el.dataset.gf || el.closest('body>aside,.nlift,.nmenu,svg,canvas,.mascot3d') || el.tagName === 'SCRIPT' || el.tagName === 'STYLE') continue;
+      if (el.dataset.gf || el.closest('body>aside,#dock,#dock-lift,#dock-menu,.nlift,.nmenu,svg,canvas,.mascot3d') || el.tagName === 'SCRIPT' || el.tagName === 'STYLE') continue;
       if (!hasText(el) && !el.matches('button,input,select,textarea')) continue;
       const t = tier(el); if (t) el.dataset.gf = t;
     }
