@@ -1,0 +1,101 @@
+/* The dock (dock.js), which can stand in for the sidebar. Burrow Owner and Burrow Buddy have the same file: change both. Text is never scaled (it blurs). */
+
+/* ---- what the icons are made of in each look. Solid: a coloured disc, a light picture. Ink: one dark disc, a coloured picture. Glass: a see-through disc.
+   Tones: 0 Today, 1 red, 2 earth, 3 green, 4 blue, 5 violet, 6 teal, 7 plain, 8 tools. A look without tones of its own gets Glass's ---- */
+:root{--dw:#fff;--dl:none;--dsh:linear-gradient(#ffffff57,#ffffff0d 55%,transparent);
+  --dt0:#f0a64a;--dt1:#f0696b;--dt2:#d98a5c;--dt3:#5fc48a;--dt4:#56a5f0;--dt5:#b07cf0;--dt6:#3fc5c0;--dt7:#9fb0d0;--dt8:#a9a6bd}
+[data-bu-skin=burrow]{--dw:#f6ead8;--dt0:#ad6c22;--dt1:#99432f;--dt2:#7c5234;--dt3:#5f7340;--dt4:#496a77;--dt5:#79506a;--dt6:#3f7468;--dt7:#6b5d50;--dt8:#4a3b31}
+[data-bu-skin=daylight]{--dw:#fffdf8;--dt0:#a85f08;--dt1:#a63b2e;--dt2:#7f5230;--dt3:#4c7030;--dt4:#2c638f;--dt5:#73488c;--dt6:#1f6f69;--dt7:#5d564c;--dt8:#6f675b}
+[data-bu-skin=classic]{--dt0:#e0a35a;--dt1:#e58f76;--dt2:#cf9f76;--dt3:#a9c07a;--dt4:#8fb8c4;--dt5:#caa0c0;--dt6:#7cc0b0;--dt7:#d3c2aa;--dt8:#bfae98}
+[data-bu-skin=dark]{--dt0:#e6b06a;--dt1:#e88b80;--dt2:#d99b6c;--dt3:#93c48a;--dt4:#86b4e0;--dt5:#b9a2e6;--dt6:#74c4bd;--dt7:#c3c6cc;--dt8:#a3a5aa}
+[data-bu-skin=sunrise]{--dw:#fff9f2;--dt0:#b8641a;--dt1:#b5443a;--dt2:#9a5a3a;--dt3:#6f7a2e;--dt4:#4f6f8a;--dt5:#99508a;--dt6:#2f7d74;--dt7:#84604c;--dt8:#91705c}
+[data-bu-skin=lilac]{--dw:#fdfbff;--dt0:#7a4fc4;--dt1:#b14a80;--dt2:#95609a;--dt3:#4c8070;--dt4:#4a6cc0;--dt5:#9a4fb8;--dt6:#3a7f96;--dt7:#6b5f85;--dt8:#82769c}
+[data-bu-skin=dusk]{--dw:#fff4fa;--dt0:#d04a90;--dt1:#b23c55;--dt2:#a8563f;--dt3:#6d7a4a;--dt4:#5a62a8;--dt5:#8d4aa5;--dt6:#3f7d80;--dt7:#755a6c;--dt8:#56404f}
+[data-bu-skin=midnight]{--dw:#f2f6ff;--dt0:#3f76d0;--dt1:#a8486e;--dt2:#8a5c80;--dt3:#2f8273;--dt4:#2f62a8;--dt5:#6a58c4;--dt6:#23809a;--dt7:#53658c;--dt8:#34425f}
+[data-bu-skin=osrs]{--dt0:#ffe23a;--dt1:#ff7a66;--dt2:#ff981f;--dt3:#7be06a;--dt4:#7cd3f0;--dt5:#d7a6f0;--dt6:#58d8c0;--dt7:#eee4ce;--dt8:#d0c2a8}
+:is([data-bu-skin=burrow],[data-bu-skin=daylight],[data-bu-skin=sunrise],[data-bu-skin=lilac],[data-bu-skin=dusk],[data-bu-skin=midnight]) .ico{--dc:var(--t)}
+:is([data-bu-skin=burrow],[data-bu-skin=daylight],[data-bu-skin=classic],[data-bu-skin=dark],[data-bu-skin=osrs]){--dsh:none}
+[data-bu-skin=classic] .ico{--dc:#3a2c24;--dw:var(--t);--dl:inset 0 0 0 1px #6b5b4d}
+[data-bu-skin=dark] .ico{--dc:#2e2f32;--dw:var(--t);--dl:inset 0 0 0 1px #4a4c50}
+[data-bu-skin=osrs] .ico{--dc:#54462f;--dw:var(--t);--dl:inset 0 0 0 2px #93805f}
+:root:not([data-bu-skin=burrow],[data-bu-skin=daylight],[data-bu-skin=sunrise],[data-bu-skin=lilac],[data-bu-skin=dusk],[data-bu-skin=midnight],[data-bu-skin=classic],[data-bu-skin=dark],[data-bu-skin=osrs]) .ico{--dc:color-mix(in srgb,var(--t) 58%,transparent)}
+:root:not([data-bu-skin=burrow],[data-bu-skin=daylight],[data-bu-skin=sunrise],[data-bu-skin=lilac],[data-bu-skin=dusk],[data-bu-skin=midnight],[data-bu-skin=classic],[data-bu-skin=dark],[data-bu-skin=osrs]) .bare .ico{--dc:color-mix(in srgb,var(--t) 66%,#1a1838)}
+
+/* ---- the page beside it ---- */
+body:not(.dock)>:is(#dock,#dock-edge,.dock-spot),body.dock>aside,body.dock #winbar::after{display:none}
+body.dock>main{position:relative;transition:margin var(--mv),left var(--mv),top var(--mv)}
+body.dock-left>main{margin-left:var(--dock)}body.dock-right>main{margin-right:var(--dock)}body.dock-bottom>main{margin-bottom:var(--dock)}
+body.dock-top>main{margin-top:var(--dock)}body.dock-top:not(.dock-hides)>main{--wbtns:0px} /* it lies under the window's buttons, so the page needs no room beside them */
+/* a page drawn on top would cover a dock that slides out: it moves over, whole, so it is not laid out again */
+body.dock-out.nativetab.dock-left>main{left:var(--slip)}body.dock-out.nativetab.dock-right>main{left:calc(-1*var(--slip))}body.dock-out.nativetab.dock-bottom>main{top:calc(-1*var(--slip))}body.dock-out.nativetab.dock-top>main{top:var(--slip)}
+body.dock-bottom:not(.dock-hides) .bu-msg{bottom:calc(var(--dock) + 14px)}
+
+/* ---- the dock. --s is an icon's size now, --o how far it is open (0 to 1), --z its breath: dock.js moves them all in one loop ---- */
+#dock{--in:0px;--off:8px;position:fixed;z-index:7;display:flex;justify-content:center;align-items:center;pointer-events:none;transition:transform .36s cubic-bezier(.22,1,.36,1),opacity .2s;font-size:15px}
+#dock[data-edge=bottom]{inset:auto 0 0;padding-bottom:var(--off)}#dock[data-edge=top]{inset:26px 0 auto;padding-top:var(--off)}
+#dock[data-edge=left]{inset:0 auto 0 0;padding-left:var(--off)}#dock[data-edge=right]{inset:0 0 0 auto;padding-right:var(--off)}
+#dock.away{opacity:0;transition-timing-function:ease-in;transition-duration:.22s}#dock.away .plate{pointer-events:none}
+#dock.away[data-edge=bottom]{transform:translateY(100%)}#dock.away[data-edge=top]{transform:translateY(-140%)}#dock.away[data-edge=left]{transform:translateX(-100%)}#dock.away[data-edge=right]{transform:translateX(100%)}
+#dock .plate{position:relative;display:flex;box-sizing:border-box;padding:9px;pointer-events:auto;cursor:grab;touch-action:none;user-select:none;-webkit-app-region:no-drag;border:1px solid var(--bu-edge);border-radius:12px;background:var(--bu-float);box-shadow:0 10px 30px rgba(0,0,0,.32);color:var(--bu-ink);transition:background .25s,border-color .25s,box-shadow .25s}
+[data-bu-skin=osrs] #dock .plate{border-radius:3px}
+#dock:is([data-edge=left],[data-edge=right]) .plate{flex-direction:column}
+#dock .di{all:unset;position:relative;flex:none;box-sizing:border-box;cursor:pointer;opacity:var(--o)}#dock .di.shut{visibility:hidden}
+#dock:is([data-edge=bottom],[data-edge=top]) .di{width:calc((var(--s) + var(--gap))*var(--o));height:var(--base)}
+#dock:is([data-edge=left],[data-edge=right]) .di{height:calc((var(--s) + var(--gap))*var(--o));width:var(--base)}
+#dock .da{position:absolute;width:var(--s);height:var(--s)}
+#dock:is([data-edge=bottom],[data-edge=top]) .da{left:calc(50% - var(--s)/2)}#dock:is([data-edge=left],[data-edge=right]) .da{top:calc(50% - var(--s)/2)}
+#dock[data-edge=bottom] .da{bottom:var(--in)}#dock[data-edge=top] .da{top:var(--in)}#dock[data-edge=left] .da{left:var(--in)}#dock[data-edge=right] .da{right:var(--in)}
+#dock .di:focus-visible .da{outline:2px solid var(--bu-accent);outline-offset:2px;border-radius:50%}
+#dock .di:active .ico{filter:brightness(.8)}
+
+/* an icon: a round disc with a Feather picture on it; a folder is a slightly smaller disc with a ring round it */
+.ico{position:absolute;inset:0;display:grid;place-items:center;box-sizing:border-box;border-radius:50%;background:var(--dsh),var(--dc);box-shadow:var(--dl);transform:scale(var(--z,1))}
+.ico i{width:54%;height:54%;background:var(--dw);-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+.folder .ico{box-shadow:none;background:none}.folder .ico::before{content:"";position:absolute;inset:8%;border-radius:50%;background:var(--dsh),var(--dc);box-shadow:var(--dl)}
+.folder .ico::after{content:"";position:absolute;inset:0;border:max(1.5px,4.2%) solid var(--t);border:max(1.5px,calc(var(--s)*.042)) solid var(--t);border-radius:50%;transition:border-color .25s}.folder .ico i{position:relative;z-index:1;width:46%;height:46%}
+:is([aria-expanded=true],.into) .ico::after{border-color:var(--bu-here)}
+.up .ico{box-shadow:0 0 0 calc(var(--s)*.05) #6fc08a}.up .ico i,#dock .di:not(.up) .txt{display:none}#dock.small .up .ico i{display:block}#dock.small .txt{display:none}
+#dock .txt{position:absolute;inset:0;display:grid;place-items:center;font:700 calc(var(--s)*.25)/1 var(--bu-font);letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:light-dark(#fff,var(--bu-ink))}
+/* a page in a folder is smaller, and lies in the middle of the dock's width, on a tint of its own */
+#dock .di.kid{--in:calc(var(--base)*.1)}
+#dock .di.kid::before{content:"";position:absolute;inset:-4px 0;background:color-mix(in srgb,var(--bu-ink) 7%,transparent)}#dock:is([data-edge=left],[data-edge=right]) .di.kid::before{inset:0 -4px}
+#dock .div{flex:none;background:var(--bu-line);cursor:grab;transition:opacity .2s}#dock:is([data-edge=bottom],[data-edge=top]) .div{width:1px;margin:2px 7px}#dock:is([data-edge=left],[data-edge=right]) .div{height:1px;margin:7px 2px}
+#dock .mark{position:absolute;left:0;top:0;background:var(--bu-here);pointer-events:none}#dock .mark[hidden]{display:none} /* the thread, on the edge side of where you are */
+
+/* its name, beside it and away from the edge */
+#dock .nm{position:absolute;z-index:3;padding:5px 11px;border:1px solid var(--bu-edge);border-radius:6px;background:var(--bu-float);color:var(--bu-ink);font:400 15px/20px var(--bu-font);text-shadow:none;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.3);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .12s}
+#dock .nm small{color:var(--bu-muted);font-size:13px;margin-left:7px}#dock .nm small:empty{display:none}
+:is([data-bu-skin=osrs],.osrs-all) #dock :is(.nm,.nm small){font:400 16px/20px "RuneScape UF",var(--bu-font)}
+#dock[data-edge=bottom] .nm{bottom:calc(100% + 12px)}#dock[data-edge=top] .nm{top:calc(100% + 12px)}#dock[data-edge=left] .nm{left:calc(100% + 14px)}#dock[data-edge=right] .nm{right:calc(100% + 14px)}
+#dock .di:is(:hover,:focus-visible) .nm{opacity:1;visibility:visible}body:is(.dock-grab,:has(#dock-menu)) #dock .nm{opacity:0;visibility:hidden}
+
+/* a number waits on you, a red diamond is a problem, a quiet dot is good to know, a line downloads, bars play */
+#dock .cnt{position:absolute;right:-5%;top:-7%;--n:clamp(14px,calc(var(--s)*.37),24px);min-width:var(--n);height:var(--n);box-sizing:border-box;padding:0 4px;border-radius:5px;outline:2px solid var(--bu-float);background:var(--bu-accent);color:var(--bu-on);font:700 calc(var(--n)*.7)/var(--n) var(--bu-font);text-align:center;text-shadow:none}
+#dock .cnt:is(.quiet,.alert){min-width:0;width:8px;height:8px;right:4%;top:2%;padding:0;outline:0;border-radius:50%;background:var(--bu-ink);opacity:.75}#dock .cnt.alert{border-radius:1px;opacity:1;background:var(--bu-bad);transform:rotate(45deg)}
+#dock .dl{position:absolute;left:8%;right:8%;bottom:-3px;height:3px;background:color-mix(in srgb,var(--bu-ink) 25%,transparent)}#dock .dl b{display:block;width:var(--got,0%);height:100%;background:var(--bu-accent)}
+#dock .nplay{position:absolute;right:-8%;bottom:-6%;height:10px;margin:0;padding:3px;box-sizing:content-box;border-radius:3px;background:var(--bu-float)}
+
+/* see-through: only the icons are left. The gaps still take hold of it, and the dividing line shows when you point */
+#dock.bare .plate{background:none;border-color:transparent;box-shadow:none}
+#dock.bare .div{opacity:0}#dock.bare .plate:hover .div{opacity:1;background:var(--bu-edge)}#dock.bare .di.kid::before{display:none}
+#dock.bare .da{filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))}#dock.bare .cnt{outline:0}
+
+/* hidden: the edge itself listens. A short line there means something waits on you */
+#dock-edge{position:fixed;z-index:6;-webkit-app-region:no-drag}#dock-edge[hidden]{display:none!important}
+#dock-edge[data-edge=bottom]{inset:auto 0 0;height:7px}#dock-edge[data-edge=top]{inset:0 var(--wbtns) auto 0;height:7px}#dock-edge[data-edge=left]{inset:0 auto 0 0;width:7px}#dock-edge[data-edge=right]{inset:var(--bar) 0 0 auto;width:7px}
+#dock-edge.waits:not(.out)::after{content:"";position:absolute;border-radius:2px;background:var(--bu-accent)}
+#dock-edge:is([data-edge=bottom],[data-edge=top])::after{left:calc(50vw - 22px);width:44px;height:4px}#dock-edge[data-edge=bottom]::after{bottom:0}
+#dock-edge:is([data-edge=left],[data-edge=right])::after{top:calc(50% - 22px);height:44px;width:4px}#dock-edge[data-edge=right]::after{right:0}
+
+/* taking hold: of the dock (the four edges show themselves) or of an icon (it follows the hand, the others make room) */
+.dock-spot{position:fixed;z-index:6;opacity:0;background:color-mix(in srgb,var(--bu-here) 55%,transparent);pointer-events:none;transition:opacity .2s}body.dock-grab:not(:has(#dock-lift)) .dock-spot{opacity:.35}body.dock-grab:not(:has(#dock-lift)) .dock-spot.on{opacity:1}
+.dock-spot[data-edge=bottom]{inset:auto 0 0;height:4px}.dock-spot[data-edge=top]{inset:0 0 auto;height:4px}.dock-spot[data-edge=left]{inset:0 auto 0 0;width:4px}.dock-spot[data-edge=right]{inset:0 0 0 auto;width:4px}
+body.dock-grab,body.dock-grab *{cursor:grabbing!important}
+#dock .di.held{opacity:.18}#dock-lift{position:fixed;z-index:60;pointer-events:none;width:var(--s);height:var(--s);filter:drop-shadow(0 10px 14px rgba(0,0,0,.45))}#dock-lift .ico{transform:none}
+
+/* its menu and its sliders */
+#dock-menu{position:fixed;z-index:9100}#dock-menu button::before{content:"";display:inline-block;width:18px}#dock-menu button[aria-checked=true]::before{content:"✓"}#dock-menu hr{width:100%;margin:4px 0;border:0;border-top:1px solid var(--bu-line)}
+.dock-num{display:flex;align-items:center;gap:10px}.dock-num input{width:190px;accent-color:var(--bu-accent)}.dock-num output{min-width:4ch;font-variant-numeric:tabular-nums;text-align:right}
+#dockcard .dock-num>span{display:none}#dock-menu .dock-num{padding:6px 10px 6px 28px}#dock-menu .dock-num span{width:64px}#dock-menu .dock-num input{width:120px}
+body.calm :is(#dock,#dock *,.dock-spot),body.calm.dock>main{transition:none!important}
+@media(prefers-reduced-motion:reduce){#dock,#dock *,.dock-spot,body.dock>main{transition:none!important}}
