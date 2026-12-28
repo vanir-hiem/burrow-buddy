@@ -684,8 +684,8 @@ let skinSt = null;
 function paintSkin() {
   if (!skinSt || !window.BBSkin) return;
   const S = BBSkin.SKINS, eff = BBSkin.effective(skinSt);
-  if (!$('#skg').children.length) $('#skg').innerHTML = Object.entries(S).map(([k, v]) => `<label class="bu-check"><input type="radio" name="skin" value="${k}"><span>${esc(v.name)}</span></label>`).join('');
-  $(`#skg [value="${eff}"]`).checked = true;
+  if (!$('#skg').children.length) $('#skg').innerHTML = Object.entries(S).map(([k, v]) => `<option value="${k}">${esc(v.name)}</option>`).join('');
+  $('#skg').value = eff;
   const opt = m => Object.entries(S).filter(([, v]) => v.mode === m).map(([k, v]) => `<option value="${k}">${esc(v.name)}</option>`).join('');
   if (!$('#sk-lt').options.length) { $('#sk-lt').innerHTML = opt('light'); $('#sk-dk').innerHTML = opt('dark'); }
   $('#sk-lt').value = skinSt.lt; $('#sk-dk').value = skinSt.dk; $('#sk-follow').checked = skinSt.follow;

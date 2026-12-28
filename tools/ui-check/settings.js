@@ -8,14 +8,14 @@ const WAITS = '#set-find,#acct-rsn,#acct-type,#ir-rsn,#ir-type,#cl-url,#cl-code,
 
 // runs in the page: { read() -> { key: value }, change(key) -> what it was changed to }
 const PAGE = `(()=>{
-  const root=document.querySelector('#tab-settings'),near='[data-i],[data-id],[data-acct],[data-fold]',CHOICES='[data-ln],#lk-colours,#skg,#sk-back';
+  const root=document.querySelector('#tab-settings'),near='[data-i],[data-id],[data-acct],[data-fold]',CHOICES='[data-ln],#lk-colours,#sk-back';
   const data=(e)=>Object.entries(e.dataset).filter(([k])=>k!=='gf'&&k!=='v').map((x)=>x.join('=')).join();
   const place=(e)=>{const p=e.parentElement.closest(near);return p?[p.closest('[data-fold]')?.dataset.fold,p.dataset.fold?'':p.dataset.id||p.dataset.acct||p.dataset.i].filter((x)=>x!=null&&x!=='').join(' '):''};
   const all=()=>{const m=new Map();
     for(const g of root.querySelectorAll(CHOICES))m.set((place(g)+' '+(g.id||data(g))).trim(),g);
     for(const e of root.querySelectorAll('input:not([type=password],[type=file],[type=radio]),select,textarea'))if(!e.matches(${JSON.stringify(WAITS)})&&!e.closest(CHOICES))m.set((place(e)+' '+(e.id||data(e))).trim(),e);
     return m};
-  const opts=(g)=>[...g.querySelectorAll('button[data-v],[data-c],[data-bu-glass],[data-skin-pick],input[type=radio]')],on=(b)=>b.type==='radio'?b.checked:b.matches('.on,.cur,[aria-pressed=true],[aria-current=true],[aria-checked=true]'),name=(b)=>b.dataset.v||b.dataset.c||b.dataset.buGlass||b.dataset.skinPick||b.value;
+  const opts=(g)=>[...g.querySelectorAll('button[data-v],[data-c],[data-bu-glass],input[type=radio]')],on=(b)=>b.type==='radio'?b.checked:b.matches('.on,.cur,[aria-pressed=true],[aria-current=true],[aria-checked=true]'),name=(b)=>b.dataset.v||b.dataset.c||b.dataset.buGlass||b.dataset.skinPick||b.value;
   const value=(e)=>e.matches(CHOICES)?name(opts(e).find(on)||{dataset:{},value:'none'}):e.type==='checkbox'?e.checked:e.value;
   const read=()=>Object.fromEntries([...all()].map(([k,e])=>[k,value(e)]));
   const change=(k)=>{const e=all().get(k);if(!e)return 'gone';

@@ -3,7 +3,8 @@
 /* Its back is the page's own, standing still behind it: hiding the bar moves its edge (clip-path) and never its colour. One motion
    for the bar and for a change of page (--mv, --mv-out; look.css). */
 :root{--mv:.42s cubic-bezier(.22,1,.36,1)}
-body>aside.bu-bar{position:relative;z-index:6;height:100%;overflow:hidden;font-size:15px;background:linear-gradient(var(--bu-side),var(--bu-side)),var(--bu-page);background-attachment:fixed}
+body>aside.bu-bar{position:relative;z-index:6;height:100%;overflow:hidden;font-size:15px;background:var(--bu-side)}
+body:is(.navmini,.float)>aside.bu-bar{background:linear-gradient(var(--bu-side),var(--bu-side)),var(--bu-page) fixed} /* it opens over the page here, and must cover it */
 aside .brand{all:unset;position:relative;display:flex;flex:none;align-items:center;gap:11px;padding:2px 14px 16px;cursor:pointer}
 aside .brand:focus-visible{outline:2px solid var(--bu-accent);outline-offset:-2px}
 .brand img{display:block;width:40px;height:40px;border-radius:6px;object-fit:cover}

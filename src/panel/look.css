@@ -13,5 +13,8 @@ main>.tab.bb-out{display:block!important;position:fixed;z-index:4;overflow:hidde
 /* ---- light skins: no black shadow behind text ---- */
 :is([data-bu-skin=sunrise],[data-bu-skin=lilac],[data-bu-skin=daylight]) *{text-shadow:none!important}
 
+/* Sunrise: the game's yellow and orange cannot be read on that sky */
+:root[data-bu-skin=sunrise]{--osrs-o:var(--bu-accent);--osrs-y:#5f3a86}
+
 /* Old School: buttons wear the game's lettering too */
 [data-bu-skin=osrs] button{font-family:"RuneScape UF",var(--bu-font)}
