@@ -426,9 +426,9 @@
 
         <div class="setsec" id="set-appearance" data-name="Appearance">
           <section data-fold="skin" data-name="Look" data-about="skin theme colours glass dark light">
-            <div id="skg" role="radiogroup" aria-label="Look"></div>
+            <label class="bu-opt"><span>Look</span><select class="bu-field bu-pick" id="skg"></select></label>
             <label class="bu-opt"><span>Follow Windows<small>One look when Windows is light, one when it is dark</small></span><input type="checkbox" role="switch" class="bu-switch" id="sk-follow"></label>
-            <div class="two hidden" id="sk-pair"><label class="sbox">When Windows is light<select class="bu-field" id="sk-lt"></select></label><label class="sbox">When Windows is dark<select class="bu-field" id="sk-dk"></select></label></div>
+            <div class="two hidden" id="sk-pair"><label class="sbox">When Windows is light<select class="bu-field bu-pick" id="sk-lt"></select></label><label class="sbox">When Windows is dark<select class="bu-field bu-pick" id="sk-dk"></select></label></div>
             <div class="hidden" id="sk-glass"><label class="bu-opt"><span>Glass effect<small>Off is flat, like Classic</small></span><input type="checkbox" role="switch" class="bu-switch" id="sk-fx"></label>
               <div id="sk-glass-opts"><div class="bu-opt"><span>Behind the glass<small id="sk-back-name"></small></span><span class="bu-swatches" id="sk-back" role="group" aria-label="Behind the glass"></span></div><label class="bu-opt"><span>Clear glass<small>A lighter tint, so more of the colour shows</small></span><input type="checkbox" role="switch" class="bu-switch" id="sk-clear"></label></div></div>
             <p class="bu-quiet">Every page, his speech bubble and the phone follow the look.</p></section>
