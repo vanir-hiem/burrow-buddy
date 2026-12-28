@@ -2,6 +2,15 @@
 
 Each release's notes. The release workflow publishes the section that matches the version.
 
+## New in 0.37.0: A dock, if you like
+
+- **A dock can stand in for the side bar.** Settings, Appearance, Sidebar or dock. The side bar is as it was, and is what you have until you choose the dock.
+- **The same tabs, folders, order and counts**, as round icons in colours that suit each look. Switch back and forth as you like.
+- **On any edge of the window.** It starts on the left; drag it by a gap or its line, or choose in Settings. It can hide until you point at that edge (Ctrl+B), and be see-through, so only the icons show.
+- **Put icons in order by dragging**, also into a folder. Alt and an arrow key does the same.
+- **Icon size and pop out have a slider each.** The icon you point at grows and breathes slowly. "No movement" holds it still.
+- Folders are made and named, and tabs hidden, with Edit in the side bar.
+
 ## New in 0.36.0: Dark colours, slowly moving
 
 - **Six dark gradients for Glass:** Noir is black with smoky grey light. Ember glows red from below, and Amber, Jade, Cobalt and Amethyst are the same in gold, green, blue and violet.
