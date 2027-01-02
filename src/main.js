@@ -134,8 +134,9 @@ function toPanel(topic, payload) {
   for (const w of [panel, popover]) if (w && !w.isDestroyed()) w.webContents.send('panel:data', topic, payload);
 }
 // Tray popover: Needs you plus the glance cards in a small window by the tray. The full panel is one click away.
-let popover = null;
+let popover = null, popoverIdle = 0;
 function togglePopover() {
+  clearTimeout(popoverIdle);
   if (popover && !popover.isDestroyed()) { if (popover.isVisible()) { popover.hide(); return; } placePopover(); popover.show(); popover.focus(); return; }
   popover = new BrowserWindow({ width: 420, height: 560, show: false, frame: false, resizable: false, skipTaskbar: true, alwaysOnTop: true, backgroundColor: SKIN_BG[effectiveSkin()] || '#1c1512', title: 'Burrow Buddy popover',
     webPreferences: { preload: path.join(__dirname, 'panel', 'preload.js'), contextIsolation: true, nodeIntegration: false } });
@@ -143,6 +144,7 @@ function togglePopover() {
   setBrand(savedBrand());
   popover.webContents.once('did-finish-load', () => { for (const [k, v] of Object.entries(latest)) popover.webContents.send('panel:data', k, v); placePopover(); popover.show(); popover.focus(); });
   popover.on('blur', () => { if (popover && !popover.webContents.isDevToolsOpened()) popover.hide(); });
+  popover.on('hide', () => { clearTimeout(popoverIdle); popoverIdle = setTimeout(() => popover?.close(), 5 * 60e3); }); // a whole second panel: closed when nobody looks for five minutes
   popover.on('closed', () => { popover = null; });
 }
 function placePopover() {

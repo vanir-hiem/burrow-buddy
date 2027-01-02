@@ -16,15 +16,18 @@ const view = { ok: false, error: null, profile: null, birdhouse: null, herbs: nu
 
 // ---------- Time Tracking ----------
 // Keys look like timetracking.rsprofile.<id>.<region>.<varbit>=<value>:<unix seconds>, written when the value changes.
+let propsRead = { sig: null, out: null }; // asked for twice a minute, and only new after RuneLite wrote
 function readProps() {
   const p = path.join(dir(), 'profiles2'); const out = {};
-  for (const f of fs.readdirSync(p).filter(f => f.endsWith('.properties'))) {
+  const files = fs.readdirSync(p).filter(f => f.endsWith('.properties')), sig = p + files.map(f => { const s = fs.statSync(path.join(p, f)); return `${f} ${s.mtimeMs} ${s.size}`; }).join();
+  if (propsRead.sig === sig) return propsRead.out;
+  for (const f of files) {
     for (const line of fs.readFileSync(path.join(p, f), 'utf8').split(/\r?\n/)) {
       if (!line.startsWith('rsprofile.rsprofile.') && !line.startsWith('timetracking.rsprofile.') && !line.startsWith('slayer.rsprofile.')) continue; // nothing else is read
       const i = line.indexOf('='); if (i > 0) out[line.slice(0, i)] = line.slice(i + 1).replace(/\\:/g, ':');
     }
   }
-  return out;
+  propsRead = { sig, out }; return out;
 }
 function pickProfile(props) {
   const ids = {}; for (const k of Object.keys(props)) { const m = k.match(/^rsprofile\.rsprofile\.([^.]+)\.(displayName|type)$/); if (m) (ids[m[1]] ||= {})[m[2]] = props[k]; }

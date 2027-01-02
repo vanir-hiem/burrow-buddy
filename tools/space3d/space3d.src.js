@@ -69,7 +69,7 @@ class Actor {
     for (const [k, L] of byT) { const pos = new Float32Array(L.length * 9), map = new Uint32Array(L.length * 3), u = new Float32Array(L.length * 6);
       L.forEach(([t, u0], i) => { for (let j = 0; j < 3; j++) map[i * 3 + j] = idx[t * 3 + j]; u.set(uv.subarray(u0 * 6, u0 * 6 + 6), i * 6); });
       const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(pos, 3)); g.setAttribute('uv', new BufferAttribute(u, 2));
-      const m = new Mesh(g, o.U ? texMat(k, o.U, false) : new MeshLambertMaterial({ map: gameTex(k).tx, alphaTest: .5, side: DoubleSide })); m.frustumCulled = false; this.pivot.add(m); this.parts.push({ g, map, pos });
+      const m = new Mesh(g, o.U ? texMat(k, o.U, false) : new MeshLambertMaterial({ map: gameTex(k).tx, alphaTest: .5, side: DoubleSide })); m.frustumCulled = false; this.pivot.add(m); this.parts.push({ g, map, pos, nor: !o.U });
       const gt = gameTex(k); if (gt.v[0] || gt.v[1]) this.texAnim.push(gt); }
     // a soft round shadow on the floor, like the dark patch under him in the old box
     const sh = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ map: shadowTex(), transparent: true, depthWrite: false, fog: false }));
@@ -80,7 +80,7 @@ class Actor {
   get tall() { return this.H.bounds.maxY - Math.min(0, this.H.bounds.minY); }
   pose(fi) { if (fi === this.shown) return; this.shown = fi; const f = this.frames[fi] || this.frames[0];
     for (const p of this.parts) { const { map, pos } = p; for (let i = 0; i < map.length; i++) { const v = map[i] * 3; pos[i * 3] = f[v]; pos[i * 3 + 1] = f[v + 1]; pos[i * 3 + 2] = f[v + 2]; }
-      p.g.attributes.position.needsUpdate = true; p.g.computeVertexNormals(); } }
+      p.g.attributes.position.needsUpdate = true; if (p.nor) p.g.computeVertexNormals(); } } // flat shading needs no normals
   has(name) { return !!this.H.anims[name]; }
   play(name, { repeat = true, done = null, t = performance.now() } = {}) { const a = this.H.anims[name] || this.H.anims.idle; if (!a || (this.anim === a && repeat && this.loop)) return false;
     this.anim = a; this.fi = 0; this.loop = repeat; this.done = done; this.next = t + a.lengths[0] * TICK; this.pose(a.frames[0]); return true; }
@@ -170,7 +170,7 @@ function mergeStatic(items, U, glow = false, anim = null) {
     // idea 2: lava cracks are drawn as light added to what's behind (black parts vanish, red parts glow and pulse)
     if (glow) { const me = new Mesh(G, new MeshBasicMaterial({ vertexColors: true, blending: AdditiveBlending, transparent: true, depthWrite: false, side: DoubleSide, fog: false }));
       me.material.color.setRGB(.45, .13, .03); me.frustumCulled = false; me.renderOrder = 2; me.userData.glow = true; return me; }
-    G.computeVertexNormals(); let me;
+    let me; // flat shading needs no normals
     if (k >= 0) { G.setAttribute('uv', new BufferAttribute(new Float32Array(b.uv), 2)); me = new Mesh(G, texMat(k, U, true)); const t = gameTex(k); if (anim && (t.v[0] || t.v[1]) && !anim.includes(t)) anim.push(t); }
     else me = new Mesh(G, look(new MeshLambertMaterial({ vertexColors: true, flatShading: true, side: DoubleSide }), U, { snow: .45, sway: true }));
     me.frustumCulled = false; out.add(me); }
@@ -345,11 +345,17 @@ window.Space3D = { TILE, parse, thumb, create(host, opts = {}) {
     layout(); dirty = true; }
   function setFog(c) { opts.fog = c; if (scene.fog) scene.fog.color.set(c); hzColor(); dirty = true; }
   // only draw while the card is on screen and the window is showing (a hidden tab or a minimised window costs nothing)
-  let seen = true; const io = new IntersectionObserver((es) => { seen = es.some(e => e.isIntersecting); }); io.observe(host);
+  let seen = true, raf = 0, timer = 0;
+  const wake = () => { clearTimeout(timer); if (!stop && !raf) raf = requestAnimationFrame(tick); };
+  const io = new IntersectionObserver((es) => { seen = es.at(-1).isIntersecting; if (seen) wake(); }); io.observe(host);
   let last = performance.now(), drawn = 0;
+  const gap = () => document.hasFocus() ? 30 : 80; // ms between pictures: about 30 a second, 12 while you work in another window
   function tick(t) {
-    if (stop) return; requestAnimationFrame(tick);
-    if (t - drawn < 30) return; // about 30 frames a second is plenty for the game's 20 ms animation ticks
+    raf = 0; if (stop) return; draw(t);
+    if (seen) timer = setTimeout(wake, host.offsetParent ? Math.max(0, gap() - 8 - (performance.now() - drawn)) : 250); // not seen: the observer wakes it
+  }
+  function draw(t) {
+    if (t - drawn < gap()) return; // about 30 frames a second is plenty for the game's 20 ms animation ticks
     const dt = Math.min(100, t - last); last = t;
     if (!seen || document.hidden || !host.offsetParent) return;
     // calm mode (Settings) keeps everything still: one picture, redrawn only when something changes
@@ -377,10 +383,10 @@ window.Space3D = { TILE, parse, thumb, create(host, opts = {}) {
         p.geometry.attributes.position.needsUpdate = true; if (k.blink) p.material.opacity = .5 + .5 * Math.sin(t / 400); } }
     renderer.render(scene, cam); dirty = false; drawn = t;
   }
-  requestAnimationFrame(tick);
+  wake();
   // 0.20.0: a still picture of the card right now (the Edit Space list shows each place you've seen this way)
   function snap(w = 200, h = 80) { renderer.render(scene, cam); const c = document.createElement('canvas'); c.width = w; c.height = h;
     const sw = Math.min(cv.width, cv.height * w / h); c.getContext('2d').drawImage(cv, 0, 0, sw, cv.height, 0, 0, w, h); return c.toDataURL('image/jpeg', 0.82); }
   return { snap, clearLife() { clearLife(); dirty = true; }, addLife, addSmoke, glint, face, showFloor(b) { floor.visible = !!b; dirty = true; }, add, remove, roam, setFloor, setMap, setFog, setLight, setParticles, setSnow(v) { U.snow.value = v; dirty = true; }, setYaw(d) { st.yaw = d; turnMap(); dirty = true; }, layout, at, get actors() { return actors; }, set(o) { Object.assign(st, o); layout(); },
-    dispose() { stop = true; io.disconnect(); actors.slice().forEach(remove); renderer.dispose(); renderer.forceContextLoss(); cv.remove(); } };
+    dispose() { stop = true; clearTimeout(timer); io.disconnect(); actors.slice().forEach(remove); renderer.dispose(); renderer.forceContextLoss(); cv.remove(); } };
 } };
