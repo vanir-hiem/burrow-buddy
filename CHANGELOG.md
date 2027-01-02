@@ -2,6 +2,12 @@
 
 Each release's notes. The release workflow publishes the section that matches the version.
 
+## New in 0.37.1: Lighter
+
+- **Your character uses far less of the processor.** He rests between pictures, so Buddy does much less when its window is closed.
+- **The place behind your character** moves a little slower while you work in another window, and rests when it is out of sight.
+- The small window by the clock closes for good after five minutes out of sight, and opens again as before.
+
 ## New in 0.37.0: A dock, if you like
 
 - **A dock can stand in for the side bar.** Settings, Appearance, Sidebar or dock. The side bar is as it was, and is what you have until you choose the dock.

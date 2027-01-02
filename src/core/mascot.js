@@ -33,16 +33,17 @@ function findCache() {
   return best;
 }
 // Java .properties: key=value with \ escapes
+const propsRead = new Map(); // file -> what it said and when: half a megabyte, asked for several times each time a window opens
 function readProps(file) {
   const out = {};
-  let text; try { text = fs.readFileSync(file, 'utf8'); } catch { return out; }
+  let text, sig; try { const st = fs.statSync(file); sig = `${st.mtimeMs} ${st.size}`; const was = propsRead.get(file); if (was?.sig === sig) return was.out; text = fs.readFileSync(file, 'utf8'); } catch { return out; }
   for (const line of text.split(/\r?\n/)) {
     if (!line || line[0] === '#' || line[0] === '!') continue;
     const m = /^((?:\\.|[^=:\\])*)[=:](.*)$/.exec(line); if (!m) continue;
     const un = s => s.replace(/\\u([0-9a-fA-F]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16))).replace(/\\(.)/g, '$1');
     out[un(m[1].trim())] = un(m[2]);
   }
-  return out;
+  propsRead.set(file, { sig, out }); return out;
 }
 function propsFiles() {
   const p2 = path.join(rlDir(), 'profiles2'); let files = [];

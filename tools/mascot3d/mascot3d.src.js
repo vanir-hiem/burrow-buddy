@@ -85,13 +85,15 @@ window.Mascot3D = { SIZES, create(host, buf, opts = {}) {
     opts.append ? host.append(cv) : host.prepend(cv); frame(); dirty = true;
   }
   // playback
-  let cur = null, fi = 0, nextAt = 0, onDone = null, loop = true, dirty = true, shown = -1, stop = false;
+  let cur = null, fi = 0, nextAt = 0, onDone = null, loop = true, dirty = true, shown = -1, stop = false, raf = 0, timer = 0;
+  // The loop sleeps until the next picture is due (about 15 a second) instead of waking with every screen refresh.
+  function wake() { clearTimeout(timer); if (!stop && !raf) raf = requestAnimationFrame(tick); }
   function play(name, { repeat = true, done = null } = {}) {
     const a = H.anims[name] || H.anims.idle; if (!a) return false;
-    cur = a; fi = 0; loop = repeat; onDone = done; nextAt = performance.now() + a.lengths[0] * TICK; dirty = true; return true;
+    cur = a; fi = 0; loop = repeat; onDone = done; nextAt = performance.now() + a.lengths[0] * TICK; dirty = true; wake(); return true;
   }
   function tick(t) {
-    if (stop) return; requestAnimationFrame(tick);
+    raf = 0; if (stop) return;
     if (cur && t >= nextAt) {
       if (fi + 1 >= cur.frames.length) { if (loop) fi = cur.step > 0 ? cur.frames.length - cur.step : 0; else { const d = onDone; onDone = null; nextAt = Infinity; if (d) d(); } }
       else fi++;
@@ -100,6 +102,7 @@ window.Mascot3D = { SIZES, create(host, buf, opts = {}) {
     }
     const want = cur ? cur.frames[fi] : 0;
     if (dirty && !document.hidden) { if (want !== shown) { pose(want); shown = want; } renderer.render(scene, cam); dirty = false; }
+    clearTimeout(timer); if (cur && nextAt !== Infinity) timer = setTimeout(wake, Math.max(0, nextAt - performance.now() - 8));
   }
   // top of the model in a given animation's first frame, in css px from the canvas top (for the bubble)
   const tops = {};
@@ -118,12 +121,12 @@ window.Mascot3D = { SIZES, create(host, buf, opts = {}) {
     gl.readPixels(x0, y0, x1 - x0 + 1, y1 - y0 + 1, gl.RGBA, gl.UNSIGNED_BYTE, a);
     for (let i = 3; i < a.length; i += 4) if (a[i] > 16) return true; return false;
   }
-  mount(); pose(0); shown = 0; requestAnimationFrame(tick);
+  mount(); pose(0); shown = 0; wake();
   return {
     info: H, get canvas() { return cv; }, get size() { return [w, h]; }, has: n => !!H.anims[n], play, headTop, hit,
     set(o) { const re = (o.look && o.look !== st.look) || (o.size && o.size !== st.size); Object.assign(st, o); if (!SIZES[st.size]) st.size = 'M';
-      if (re) { mount(); shown = -1; } else { frame(); dirty = true; } },
-    dispose() { stop = true; renderer.dispose(); renderer.forceContextLoss(); cv.remove(); // 0.13.0: give the 3D slot back right away (browsers keep about 16)
+      if (re) { mount(); shown = -1; } else { frame(); dirty = true; } wake(); },
+    dispose() { stop = true; clearTimeout(timer); renderer.dispose(); renderer.forceContextLoss(); cv.remove(); // 0.13.0: give the 3D slot back right away (browsers keep about 16)
       parts.forEach(p => p.g.dispose()); }
   };
 } };

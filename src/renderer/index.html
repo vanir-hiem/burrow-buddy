@@ -21,7 +21,8 @@
   canvas{display:block;image-rendering:pixelated}
   canvas.mascot3d{display:block} /* 0.11.0 OSRS mascot; Pixel look sets pixelated itself */
   #zzz{position:absolute;right:4px;bottom:78px;font:700 16px var(--bu-font);color:#7a8cff;opacity:0;pointer-events:none}
-  #zzz.on{animation:z 2.4s infinite}
+  /* steps: a smooth endless animation makes Windows put this see-through window together again with every screen refresh */
+  #zzz.on{animation:z 2.4s infinite steps(14)}
   #bubble.show ~ #wrap #zzz{display:none} /* 0.10.0: the lower bubble sits where the z Z floats */
   @keyframes z{0%{opacity:0;transform:translate(0,8px)}30%{opacity:1}100%{opacity:0;transform:translate(10px,-18px)}}
   /* how he is, told by the shape as well as the colour, like burrow-ui's marks */
@@ -42,7 +43,7 @@
   @keyframes loot{0%{opacity:0;transform:translateY(10px) scale(.6)}15%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0;transform:translateY(-30px)}}
   /* 0.12.0 clue scrolls: the scroll lies next to him; clicking opens a small OSRS-style casket window */
   @font-face{font-family:"RuneScape UF";src:url(../assets/fonts/runescape-uf-fixed.ttf)}
-  #clue{position:absolute;z-index:3;left:12px;bottom:10px;width:36px;height:32px;cursor:pointer;display:none;animation:cb 1.6s ease-in-out infinite;filter:drop-shadow(0 0 4px #ffd34d)}
+  #clue{position:absolute;z-index:3;left:12px;bottom:10px;width:36px;height:32px;cursor:pointer;display:none;animation:cb 1.6s steps(12) infinite;filter:drop-shadow(0 0 4px #ffd34d)}
   #clue.on{display:block}#clue img{width:36px;height:32px;image-rendering:pixelated}
   #clue b{position:absolute;right:-6px;top:-6px;min-width:14px;height:14px;border-radius:7px;background:#ffd34d;color:#2a1c10;font:700 10px/14px var(--bu-font);text-align:center}
   @keyframes cb{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
